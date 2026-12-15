@@ -653,6 +653,7 @@ legend {
 dialog {
   width: min(94vw, 460px);
   max-height: 92vh;
+  max-height: 92svh;
   margin: auto;
   padding: 0;
   border: 0;
@@ -677,6 +678,7 @@ dialog[open] .sheet {
 .sheet {
   position: relative;
   max-height: 88vh;
+  max-height: 88svh;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -3790,6 +3792,23 @@ dialog[open] .sheet {
   color: #64537e;
   font-size: 12px;
   font-weight: 600;
+}
+/* On a shared screen, two-device games stay readable but look set aside. */
+.game-card.needs-pair {
+  opacity: 0.55;
+  filter: saturate(0.6);
+}
+.game-card.needs-pair .device-tag {
+  color: #b23a3a;
+}
+.needs-pair-note {
+  margin: 14px 0 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #fff1e0;
+  color: var(--ink-2);
+  font-weight: 600;
+  text-align: center;
 }
 
 /* ---------- action games: scene strips ---------- */

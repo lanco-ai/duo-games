@@ -207,7 +207,7 @@ export default function Talk({
               <button
                 class="secondary"
                 disabled={busy || !mine}
-                onClick={() => void send({ type: "skip", idx: view.idx })}
+                onClick={() => void sendTurn({ type: "skip", idx: view.idx })}
               >
                 ↻ 换一张
               </button>

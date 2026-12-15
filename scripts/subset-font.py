@@ -3,27 +3,73 @@
 ZCOOL KuaiLe covers the Chinese characters the UI code uses; Fredoka (bold
 instance) covers ASCII so digits and Latin letters stay round and upright.
 
+Characters come from every UI-facing source: web/src, server/, and shared/
+except the large content banks in shared/content (words, questions, cards,
+survival and ludo text), which the UI shows in the system body font. The unit
+test tests/unit/font-subset.test.ts fails when a new UI character is missing,
+so rerun this script whenever it does.
+
 Usage: python3 -m venv /tmp/fontenv && /tmp/fontenv/bin/pip install fonttools brotli
-       /tmp/fontenv/bin/python scripts/subset-font.py ZCOOLKuaiLe-Regular.ttf "Fredoka[wdth,wght].ttf"
+       /tmp/fontenv/bin/python scripts/subset-font.py ZCOOLKuaiLe-Regular.ttf ["Fredoka[wdth,wght].ttf"]
+The first argument may also be a folder of the @fontsource/zcool-kuaile
+woff2 slices (npm pack @fontsource/zcool-kuaile; use package/files).
 Sources: https://github.com/google/fonts/tree/main/ofl/zcoolkuaile
          https://github.com/google/fonts/tree/main/ofl/fredoka
 """
-import pathlib, subprocess, sys
+import pathlib, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SOURCES = [*ROOT.glob("web/src/**/*.ts"), *ROOT.glob("web/src/**/*.tsx"),
-           ROOT / "shared/catalog.ts", ROOT / "shared/games/red-thread/levels.ts",
-           ROOT / "shared/games/heartbeat/chart.ts", ROOT / "shared/island/rules.ts",
-           ROOT / "shared/games/tide/rules.ts"]
 EXTRA = "，。！？：；、「」…—·（）《》“”‘’～♥♡★☆✓×＋－"
-text = "".join(p.read_text(encoding="utf-8") for p in SOURCES)
-chars = sorted({c for c in text if "㐀" <= c <= "鿿"} | set(EXTRA))
+
+
+def ui_sources():
+    files = [*ROOT.glob("web/src/**/*.ts"), *ROOT.glob("web/src/**/*.tsx"),
+             *ROOT.glob("server/**/*.ts"), *ROOT.glob("shared/**/*.ts")]
+    return sorted(p for p in files if "shared/content/" not in p.as_posix())
+
+
+def ui_chars():
+    text = "".join(p.read_text(encoding="utf-8") for p in ui_sources())
+    return sorted({c for c in text if "㐀" <= c <= "鿿"} | set(EXTRA))
+
+
+def merged_source(folder, chars, tmp):
+    """Merge only the fontsource slices that hold the characters we need."""
+    from fontTools.merge import Merger
+    from fontTools.ttLib import TTFont
+    from fontTools import subset
+    want = {ord(c) for c in chars}
+    parts = []
+    for i, f in enumerate(sorted(pathlib.Path(folder).glob("*-400-normal.woff2"))):
+        font = TTFont(f)
+        hit = want & set(font.getBestCmap())
+        if not hit:
+            continue
+        opts = subset.Options(layout_features=["*"], notdef_outline=True)
+        sub = subset.Subsetter(opts)
+        sub.populate(unicodes=hit)
+        sub.subset(font)
+        font.flavor = None
+        out = pathlib.Path(tmp) / f"part{i}.ttf"
+        font.save(out)
+        parts.append(str(out))
+    merged = Merger().merge(parts)
+    path = pathlib.Path(tmp) / "merged.ttf"
+    merged.save(path)
+    return path
+
+
+chars = ui_chars()
 out = ROOT / "web/src/assets/fonts"
 (out / "duo-display.chars.txt").write_text("".join(chars), encoding="utf-8")
 tool = pathlib.Path(sys.executable).with_name("pyftsubset")
-subprocess.run([str(tool), sys.argv[1], "--text-file=" + str(out / "duo-display.chars.txt"),
-                "--flavor=woff2", "--layout-features=*",
-                "--output-file=" + str(out / "duo-display.woff2")], check=True)
+with tempfile.TemporaryDirectory() as tmp:
+    src = pathlib.Path(sys.argv[1])
+    if src.is_dir():
+        src = merged_source(src, chars, tmp)
+    subprocess.run([str(tool), str(src), "--text-file=" + str(out / "duo-display.chars.txt"),
+                    "--flavor=woff2", "--layout-features=*",
+                    "--output-file=" + str(out / "duo-display.woff2")], check=True)
 print(len(chars), "glyphs ->", (out / "duo-display.woff2").stat().st_size, "bytes")
 if len(sys.argv) > 2:
     from fontTools.ttLib import TTFont

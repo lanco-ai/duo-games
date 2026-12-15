@@ -157,7 +157,7 @@ export class RoomManager {
     if (
       r.view.phase === "paused" &&
       r.view.online.every(Boolean) &&
-      !r.view.away.some(Boolean)
+      !this.awayBlocks(r)
     ) {
       clearTimeout(r.timer);
       r.view.phase = "countdown";
@@ -271,11 +271,16 @@ export class RoomManager {
     }
     r.pausedAt = undefined;
   }
+  // Only realtime games need both players looking at the screen; a partner
+  // who switched to another app must not hold a turn-based game paused.
+  awayBlocks(r: LiveRoom) {
+    return requiresForeground(r.extra?.id) && r.view.away.some(Boolean);
+  }
   resume(r: LiveRoom) {
     if (
       r.view.phase !== "paused" ||
       !r.view.online.every(Boolean) ||
-      r.view.away.some(Boolean)
+      this.awayBlocks(r)
     )
       return;
     clearTimeout(r.timer);
@@ -392,6 +397,7 @@ export class RoomManager {
   finish(r: LiveRoom, aborted = false, result?: GameResult) {
     if (r.view.phase === "result") return;
     clearTimeout(r.timer);
+    r.pausedAt = undefined;
     r.view.phase = "result";
     r.view.pauseDeadline = null;
     r.view.startAt = null;
@@ -494,8 +500,6 @@ export class RoomManager {
         !r.game
       )
         error = r.game && r.view.phase === "paused" ? "GAME_PAUSED" : "STALE";
-      else if ((a.type === "draw" || a.type === "skip") && seq !== r.view.seq)
-        error = "STALE";
       else {
         const out = talk.apply(r.game, seat, a, Date.now());
         error = out.error;
@@ -530,6 +534,8 @@ export class RoomManager {
         r.view = out.room;
         changed = true;
         if (out.start) {
+          r.pausedAt = undefined;
+          r.view.restartNotice = false;
           try {
             if (isExtra(r.view.proposal!.gameId)) this.startExtra(r);
             else {
@@ -554,6 +560,7 @@ export class RoomManager {
         }
         if (a.type === "lobby") {
           clearTimeout(r.timer);
+          r.pausedAt = undefined;
           r.game = null;
           r.extra = null;
         }

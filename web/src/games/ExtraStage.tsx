@@ -26,9 +26,7 @@ export default function ExtraStage(p: GameProps) {
   const local = p.local;
   return (
     <Suspense fallback={<p class="stage-loading">两个人的游戏，马上就好…</p>}>
-      {p.view.kind === "know-me" &&
-      p.view.data.mode === "blind" &&
-      local?.view ? (
+      {p.view.kind === "know-me" && local?.view ? (
         <div class="dual-blind">
           <Component key={p.view.run + "-0"} {...p} local={undefined} />
           <Component
