@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  dateveto, packing, mazeduo, meld, domino, nonogram, bomb, bombAnswer,
+  dateveto, packing, mazeduo, meld, nonogram, bomb, bombAnswer,
 } from "../../shared/mini/games/coop2";
 
 describe("mini games, batch 8 rules", () => {
@@ -47,16 +47,6 @@ describe("mini games, batch 8 rules", () => {
     meld.act(s, 0, "say", { text: "50" }, 0);
     meld.act(s, 1, "say", { text: "50" }, 0);
     expect(meld.end(s)?.stats.met).toBe(1);
-  });
-  it("domineering: vertical for player 1, horizontal for player 2", () => {
-    const s = domino.init(2);
-    s.turn = 0;
-    domino.act(s, 0, "place", { i: 0 }, 0);
-    expect(s.board[0]).toBe(0);
-    expect(s.board[6]).toBe(0);
-    expect(() => domino.act(s, 1, "place", { i: 5 }, 0)).toThrow(); // right edge
-    domino.act(s, 1, "place", { i: 1 }, 0);
-    expect(s.board[2]).toBe(1);
   });
   it("a nonogram is solved by any filling that matches the clues", () => {
     const s = nonogram.init(5);

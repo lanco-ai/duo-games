@@ -27,14 +27,18 @@ function offered(blocks: Block[], cmd: string, p: any) {
     if (b.b === "buttons")
       return b.items.some((it) => it.cmd === cmd && it.on !== false);
     if (b.b === "input") return b.cmd === cmd;
+    if (b.b === "arena") return b.cmds.includes(cmd);
     return false;
   });
 }
 
 function play(def: MiniDef, seed: number) {
   const s = def.init(seed);
-  let steps = 0;
+  let steps = 0,
+    clock = 0;
+  // One clock for moves and ticks, so server times only move forward.
   for (; steps < 4000 && !def.end(s); steps++) {
+    clock += 1000;
     let moved = false;
     for (const seat of [0, 1] as Seat[]) {
       if (def.end(s)) break;
@@ -46,17 +50,20 @@ function play(def: MiniDef, seed: number) {
           b.cells.forEach((c, i) => {
             if (c.on)
               expect(
-                () => def.act(structuredClone(s), seat, b.cmd, { i, r: s.round }, steps * 1000),
+                () => def.act(structuredClone(s), seat, b.cmd, { i, r: s.round }, clock),
                 `${def.id} seed ${seed}: offered cell ${i}`,
               ).not.toThrow();
           });
       const move = def.bot(s, seat);
       if (!move) continue;
       expect(offered(view.blocks, move[0], move[1]), `${def.id} offers ${move[0]}`).toBe(true);
-      def.act(s, seat, move[0], { ...move[1], r: s.round }, steps * 1000);
+      def.act(s, seat, move[0], { ...move[1], r: s.round }, clock);
       moved = true;
     }
-    if (!moved) def.tick?.(s, steps * 1000 + 60_000);
+    if (!moved) {
+      clock += 60_000;
+      def.tick?.(s, clock);
+    }
   }
   return { s, steps };
 }

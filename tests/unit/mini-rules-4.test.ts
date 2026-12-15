@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  jungle, darkchess, checkers, capturego, connect6, achi, breakthrough, isolation, quarto,
+  jungle, darkchess, checkers, capturego, connect6, breakthrough, isolation, quarto,
 } from "../../shared/mini/games/board3";
 
 const empty = <T>(n: number, v: T) => Array<T>(n).fill(v);
@@ -137,17 +137,6 @@ describe("mini games, batch 4 rules", () => {
     s.turn = 0;
     connect6.act(s, 0, "place", { i: 5 }, 0);
     expect(connect6.end(s)?.stats.winner).toBe(0);
-  });
-  it("achi places four stones, then moves to neighbours", () => {
-    const s = achi.init(2);
-    s.turn = 0;
-    s.board = [0, 1, 0, 1, 0, 1, 1, 0, -1];
-    s.placed = [4, 4];
-    expect(() => achi.act(structuredClone(s), 0, "tap", { i: 0 }, 0)).toThrow(); // no free neighbour
-    achi.act(s, 0, "tap", { i: 4 }, 0);
-    achi.act(s, 0, "tap", { i: 8 }, 0);
-    expect(s.board[8]).toBe(0);
-    expect(s.board[4]).toBe(-1);
   });
   it("breakthrough captures only diagonally and wins on the far row", () => {
     const s = breakthrough.init(1);

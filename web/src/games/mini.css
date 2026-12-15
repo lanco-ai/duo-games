@@ -214,3 +214,62 @@
   gap: 4px;
   text-align: center;
 }
+
+/* Games that draw their own screen. */
+.arena {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 380px);
+  margin: auto;
+}
+.arena canvas {
+  width: 100%;
+  display: block;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 12px 16px 13px / 13px 16px 12px 18px;
+  background: #fff6dc;
+  touch-action: manipulation;
+}
+.tile-pile {
+  position: relative;
+  aspect-ratio: 1;
+  background: #dff3c8;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 12px 16px 13px / 13px 16px 12px 18px;
+}
+.tile {
+  position: absolute;
+  width: 18.2%;
+  aspect-ratio: 1;
+  padding: 0;
+  font-size: clamp(18px, 7vw, 30px);
+  line-height: 1;
+  background: #fffaf0;
+  border: 2px solid var(--pencil);
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #c9a27a;
+}
+.tile.under {
+  filter: brightness(0.62) saturate(0.7);
+}
+.tile-tray {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  padding: 6px;
+  background: #f6e7c8;
+  border: 2px solid var(--pencil);
+  border-radius: 14px;
+}
+.tile-tray span {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: clamp(16px, 5.5vw, 24px);
+  border: 2px dashed #c9a27a;
+  border-radius: 8px;
+}
+.tile-tray span.full {
+  border-style: solid;
+  background: #fffaf0;
+}

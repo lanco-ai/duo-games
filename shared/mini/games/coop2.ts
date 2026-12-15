@@ -357,59 +357,6 @@ export const meld: MiniDef<ML> = {
   },
 };
 
-// ---------- 横竖骨牌 ----------
-const DN = 6;
-interface DM extends MiniState {
-  board: number[];
-  turn: Seat;
-  last: number[];
-  win: Seat | null;
-}
-const dmPair = (i: number, seat: Seat) => (seat === 0 ? (i + DN < DN * DN ? i + DN : -1) : i % DN < DN - 1 ? i + 1 : -1);
-const dmFree = (s: DM, seat: Seat) =>
-  s.board.map((v, i) => (v < 0 && dmPair(i, seat) >= 0 && s.board[dmPair(i, seat)] < 0 ? i : -1)).filter((i) => i >= 0);
-export const domino: MiniDef<DM> = {
-  id: "m-domino",
-  init: (seed) => ({ r: seed, board: Array(DN * DN).fill(-1), turn: (seed % 2) as Seat, last: [], win: null }),
-  view(s, seat) {
-    const over = s.win !== null,
-      can = !over && s.turn === seat,
-      free = can ? dmFree(s, seat) : [];
-    return {
-      status: over ? "有人放不下了" : can ? `放一块${seat === 0 ? "竖" : "横"}着的骨牌，点它的${seat === 0 ? "上" : "左"}半格` : "等 TA 放",
-      turn: over ? null : s.turn,
-      score: [dmFree(s, 0).length, dmFree(s, 1).length],
-      scoreLabel: "还能放的位置（竖 / 横）",
-      blocks: [
-        {
-          b: "grid",
-          cols: DN,
-          cmd: "place",
-          cells: s.board.map((v, i): Cell => ({
-            ...(v === 0 ? { k: "a" as const } : v === 1 ? { k: "b" as const } : {}),
-            ...(s.last.includes(i) ? { hl: 1 as const } : {}),
-            ...(free.includes(i) ? { on: 1 as const } : {}),
-          })),
-        },
-        { b: "text", text: "玩家 1 只能竖着放，玩家 2 只能横着放。轮到谁放不下谁就输", size: "small" },
-      ],
-    };
-  },
-  act(s, seat, cmd, p) {
-    if (cmd !== "place" || s.win !== null) bad();
-    if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    const i = idx(p?.i, DN * DN);
-    if (!dmFree(s, seat).includes(i)) bad();
-    const j = dmPair(i, seat);
-    s.board[i] = s.board[j] = seat;
-    s.last = [i, j];
-    s.turn = other(seat);
-    if (!dmFree(s, s.turn).length) s.win = seat;
-  },
-  end: (s) => (s.win === null ? null : winner("横竖骨牌", s.win, null)),
-  bot: (s, seat) => (s.win !== null || s.turn !== seat ? null : ["place", { i: pick(s, dmFree(s, seat)) }]),
-};
-
 // ---------- 合作数织 ----------
 const NG = 5;
 interface NGS extends MiniState {

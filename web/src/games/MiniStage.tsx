@@ -3,6 +3,11 @@ import "./mini.css";
 import { nickname, type GameProps } from "./common";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
+import Stack from "./arena/Stack";
+import Melon from "./arena/Melon";
+import Tiles from "./arena/Tiles";
+
+const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles };
 
 // One screen for every mini game: the rules module describes the board,
 // choices and text as blocks, and this component draws them.
@@ -174,6 +179,20 @@ function Pane({
             ))}
           </div>
         ) : null;
+      case "arena": {
+        const Arena = ARENAS[b.kind];
+        return (
+          <Arena
+            key={b.kind}
+            d={b.data}
+            off={!!p.disabled}
+            now={() => p.transport.now()}
+            send={(command, payload = {}) =>
+              sendRaw({ type: "game", run: p.view.run, command, payload })
+            }
+          />
+        );
+      }
       case "pair":
         return (
           <div key={n} class="mini-pair">

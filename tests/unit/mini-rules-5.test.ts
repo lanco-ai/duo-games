@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  blackjack, oldmaid, gofish, yacht, shutbox, sevens, crazy8, shipcaptain,
+  blackjack, oldmaid, gofish, yacht, shutbox, sevens, crazy8,
 } from "../../shared/mini/games/cards";
 
 // Card ids: suit = c / 13 (♠♥♣♦), rank = c % 13 + 1.
@@ -95,21 +95,5 @@ describe("mini games, batch 5 rules", () => {
     crazy8.act(s, 0, "suit", { v: 0 }, 0);
     expect(s.suit).toBe(0);
     expect(s.turn).toBe(1);
-  });
-  it("ship, captain and crew must come in order before cargo counts", () => {
-    const s = shipcaptain.init(10);
-    s.turn = 0;
-    s.rolls = 3;
-    for (let k = 0; k < 3 && s.turn === 0; k++) shipcaptain.act(s, 0, "roll", {}, 0);
-    if (s.turn === 0) shipcaptain.act(s, 0, "stop", {}, 0);
-    expect(s.turn).toBe(1);
-    expect(s.turns).toBe(1);
-    const t = shipcaptain.init(10);
-    t.turn = 0;
-    t.crew = 3;
-    t.dice = [6, 5];
-    t.rolls = 1;
-    shipcaptain.act(t, 0, "stop", {}, 0);
-    expect(t.totals[0]).toBe(11);
   });
 });

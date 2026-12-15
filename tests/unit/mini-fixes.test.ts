@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MiniEngine } from "../../server/games/mini";
 import { wordchain, emojiguess } from "../../shared/mini/games/chat";
 import { crazy8, yacht } from "../../shared/mini/games/cards";
-import { jungle, achi } from "../../shared/mini/games/board3";
+import { jungle } from "../../shared/mini/games/board3";
 import { hotpotato } from "../../shared/mini/games/finale";
 import { words } from "../../shared/mini/kit";
 
@@ -75,14 +75,6 @@ describe("fixes from the review", () => {
     t.turn = 0;
     jungle.act(t, 0, "tap", { i: 28 }, 0);
     expect(() => jungle.act(t, 0, "tap", { i: 29 }, 0)).toThrow();
-  });
-  it("achi: edge midpoints are not joined diagonally", () => {
-    const s = achi.init(0);
-    s.board = [-1, 0, -1, -1, 1, 1, 0, 1, 0];
-    s.placed = [4, 4];
-    s.turn = 0;
-    achi.act(s, 0, "tap", { i: 1 }, 0);
-    expect(() => achi.act(s, 0, "tap", { i: 3 }, 0)).toThrow();
   });
   it("hot potato: the holder can send a made-up word back once it's fresh", () => {
     const s = hotpotato.init(1);
