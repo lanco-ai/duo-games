@@ -1,9 +1,11 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useGame, type GameProps } from "./common";
 export default function Survival(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     [draft, setDraft] = useState("");
+  // A new question or phase starts with an empty box, whoever moved on.
+  useEffect(() => setDraft(""), [d.idx, d.phase]);
   const asker = p.seat === d.asker,
     act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, ...extra });
   return (
@@ -78,8 +80,14 @@ export default function Survival(p: GameProps) {
       )}
       {d.answers && (
         <div class="answer-pair">
-          <p>其实我想听：{d.answers[d.asker] || "未选择"}</p>
-          <p>你的回答：{d.answers[1 - d.asker] || "未作答"}</p>
+          <p>
+            {asker ? "其实我想听" : "TA 其实想听"}：
+            {d.answers[d.asker] || "未选择"}
+          </p>
+          <p>
+            {asker ? "TA 的回答" : "你的回答"}：
+            {d.answers[1 - d.asker] || "未作答"}
+          </p>
         </div>
       )}
       {d.phase === "rate" &&

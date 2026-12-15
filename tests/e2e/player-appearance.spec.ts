@@ -39,14 +39,10 @@ test("selected avatars and colors stay consistent on home and while reconnecting
         .toBe(penguin);
       await page.goto("/");
       await expect
-        .poll(() =>
-          page.locator('.home-pair [data-pair-seat="0"]').innerHTML(),
-        )
+        .poll(() => page.locator('.home-pair [data-pair-seat="0"]').innerHTML())
         .toBe(fox);
       await expect
-        .poll(() =>
-          page.locator('.home-pair [data-pair-seat="1"]').innerHTML(),
-        )
+        .poll(() => page.locator('.home-pair [data-pair-seat="1"]').innerHTML())
         .toBe(penguin);
     }
     await a.addInitScript(() => {

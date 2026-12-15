@@ -158,13 +158,15 @@ export default function Heartbeat(p: GameProps) {
     if (latest.current.disabled || document.hidden) return;
     const ctx = audioContext();
     if (!ctx || ctx.state !== "running") {
+      // Try to bring the music back, but still judge this tap: elapsed()
+      // falls back to the shared clock while the audio is not running, and
+      // dropping the tap left notes missing with no feedback at all.
       unlockMusic();
       if (ctx)
         anchor.current =
           ctx.currentTime +
           (latest.current.view.data.startAt - latest.current.transport.now()) /
             1000;
-      return;
     }
     const offset = Number(localStore.getItem("duo.inputOffset")) || 0,
       ts =

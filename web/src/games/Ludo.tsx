@@ -346,13 +346,15 @@ export default function Ludo(p: GameProps) {
               })}
               <button
                 class="ludo-die-card gift"
-                aria-label="让一步 · 两颗都给 TA"
+                aria-label="让一步 · 把大的那颗给 TA"
                 disabled={!can || p.disabled}
                 onClick={() => void act("gift")}
               >
                 <span class="gift-icon">🎁</span>
                 <span>让一步</span>
-                <small>两颗都给 TA，+{d.dice[0] + d.dice[1]} 步</small>
+                <small>
+                  大的那颗给 TA，+{Math.max(d.dice[0], d.dice[1])} 步
+                </small>
               </button>
             </div>
           </div>
@@ -489,12 +491,12 @@ export default function Ludo(p: GameProps) {
               <div class="fork-row">
                 <button
                   class="fork-sign short"
-                  aria-label="近路 · 两颗新骰子总和 ≥8"
+                  aria-label="近路 · 两颗新骰子总和 ≥7"
                   disabled={!can || p.disabled}
                   onClick={() => void act("route", { route: "short" })}
                 >
                   <b>⚡ 近路</b>
-                  <small>再投两颗，总和 ≥8 前进 4 格，否则后退 2 格</small>
+                  <small>再投两颗，总和 ≥7 前进 4 格，否则后退 2 格</small>
                 </button>
                 <button
                   class="fork-sign long"

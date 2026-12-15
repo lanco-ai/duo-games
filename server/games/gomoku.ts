@@ -109,7 +109,7 @@ export class Gomoku extends BaseEngine {
         winner < 0
           ? "这一盘，你们一样厉害。"
           : String(this.options.wager)
-            ? "小约定：" + this.options.wager
+            ? `小约定：玩家 ${2 - winner} ${this.options.wager}`
             : "好棋，下次再来！",
       ],
       {

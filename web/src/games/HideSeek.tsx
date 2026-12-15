@@ -131,7 +131,7 @@ function HideView(p: GameProps) {
             {[0, 1, 2].map((r) => (
               <i class={r < d.round ? "done" : r === d.round ? "now" : ""} />
             ))}
-            第 {d.round + 1}/3 轮
+            第 {d.round + 1}/4 轮
           </span>
         </div>
         <div
@@ -449,7 +449,7 @@ function HideView(p: GameProps) {
             {d.lastRound.points}分
           </p>
           <button class="primary" onClick={() => void act("next")}>
-            {d.round === 2 ? "查看结算" : "交换身份，下一轮"}
+            {d.round === 3 ? "查看结算" : "交换身份，下一轮"}
           </button>
         </div>
       )}

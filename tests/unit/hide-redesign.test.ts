@@ -72,17 +72,19 @@ describe("P6 spatial secret hide-and-seek", () => {
     expect(g.deadline).toBe(deadline + 10000);
     expect(g.view(g.seeker, 12501).sound?.at).toBe(12500);
   });
-  it("exchanges roles across three scored rounds, reaches a result and records all hiding memories", () => {
+  it("exchanges roles across four scored rounds, reaches a result and records all hiding memories", () => {
     const g = make();
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 4; round++) {
       const now = 2000 + round * 10000;
       hide(g, now);
       g.act(g.seeker, "search", { round, id: 8 }, now + 500);
       g.act(0, "next", { round }, now + 1000);
     }
-    expect(g.result?.stats.winner).toBe(0);
+    // Same play in both roles now ends level: each seat seeks twice.
+    expect(g.result?.stats.winner).toBe(-1);
+    expect(g.result?.stats.score0).toBe(g.result?.stats.score1);
     expect(g.result?.stats.stars).toBe(2);
-    expect(g.history).toHaveLength(3);
+    expect(g.history).toHaveLength(4);
     expect(g.ctx.gallery).toHaveBeenCalled();
     expect(g.ctx.seenQuestion).toHaveBeenCalledWith("level:hide-seek:2");
   });

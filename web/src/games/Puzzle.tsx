@@ -320,7 +320,15 @@ export default function Puzzle(p: GameProps) {
         [10, -6],
       ]) {
         ctx.beginPath();
-        ctx.ellipse(hx + dx * k, hy + dy * k, 3.6 * k, 4.2 * k, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          hx + dx * k,
+          hy + dy * k,
+          3.6 * k,
+          4.2 * k,
+          0,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
         ctx.stroke();
       }

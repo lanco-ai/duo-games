@@ -337,7 +337,11 @@ export class MyEyes extends BaseEngine {
     if (cmd === "next") {
       if (this.stage !== "complete") throw new Error("INVALID");
       if (this.round === 5) {
-        const best = [...this.history].sort((a, b) => a.time - b.time)[0];
+        // Mazes grow each round, so compare times against each round's par.
+        const par = (i: number) => 45 + i * 20;
+        const best = this.history
+          .map((h, i) => ({ ...h, pace: h.time / par(i) }))
+          .sort((a, b) => b.stars - a.stars || a.pace - b.pace)[0];
         this.done(
           "一起走出迷雾",
           this.stars + " / 18 星",
@@ -419,6 +423,8 @@ export class MyEyes extends BaseEngine {
         if (next === m.key && !this.hasKey) {
           this.hasKey = true;
           key = true;
+          // The bumped door is open now; stop showing it as a wall.
+          this.walls.delete(m.door);
         }
         if (m.hearts.includes(next) && !this.hearts.has(next)) {
           this.hearts.add(next);
@@ -426,9 +432,11 @@ export class MyEyes extends BaseEngine {
           heart = true;
         }
         if (m.traps.includes(next)) {
+          // Falling costs a few steps, not the whole round: big late mazes
+          // used to send the walker all the way back to the start.
           this.traps.add(next);
-          this.pos = m.start;
-          this.trail = [];
+          const back = this.trail.splice(Math.max(0, this.trail.length - 6));
+          this.pos = back[0] ?? m.start;
           this.falls++;
           this.streak = 0;
           trap = true;

@@ -16,10 +16,12 @@ export default function Know(p: GameProps) {
   useEffect(() => {
     setAnswer(
       d.own ??
+        // No ready-made answer: two untouched sliders or rankings used to
+        // match each other and score free points.
         (q.type === "slider"
-          ? 50
+          ? null
           : q.type === "rank"
-            ? [0, 1, 2, 3]
+            ? [0, 1, 2, 3].map((_, i) => (i + 1 + p.seat * 2) % 4)
             : q.type === "text"
               ? ""
               : null),
@@ -137,7 +139,7 @@ export default function Know(p: GameProps) {
             )}
             {q.type === "slider" && (
               <label class="range-answer">
-                <strong>{answer ?? 50}</strong>
+                <strong>{answer ?? "拖一下"}</strong>
                 <input
                   type="range"
                   aria-label="你的评分"

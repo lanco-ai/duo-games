@@ -369,7 +369,7 @@ export default function Kitchen(p: GameProps) {
             "kitchen-clock" + (left !== null && left <= 20 ? " urgent" : "")
           }
         >
-          {left === null ? "∞ 无尽" : "⏱ " + left + "s"}
+          {left === null ? "∞ 超时 " + d.missed + "/5" : "⏱ " + left + "s"}
         </span>
       </header>
       <div class="kitchen-rail">

@@ -121,12 +121,15 @@ export class CoupleLudo extends BaseEngine {
     }
     if (cmd === "gift") {
       if (this.phase !== "choose") throw Error("INVALID");
+      // Gifting hands over the bigger die instead of both, so it moves the
+      // pair as far as moving yourself would: a choice to help a partner
+      // who is behind, not a strictly better move that skips your square.
       const other = (1 - seat) as Seat;
       this.bank[other] = Math.min(
         24,
-        this.bank[other] + this.dice[0] + this.dice[1],
+        this.bank[other] + Math.max(this.dice[0], this.dice[1]),
       );
-      this.event = "让一步，把两颗骰子送给 TA";
+      this.event = "让一步，把大的那颗骰子送给 TA";
       this.endTurn();
       return true;
     }
@@ -163,11 +166,13 @@ export class CoupleLudo extends BaseEngine {
       if (p.route === "short") {
         this.routeRoll = [this.roll(), this.roll()];
         const sum = this.routeRoll[0] + this.routeRoll[1];
+        // Sum >= 7 succeeds 7 times in 12: a real gamble worth +1.5 on
+        // average against the long road's safe +1 (it used to be +0.5).
         this.positions[seat] = Math.max(
           0,
-          Math.min(35, this.positions[seat] + (sum >= 8 ? 4 : -2)),
+          Math.min(35, this.positions[seat] + (sum >= 7 ? 4 : -2)),
         );
-        this.event = sum >= 8 ? "近路成功，前进四格" : "近路未过，退后两格";
+        this.event = sum >= 7 ? "近路成功，前进四格" : "近路未过，退后两格";
       } else {
         this.positions[seat] = Math.min(35, this.positions[seat] + 1);
         this.event = "沿着远路，稳稳前进一步";
