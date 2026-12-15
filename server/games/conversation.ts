@@ -16,6 +16,7 @@ export class MindMeld extends BaseEngine {
   history: [string, string][] = [];
   agrees: [boolean, boolean] = [false, false];
   deadline = 0;
+  extended = false;
   constructor(
     run: string,
     o: GameOptions,
@@ -49,7 +50,7 @@ export class MindMeld extends BaseEngine {
         norm = normalize(word);
       if (
         !(
-          /^[\p{Script=Han}]{1,8}$/u.test(norm) || /^[a-z]{1,16}$/.test(norm)
+          /^[\p{Script=Han}]{1,8}$/u.test(norm) || /^[a-z0-9]{1,16}$/.test(norm)
         ) ||
         this.history.flat().some((w) => normalize(w) === norm)
       )
@@ -121,14 +122,23 @@ export class MindMeld extends BaseEngine {
       this.history.push(pair);
       this.pending = commitment();
       this.agrees = [false, false];
+      this.extended = false;
+      // Give both players a moment to read the reveal (and decide whether
+      // to tap "算我们一样") before the next word's clock starts.
       this.deadline = Number(this.options.seconds)
-        ? now + Number(this.options.seconds) * 1000
+        ? now + 4000 + Number(this.options.seconds) * 1000
         : 0;
       if (normalize(pair[0]) === normalize(pair[1])) this.complete(true);
       else if (this.history.length >= 10) this.deadline = 0;
       return true;
     }
     if (this.deadline && now > this.deadline + 400 && !this.pending.revealAt) {
+      // One late word gets one more full turn of the clock before the run ends.
+      if (!this.extended) {
+        this.extended = true;
+        this.deadline = now + Number(this.options.seconds) * 1000;
+        return true;
+      }
       // A missing word remains visibly missing, never silently invent an answer.
       this.done(
         "这一轮先歇一歇",

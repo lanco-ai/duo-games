@@ -181,8 +181,12 @@ function slow(v: number) {
 }
 /** One 60 Hz tick: shots stamped with this tick fire first, then motion and table friction. */
 export function step(s: State, shots: Shot[]) {
+  // A late shot can rewrite history and knock this puck across the line
+  // first; a puck that is no longer on the shooter's side stays put, the
+  // same way on the server and on both screens.
   for (const shot of shots)
-    if (shot.tick === s.tick) launch(s.pucks[shot.id], shot.dx, shot.dy);
+    if (shot.tick === s.tick && grabbable(s.pucks[shot.id], shot.seat))
+      launch(s.pucks[shot.id], shot.dx, shot.dy);
   for (let i = 0; i < SUB; i++) substep(s.pucks);
   for (const p of s.pucks) {
     p.vx = slow(p.vx);

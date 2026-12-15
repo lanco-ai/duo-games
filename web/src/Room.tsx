@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { games, type GameMeta } from "../../shared/catalog";
 import { readyBlockReason } from "../../shared/room";
 import {
+  AVATARS,
   COLORS,
   DECKS,
   errors,
@@ -27,6 +28,7 @@ import {
   roomAppearances,
   roomLink,
   roomStorageKey,
+  sideRoom,
 } from "./api";
 import { Transport } from "./net/transport";
 import { Catalog, GameInfo } from "./ui/catalog";
@@ -167,8 +169,12 @@ export function Room({ code }: { code: string }) {
           setRoom(m.room);
           current.current = m.room;
           setGame(m.game);
-          localStore.setItem(roomStorageKey("lastRoom"), code);
-          void bindDevice(code, token).catch(() => {});
+          // A reconnect resets "away" on the server; tell it if we are hidden.
+          if (document.hidden) t.send({ t: "vis", hidden: true });
+          if (!sideRoom(code)) {
+            localStore.setItem(roomStorageKey("lastRoom"), code);
+            void bindDevice(code, token).catch(() => {});
+          }
           void resyncPush(code, token).catch(() => {});
         }
         if (m.t === "room") {
@@ -187,6 +193,14 @@ export function Room({ code }: { code: string }) {
               })
               .catch(() => setFatal(m.msg));
             return;
+          }
+          if (m.code === "ROOM_NOT_FOUND") {
+            // Expired or dissolved while we were away: forget it so Home
+            // stops offering a way back into a room that no longer exists.
+            localStore.removeItem(roomStorageKey("token." + code));
+            localStore.removeItem(roomStorageKey("localPeer." + code));
+            if (localStore.getItem(roomStorageKey("lastRoom")) === code)
+              localStore.removeItem(roomStorageKey("lastRoom"));
           }
           if (
             ["REPLACED", "BAD_TOKEN", "ROOM_NOT_FOUND", "VERSION"].includes(
@@ -418,8 +432,9 @@ export function Room({ code }: { code: string }) {
     try {
       setBusy(true);
       const color = COLORS.find((c) => c !== room.profiles[0]?.color)!;
+      const avatar = AVATARS.find((a) => a !== room.profiles[0]?.avatar)!;
       const data = await api("rooms/" + code + "/join", "POST", {
-        profile: { nickname: "同屏玩家", avatar: "🐻", color },
+        profile: { nickname: "同屏玩家", avatar, color },
       });
       localStore.setItem(roomStorageKey("localPeer." + code), data.token);
       await bindDevice(code, data.token, "local").catch(() => {});
@@ -853,6 +868,7 @@ export function Room({ code }: { code: string }) {
             <Catalog
               pick={setSelected}
               pair={pair}
+              sameDevice={!!localToken}
               wanted={
                 room.phase === "proposed" && proposer !== seat
                   ? room.proposal?.gameId
@@ -953,18 +969,21 @@ export function Room({ code }: { code: string }) {
                   size={92}
                 />
                 <h2>
-                  {room.online[other]
-                    ? "正在恢复连接…"
-                    : "TA 掉线了，等 TA 回来…"}
+                  {!room.online[other]
+                    ? "TA 掉线了，等 TA 回来…"
+                    : room.away[other]
+                      ? "TA 切到别的应用了，等 TA 回来…"
+                      : room.away[seat]
+                        ? "回到这里就能继续"
+                        : "正在恢复连接…"}
                 </h2>
                 <strong class="pause-timer">
-                  0:
-                  {String(
+                  {clock(
                     Math.max(
                       0,
                       Math.ceil(((room.pauseDeadline || now) - now) / 1000),
                     ),
-                  ).padStart(2, "0")}
+                  )}
                 </strong>
                 <p>这一局已暂停，等你们回来接着玩。</p>
                 <button
@@ -1113,6 +1132,7 @@ export function Room({ code }: { code: string }) {
       {selected && (
         <GameInfo
           game={selected}
+          sameDevice={!!localToken}
           close={() => setSelected(null)}
           start={() => {
             const gameId = selected.id;
@@ -1124,6 +1144,7 @@ export function Room({ code }: { code: string }) {
       {room.phase === "intro" && (
         <Modal
           title={activeGame.name}
+          dismissable={false}
           close={() => void send({ type: "cancel" })}
         >
           <div class="intro-art">
@@ -1720,4 +1741,7 @@ function Journal({
       ) : null}
     </Modal>
   );
+}
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }

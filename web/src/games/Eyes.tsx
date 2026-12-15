@@ -106,7 +106,7 @@ export default function Eyes(p: GameProps) {
         pop("咚！撞墙了", "bad");
       } else if (e.data.trap) {
         sfx.fall();
-        pop("掉进坑里，回到起点…", "bad");
+        pop("掉进坑里，退回几步…", "bad");
       } else if (!e.data.scared) sfx.step();
       if (e.data.key) {
         sfx.key();

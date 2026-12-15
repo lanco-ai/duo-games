@@ -186,6 +186,11 @@ export function TideTable(p: {
                 <em>你</em> {m.scores[me]} : {m.scores[other]}{" "}
                 <em>{partner}</em>
               </span>
+              {m.ended && m.returned > 0 && (
+                <div class="tide-reward">
+                  没用上的 {m.returned} 张岛上牌已放回你的背包
+                </div>
+              )}
               {m.reward && (
                 <div class="tide-reward">
                   {m.reward.kind === "decor" ? (

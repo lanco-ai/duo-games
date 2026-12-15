@@ -136,7 +136,12 @@ export class Survival extends BaseEngine {
         this.highlight !== null
       )
         throw Error("INVALID");
-      this.highlight = integer(p?.item, 0, this.level.objects.length - 1);
+      // Each object stands for the option shown with the same icon.
+      this.highlight = integer(
+        p?.item,
+        0,
+        Math.min(this.level.objects.length, this.level.options.length) - 1,
+      );
       this.hints--;
       return true;
     }

@@ -9,11 +9,15 @@ export function Modal({
   children,
   close,
   wide = false,
+  dismissable = true,
 }: {
   title: string;
   children: ComponentChildren;
   close: () => void;
   wide?: boolean;
+  // When false, only the × button closes it: a stray tap on the backdrop
+  // or a back gesture must not cancel something both players agreed on.
+  dismissable?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -27,11 +31,11 @@ export function Modal({
       class={wide ? "wide-dialog" : ""}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        if (dismissable) close();
       }}
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) close();
+        if (dismissable && e.target === e.currentTarget) close();
       }}
     >
       <div class="sheet">

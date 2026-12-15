@@ -131,7 +131,7 @@ function HideView(p: GameProps) {
             {[0, 1, 2].map((r) => (
               <i class={r < d.round ? "done" : r === d.round ? "now" : ""} />
             ))}
-            第 {d.round + 1}/3 轮
+            第 {d.round + 1}/4 轮
           </span>
         </div>
         <div
@@ -403,7 +403,7 @@ function HideView(p: GameProps) {
           {placing && <p>选择同一房间内相邻的藏身点</p>}
           <p class="muted">
             TA 已经搜了 {d.searches.length}/6
-            次。换位会在房间里发出吱呀声，声东击西可以在别的房间假装有动静。
+            次。换位会让某个房间发出吱呀声（不一定是你待过的），声东击西可以在别的房间假装有动静。
           </p>
         </div>
       )}
@@ -449,7 +449,7 @@ function HideView(p: GameProps) {
             {d.lastRound.points}分
           </p>
           <button class="primary" onClick={() => void act("next")}>
-            {d.round === 2 ? "查看结算" : "交换身份，下一轮"}
+            {d.round === 3 ? "查看结算" : "交换身份，下一轮"}
           </button>
         </div>
       )}

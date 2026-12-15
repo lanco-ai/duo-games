@@ -55,6 +55,7 @@ export class CoopKitchen extends BaseEngine {
   score = 0;
   served = 0;
   missed = 0;
+  nextSpawn = 0;
   combo = 0;
   cakeStep = 0;
   cakeDone = false;
@@ -78,10 +79,19 @@ export class CoopKitchen extends BaseEngine {
     this.rand = mulberry32(seed);
     this.endsAt = at + kitchenLevels[this.level].seconds * 1000;
     this.nextSwap = at + 30000;
+    this.nextSpawn = at + this.spawnGap();
     this.movedAt = [at, at];
     if (this.level === 4) this.players[1].y = 4;
     this.addOrder(at);
     this.addOrder(at);
+  }
+  // New tickets keep arriving (up to four) so a level builds up pressure
+  // instead of staying at exactly two orders the whole time.
+  spawnGap() {
+    const base = [35000, 30000, 26000, 23000, 21000][this.level] ?? 21000;
+    return this.endless
+      ? Math.max(12000, base - Math.floor(this.served / 3) * 1000)
+      : base;
   }
   get stations() {
     return kitchenStations(this.level, this.swapped);
@@ -410,6 +420,13 @@ export class CoopKitchen extends BaseEngine {
       for (const _ of missed) this.addOrder(now);
       changed = true;
     }
+    if (now >= this.nextSpawn) {
+      this.nextSpawn = now + this.spawnGap();
+      if (this.orders.length < 4) {
+        this.addOrder(now);
+        changed = true;
+      }
+    }
     if (kitchenLevels[this.level].swap && now >= this.nextSwap) {
       this.swapped = !this.swapped;
       this.nextSwap += 30000;
@@ -434,7 +451,9 @@ export class CoopKitchen extends BaseEngine {
       }
       changed = true;
     }
-    if (!this.endless && now >= this.endsAt) {
+    // Endless mode closes after five missed orders, so the score is kept
+    // instead of the only way out being an aborted game.
+    if (this.endless ? this.missed >= 5 : now >= this.endsAt) {
       const stars = kitchenLevels[this.level].stars.filter(
         (s) => this.score >= s,
       ).length;
@@ -445,7 +464,7 @@ export class CoopKitchen extends BaseEngine {
           `${this.served} 单 · 超时 ${this.missed} 单`,
           ...this.contributions.map(
             (c, i) =>
-              `玩家${i + 1} 切菜${c.cuts} 出菜${c.served} 传递${c.passed}`,
+              `玩家 ${i + 1} 切菜${c.cuts} 出菜${c.served} 传递${c.passed}`,
           ),
           "最佳传菜搭档，下次继续一起做饭。",
         ],
@@ -474,6 +493,7 @@ export class CoopKitchen extends BaseEngine {
     super.shift(ms);
     this.endsAt += ms;
     this.nextSwap += ms;
+    this.nextSpawn += ms;
     this.movedAt = this.movedAt.map((t) => t + ms);
     for (const o of this.orders) o.deadline += ms;
     for (const p of [...this.pans, this.pot]) if (p) p.at += ms;

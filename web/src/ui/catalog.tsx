@@ -11,10 +11,12 @@ export function Catalog({
   pick,
   pair,
   wanted,
+  sameDevice,
 }: {
   pick: (g: GameMeta) => void;
   pair?: number;
   wanted?: string;
+  sameDevice?: boolean;
 }) {
   const [filter, setFilter] = useState("全部");
   return (
@@ -43,7 +45,10 @@ export function Catalog({
                 .filter((g) => gameGroup(g) === group)
                 .map((g) => (
                   <button
-                    class="game-card"
+                    class={
+                      "game-card" +
+                      (sameDevice && g.devices !== "both" ? " needs-pair" : "")
+                    }
                     onClick={() => pick(g)}
                     aria-label={"了解" + g.name}
                   >
@@ -86,11 +91,16 @@ export function GameInfo({
   game,
   close,
   start,
+  sameDevice,
 }: {
   game: GameMeta;
   close: () => void;
   start: () => void;
+  sameDevice?: boolean;
 }) {
+  // Games marked "pair" only drive one seat per screen; on a shared device
+  // the second seat could never move, so they wait for a second device.
+  const blocked = sameDevice && game.devices !== "both";
   return (
     <Modal title={game.name} close={close}>
       <div class="intro-art">
@@ -113,9 +123,15 @@ export function GameInfo({
         {game.devices === "both" ? "一台设备也能玩" : "两台设备"} · 网络：
         {game.net}
       </p>
-      <button class="go big wide" onClick={start}>
-        一起玩这个 ❤
-      </button>
+      {blocked ? (
+        <p class="needs-pair-note">
+          这款要两台设备各玩各的。等 TA 用自己的手机加入后再一起玩吧。
+        </p>
+      ) : (
+        <button class="go big wide" onClick={start}>
+          一起玩这个 ❤
+        </button>
+      )}
     </Modal>
   );
 }

@@ -172,6 +172,23 @@ export function withdrawCards(s0: Island, seat: Seat, max = 12) {
   return { island: s, cards };
 }
 
+/** 潮汐棋中途结束时，把还没用上的岛上牌放回背包 */
+export function depositCards(
+  s0: Island,
+  seat: Seat,
+  cards: string[],
+): Island {
+  const s = normalize(structuredClone(s0)),
+    bag = s.bags[seat];
+  for (const c of cards) {
+    const item = (Object.keys(CARD_OF) as CardItem[]).find(
+      (k) => CARD_OF[k] === c,
+    );
+    if (item) bag[item] = (bag[item] ?? 0) + 1;
+  }
+  return s;
+}
+
 export type Reward =
   | { kind: "decor"; decor: DecorId }
   | { kind: "seeds"; items: Partial<Record<Item, number>> };

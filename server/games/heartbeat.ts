@@ -8,10 +8,26 @@ import {
   type RhythmDifficulty,
 } from "../../shared/games/heartbeat/chart";
 import { integer } from "../../shared/text";
+/**
+ * A shared beat counts as "together" only when both players hit it at
+ * least Great (within 90 ms of the beat) and, when both reported their
+ * timing, their taps landed within 60 ms of each other. Before, two
+ * Good hits up to 270 ms apart still counted as in sync.
+ */
+export function together(
+  a: number,
+  b: number,
+  da: number | null,
+  db: number | null,
+) {
+  if (a < 2 || b < 2) return false;
+  return da === null || db === null || Math.abs(da - db) <= 60;
+}
 export class Heartbeat extends BaseEngine {
   song: ReturnType<typeof chart>;
   grades: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
   synced = new Set<number>();
+  deltas: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
   relays = new Set<string>();
   constructor(
     run: string,
@@ -50,21 +66,24 @@ export class Heartbeat extends BaseEngine {
     )
       throw new Error("INVALID");
     const entries = p.entries.map((pair: any) => {
-      if (!Array.isArray(pair) || pair.length !== 2) throw new Error("INVALID");
+      if (!Array.isArray(pair) || pair.length < 2 || pair.length > 3)
+        throw new Error("INVALID");
       const id = integer(pair[0], 0, this.song.notes.length - 1),
         g = integer(pair[1], 0, 3),
+        delta = pair.length === 3 ? integer(pair[2], -135, 135) : null,
         note = this.song.notes[id];
       if (
         !note.seats.includes(seat) ||
         now < this.startAt + note.ms + (g > 0 ? note.duration || 0 : 0) - 400
       )
         throw new Error("INVALID");
-      return [id, g];
+      return [id, g, delta] as [number, number, number | null];
     });
     let changed = false;
-    for (const [id, g] of entries) {
+    for (const [id, g, delta] of entries) {
       if (this.grades[seat].has(id)) continue;
       this.grades[seat].set(id, g);
+      if (delta !== null) this.deltas[seat].set(id, delta);
       changed = true;
       const relay = this.song.notes[id].relay;
       if (relay && !this.relays.has(relay)) {
@@ -80,9 +99,13 @@ export class Heartbeat extends BaseEngine {
       }
       if (
         this.song.notes[id].sync &&
-        g > 0 &&
-        (this.grades[(1 - seat) as Seat].get(id) || 0) > 0 &&
-        !this.synced.has(id)
+        !this.synced.has(id) &&
+        together(
+          g,
+          this.grades[(1 - seat) as Seat].get(id) || 0,
+          delta,
+          this.deltas[(1 - seat) as Seat].get(id) ?? null,
+        )
       ) {
         this.synced.add(id);
         this.ctx.emit("sync", { note: id });
@@ -94,7 +117,7 @@ export class Heartbeat extends BaseEngine {
     if (this.result || now < this.startAt + this.song.duration + 5000)
       return false;
     const syncCount = this.song.notes.filter((n) => n.sync).length,
-      percent = Math.round((this.synced.size / syncCount) * 100),
+      percent = Math.round((this.synced.size / Math.max(1, syncCount)) * 100),
       scores = this.grades.map((x) =>
         [...x.values()].reduce((a, b) => a + b, 0),
       );

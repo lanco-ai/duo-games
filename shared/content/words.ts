@@ -33,29 +33,27 @@ const romance: Record<string, string> = {
 };
 function bank(source: Record<string, string>, library: string): Word[] {
   return Object.entries(source).flatMap(([cat, line]) =>
-    line
-      .split(" ")
-      .map((w, i) => ({
-        w,
-        cat,
-        library,
-        lvl: 1 + Math.min(2, Math.floor(i / (library === "日常" ? 10 : 7))),
-        alt:
-          (
-            {
-              自行车: ["单车", "脚踏车"],
-              猫: ["小猫"],
-              狗: ["小狗"],
-              西红柿炒蛋: ["番茄炒蛋"],
-              手机: ["移动电话"],
-              公交车: ["公共汽车"],
-              U盘: ["优盘"],
-              拥抱: ["抱抱"],
-              比心: ["笔芯"],
-              一见钟情: ["一见倾心"],
-            } as Record<string, string[]>
-          )[w] || [],
-      })),
+    line.split(" ").map((w, i) => ({
+      w,
+      cat,
+      library,
+      lvl: 1 + Math.min(2, Math.floor(i / (library === "日常" ? 10 : 7))),
+      alt:
+        (
+          {
+            自行车: ["单车", "脚踏车"],
+            猫: ["小猫"],
+            狗: ["小狗"],
+            西红柿炒蛋: ["番茄炒蛋"],
+            手机: ["移动电话"],
+            公交车: ["公共汽车"],
+            U盘: ["优盘"],
+            拥抱: ["抱抱"],
+            比心: ["笔芯"],
+            一见钟情: ["一见倾心"],
+          } as Record<string, string[]>
+        )[w] || [],
+    })),
   );
 }
 export const words: Word[] = [

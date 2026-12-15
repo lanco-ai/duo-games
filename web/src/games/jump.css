@@ -60,10 +60,10 @@
 }
 .jump-view {
   position: relative;
-  border-radius: 22px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   overflow: hidden;
-  border: 3px solid #3a2618;
-  box-shadow: 0 6px 0 rgba(58, 38, 24, 0.25);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.25);
 }
 .jump-view > svg {
   display: block;
@@ -74,7 +74,7 @@
 .jump-tag {
   font-size: 11px;
   font-weight: 700;
-  fill: #3a2618;
+  fill: #4a2e1d;
   paint-order: stroke;
   stroke: #fff;
   stroke-width: 3px;
@@ -102,9 +102,9 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: rgba(255, 255, 255, 0.92);
-  border: 3px solid #3a2618;
+  border: 2px solid var(--pencil);
   color: #523c47;
   text-align: center;
   animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);

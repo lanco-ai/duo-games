@@ -37,6 +37,7 @@ export class DrawGuess extends BaseEngine {
   roundPoints = 0;
   roundTime = 0;
   fastest: { word: string; time: number } | null = null;
+  used = new Set<string>();
   bytes = 0;
   constructor(
     run: string,
@@ -72,10 +73,20 @@ export class DrawGuess extends BaseEngine {
             library: "我们的回忆",
           }) as Word,
       );
-    let pool = [...words, ...own].filter((w) =>
+    const all = [...words, ...own].filter((w) =>
       (this.options.libraries as string[]).includes(w.library),
     );
-    if (!pool.length) throw new Error("NEED_WORDS");
+    if (!all.length) throw new Error("NEED_WORDS");
+    // Never offer a word that was already drawn this game: with a small
+    // custom library the guesser would otherwise know the answers by round 3.
+    const fresh = all.filter((w) => !this.used.has(w.w));
+    const pool =
+      fresh.length >= 3
+        ? fresh
+        : [
+            ...fresh,
+            ...words.filter((w) => w.library === "日常" && !this.used.has(w.w)),
+          ];
     const picked: Word[] = [];
     for (let lvl = 1; lvl <= 3; lvl++) {
       const available = pool.filter(
@@ -128,6 +139,7 @@ export class DrawGuess extends BaseEngine {
   }
   choose(index: number, now: number) {
     this.answer = this.choice[index];
+    this.used.add(this.answer.w);
     this.phase = "drawing";
     this.started = now;
     this.deadline = now + Number(this.options.seconds) * 1000;

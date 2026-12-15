@@ -1,10 +1,10 @@
-/* 潮汐棋：和半途岛同一套视觉语言（深棕描边 3px、实色底投影、奶油纸面、站酷快乐体）。
+/* 潮汐棋：和半途岛同一套手绘视觉语言（铅笔棕细描边、不规整圆角、浅投影、奶油纸面、毛笔字标题）。
  * 层次：海（背景）→ 海湾棋盘（地形 → 水 → 棋子）→ 抬头信息 / 侧栏 → 结算与提示。
  * 所有类名和动画都以 tide- 开头，不影响站内其他页面。 */
 .tide-stage,
 .tide-overlay,
 .tide-entry {
-  --ink: #3a2618;
+  --ink: #4a2e1d;
   --paper: #fff8e1;
   --card: #fffdf6;
   --gold: #ffd23f;
@@ -21,8 +21,8 @@
   max-width: 480px;
   margin: 0 auto;
   padding: 10px 10px 14px;
-  border: 3px solid var(--ink);
-  border-radius: 26px;
+  border: 2px solid var(--pencil);
+  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
   color: var(--ink);
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cpath d='M8 30q10-8 20 0t20 0M68 50q10-8 20 0t20 0M70 12q8-6 16 0' fill='none' stroke='%23ffffff' stroke-opacity='.25' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"),
@@ -32,7 +32,7 @@
       var(--sea) 55%,
       var(--sea-deep)
     );
-  box-shadow: 0 6px 0 rgba(58, 38, 24, 0.3);
+  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -58,10 +58,10 @@
   width: 46px;
   height: 46px;
   padding: 0;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   cursor: pointer;
   transition:
     transform 0.12s,
@@ -73,7 +73,7 @@
 }
 .tide-round:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .tide-scoreboard {
   flex: 1;
@@ -85,10 +85,10 @@
   align-items: center;
   height: 52px;
   padding: 0 8px;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .tide-side {
   position: relative;
@@ -125,7 +125,7 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: #efe4cf;
   font-size: 11px;
@@ -159,7 +159,7 @@
   top: -14px;
   right: 0;
   padding: 0 6px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--gold);
   font-size: 12px;
@@ -184,10 +184,10 @@
   gap: 2px;
   min-width: 50px;
   padding: 4px 8px;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .tide-turn > b {
   font-family: var(--display);
@@ -233,7 +233,7 @@
 }
 .tide-live {
   padding: 1px 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #efe4cf;
   font-size: 11px;
@@ -250,8 +250,8 @@
   position: relative;
   height: 46px;
   margin-top: 6px;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: var(--card);
 }
 .tide-chart svg {
@@ -282,7 +282,7 @@
   right: 12px;
   z-index: 2;
   padding: 0 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
   font-size: 11px;
@@ -296,7 +296,7 @@
   width: 26px;
   height: 26px;
   transform: translate(-50%, -50%);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--gold);
   font-family: var(--display);
@@ -323,10 +323,10 @@
   min-width: 250px;
   margin: 0 auto;
   padding: 5px;
-  border: 3px solid var(--ink);
-  border-radius: 20px;
+  border: 2px solid var(--pencil);
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: #c79a62;
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
 }
 .tide-cell {
   position: relative;
@@ -403,7 +403,7 @@
     transform: translateY(-2px);
     box-shadow:
       inset 0 0 0 3px #fff,
-      0 3px 0 rgba(58, 38, 24, 0.35);
+      1px 3px 0 rgba(91, 58, 38, 0.3);
   }
 }
 .tide-cell.option:active {
@@ -442,12 +442,12 @@
   place-items: center;
   width: 88%;
   height: 88%;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
   box-shadow:
     inset 0 0 0 3px var(--owner),
-    0 3px 0 rgba(58, 38, 24, 0.35);
+    1px 3px 0 rgba(91, 58, 38, 0.3);
   animation: tide-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .tide-token:not(.active) {
@@ -474,7 +474,7 @@
   right: -4px;
   z-index: 3 !important;
   padding: 0 4px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--gold);
   font-size: 10px;
@@ -496,8 +496,8 @@
   display: grid;
   gap: 8px;
   padding: 12px 8px 6px;
-  border: 3px solid var(--ink);
-  border-radius: 18px;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: var(--paper);
   animation: tide-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
@@ -507,7 +507,7 @@
   left: 14px;
   margin: 0;
   padding: 0 10px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
   line-height: 1.5;
@@ -528,7 +528,7 @@
   gap: 6px;
   padding: 3px 8px 3px 3px;
   border: 2.5px solid var(--player);
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: var(--card);
 }
 .tide-mini-card {
@@ -536,7 +536,7 @@
   place-items: center;
   width: 32px;
   height: 42px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 8px;
   background: #fff;
 }
@@ -585,8 +585,8 @@
   gap: 1px;
   min-height: 98px;
   padding: 6px 3px 6px;
-  border: 3px solid var(--ink);
-  border-radius: 14px;
+  border: 2px solid var(--pencil);
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: var(--card);
   box-shadow: 0 4px 0 #c99a52;
   cursor: pointer;
@@ -657,7 +657,7 @@
   position: relative;
   width: 100%;
   padding: 12px;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: linear-gradient(#a6e07f, #6fcb45);
   box-shadow: 0 5px 0 #3d7a22;
@@ -710,8 +710,8 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border: 3px solid var(--ink);
-  border-radius: 18px;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: var(--paper);
 }
 .tide-played {
@@ -734,7 +734,7 @@
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
 }
@@ -758,10 +758,10 @@
 .tide-chip {
   position: relative;
   padding: 7px 14px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   font-weight: 800;
   cursor: pointer;
 }
@@ -878,11 +878,11 @@
   width: min(320px, calc(100vw - 32px));
   padding: 22px 20px 18px;
   transform: translate(-50%, -50%);
-  border: 3px solid var(--ink);
-  border-radius: 28px;
+  border: 2px solid var(--pencil);
+  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
   background: var(--paper);
   box-shadow:
-    0 10px 0 rgba(58, 38, 24, 0.35),
+    1px 10px 0 rgba(91, 58, 38, 0.3),
     0 0 0 100vmax rgba(20, 30, 50, 0.35);
   color: var(--ink);
   animation: tide-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -911,10 +911,10 @@
   margin: 0;
   padding: 9px 18px;
   transform: translateX(-50%);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   color: var(--ink);
   font-weight: 800;
   white-space: nowrap;
@@ -928,8 +928,8 @@
   width: 100%;
   margin-bottom: 12px;
   padding: 10px 16px 10px 10px;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
+  border: 2px solid var(--pencil);
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: linear-gradient(135deg, #d6f1fd, #7fc8ee);
   box-shadow: 0 5px 0 #23709f;
   color: var(--ink);
@@ -949,8 +949,8 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fffdf6;
 }
 .tide-entry-icon svg {
@@ -1050,7 +1050,7 @@
   right: 4px;
   bottom: 8px;
   z-index: 5;
-  box-shadow: 0 6px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
   pointer-events: none;
   animation:
     tide-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1),
@@ -1094,7 +1094,7 @@
 .tide-note {
   margin: 0;
   padding: 6px 12px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #e2f7d2;
   font-size: 13px;
@@ -1108,7 +1108,7 @@
   width: 100%;
   padding: 10px;
   border: 2.5px dashed #c99a52;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   font-size: 14px;
   font-weight: 800;
   text-align: center;

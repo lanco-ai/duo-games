@@ -10,6 +10,7 @@ import {
   transferPath,
   profile,
   remember,
+  sideRoom,
   roomAppearances,
   roomLink,
   roomStorageKey,
@@ -35,7 +36,8 @@ export function Home({ online }: { online: number | null }) {
     [deviceLast, setDeviceLast] = useState<string | null>(null),
     [privacy, setPrivacy] = useState(false),
     [allGames, setAllGames] = useState(location.hash === "#games"),
-    [toast, setToast] = useState("");
+    [toast, setToast] = useState(""),
+    [wantHash, setWantHash] = useState("");
   const cancelling = useRef(false),
     codeInput = useRef<HTMLInputElement>(null);
   const cachedLast = localStore.getItem(roomStorageKey("lastRoom")),
@@ -66,7 +68,7 @@ export function Home({ online }: { online: number | null }) {
       await bindDevice(data.code, data.token).catch(() => {});
       if (wantGame)
         sessionStore.setItem(roomStorageKey("propose." + data.code), wantGame);
-      location.assign(roomLink(data.code));
+      location.assign(roomLink(data.code) + wantHash);
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);
@@ -76,8 +78,9 @@ export function Home({ online }: { online: number | null }) {
     data: { code: string; token: string },
     p: Profile,
   ) {
-    remember(data, p);
-    await bindDevice(data.code, data.token).catch(() => {});
+    remember(data, p, true);
+    if (!sideRoom(data.code))
+      await bindDevice(data.code, data.token).catch(() => {});
     location.assign(roomLink(data.code));
   }
   async function startMatching(p: Profile) {
@@ -153,8 +156,9 @@ export function Home({ online }: { online: number | null }) {
       setBusy(false);
     }
   }
-  function startCreate(random: boolean) {
+  function startCreate(random: boolean, hash = "") {
     setWantGame("");
+    setWantHash(hash);
     setRandomMode(random);
     setError("");
     setCreating(true);
@@ -165,7 +169,7 @@ export function Home({ online }: { online: number | null }) {
     setTimeout(() => setToast(""), 2600);
   }
   const go = (hash: string) =>
-    back ? location.assign(roomLink(last!) + hash) : startCreate(false);
+    back ? location.assign(roomLink(last!) + hash) : startCreate(false, hash);
   return (
     <div class="home-page">
       <Scene ground />
@@ -401,7 +405,7 @@ export function Home({ online }: { online: number | null }) {
             天没有活动的房间会自动清理，也可以在房间设置里解散房间。浏览器清除数据后，需使用原设备生成的换设备链接恢复座位。
           </p>
           <p class="muted small-print">
-            标题字体：站酷快乐体（SIL Open Font License 1.1）
+            标题字体：马善政毛笔楷书、Patrick Hand（均为 SIL Open Font License 1.1）
           </p>
         </Modal>
       )}

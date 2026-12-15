@@ -1,8 +1,8 @@
 /* 半途岛
  * 层次：海（最底）→ 两岸陆地 → 地块与作物、建筑 → 抬头信息 → 种子气泡/面板 → 飞行物与提示
- * 统一语言：深棕描边 3px、底部实色投影表示“可按”、奶油纸面板、站酷快乐体做标题和数字。 */
+ * 统一语言：铅笔棕细描边、不规整的手绘圆角、底部浅投影表示“可按”、奶油纸面板、毛笔字做标题。 */
 .isle {
-  --ink: #3a2618;
+  --ink: #4a2e1d;
   --paper: #fff8e1;
   --card: #fffdf6;
   --sand: #f3d9a4;
@@ -103,7 +103,7 @@
   position: absolute;
   inset: 0;
   z-index: 0;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 44% 56% 48% 52% / 40% 44% 56% 60%;
   background:
     radial-gradient(
@@ -121,7 +121,7 @@
     linear-gradient(170deg, #9ad884, var(--grass) 55%, var(--grass-dark));
   box-shadow:
     0 0 0 9px var(--sand),
-    0 0 0 12px rgba(58, 38, 24, 0.85),
+    0 0 0 12px rgba(91, 58, 38, 0.85),
     0 0 0 26px rgba(255, 255, 255, 0.22),
     0 16px 0 12px rgba(20, 80, 120, 0.22);
 }
@@ -139,14 +139,14 @@
   margin: 0;
   padding: 3px 12px;
   transform: translateX(-50%);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
   font-family: var(--display);
   font-size: 14px;
   font-weight: 400;
   white-space: nowrap;
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.3);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
 }
 .isle .shore.mine .shore-tag {
   background: var(--gold);
@@ -200,8 +200,8 @@
 .isle .soil {
   position: absolute;
   inset: 22% 0 0;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: repeating-linear-gradient(
     175deg,
     #a3713f 0 7px,
@@ -209,7 +209,7 @@
   );
   box-shadow:
     inset 0 -6px 0 rgba(0, 0, 0, 0.18),
-    0 4px 0 rgba(58, 38, 24, 0.35);
+    1px 4px 0 rgba(91, 58, 38, 0.3);
   transition: background 0.4s;
 }
 .isle .plot.wet .soil {
@@ -224,7 +224,7 @@
 .isle .plot.ripe.actionable .soil {
   box-shadow:
     inset 0 -6px 0 rgba(0, 0, 0, 0.18),
-    0 4px 0 rgba(58, 38, 24, 0.35),
+    1px 4px 0 rgba(91, 58, 38, 0.3),
     0 0 0 4px var(--gold),
     0 0 18px 4px rgba(255, 210, 63, 0.6);
 }
@@ -255,7 +255,7 @@
   z-index: 2;
   padding: 1px 7px;
   transform: translateX(-50%);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
   font-size: 11px;
@@ -273,10 +273,10 @@
   place-items: center;
   width: 46%;
   aspect-ratio: 1;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.3);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   animation: isle-nudge 1.6s ease-in-out infinite;
 }
 .isle .water-badge svg {
@@ -360,7 +360,7 @@
 .isle .building span {
   margin-top: -4px;
   padding: 1px 10px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
   font-family: var(--display);
@@ -467,9 +467,9 @@
 .isle .hud-round,
 .isle .level-chip,
 .isle .hud-bag {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   transition:
     transform 0.12s,
     box-shadow 0.12s;
@@ -509,7 +509,7 @@
   width: clamp(84px, 22vw, 140px);
   height: 20px;
   overflow: hidden;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #efe4cf;
 }
@@ -540,7 +540,7 @@
   width: 58px;
   height: 58px;
   padding: 0;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
 }
 .isle .hud-bag svg {
   width: 42px;
@@ -570,14 +570,14 @@
   .isle .level-chip:hover,
   .isle .hud-bag:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 rgba(58, 38, 24, 0.45);
+    box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
   }
 }
 .isle .hud-round:active,
 .isle .level-chip:active,
 .isle .hud-bag:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 
 /* ---------- 飞进背包 ---------- */
@@ -592,14 +592,14 @@
 .isle .flyer svg {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 3px 0 rgba(58, 38, 24, 0.3));
+  filter: drop-shadow(1px 3px 0 rgba(91, 58, 38, 0.3));
 }
 .isle .flyer b {
   position: absolute;
   right: -10px;
   top: -8px;
   padding: 0 6px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--gold);
   font-size: 13px;
@@ -618,10 +618,10 @@
   gap: 6px;
   padding: 8px;
   transform: translate(-50%, calc(-100% - 12px));
-  border: 3px solid var(--ink);
-  border-radius: 22px;
+  border: 2px solid var(--pencil);
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: var(--paper);
-  box-shadow: 0 6px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
   animation: isle-pop-up 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
 .isle .seed-pop.below {
@@ -635,7 +635,7 @@
   width: 16px;
   height: 16px;
   transform: rotate(45deg);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-top: 0;
   border-left: 0;
   background: var(--paper);
@@ -652,7 +652,7 @@
   width: 64px;
   padding: 4px 2px 6px;
   border: 2.5px solid transparent;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: none;
   transition: transform 0.12s;
 }
@@ -718,7 +718,7 @@
   max-height: 86dvh;
   overflow-y: auto;
   padding: 16px 16px max(18px, env(safe-area-inset-bottom));
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-bottom: 0;
   border-radius: 28px 28px 0 0;
   background: var(--paper);
@@ -729,9 +729,9 @@
     align-items: center;
   }
   .isle .sheet {
-    border-bottom: 3px solid var(--ink);
-    border-radius: 28px;
-    box-shadow: 0 10px 0 rgba(58, 38, 24, 0.35);
+    border-bottom: 2px solid var(--pencil);
+    border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
+    box-shadow: 1px 10px 0 rgba(91, 58, 38, 0.3);
     animation: isle-pop-up 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
   }
 }
@@ -753,10 +753,10 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
 }
 .isle .sheet-close svg {
   width: 18px;
@@ -782,10 +782,10 @@
   display: grid;
   justify-items: center;
   padding: 8px 4px 6px;
-  border: 2.5px solid var(--ink);
-  border-radius: 18px;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: var(--card);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.2);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.2);
 }
 .isle .sticker svg {
   width: 46px;
@@ -828,8 +828,8 @@
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border: 2.5px solid var(--ink);
-  border-radius: 18px;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: var(--card);
 }
 .isle .recipe.short {
@@ -865,7 +865,7 @@
   justify-self: center;
   width: 0;
   height: 0;
-  border-left: 11px solid var(--ink);
+  border-left: 2.5px solid var(--pencil);
   border-top: 8px solid transparent;
   border-bottom: 8px solid transparent;
 }
@@ -881,7 +881,7 @@
 .isle .chip-button,
 .isle .big-action {
   position: relative;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: linear-gradient(#a6e07f, #6fcb45);
   box-shadow: 0 4px 0 #3d7a22;
@@ -942,7 +942,7 @@
   gap: 10px;
   padding: 6px 10px;
   border: 2.5px solid #d8c4a0;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: var(--card);
 }
 .isle .cargo-row.on {
@@ -964,7 +964,7 @@
   width: 34px;
   height: 34px;
   padding: 0;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 50%;
   background: var(--card);
   font-size: 20px;
@@ -992,8 +992,8 @@
 .isle .note-field textarea {
   padding: 10px 12px 18px;
   resize: none;
-  border: 2.5px solid var(--ink);
-  border-radius: 14px;
+  border: 2px solid var(--pencil);
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background:
     repeating-linear-gradient(transparent 0 27px, #eadbbd 27px 28px) 0 9px,
     #fffdf6;
@@ -1015,8 +1015,8 @@
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border: 2.5px solid var(--ink);
-  border-radius: 18px;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: var(--card);
 }
 .isle .build-row svg {
@@ -1036,7 +1036,7 @@
   position: relative;
   height: 12px;
   overflow: hidden;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #efe4cf;
 }
@@ -1058,7 +1058,7 @@
 .isle .letter-paper {
   margin: 0 0 14px;
   padding: 14px 16px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 6px 20px 6px 20px;
   background:
     repeating-linear-gradient(transparent 0 29px, #eadbbd 29px 30px) 0 13px,
@@ -1079,10 +1079,10 @@
   gap: 4px;
   padding: 18px 28px;
   transform: translate(-50%, -50%);
-  border: 3px solid var(--ink);
-  border-radius: 26px;
+  border: 2px solid var(--pencil);
+  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
   background: var(--paper);
-  box-shadow: 0 8px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 8px 0 rgba(91, 58, 38, 0.3);
   animation: isle-level-up 2.6s cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
 }
 .isle .level-up .shell-badge {
@@ -1107,10 +1107,10 @@
   margin: 0;
   padding: 9px 18px;
   transform: translateX(-50%);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: var(--card);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   font-weight: 800;
   white-space: nowrap;
   animation: isle-toast-in 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
@@ -1124,11 +1124,11 @@
   width: 100%;
   margin-bottom: 12px;
   padding: 10px 16px 10px 10px;
-  border: 3px solid #3a2618;
-  border-radius: 22px;
+  border: 2px solid var(--pencil);
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: linear-gradient(135deg, #e2f7d2, #8fd36b);
   box-shadow: 0 5px 0 #3d7a22;
-  color: #3a2618;
+  color: #4a2e1d;
   text-align: left;
   transition: transform 0.15s;
 }
@@ -1144,8 +1144,8 @@
   place-items: center;
   width: 52px;
   height: 52px;
-  border: 2.5px solid #3a2618;
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #bfe6ff;
 }
 .isle-entry-icon svg {
@@ -1328,7 +1328,7 @@
   margin: 0 0 4px;
   padding: 6px 12px;
   border: 2.5px dashed #c99a52;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   font-weight: 800;
   font-size: 14px;
   text-align: center;

@@ -35,10 +35,27 @@ export function profile(): Profile | undefined {
     return undefined;
   }
 }
-export function remember(data: { code: string; token: string }, p?: Profile) {
+export function remember(
+  data: { code: string; token: string },
+  p?: Profile,
+  matched = false,
+) {
   localStore.setItem(roomStorageKey("token." + data.code), data.token);
-  localStore.setItem(roomStorageKey("lastRoom"), data.code);
+  if (matched) localStore.setItem(roomStorageKey("matched." + data.code), "1");
+  if (!sideRoom(data.code))
+    localStore.setItem(roomStorageKey("lastRoom"), data.code);
   if (p) localStore.setItem("duo.profile", JSON.stringify(p));
+}
+// A room from random matching must not replace the couple's own room as the
+// one Home goes back to, as long as that own room is still on this device.
+export function sideRoom(code: string) {
+  if (!localStore.getItem(roomStorageKey("matched." + code))) return false;
+  const own = localStore.getItem(roomStorageKey("lastRoom"));
+  return (
+    !!own &&
+    own !== code &&
+    !!localStore.getItem(roomStorageKey("token." + own))
+  );
 }
 type Appearance = Pick<Profile, "avatar" | "color">;
 export function roomAppearances(

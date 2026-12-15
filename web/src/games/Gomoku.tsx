@@ -14,8 +14,8 @@ export default function Gomoku(p: GameProps) {
     setPending(null);
     setWarning("");
   }, [d.move, d.turn, d.revision, p.view.run]);
-  const touch =
-    matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  // A touchscreen laptop used with a mouse should not need two clicks.
+  const touch = matchMedia("(pointer: coarse)").matches;
   const stoneColor = (seat: number) =>
     seat === d.blackSeat ? "black" : "white";
   const stoneName = (seat: number) => (seat === d.blackSeat ? "黑棋" : "白棋");

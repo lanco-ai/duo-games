@@ -70,7 +70,7 @@ export default function Puzzle(p: GameProps) {
       ctx.strokeStyle = "rgba(255,255,255,.55)";
       ctx.lineWidth = 2.4;
       ctx.stroke(path);
-      ctx.strokeStyle = "#3A2618";
+      ctx.strokeStyle = "#5B3A26";
       ctx.lineWidth = 1.3;
       ctx.stroke(path);
       return { canvas: c, margin };
@@ -264,7 +264,7 @@ export default function Puzzle(p: GameProps) {
     ctx.translate(pan.current.x, pan.current.y);
     ctx.scale(pan.current.scale, pan.current.scale);
     ctx.fillStyle = "#FFF8E8";
-    ctx.strokeStyle = "#3A2618";
+    ctx.strokeStyle = "#5B3A26";
     ctx.lineWidth = 4 / pan.current.scale;
     ctx.fillRect(-6, -6, d.width + 12, d.height + 12);
     ctx.strokeRect(-6, -6, d.width + 12, d.height + 12);
@@ -307,7 +307,7 @@ export default function Puzzle(p: GameProps) {
         hy = hand.current.y,
         tint = p.room.profiles[(1 - p.seat) as 0 | 1]?.color || "#4D9DFF";
       ctx.fillStyle = tint;
-      ctx.strokeStyle = "#3A2618";
+      ctx.strokeStyle = "#5B3A26";
       ctx.lineWidth = 2.2 * k;
       ctx.beginPath();
       ctx.ellipse(hx, hy + 6 * k, 9 * k, 8 * k, 0, 0, Math.PI * 2);
@@ -320,7 +320,15 @@ export default function Puzzle(p: GameProps) {
         [10, -6],
       ]) {
         ctx.beginPath();
-        ctx.ellipse(hx + dx * k, hy + dy * k, 3.6 * k, 4.2 * k, 0, 0, Math.PI * 2);
+        ctx.ellipse(
+          hx + dx * k,
+          hy + dy * k,
+          3.6 * k,
+          4.2 * k,
+          0,
+          0,
+          Math.PI * 2,
+        );
         ctx.fill();
         ctx.stroke();
       }

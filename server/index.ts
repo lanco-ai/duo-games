@@ -25,6 +25,7 @@ import {
   normalize as normalizeIsland,
   rewardFor,
   withdrawCards,
+  depositCards,
   type Island,
 } from "../shared/island/rules";
 import { loadKeys, Pusher, validSubscription, type PushMessage } from "./push";
@@ -111,6 +112,10 @@ export function createApp(options: Options = {}) {
       const r = withdrawCards(saved.island, seat);
       if (r.cards.length) saveIsland(code, saved.version + 1, r.island);
       return r.cards;
+    },
+    returnCards(code: string, seat: Seat, cards: string[]) {
+      const saved = loadIsland(code);
+      saveIsland(code, saved.version + 1, depositCards(saved.island, seat, cards));
     },
     reward(code: string, seat: Seat, won: boolean) {
       const saved = loadIsland(code);

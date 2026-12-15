@@ -1,9 +1,11 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useGame, type GameProps } from "./common";
 export default function Survival(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     [draft, setDraft] = useState("");
+  // A new question or phase starts with an empty box, whoever moved on.
+  useEffect(() => setDraft(""), [d.idx, d.phase]);
   const asker = p.seat === d.asker,
     act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, ...extra });
   return (
@@ -30,9 +32,11 @@ export default function Survival(p: GameProps) {
           d.options.map((option: string, i: number) => (
             <button
               style={{ minHeight: 44 }}
+              class={d.highlight === i ? "hinted" : ""}
               disabled={p.disabled || d.own !== null}
               onClick={() => void act("submit", { choice: i })}
             >
+              <span aria-hidden="true">{d.objects[i]?.icon} </span>
               {option}
             </button>
           ))}
@@ -66,20 +70,30 @@ export default function Survival(p: GameProps) {
                 }
                 class={d.highlight === i ? "chosen" : ""}
                 onClick={() => void act("hint", { item: i })}
-                aria-label={"高亮线索" + item.name}
+                aria-label={"用" + item.name + "暗示第 " + (i + 1) + " 个选项"}
               >
                 {item.icon}
                 <small>{item.name}</small>
               </button>
             ))}
           </div>
-          <p>提问者可用物品作暗示，剩余 {d.hints} 次</p>
+          <p>
+            {d.highlight !== null
+              ? `暗示：${d.objects[d.highlight]?.icon} 那个选项`
+              : `提问者可点物品暗示同图标的选项，剩余 ${d.hints} 次`}
+          </p>
         </>
       )}
       {d.answers && (
         <div class="answer-pair">
-          <p>其实我想听：{d.answers[d.asker] || "未选择"}</p>
-          <p>你的回答：{d.answers[1 - d.asker] || "未作答"}</p>
+          <p>
+            {asker ? "其实我想听" : "TA 其实想听"}：
+            {d.answers[d.asker] || "未选择"}
+          </p>
+          <p>
+            {asker ? "TA 的回答" : "你的回答"}：
+            {d.answers[1 - d.asker] || "未作答"}
+          </p>
         </div>
       )}
       {d.phase === "rate" &&

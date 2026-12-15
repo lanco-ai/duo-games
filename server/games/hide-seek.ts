@@ -6,6 +6,7 @@ import { hideScenes } from "../../shared/games/hide-seek/scenes";
 import { unlockedLevel, unlockNext } from "../../shared/games/progress";
 import type { EngineContext, GameOptions } from "../../shared/games/types";
 import type { Seat } from "../../shared/protocol";
+const LAST_ROUND = 3;
 export class HideSeek extends BaseEngine {
   level: number;
   round = 0;
@@ -113,16 +114,18 @@ export class HideSeek extends BaseEngine {
         integer(id, 0, this.map.spots.length - 1),
       );
       this.hiding = id;
+      // Marks hint at decoys plus three spots drawn at random; the real
+      // spot is only marked when the draw happens to land on it, so the
+      // seeker can no longer narrow the search to the five marks.
       this.suspicious = shuffled(
         [
           ...this.decoys,
-          id,
           ...shuffled(
             this.map.spots
               .map((s) => s.id)
-              .filter((s) => s !== id && !this.decoys.includes(s)),
+              .filter((s) => !this.decoys.includes(s)),
             this.seed + this.round * 17,
-          ).slice(0, 2),
+          ).slice(0, 3),
         ],
         this.seed + this.round * 101,
       );
@@ -139,7 +142,20 @@ export class HideSeek extends BaseEngine {
         throw Error("INVALID");
       this.hiding = id;
       this.moves++;
-      this.sound = { room: spot.room, at: now };
+      // The creak no longer pins the hider: it comes from the room left,
+      // the room entered or one other room, so it is a lead, not an answer.
+      const to = this.map.spots[id].room,
+        other = shuffled(
+          [0, 1, 2, 3].filter((r) => r !== spot.room && r !== to),
+          this.seed + this.round * 31 + this.moves,
+        )[0];
+      this.sound = {
+        room: shuffled(
+          [spot.room, to, other],
+          this.seed + this.round * 53 + this.moves * 7,
+        )[0],
+        at: now,
+      };
       return true;
     }
     if (cmd === "fake") {
@@ -244,7 +260,8 @@ export class HideSeek extends BaseEngine {
     this.hint = "本轮结束，交换身份再来";
   }
   next(now: number) {
-    if (this.round === 2) {
+    // Four rounds, so each player hides twice and seeks twice.
+    if (this.round === LAST_ROUND) {
       const winner =
           this.scores[0] === this.scores[1]
             ? -1
@@ -252,9 +269,9 @@ export class HideSeek extends BaseEngine {
               ? 0
               : 1,
         stars =
-          Math.max(...this.scores) >= 250
+          Math.max(...this.scores) >= 330
             ? 3
-            : Math.max(...this.scores) >= 150
+            : Math.max(...this.scores) >= 200
               ? 2
               : 1;
       this.done(
