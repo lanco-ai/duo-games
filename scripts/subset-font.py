@@ -1,7 +1,8 @@
 """Subset the two display fonts (both SIL OFL 1.1).
 
-ZCOOL KuaiLe covers the Chinese characters the UI code uses; Fredoka (bold
-instance) covers ASCII so digits and Latin letters stay round and upright.
+Ma Shan Zheng (brush kai) covers the Chinese characters the UI code uses, for
+the hand-drawn look; Patrick Hand covers ASCII so digits and Latin letters
+match it.
 
 Characters come from every UI-facing source: web/src, server/, and shared/
 except the large content banks in shared/content (words, questions, cards,
@@ -10,11 +11,13 @@ test tests/unit/font-subset.test.ts fails when a new UI character is missing,
 so rerun this script whenever it does.
 
 Usage: python3 -m venv /tmp/fontenv && /tmp/fontenv/bin/pip install fonttools brotli
-       /tmp/fontenv/bin/python scripts/subset-font.py ZCOOLKuaiLe-Regular.ttf ["Fredoka[wdth,wght].ttf"]
-The first argument may also be a folder of the @fontsource/zcool-kuaile
-woff2 slices (npm pack @fontsource/zcool-kuaile; use package/files).
-Sources: https://github.com/google/fonts/tree/main/ofl/zcoolkuaile
-         https://github.com/google/fonts/tree/main/ofl/fredoka
+       /tmp/fontenv/bin/python scripts/subset-font.py MaShanZheng-Regular.ttf
+The first argument may also be a folder of the @fontsource/ma-shan-zheng
+woff2 slices (npm pack @fontsource/ma-shan-zheng; use package/files).
+Latin: pyftsubset patrick-hand-latin-400-normal.woff2 --unicodes=U+0020-007E,U+00B7,U+2022
+  --flavor=woff2 --output-file=web/src/assets/fonts/duo-latin.woff2
+Sources: https://github.com/google/fonts/tree/main/ofl/mashanzheng
+         https://github.com/google/fonts/tree/main/ofl/patrickhand
 """
 import pathlib, subprocess, sys, tempfile
 

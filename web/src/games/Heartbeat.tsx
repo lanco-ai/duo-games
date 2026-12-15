@@ -375,7 +375,7 @@ export default function Heartbeat(p: GameProps) {
           : e.text === "Perfect"
             ? "#FFE066"
             : "#FFFFFF",
-        "#3A2618",
+        "#5B3A26",
       );
       g.globalAlpha = 1;
     }
@@ -392,7 +392,7 @@ export default function Heartbeat(p: GameProps) {
     if (time < 0) {
       const count = Math.ceil(-time / song.beat);
       if (count <= 4)
-        chunkyText(g, String(count), w / 2, 200, 64, "#FFFFFF", "#3A2618");
+        chunkyText(g, String(count), w / 2, 200, 64, "#FFFFFF", "#5B3A26");
     }
     g.fillStyle = "rgba(255,255,255,.75)";
     g.font = '13px "DuoLatin", "DuoDisplay", sans-serif';

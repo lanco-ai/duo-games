@@ -405,7 +405,7 @@ export function Home({ online }: { online: number | null }) {
             天没有活动的房间会自动清理，也可以在房间设置里解散房间。浏览器清除数据后，需使用原设备生成的换设备链接恢复座位。
           </p>
           <p class="muted small-print">
-            标题字体：站酷快乐体（SIL Open Font License 1.1）
+            标题字体：马善政毛笔楷书、Patrick Hand（均为 SIL Open Font License 1.1）
           </p>
         </Modal>
       )}

@@ -16,7 +16,7 @@
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff;
   border: 2px solid #ecd3d8;
   transition:
@@ -73,7 +73,7 @@
 }
 .ludo-board-wrap {
   position: relative;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   overflow: hidden;
   border: 3px solid #523c47;
   box-shadow: 0 6px 0 #cf9a87;
@@ -172,7 +172,7 @@
 .couple-new-stage .ludo-roll-button {
   padding: 14px 28px;
   font-size: 20px;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   box-shadow: 0 5px 0 #b6506c;
 }
 .ludo-dice-row {
@@ -189,7 +189,7 @@
   gap: 4px;
   width: 112px;
   padding: 10px 6px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff;
   border: 2px solid #ecd3d8;
   box-shadow: 0 4px 0 #ecd3d8;
@@ -243,7 +243,7 @@
 .ludo-card {
   width: min(100%, 460px);
   padding: 12px 14px 14px;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   border: 3px solid #523c47;
   background: #fff;
   box-shadow: 0 6px 0 rgba(82, 60, 71, 0.25);

@@ -145,13 +145,13 @@ function Platform({
           width="18"
           height="40"
           fill="#f1e1c4"
-          stroke="#3a2618"
+          stroke="#5B3A26"
           stroke-width="2"
         />
         <path
           d={`M${left},${y + 10} Q${x},${y - 18} ${left + width},${y + 10} Z`}
           fill={index ? "#ff7a9a" : "#e8505b"}
-          stroke="#3a2618"
+          stroke="#5B3A26"
           stroke-width="2.5"
         />
         <circle cx={x - width / 5} cy={y} r="4" fill="#fff" />
@@ -209,7 +209,7 @@ function Platform({
         rx={width / 2}
         ry="11"
         fill={heart ? "#ffd23f" : fill}
-        stroke="#3a2618"
+        stroke="#5B3A26"
         stroke-width="2.5"
       />
       <ellipse
@@ -492,7 +492,7 @@ export default function Jump(p: GameProps) {
               height="40"
               rx="12"
               fill={scene.pad}
-              stroke="#3a2618"
+              stroke="#5B3A26"
               stroke-width="2.5"
             />
             <rect
@@ -530,7 +530,7 @@ export default function Jump(p: GameProps) {
                   cy={t.y + 2}
                   r="3.5"
                   fill="#fff"
-                  stroke="#3a2618"
+                  stroke="#5B3A26"
                 />
                 {d.mode === "sync" && (
                   <text

@@ -10,7 +10,9 @@
   font-display: swap;
 }
 :root {
-  --ink: #3a2618;
+  /* Hand-drawn look: one pencil-brown line colour, a slightly softer ink for text. */
+  --pencil: #5b3a26;
+  --ink: #4a2e1d;
   --ink-2: #6b4f3a;
   --ink-3: #9a7d63;
   --cream: #fff8e1;
@@ -162,7 +164,7 @@ img {
     radial-gradient(circle at 70% 70%, #8e5a31 0 2.5px, transparent 3.5px) 0 0 /
       58px 44px,
     var(--soil);
-  border-top: 3px solid var(--ink);
+  border-top: 2px solid var(--pencil);
 }
 .scene .grass-edge {
   position: absolute;
@@ -211,7 +213,7 @@ img {
     radial-gradient(circle at 70% 70%, #946036 0 2.5px, transparent 3.5px) 0 0 /
       64px 50px,
     linear-gradient(#a8703f, #8a5a31 70%, #774c29);
-  border-top: 4px solid var(--ink);
+  border-top: 2.5px solid var(--pencil);
 }
 .underground::before {
   content: "";
@@ -222,7 +224,7 @@ img {
   height: 18px;
   background: var(--grass);
   border-bottom: 3px solid #3f8f27;
-  border-top: 4px solid var(--ink);
+  border-top: 2.5px solid var(--pencil);
   border-radius: 0 0 50% 50% / 0 0 100% 100%;
 }
 
@@ -255,7 +257,7 @@ img {
     inset 0 3px 0 rgba(255, 255, 255, 0.55),
     inset 0 -4px 0 rgba(0, 0, 0, 0.1),
     0 5px 0 var(--edge),
-    0 9px 14px rgba(58, 38, 24, 0.22);
+    0 9px 14px rgba(91, 58, 38, 0.22);
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -310,7 +312,7 @@ img {
     inset 0 3px 0 rgba(255, 255, 255, 0.5),
     inset 0 -2px 0 rgba(0, 0, 0, 0.08),
     0 1px 0 var(--edge),
-    0 2px 4px rgba(58, 38, 24, 0.2);
+    0 2px 4px rgba(91, 58, 38, 0.2);
 }
 :is(.primary, .secondary, .go, .pink-button, .danger-button):disabled {
   filter: saturate(0.35) brightness(0.98);
@@ -378,7 +380,7 @@ img {
   box-shadow:
     0 0 0 2.5px #c9701a,
     0 4px 0 2.5px #a85a10,
-    0 7px 10px rgba(58, 38, 24, 0.25);
+    0 7px 10px rgba(91, 58, 38, 0.25);
   font-family: var(--display);
   font-size: 24px;
   line-height: 1;
@@ -431,7 +433,7 @@ img {
   box-shadow:
     0 0 0 2.5px #c9701a,
     0 4px 0 2.5px #a85a10,
-    0 7px 10px rgba(58, 38, 24, 0.25);
+    0 7px 10px rgba(91, 58, 38, 0.25);
   filter: none;
 }
 .round-button .icon path {
@@ -496,11 +498,11 @@ img {
 .panel {
   background: linear-gradient(#fffdf3, #fff1c8);
   border: 4px solid var(--gold);
-  border-radius: 28px;
+  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
   box-shadow:
     inset 0 0 0 3px #fffbea,
     0 6px 0 var(--gold-dark),
-    0 12px 26px rgba(58, 38, 24, 0.24);
+    0 12px 26px rgba(91, 58, 38, 0.24);
 }
 .ribbon {
   display: inline-block;
@@ -512,7 +514,7 @@ img {
   color: #fff;
   background: linear-gradient(#ff8f8f, #f0485e);
   border: 3px solid #a82838;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.35),
     0 4px 0 #a82838;
@@ -535,7 +537,7 @@ img {
       rgba(0, 0, 0, 0.06) 9px 11px
     ),
     linear-gradient(#e6a75f, #c9813e);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 12px;
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.3),
@@ -556,7 +558,7 @@ img {
   border-radius: 999px;
   background: #fffaf0;
   border: 3px solid var(--player, #c99a52);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.25);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.25);
   font-weight: 800;
   font-size: 14px;
   color: var(--ink);
@@ -569,9 +571,9 @@ textarea {
   padding: 10px 14px;
   font-size: 17px;
   border: 3px solid #d9a75a;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fffdf6;
-  box-shadow: inset 0 3px 0 rgba(58, 38, 24, 0.06);
+  box-shadow: inset 1px 3px 0 rgba(91, 58, 38, 0.06);
   outline: none;
 }
 textarea {
@@ -638,7 +640,7 @@ legend {
   margin: 10px auto;
   max-width: 520px;
   padding: 10px 14px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff6c8;
   border: 3px solid #f2c94c;
   color: #6b4f1a;
@@ -684,7 +686,7 @@ dialog[open] .sheet {
   padding: 0;
   background: linear-gradient(#fffdf3, #fff1c8);
   border: 4px solid var(--gold);
-  border-radius: 28px;
+  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
   box-shadow:
     inset 0 0 0 3px #fffbea,
     0 6px 0 var(--gold-dark),
@@ -839,12 +841,12 @@ dialog[open] .sheet {
   gap: 3px;
   padding: 12px 10px 12px;
   text-align: center;
-  border-radius: 24px;
+  border-radius: 24px 11px 22px 13px / 13px 22px 11px 24px;
   background: linear-gradient(#fffdf3, #fff1c8);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   box-shadow:
     inset 0 0 0 3px #fffbea,
-    0 6px 0 #5c3a1c,
+    1px 6px 0 rgba(91, 58, 38, 0.32),
     0 10px 16px rgba(30, 15, 5, 0.3);
   transition: transform 0.12s;
 }
@@ -852,13 +854,13 @@ dialog[open] .sheet {
   transform: translateY(4px);
   box-shadow:
     inset 0 0 0 3px #fffbea,
-    0 2px 0 #5c3a1c;
+    1px 2px 0 rgba(91, 58, 38, 0.32);
 }
 .game-icon {
   display: block;
   width: 76px;
   height: 76px;
-  filter: drop-shadow(0 4px 0 rgba(58, 38, 24, 0.25));
+  filter: drop-shadow(1px 4px 0 rgba(91, 58, 38, 0.25));
 }
 .icon-text {
   font-family: var(--display);
@@ -974,7 +976,7 @@ dialog[open] .sheet {
   counter-increment: rule;
   position: relative;
   padding: 8px 12px 8px 46px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff;
   border: 2.5px solid #f0d49a;
   font-size: 15px;
@@ -1031,7 +1033,7 @@ dialog[open] .sheet {
   padding: 2px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: #fff;
   border: 3px solid #f0d49a;
   box-shadow: 0 3px 0 #e2c07a;
@@ -1142,11 +1144,11 @@ dialog[open] .sheet {
   width: 96px;
   height: 96px;
   border-radius: 46% 46% 40% 40%;
-  border: 3px dashed rgba(58, 38, 24, 0.5);
+  border: 3px dashed rgba(91, 58, 38, 0.5);
   background: rgba(255, 255, 255, 0.45);
   font-family: var(--display);
   font-size: 40px;
-  color: rgba(58, 38, 24, 0.55);
+  color: rgba(91, 58, 38, 0.55);
 }
 
 /* ---------- room ---------- */
@@ -1220,7 +1222,7 @@ dialog[open] .sheet {
     radial-gradient(circle at 30% 50%, #8e5a31 0 3px, transparent 4px) 0 0 /
       34px 22px,
     linear-gradient(var(--soil), #8a5a31);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 10px 10px 50% 50% / 10px 10px 100% 100%;
   box-shadow: 0 10px 14px rgba(20, 40, 90, 0.2);
 }
@@ -1232,7 +1234,7 @@ dialog[open] .sheet {
   bottom: 62px;
   height: 18px;
   background: var(--grass);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 12px;
   box-shadow:
     inset 0 4px 0 #a6eb6f,
@@ -1288,7 +1290,7 @@ dialog[open] .sheet {
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.9);
   border: 2.5px solid #fff;
-  box-shadow: 0 0 0 2px rgba(58, 38, 24, 0.25);
+  box-shadow: 0 0 0 2px rgba(91, 58, 38, 0.25);
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-2);
@@ -1330,10 +1332,10 @@ dialog[open] .sheet {
   position: relative;
   width: min(100%, 360px);
   padding: 12px 14px;
-  border-radius: 22px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.3);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
 }
 .bubble::before {
   content: "";
@@ -1342,8 +1344,8 @@ dialog[open] .sheet {
   width: 22px;
   height: 22px;
   background: #fff;
-  border-left: 3px solid var(--ink);
-  border-top: 3px solid var(--ink);
+  border-left: 2px solid var(--pencil);
+  border-top: 2px solid var(--pencil);
   transform: rotate(45deg);
 }
 .bubble.from-left::before {
@@ -1620,8 +1622,8 @@ dialog[open] .sheet {
   padding: 10px 18px;
   border-radius: 999px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.35);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   font-family: var(--display);
   font-size: 16px;
   text-align: center;
@@ -1716,7 +1718,7 @@ dialog[open] .sheet {
 .result-highlight p {
   margin: 0 0 6px;
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: #fff;
   border: 2.5px dashed #f0c27a;
   font-size: 14px;
@@ -1742,8 +1744,8 @@ dialog[open] .sheet {
 .result-image {
   display: block;
   width: 100%;
-  border-radius: 18px;
-  border: 3px solid var(--ink);
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
+  border: 2px solid var(--pencil);
 }
 
 /* ---------- intro / ready ---------- */
@@ -1760,7 +1762,7 @@ dialog[open] .sheet {
   gap: 1px;
   min-width: 96px;
   padding: 6px 10px 8px;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: #fff;
   border: 3px solid #f0d49a;
 }
@@ -1832,7 +1834,7 @@ dialog[open] .sheet {
 }
 .scene-picker button {
   padding: 4px;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: #fff;
   border: 3px solid #f0d49a;
   font-family: var(--display);
@@ -1872,7 +1874,7 @@ dialog[open] .sheet {
 .calibration {
   margin-top: 8px;
   padding: 12px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: #fff;
   border: 3px solid #f0d49a;
   text-align: center;
@@ -1952,7 +1954,7 @@ dialog[open] .sheet {
 .journal-entry {
   padding: 10px 12px;
   margin-bottom: 10px;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: #fff;
   border: 2.5px solid #f0d49a;
 }
@@ -2025,19 +2027,19 @@ dialog[open] .sheet {
   align-items: center;
   gap: 2px;
   padding: 10px 8px;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.3);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .gallery-list button span {
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: linear-gradient(#ffcb6b, #ff9a3c);
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-size: 24px;
   color: #fff;
 }
@@ -2083,7 +2085,7 @@ dialog[open] .sheet {
 .artwork img {
   display: block;
   width: 100%;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   border: 3px solid #f0d49a;
   background: #fff;
 }
@@ -2097,7 +2099,7 @@ dialog[open] .sheet {
 .saved-art {
   display: block;
   width: 100%;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
 }
 .history-overview {
   display: grid;
@@ -2107,7 +2109,7 @@ dialog[open] .sheet {
 }
 .history-overview > * {
   padding: 8px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff;
   border: 2.5px solid #f0d49a;
   text-align: center;
@@ -2174,7 +2176,7 @@ dialog[open] .sheet {
 .history-list > *,
 .custom-list > * {
   padding: 8px 12px;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: #fff;
   border: 2.5px solid #f0d49a;
   font-size: 14px;
@@ -2252,10 +2254,10 @@ dialog[open] .sheet {
   align-items: center;
   gap: 8px;
   padding: 12px 14px;
-  border-radius: 22px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.3);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
   text-align: center;
 }
 .agreement p,
@@ -2299,11 +2301,11 @@ dialog[open] .sheet {
   flex: 1;
   min-height: 340px;
   max-height: 780px;
-  border-radius: 24px;
+  border-radius: 24px 11px 22px 13px / 13px 22px 11px 24px;
   overflow: hidden;
-  border: 4px solid var(--ink);
+  border: 2.5px solid var(--pencil);
   box-shadow:
-    0 6px 0 rgba(58, 38, 24, 0.4),
+    1px 6px 0 rgba(91, 58, 38, 0.3),
     0 12px 24px rgba(20, 30, 70, 0.25);
   background: #9fd9ff;
 }
@@ -2329,7 +2331,7 @@ dialog[open] .sheet {
   padding: 6px 14px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.92);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-family: var(--display);
   font-size: 14px;
   white-space: nowrap;
@@ -2364,7 +2366,7 @@ dialog[open] .sheet {
   font-size: 25px;
   line-height: 1;
   color: #fff;
-  text-shadow: 0 2px 0 rgba(58, 38, 24, 0.55);
+  text-shadow: 1px 2px 0 rgba(91, 58, 38, 0.3);
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
@@ -2419,7 +2421,7 @@ dialog[open] .sheet {
 }
 .rhythm-field.in-sync {
   box-shadow:
-    0 6px 0 rgba(58, 38, 24, 0.4),
+    1px 6px 0 rgba(91, 58, 38, 0.3),
     0 0 0 6px rgba(255, 77, 106, 0.55),
     0 0 30px rgba(255, 77, 106, 0.6);
 }
@@ -2465,7 +2467,7 @@ dialog[open] .sheet {
   padding: 6px 14px;
   border-radius: 16px 16px 16px 4px;
   background: #fff;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-weight: 900;
   font-size: 16px;
   color: var(--ink);
@@ -2484,8 +2486,8 @@ dialog[open] .sheet {
   align-items: center;
   justify-content: center;
   gap: 14px;
-  border-radius: 28px;
-  border: 4px solid var(--ink);
+  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
+  border: 2.5px solid var(--pencil);
   background: radial-gradient(
     circle at 50% 30%,
     #6a5cff 0,
@@ -2531,7 +2533,7 @@ dialog[open] .sheet {
   height: 64px;
   border-radius: 50%;
   background: #ffe58a;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   box-shadow: inset -10px -6px 0 #f5cf5c;
 }
 .card-stars {
@@ -2559,7 +2561,7 @@ dialog[open] .sheet {
   color: #fff;
   font-family: var(--display);
   font-size: 15px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .question {
   font-size: 21px;
@@ -2612,7 +2614,7 @@ dialog[open] .sheet {
   text-align: center;
   background: linear-gradient(#fffdf3, #fff1c8);
   border: 4px solid var(--gold);
-  border-radius: 28px;
+  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
   box-shadow:
     inset 0 0 0 3px #fffbea,
     0 6px 0 var(--gold-dark);
@@ -2630,10 +2632,10 @@ dialog[open] .sheet {
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.35);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
 }
 .word-choices .choice:nth-of-type(1) {
   background: #effbe4;
@@ -2655,7 +2657,7 @@ dialog[open] .sheet {
 }
 .word-choices .choice:active {
   transform: translateY(3px);
-  box-shadow: 0 2px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 2px 0 rgba(91, 58, 38, 0.3);
 }
 .draw-prompt {
   display: flex;
@@ -2665,8 +2667,8 @@ dialog[open] .sheet {
   padding: 8px 10px 8px 16px;
   border-radius: 999px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.3);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .draw-prompt strong {
   font-family: var(--display);
@@ -2688,10 +2690,10 @@ dialog[open] .sheet {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   background: #fff;
   border: 10px solid #c98a4b;
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--pencil);
   outline-offset: 0;
   box-shadow:
     inset 0 0 0 3px var(--ink),
@@ -2704,9 +2706,9 @@ dialog[open] .sheet {
   flex-direction: column;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 22px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background: rgba(255, 255, 255, 0.92);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .ink-palette {
   display: flex;
@@ -2718,7 +2720,7 @@ dialog[open] .sheet {
   width: 31px;
   height: 31px;
   border-radius: 50% 46% 52% 44%;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   box-shadow:
     inset -4px -4px 0 rgba(0, 0, 0, 0.15),
     inset 3px 3px 0 rgba(255, 255, 255, 0.35);
@@ -2765,7 +2767,7 @@ dialog[open] .sheet {
   padding: 6px 12px;
   border-radius: 16px 16px 16px 4px;
   background: #fff;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-weight: 700;
   font-size: 14px;
 }
@@ -2798,8 +2800,8 @@ dialog[open] .sheet {
   padding: 10px 14px;
   border-radius: 999px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.25);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.25);
   font-weight: 900;
   font-size: 18px;
   text-align: center;
@@ -2813,7 +2815,7 @@ dialog[open] .sheet {
   left: 50%;
   border-radius: 50%;
   background: #fff;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .thought::before {
   width: 14px;
@@ -2851,12 +2853,12 @@ dialog[open] .sheet {
 }
 .word-pair span {
   padding: 6px 10px;
-  border-radius: 14px;
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
   background: #fff;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-weight: 800;
   text-align: center;
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.25);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.25);
 }
 .word-pair i {
   font-style: normal;
@@ -2872,7 +2874,7 @@ dialog[open] .sheet {
   flex-direction: column;
   gap: 6px;
   padding: 14px;
-  border-radius: 24px;
+  border-radius: 24px 11px 22px 13px / 13px 22px 11px 24px;
   background: linear-gradient(#fffdf3, #fff1c8);
   border: 4px solid var(--gold);
   box-shadow:
@@ -2916,7 +2918,7 @@ dialog[open] .sheet {
 .question-board h2 {
   margin: 0;
   padding: 18px 16px 16px 16px;
-  border-radius: 24px;
+  border-radius: 24px 11px 22px 13px / 13px 22px 11px 24px;
   background:
     repeating-linear-gradient(
       0deg,
@@ -2924,7 +2926,7 @@ dialog[open] .sheet {
       rgba(0, 0, 0, 0.05) 14px 16px
     ),
     linear-gradient(#ffe9b8, #f5c77e);
-  border: 4px solid var(--ink);
+  border: 2.5px solid var(--pencil);
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.5),
     0 6px 0 #8a5a31;
@@ -2958,7 +2960,7 @@ dialog[open] .sheet {
   --e: #c23e6a;
   min-height: 64px;
   padding: 10px 12px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: linear-gradient(#fff, #fff4f8);
   border: 3px solid var(--e);
   box-shadow: 0 5px 0 var(--e);
@@ -2992,9 +2994,9 @@ dialog[open] .sheet {
   align-items: center;
   gap: 6px;
   padding: 14px;
-  border-radius: 24px;
+  border-radius: 24px 11px 22px 13px / 13px 22px 11px 24px;
   background: #fff;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .range-answer strong {
   font-family: var(--display);
@@ -3016,7 +3018,7 @@ dialog[open] .sheet {
   height: 16px;
   border-radius: 999px;
   background: linear-gradient(90deg, #ffd6e0, #ff6f9c);
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .range-answer input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -3024,15 +3026,15 @@ dialog[open] .sheet {
   height: 34px;
   border-radius: 50%;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.35);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
 }
 .range-answer input[type="range"]::-moz-range-thumb {
   width: 30px;
   height: 30px;
   border-radius: 50%;
   background: #fff;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 .ranking {
   display: flex;
@@ -3044,10 +3046,10 @@ dialog[open] .sheet {
   align-items: center;
   gap: 6px;
   padding: 8px 10px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.25);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.25);
   font-weight: 800;
 }
 .ranking span {
@@ -3068,10 +3070,10 @@ dialog[open] .sheet {
 }
 .answer-pair article {
   padding: 12px 10px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.3);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
   text-align: center;
   animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -3136,7 +3138,7 @@ dialog[open] .sheet {
   align-items: center;
   column-gap: 6px;
   padding: 4px 10px 4px 6px;
-  border-radius: 20px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
   background: rgba(255, 255, 255, 0.75);
   border: 3px solid transparent;
 }
@@ -3181,7 +3183,7 @@ dialog[open] .sheet {
   display: grid;
   grid-template-columns: repeat(15, minmax(0, 1fr));
   padding: 10px;
-  border-radius: 22px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   background:
     repeating-linear-gradient(
       100deg,
@@ -3189,7 +3191,7 @@ dialog[open] .sheet {
       transparent 3px 13px
     ),
     linear-gradient(135deg, #f9d9a2, #e8b467);
-  border: 4px solid var(--ink);
+  border: 2.5px solid var(--pencil);
   box-shadow:
     inset 0 0 0 4px #ffe7b8,
     0 8px 0 #8a5a31,
@@ -3272,7 +3274,7 @@ dialog[open] .sheet {
   height: 7px;
   border-radius: 50%;
   background: #fff;
-  border: 1.5px solid var(--ink);
+  border: 2px solid var(--pencil);
 }
 
 /* ---------- my eyes ---------- */
@@ -3292,8 +3294,8 @@ dialog[open] .sheet {
 .maze-board {
   position: relative;
   width: min(100%, 400px, calc(50vh * var(--ratio, 0.8)));
-  border-radius: 20px;
-  border: 4px solid var(--ink);
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
+  border: 2.5px solid var(--pencil);
   background: #b9e88f;
   overflow: hidden;
   box-shadow:
@@ -3416,8 +3418,8 @@ dialog[open] .sheet {
   padding: 8px 18px;
   border-radius: 999px;
   background: #fff;
-  border: 3px solid var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.35);
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   font-family: var(--display);
   font-size: 26px;
   white-space: nowrap;
@@ -3523,7 +3525,7 @@ dialog[open] .sheet {
 .maze-pop {
   padding: 4px 14px;
   border-radius: 999px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fff;
   font-family: var(--display);
   font-size: 18px;
@@ -3564,7 +3566,7 @@ dialog[open] .sheet {
   top: 8px;
   padding: 2px 10px;
   border-radius: 999px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: linear-gradient(#ffd23f, #ff8c1a);
   color: #fff;
   font-family: var(--display);
@@ -3672,15 +3674,15 @@ dialog[open] .sheet {
   padding: 3px 8px;
   border-radius: 999px;
   background: #fff;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   font-weight: 800;
   font-size: 13px;
 }
 .puzzle-game canvas {
   display: block;
   width: 100%;
-  border-radius: 20px;
-  border: 4px solid var(--ink);
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
+  border: 2.5px solid var(--pencil);
   box-shadow:
     0 8px 0 #6e4423,
     0 14px 24px rgba(30, 30, 70, 0.25);
@@ -3688,9 +3690,9 @@ dialog[open] .sheet {
 }
 .puzzle-preview {
   width: 62%;
-  border-radius: 14px;
-  border: 3px solid var(--ink);
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.3);
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
 }
 
 @media (min-width: 720px) {
@@ -3710,8 +3712,8 @@ dialog[open] .sheet {
     padding: 0 14px;
   }
   .lobby-games {
-    border-radius: 28px;
-    border: 4px solid var(--ink);
+    border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
+    border: 2.5px solid var(--pencil);
     margin-top: 20px;
   }
   .lobby-games::before {
@@ -3744,7 +3746,7 @@ dialog[open] .sheet {
   padding: 8px 12px;
   text-align: center;
   background: #fff3b0;
-  color: #3a2618;
+  color: #4a2e1d;
   font-size: 13px;
 }
 .preview-notice a {
@@ -3804,7 +3806,7 @@ dialog[open] .sheet {
 .needs-pair-note {
   margin: 14px 0 4px;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fff1e0;
   color: var(--ink-2);
   font-weight: 600;
@@ -3871,42 +3873,42 @@ dialog[open] .sheet {
 /* 首页：两个主角玩法 + 收起来的小游戏 */
 /* 大厅：和半途岛、潮汐棋同一套视觉（深棕描边、奶油底、实色投影）。只作用于大厅，不改小游戏里的按钮。 */
 .room-page.lobby .round-small {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
   color: var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .room-page.lobby .round-small .icon {
   filter: none;
 }
 .room-page.lobby .round-small:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .room-page.lobby .room-code-button {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   color: var(--ink);
 }
 .room-page.lobby .room-code-button:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .room-page.lobby .round-button .icon {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
   color: var(--ink);
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
 }
 .room-page.lobby .round-button:active .icon {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.45);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .room-page.lobby .round-button span {
   margin-top: 2px;
   padding: 1px 8px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #fffdf6;
   color: var(--ink);
@@ -3914,9 +3916,9 @@ dialog[open] .sheet {
   text-shadow: none;
 }
 .room-page.lobby .network-detail {
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.3);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   color: var(--ink);
 }
 .room-page.lobby .network-detail i {
@@ -3927,7 +3929,7 @@ dialog[open] .sheet {
   .room-page.lobby .room-code-button:hover,
   .room-page.lobby .round-button:hover .icon {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 rgba(58, 38, 24, 0.45);
+    box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
   }
 }
 
@@ -3977,10 +3979,10 @@ dialog[open] .sheet {
   gap: 12px;
   width: 100%;
   padding: 18px 18px 12px;
-  border: 3px solid var(--ink);
-  border-radius: 26px;
+  border: 2px solid var(--pencil);
+  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
   background: #fff8e1;
-  box-shadow: 0 6px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
 }
 .home-panel.with-pair {
   margin-top: 46px;
@@ -4001,7 +4003,7 @@ dialog[open] .sheet {
   width: 100%;
   min-height: 56px;
   padding: 0 20px;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   font-family: var(--display);
   font-size: 21px;
@@ -4018,7 +4020,7 @@ dialog[open] .sheet {
 }
 .home-alt {
   background: #fffdf6;
-  box-shadow: 0 5px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
 }
 @media (hover: hover) {
   .home-go:hover,
@@ -4029,7 +4031,7 @@ dialog[open] .sheet {
     box-shadow: 0 7px 0 #3d7a22;
   }
   .home-alt:hover {
-    box-shadow: 0 7px 0 rgba(58, 38, 24, 0.4);
+    box-shadow: 1px 7px 0 rgba(91, 58, 38, 0.3);
   }
 }
 .home-go:active {
@@ -4039,7 +4041,7 @@ dialog[open] .sheet {
 .home-alt:active,
 .home-alt[aria-expanded="true"] {
   transform: translateY(4px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .home-go:focus-visible,
 .home-alt:focus-visible,
@@ -4073,10 +4075,10 @@ dialog[open] .sheet {
   flex: none;
   min-height: 48px;
   padding: 0 14px;
-  border: 3px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fffdf6;
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   font-family: var(--display);
   font-size: 17px;
   color: var(--ink);
@@ -4122,8 +4124,8 @@ dialog[open] .sheet {
   align-content: start;
   gap: 4px;
   padding: 12px 14px 14px;
-  border: 3px solid var(--ink);
-  border-radius: 22px;
+  border: 2px solid var(--pencil);
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   color: var(--ink);
   text-align: left;
   cursor: pointer;
@@ -4146,15 +4148,15 @@ dialog[open] .sheet {
 }
 .feature:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .feature-art {
   display: grid;
   place-items: center;
   width: 56px;
   height: 56px;
-  border: 2.5px solid var(--ink);
-  border-radius: 16px;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
   background: #fffdf6;
 }
 .feature-art svg {
@@ -4181,10 +4183,10 @@ dialog[open] .sheet {
 }
 .more-games {
   padding: 10px 24px;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #fffdf6;
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   font-family: var(--display);
   font-size: 17px;
   color: var(--ink);
@@ -4192,12 +4194,12 @@ dialog[open] .sheet {
 }
 .more-games[aria-expanded="true"] {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 .home-more .catalog {
   padding: 16px 12px;
-  border: 3px solid var(--ink);
-  border-radius: 26px;
+  border: 2px solid var(--pencil);
+  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
   background: rgba(138, 90, 49, 0.92);
 }
 .home-foot {
@@ -4213,7 +4215,7 @@ dialog[open] .sheet {
   margin: 0;
   padding: 2px 10px;
   border-radius: 999px;
-  background: rgba(58, 38, 24, 0.35);
+  background: rgba(91, 58, 38, 0.35);
 }
 .home-foot div {
   display: flex;
@@ -4226,10 +4228,10 @@ dialog[open] .sheet {
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
-  border: 2.5px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #fffdf6;
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   font-size: 13px;
   font-weight: 800;
   color: var(--ink);
@@ -4281,7 +4283,7 @@ dialog[open] .sheet {
     grid-row: span 2;
     width: 84px;
     height: 84px;
-    border-radius: 22px;
+    border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
   }
   .feature-art svg {
     width: 70px;
@@ -4301,10 +4303,10 @@ dialog[open] .sheet {
 /* ---------- 首页和大厅的弹窗：同一套纸面 ---------- */
 :is(.home-page, .room-page.lobby) dialog .sheet {
   background: #fff8e1;
-  border: 3px solid var(--ink);
-  border-radius: 26px;
+  border: 2px solid var(--pencil);
+  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
   box-shadow:
-    0 8px 0 rgba(58, 38, 24, 0.35),
+    1px 8px 0 rgba(91, 58, 38, 0.3),
     0 18px 40px rgba(20, 20, 60, 0.3);
 }
 :is(.home-page, .room-page.lobby) dialog .sheet-top {
@@ -4312,19 +4314,19 @@ dialog[open] .sheet {
 }
 :is(.home-page, .room-page.lobby) dialog .ribbon {
   padding: 4px 18px 6px;
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   border-radius: 999px;
   background: #fffdf6;
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.35);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   color: var(--ink);
   text-shadow: none;
   font-size: 20px;
 }
 :is(.home-page, .room-page.lobby) dialog .close-button {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
   color: var(--ink);
-  box-shadow: 0 3px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
   text-shadow: none;
 }
 :is(.home-page, .room-page.lobby) dialog .close-button:active {
@@ -4340,7 +4342,7 @@ dialog[open] .sheet {
   box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.6);
 }
 :is(.home-page, .room-page.lobby) dialog .go {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: linear-gradient(#a6e07f, #6fcb45);
   box-shadow: 0 5px 0 #3d7a22;
   color: var(--ink);
@@ -4361,14 +4363,14 @@ dialog[open] .sheet {
   box-shadow: 0 0 0 3px var(--gold);
 }
 :is(.home-page, .room-page.lobby) dialog .secondary {
-  border: 3px solid var(--ink);
+  border: 2px solid var(--pencil);
   background: #fffdf6;
-  box-shadow: 0 4px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
   color: var(--ink);
 }
 :is(.home-page, .room-page.lobby) dialog .secondary:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 rgba(58, 38, 24, 0.4);
+  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
 }
 :is(.home-page, .room-page.lobby) dialog .secondary:disabled {
   border-color: #cdb48e;
