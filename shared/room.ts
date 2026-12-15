@@ -19,6 +19,7 @@ const FOREGROUND = new Set([
   "m-hotpotato",
   "m-snake",
   "m-melon",
+  "m-campus",
 ]);
 export function requiresForeground(gameId: string | undefined) {
   return !!gameId && FOREGROUND.has(gameId);

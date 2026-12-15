@@ -46,7 +46,7 @@ export type Block =
   | { b: "pair"; title?: string; left: string; right: string; names?: [string, string] }
   /** A game with a screen of its own (canvas or layered board). The stage
    * draws it by kind and sends only the listed commands. */
-  | { b: "arena"; kind: "stack" | "melon" | "tiles"; cmds: string[]; data: any };
+  | { b: "arena"; kind: "stack" | "melon" | "tiles" | "campus"; cmds: string[]; data: any };
 
 export interface MiniView {
   status: string;
