@@ -4,11 +4,13 @@ import * as board1 from "./games/board1";
 import * as board2 from "./games/board2";
 import * as minds from "./games/minds";
 import * as coop from "./games/coop";
+import * as board3 from "./games/board3";
 
 export const miniDefs: MiniDef[] = [
   ...Object.values(board1),
   ...Object.values(board2),
   ...Object.values(minds),
   ...Object.values(coop).filter((x) => typeof x === "object"),
+  ...Object.values(board3),
 ] as MiniDef[];
 export const miniDef = (id: string) => miniDefs.find((d) => d.id === id);
