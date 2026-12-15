@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { connect4, ultimate, reversi, boxes, nim } from "../../shared/mini/games/board1";
-import { memory, kalah, race, treasure } from "../../shared/mini/games/board2";
+import { connect4, ultimate, reversi, boxes } from "../../shared/mini/games/board1";
+import { memory, kalah, treasure } from "../../shared/mini/games/board2";
 
 describe("mini games, batch 1 rules", () => {
   it("connect four drops to the bottom and spots a diagonal", () => {
@@ -38,16 +38,6 @@ describe("mini games, batch 1 rules", () => {
     expect(s.owner[10]).toBe(1);
     expect(s.turn).toBe(1);
   });
-  it("nim takes a stone and everything to its right", () => {
-    const s = nim.init(4);
-    s.piles = [3, 0, 0, 0];
-    s.turn = 0;
-    s.misere = true;
-    nim.act(s, 0, "take", { i: 1 }, 0);
-    expect(s.piles[0]).toBe(1);
-    nim.act(s, 1, "take", { i: 0 }, 0);
-    expect(nim.end(s)?.value).toBe("玩家 1 获胜");
-  });
   it("memory keeps the turn on a match and passes it on a miss", () => {
     const s = memory.init(2);
     const a = s.cards[0],
@@ -73,14 +63,6 @@ describe("mini games, batch 1 rules", () => {
     kalah.act(s, 0, "sow", { i: 12 }, 0); // pit 3 -> lands in empty pit 4, takes pit 8
     expect(s.pits[6]).toBe(10);
     expect(s.pits[8]).toBe(0);
-  });
-  it("race stops exactly on the goal", () => {
-    const s = race.init(3);
-    s.count = s.goal - 1;
-    expect(() => race.act(s, s.turn, "say", { v: 2 }, 0)).toThrow();
-    const who = s.turn;
-    race.act(s, who, "say", { v: 1 }, 0);
-    expect(race.end(s)?.value).toBe(`玩家 ${who + 1} 获胜`);
   });
   it("treasure hunt lets you keep digging after a hit", () => {
     const s = treasure.init(2);

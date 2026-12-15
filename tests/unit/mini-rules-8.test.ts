@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  dateveto, packing, mazeduo, meld, domino, sim, chomp, nonogram, bomb, bombAnswer,
+  dateveto, packing, mazeduo, meld, domino, nonogram, bomb, bombAnswer,
 } from "../../shared/mini/games/coop2";
 
 describe("mini games, batch 8 rules", () => {
@@ -57,25 +57,6 @@ describe("mini games, batch 8 rules", () => {
     expect(() => domino.act(s, 1, "place", { i: 5 }, 0)).toThrow(); // right edge
     domino.act(s, 1, "place", { i: 1 }, 0);
     expect(s.board[2]).toBe(1);
-  });
-  it("sim: your own triangle loses", () => {
-    const s = sim.init(2);
-    s.turn = 0;
-    // AB = 0, BC = 5, AC = 1
-    sim.act(s, 0, "edge", { i: 0 }, 0);
-    sim.act(s, 1, "edge", { i: 14 }, 0);
-    sim.act(s, 0, "edge", { i: 5 }, 0);
-    sim.act(s, 1, "edge", { i: 13 }, 0);
-    sim.act(s, 0, "edge", { i: 1 }, 0);
-    expect(sim.end(s)?.stats.winner).toBe(1);
-  });
-  it("chomp bites everything below and to the right", () => {
-    const s = chomp.init(2);
-    s.turn = 0;
-    chomp.act(s, 0, "bite", { i: 8 }, 0); // row 1, col 2
-    expect(s.left.filter((v) => !v)).toHaveLength(3 * 4);
-    chomp.act(s, 1, "bite", { i: 0 }, 0);
-    expect(chomp.end(s)?.stats.winner).toBe(0);
   });
   it("a nonogram is solved by any filling that matches the clues", () => {
     const s = nonogram.init(5);

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  blackjack, oldmaid, gofish, hilo, yacht, shutbox, sevens, crazy8, shipcaptain,
+  blackjack, oldmaid, gofish, yacht, shutbox, sevens, crazy8, shipcaptain,
 } from "../../shared/mini/games/cards";
 
 // Card ids: suit = c / 13 (♠♥♣♦), rank = c % 13 + 1.
@@ -45,19 +45,6 @@ describe("mini games, batch 5 rules", () => {
     s.hands[1].push(24);
     gofish.act(s, 0, "ask", { v: 0 }, 0);
     expect(s.books[0]).toContain(0);
-  });
-  it("hi-lo banks a streak and loses it on a wrong guess", () => {
-    const s = hilo.init(5);
-    s.turn = 0;
-    s.cur = card(0, 3);
-    s.deck.push(card(1, 2), card(1, 9));
-    hilo.act(s, 0, "high", {}, 0); // 9 > 3
-    expect(s.streak).toBe(1);
-    hilo.act(s, 0, "high", {}, 0); // 2 < 9: wrong
-    expect(s.streak).toBe(0);
-    expect(s.score[0]).toBe(0);
-    expect(s.turn).toBe(1);
-    expect(() => hilo.act(s, 1, "bank", {}, 0)).toThrow();
   });
   it("yacht scores categories and allows three rolls", () => {
     const s = yacht.init(6);

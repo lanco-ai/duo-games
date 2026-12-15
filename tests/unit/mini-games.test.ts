@@ -84,13 +84,13 @@ describe("mini games", () => {
       }
     });
   it("the room engine records the result when a mini game ends", () => {
-    const g = new MiniEngine("m-race", "r", {}, 5, 0, ctx());
+    const g = new MiniEngine("m-connect4", "r", {}, 5, 0, ctx());
     for (let i = 0; i < 200 && !g.result; i++) {
       const seat = g.state.turn as Seat;
-      expect(() => g.act((1 - seat) as Seat, "say", { v: 1 }, i)).toThrow();
-      g.act(seat, "say", { v: 1 }, i);
+      expect(() => g.act((1 - seat) as Seat, "drop", { i: 1 - seat }, i)).toThrow();
+      g.act(seat, "drop", { i: seat }, i);
     }
     expect(g.result?.primary.value).toMatch(/玩家 [12] 获胜/);
-    expect(() => g.act(0, "say", { v: 1 }, 999)).toThrow();
+    expect(() => g.act(0, "drop", { i: 0 }, 999)).toThrow();
   });
 });
