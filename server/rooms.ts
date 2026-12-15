@@ -250,7 +250,13 @@ export class RoomManager {
   pause(r: LiveRoom) {
     if (!["playing", "countdown"].includes(r.view.phase)) return;
     clearTimeout(r.timer);
-    r.pausedAt = Date.now();
+    // Paused again during the resume countdown: the game clock was already
+    // moved to the countdown's end, so count the pause from there.
+    const now = Date.now();
+    r.pausedAt =
+      r.view.phase === "countdown" && r.view.startAt
+        ? Math.max(now, r.view.startAt)
+        : now;
     r.extra?.pause?.(r.pausedAt);
     r.view.phase = "paused";
     r.view.pauseDeadline = r.pausedAt + 60000;

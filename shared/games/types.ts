@@ -1,4 +1,6 @@
 import type { GameResult, Seat } from "../protocol";
+import { isMini } from "../mini/meta";
+import type { MiniId } from "../mini/kit";
 export const extraIds = [
   "draw-guess",
   "mind-meld",
@@ -19,7 +21,9 @@ export const extraIds = [
   "love-slots",
   "tide-chess",
 ] as const;
-export type ExtraId = (typeof extraIds)[number];
+export type BaseExtraId = (typeof extraIds)[number];
+/** The original games plus every mini game (ids starting with m-). */
+export type ExtraId = BaseExtraId | MiniId;
 export type GameOptions = Record<string, string | number | boolean | string[]>;
 export interface ExtraView {
   kind: ExtraId;
@@ -46,7 +50,7 @@ export interface CustomItem {
   author: Seat;
   data: any;
 }
-export const defaults: Record<ExtraId, GameOptions> = {
+export const defaults: Record<BaseExtraId, GameOptions> = {
   "draw-guess": { rounds: 6, seconds: 80, libraries: ["日常", "恋爱"] },
   "mind-meld": { seconds: 0, topic: "自由联想" },
   "know-me": {
@@ -72,10 +76,10 @@ export const defaults: Record<ExtraId, GameOptions> = {
   "tide-chess": {},
 };
 export function isExtra(id: string): id is ExtraId {
-  return (extraIds as readonly string[]).includes(id);
+  return (extraIds as readonly string[]).includes(id) || isMini(id);
 }
 export function gameOptions(id: ExtraId, values?: GameOptions): GameOptions {
-  return { ...defaults[id], ...values };
+  return { ...(isMini(id) ? {} : defaults[id as BaseExtraId]), ...values };
 }
 export function validOptions(id: string, value: unknown): value is GameOptions {
   if (
@@ -85,8 +89,9 @@ export function validOptions(id: string, value: unknown): value is GameOptions {
     Array.isArray(value)
   )
     return false;
-  const v = value as GameOptions,
-    d = defaults[id];
+  const v = value as GameOptions;
+  if (isMini(id)) return Object.keys(v).length === 0;
+  const d = defaults[id as BaseExtraId];
   if (Object.keys(v).some((k) => !(k in d))) return false;
   const o = gameOptions(id, v);
   const array = (key: string, allowed: string[]) =>

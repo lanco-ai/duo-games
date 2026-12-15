@@ -1,0 +1,566 @@
+// Batch 10: two-player takes on games that are popular on phones now.
+import type { Seat } from "../../protocol";
+import {
+  bad,
+  bare,
+  idx,
+  other,
+  pick,
+  rand,
+  shuffle,
+  together,
+  winner,
+  words,
+  type Block,
+  type Cell,
+  type MiniDef,
+  type MiniState,
+} from "../kit";
+
+const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
+const lead = (score: number[]) => (score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1) as Seat | null;
+
+// ---------- 汉字找茬 ----------
+const LOOKALIKE: [string, string][] = [
+  ["未", "末"], ["己", "已"], ["戊", "戌"], ["日", "曰"], ["人", "入"], ["土", "士"], ["天", "夭"],
+  ["大", "太"], ["王", "玉"], ["田", "由"], ["木", "本"], ["刀", "力"], ["鸟", "乌"], ["贝", "见"],
+  ["千", "干"], ["午", "牛"], ["白", "自"], ["今", "令"], ["免", "兔"], ["拔", "拨"], ["辩", "辨"],
+  ["候", "侯"], ["析", "折"], ["壁", "璧"], ["密", "蜜"], ["汨", "汩"], ["崇", "祟"], ["孑", "子"],
+];
+const HZ_WIN = 5,
+  HZ_ROUNDS = 9;
+interface HZ extends MiniState {
+  round: number;
+  pair: number;
+  odd: number;
+  flip: boolean;
+  locked: [boolean, boolean];
+  score: [number, number];
+  last: string;
+}
+function hzDeal(s: HZ) {
+  s.pair = Math.floor(rand(s) * LOOKALIKE.length);
+  s.odd = Math.floor(rand(s) * 36);
+  s.flip = rand(s) < 0.5;
+  s.locked = [false, false];
+}
+const hzOver = (s: HZ) => Math.max(...s.score) >= HZ_WIN || s.round > HZ_ROUNDS;
+export const hanzi: MiniDef<HZ> = {
+  id: "m-hanzi",
+  init(seed) {
+    const s: HZ = { r: seed, round: 1, pair: 0, odd: 0, flip: false, locked: [false, false], score: [0, 0], last: "" };
+    hzDeal(s);
+    return s;
+  },
+  view(s, seat) {
+    const over = hzOver(s),
+      live = !over && !s.locked[seat],
+      [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
+    return {
+      status: over ? "比完了" : s.locked[seat] ? "点错了，这一轮等 TA" : "满屏一样的字里藏着一个不一样的，快点它",
+      turn: null,
+      score: s.score,
+      scoreLabel: `先找到 ${HZ_WIN} 个`,
+      round: s.round,
+      blocks: [
+        {
+          b: "grid",
+          cols: 6,
+          cmd: "tap",
+          shape: "square",
+          cells: Array.from({ length: 36 }, (_, i): Cell => ({ t: i === s.odd ? b : a, ...(live ? { on: 1 as const } : {}) })),
+        },
+        ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
+      ],
+    };
+  },
+  act(s, seat, cmd, p) {
+    if (hzOver(s) || cmd !== "tap") bad();
+    if (s.locked[seat]) bad("NOT_YOUR_TURN");
+    const i = idx(p?.i, 36),
+      [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
+    if (i === s.odd) {
+      s.score[seat]++;
+      s.last = `上一轮 ${who(seat)} 先找到了：满屏「${a}」里的「${b}」`;
+    } else {
+      s.locked[seat] = true;
+      if (!s.locked[other(seat)]) return;
+      s.last = `上一轮两人都点错了，藏着的是「${b}」`;
+    }
+    s.round++;
+    if (!hzOver(s)) hzDeal(s);
+  },
+  end: (s) => (hzOver(s) ? winner("汉字找茬", lead(s.score), s.score) : null),
+  bot(s, seat) {
+    if (hzOver(s) || s.locked[seat]) return null;
+    return ["tap", { i: rand(s) < 0.75 ? s.odd : Math.floor(rand(s) * 36) }];
+  },
+};
+
+// ---------- 方块消消·共盘 ----------
+const BN = 8;
+/** Pieces as [row, col] cells, with a short name. */
+const PIECES: [string, number[][]][] = [
+  ["单格", [[0, 0]]],
+  ["横二", [[0, 0], [0, 1]]],
+  ["竖二", [[0, 0], [1, 0]]],
+  ["横三", [[0, 0], [0, 1], [0, 2]]],
+  ["竖三", [[0, 0], [1, 0], [2, 0]]],
+  ["横四", [[0, 0], [0, 1], [0, 2], [0, 3]]],
+  ["竖四", [[0, 0], [1, 0], [2, 0], [3, 0]]],
+  ["田字", [[0, 0], [0, 1], [1, 0], [1, 1]]],
+  ["L 形", [[0, 0], [1, 0], [2, 0], [2, 1]]],
+  ["反 L", [[0, 1], [1, 1], [2, 1], [2, 0]]],
+  ["小拐角", [[0, 0], [1, 0], [1, 1]]],
+  ["反拐角", [[0, 1], [1, 1], [1, 0]]],
+  ["T 形", [[0, 0], [0, 1], [0, 2], [1, 1]]],
+  ["Z 形", [[0, 0], [0, 1], [1, 1], [1, 2]]],
+  ["S 形", [[0, 1], [0, 2], [1, 0], [1, 1]]],
+  ["九宫", [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]],
+];
+interface BB extends MiniState {
+  board: (Seat | null)[];
+  offer: number[];
+  sel: number;
+  turn: Seat;
+  score: [number, number];
+  stuck: Seat | null;
+  log: string[];
+}
+const bbFits = (s: BB, piece: number, at: number) => {
+  const r0 = Math.floor(at / BN),
+    c0 = at % BN;
+  return PIECES[piece][1].every(([r, c]) => r0 + r < BN && c0 + c < BN && s.board[(r0 + r) * BN + c0 + c] === null);
+};
+const bbSpots = (s: BB, piece: number) => s.board.map((_, i) => (bbFits(s, piece, i) ? i : -1)).filter((i) => i >= 0);
+function bbDeal(s: BB) {
+  s.offer = [0, 1, 2].map(() => Math.floor(rand(s) * PIECES.length));
+  s.sel = -1;
+  if (!s.offer.some((k) => bbSpots(s, k).length)) s.stuck = s.turn;
+}
+export const blockduo: MiniDef<BB> = {
+  id: "m-blockduo",
+  init(seed) {
+    const s: BB = { r: seed, board: Array(BN * BN).fill(null), offer: [], sel: -1, turn: (seed % 2) as Seat, score: [0, 0], stuck: null, log: [] };
+    bbDeal(s);
+    return s;
+  },
+  view(s, seat) {
+    const over = s.stuck !== null,
+      mine = !over && s.turn === seat,
+      spots = mine && s.sel >= 0 ? new Set(bbSpots(s, s.offer[s.sel])) : new Set<number>();
+    const blocks: Block[] = [
+      {
+        b: "grid",
+        cols: BN,
+        cmd: "place",
+        shape: "square",
+        cells: s.board.map((v, i): Cell => ({
+          ...(v === 0 ? { k: "a" as const } : v === 1 ? { k: "b" as const } : {}),
+          ...(spots.has(i) ? { on: 1 as const } : {}),
+        })),
+      },
+    ];
+    if (!over)
+      blocks.push({
+        b: "choices",
+        cmd: "pick",
+        title: mine ? "选一块，再点棋盘放下（点的是它的左上角）" : "TA 手里的三块",
+        items: s.offer.map((k, n) => ({ t: PIECES[k][0], v: n, on: mine && bbSpots(s, k).length > 0, hl: s.sel === n })),
+      });
+    if (!over && s.sel >= 0) {
+      const cells = PIECES[s.offer[s.sel]][1],
+        h = Math.max(...cells.map(([r]) => r)) + 1,
+        w = Math.max(...cells.map(([, c]) => c)) + 1;
+      blocks.push({
+        b: "grid",
+        cols: w,
+        cmd: "none",
+        title: "选中的这块",
+        cells: Array.from({ length: h * w }, (_, i): Cell =>
+          cells.some(([r, c]) => r * w + c === i) ? { k: s.turn === 0 ? "a" : "b" } : {},
+        ),
+      });
+    }
+    blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
+    return {
+      status: over ? (s.stuck === seat ? "你的三块都放不下了" : "TA 的三块都放不下了") : mine ? "轮到你放" : "等 TA 放…",
+      turn: over ? null : s.turn,
+      score: s.score,
+      scoreLabel: "得分（放一格 1 分，消一行 10 分）",
+      blocks,
+    };
+  },
+  act(s, seat, cmd, p) {
+    if (s.stuck !== null) bad();
+    if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if (cmd === "pick") {
+      const n = idx(p?.v, 3);
+      if (!bbSpots(s, s.offer[n]).length) bad();
+      s.sel = n;
+      return;
+    }
+    if (cmd !== "place" || s.sel < 0) bad();
+    const k = s.offer[s.sel],
+      at = idx(p?.i, BN * BN);
+    if (!bbFits(s, k, at)) bad();
+    const r0 = Math.floor(at / BN),
+      c0 = at % BN;
+    for (const [r, c] of PIECES[k][1]) s.board[(r0 + r) * BN + c0 + c] = seat;
+    const rows = [...Array(BN).keys()].filter((r) => [...Array(BN).keys()].every((c) => s.board[r * BN + c] !== null)),
+      cols = [...Array(BN).keys()].filter((c) => [...Array(BN).keys()].every((r) => s.board[r * BN + c] !== null));
+    for (const r of rows) for (let c = 0; c < BN; c++) s.board[r * BN + c] = null;
+    for (const c of cols) for (let r = 0; r < BN; r++) s.board[r * BN + c] = null;
+    const lines = rows.length + cols.length,
+      got = PIECES[k][1].length + lines * 10 * lines;
+    s.score[seat] += got;
+    s.log.push(`${who(seat)}放了${PIECES[k][0]}${lines ? `，消了 ${lines} 行` : ""}，得 ${got} 分`);
+    s.turn = other(seat);
+    bbDeal(s);
+  },
+  end: (s) =>
+    s.stuck === null
+      ? null
+      : winner("方块消消", lead(s.score), s.score, [`${who(s.stuck)}最后放不下了`]),
+  bot(s, seat) {
+    if (s.stuck !== null || s.turn !== seat) return null;
+    if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbSpots(s, k).length > 0) }];
+    return ["place", { i: pick(s, bbSpots(s, s.offer[s.sel])) }];
+  },
+};
+
+// ---------- 拔箭头 ----------
+const AN = 6;
+const ARW = ["⬆️", "➡️", "⬇️", "⬅️"];
+const STEP = [-AN, 1, AN, -1];
+interface AR extends MiniState {
+  arrow: ({ d: number; s: Seat } | null)[];
+  hits: number;
+  gone: number;
+  total: number;
+  last: string;
+}
+const AR_HITS = 4;
+function arPath(i: number, d: number) {
+  const out: number[] = [];
+  let j = i;
+  for (;;) {
+    const c = j % AN,
+      n = j + STEP[d];
+    if (n < 0 || n >= AN * AN || (d === 1 && c === AN - 1) || (d === 3 && c === 0)) return out;
+    out.push(n);
+    j = n;
+  }
+}
+const arFree = (s: AR, i: number) => {
+  const a = s.arrow[i];
+  return !!a && arPath(i, a.d).every((j) => !s.arrow[j]);
+};
+const arOver = (s: AR) => s.gone >= s.total || s.hits >= AR_HITS;
+export const arrows: MiniDef<AR> = {
+  id: "m-arrows",
+  init(seed) {
+    const s: AR = { r: seed, arrow: Array(AN * AN).fill(null), hits: 0, gone: 0, total: 0, last: "" };
+    // Each new arrow points along a clear line to the edge, so removing
+    // them newest first always works: the board can always be cleared.
+    for (const i of shuffle(s, [...s.arrow.keys()])) {
+      if (s.total >= 22) break;
+      const ds = shuffle(s, [0, 1, 2, 3]).filter((d) => arPath(i, d).every((j) => !s.arrow[j]));
+      if (!ds.length) continue;
+      s.arrow[i] = { d: ds[0], s: (s.total % 2) as Seat };
+      s.total++;
+    }
+    return s;
+  },
+  view(s, seat) {
+    const over = arOver(s);
+    return {
+      status: over
+        ? s.gone >= s.total
+          ? "箭头全都飞出去了！"
+          : "撞了太多次"
+        : "你只能点自己颜色的箭头。前面有东西挡着就会撞上",
+      turn: null,
+      score: [s.gone, s.gone],
+      scoreLabel: `飞走 ${s.gone} / ${s.total} · 撞了 ${s.hits} / ${AR_HITS} 次`,
+      blocks: [
+        {
+          b: "grid",
+          cols: AN,
+          cmd: "pull",
+          shape: "square",
+          cells: s.arrow.map((a): Cell =>
+            a ? { t: ARW[a.d], k: a.s === 0 ? "a" : "b", ...(!over && a.s === seat ? { on: 1 as const } : {}) } : {},
+          ),
+        },
+        { b: "text", text: s.last || "两人商量好顺序：先拔外面没挡着的", size: "small" },
+      ],
+    };
+  },
+  act(s, seat, cmd, p) {
+    if (arOver(s) || cmd !== "pull") bad();
+    const i = idx(p?.i, AN * AN),
+      a = s.arrow[i];
+    if (!a || a.s !== seat) bad();
+    if (arFree(s, i)) {
+      s.arrow[i] = null;
+      s.gone++;
+      s.last = `${who(seat)}拔走了一个`;
+    } else {
+      s.hits++;
+      s.last = `${who(seat)}的箭头撞上了，还能撞 ${AR_HITS - s.hits} 次`;
+    }
+  },
+  end: (s) =>
+    arOver(s)
+      ? together("拔箭头", s.gone >= s.total ? "全部清空" : `清掉 ${s.gone} / ${s.total}`, [`撞了 ${s.hits} 次`], {
+          done: s.gone >= s.total ? 1 : 0,
+        })
+      : null,
+  bot(s, seat) {
+    if (arOver(s)) return null;
+    const mine = s.arrow.map((a, i) => (a && a.s === seat ? i : -1)).filter((i) => i >= 0);
+    const free = mine.filter((i) => arFree(s, i));
+    if (free.length) return ["pull", { i: pick(s, free) }];
+    return mine.length && rand(s) < 0.05 ? ["pull", { i: pick(s, mine) }] : null;
+  },
+};
+
+// ---------- 双人贪吃蛇 ----------
+const SN = 12,
+  SN_STEP = 260,
+  SN_TIME = 90000;
+interface SK extends MiniState {
+  body: [number[], number[]];
+  dir: [number, number];
+  want: [number, number];
+  food: number;
+  len: [number, number];
+  start: number | null;
+  next: number;
+  dead: [boolean, boolean];
+  over: boolean;
+  why: string;
+}
+const snWall = (from: number, d: number) => {
+  const c = from % SN,
+    n = from + [-SN, 1, SN, -1][d];
+  return n < 0 || n >= SN * SN || (d === 1 && c === SN - 1) || (d === 3 && c === 0) ? -1 : n;
+};
+function snFood(s: SK) {
+  const free = [...Array(SN * SN).keys()].filter((i) => !s.body[0].includes(i) && !s.body[1].includes(i));
+  s.food = free.length ? pick(s, free) : -1;
+}
+function snStep(s: SK) {
+  s.dir = [...s.want] as [number, number];
+  const heads = [0, 1].map((q) => snWall(s.body[q][0], s.dir[q]));
+  const grow = heads.map((h) => h === s.food);
+  // Tails move first unless that snake eats.
+  const bodies = [0, 1].map((q) => (grow[q] ? s.body[q] : s.body[q].slice(0, -1)));
+  const dead = [0, 1].map(
+    (q) => heads[q] < 0 || bodies[0].includes(heads[q]) || bodies[1].includes(heads[q]) || heads[0] === heads[1],
+  );
+  s.dead = dead as [boolean, boolean];
+  if (dead[0] || dead[1]) {
+    s.over = true;
+    s.why = dead[0] && dead[1] ? "两条蛇同时撞了" : `${who(dead[0] ? 0 : 1)}的蛇撞了`;
+    return;
+  }
+  s.body = [0, 1].map((q) => [heads[q], ...bodies[q]]) as [number[], number[]];
+  if (grow[0] || grow[1]) {
+    grow.forEach((g, q) => g && s.len[q]++);
+    snFood(s);
+  }
+}
+export const snake: MiniDef<SK> = {
+  id: "m-snake",
+  clock: ["start", "next"],
+  init(seed) {
+    const s: SK = {
+      r: seed,
+      body: [
+        [3 * SN + 3, 3 * SN + 2, 3 * SN + 1],
+        [8 * SN + 8, 8 * SN + 9, 8 * SN + 10],
+      ],
+      dir: [1, 3],
+      want: [1, 3],
+      food: 0,
+      len: [3, 3],
+      start: null,
+      next: 0,
+      dead: [false, false],
+      over: false,
+      why: "",
+    };
+    snFood(s);
+    return s;
+  },
+  view(s, seat) {
+    const cells = Array.from({ length: SN * SN }, (_, i): Cell => {
+      for (const q of [0, 1] as Seat[]) {
+        const at = s.body[q].indexOf(i);
+        if (at === 0) return { t: s.dead[q] ? "💥" : q === seat ? "😺" : "🐶", k: q === 0 ? "a" : "b" };
+        if (at > 0) return { k: q === 0 ? "a" : "b" };
+      }
+      return i === s.food ? { t: "🍓" } : {};
+    });
+    const opp = (s.dir[seat] + 2) % 4;
+    return {
+      status: s.over ? s.why : s.start === null ? "准备…" : "吃草莓变长，别撞墙、别撞到蛇身上；时间到时更长的赢",
+      turn: null,
+      score: s.len,
+      scoreLabel: "蛇的长度",
+      blocks: [
+        { b: "grid", cols: SN, cmd: "none", shape: "square", cells },
+        {
+          b: "buttons",
+          items: ["⬆️", "➡️", "⬇️", "⬅️"].map((t, d) => ({ t, cmd: "turn", p: { d }, on: !s.over && d !== opp })),
+        },
+      ],
+    };
+  },
+  act(s, seat, cmd, p) {
+    if (s.over || cmd !== "turn") bad();
+    const d = idx(p?.d, 4);
+    if (d === (s.dir[seat] + 2) % 4) bad();
+    s.want[seat] = d;
+  },
+  tick(s, now) {
+    if (s.over) return false;
+    if (s.start === null) {
+      s.start = now;
+      s.next = now + 1500;
+      return true;
+    }
+    if (now >= s.start + SN_TIME) {
+      s.over = true;
+      s.why = "时间到";
+      return true;
+    }
+    if (now < s.next) return false;
+    s.next = now + SN_STEP;
+    snStep(s);
+    return true;
+  },
+  end(s) {
+    if (!s.over) return null;
+    const w: Seat | null =
+      s.dead[0] !== s.dead[1] ? (s.dead[0] ? 1 : 0) : s.dead[0] ? null : lead(s.len);
+    return winner("双人贪吃蛇", w, s.len, [s.why]);
+  },
+  bot(s, seat) {
+    if (s.over || s.start === null) return null;
+    const head = s.body[seat][0],
+      opp = (s.dir[seat] + 2) % 4,
+      busy = new Set([...s.body[0].slice(0, -1), ...s.body[1].slice(0, -1)]);
+    const safe = [0, 1, 2, 3].filter((d) => d !== opp && snWall(head, d) >= 0 && !busy.has(snWall(head, d)));
+    if (!safe.length) return null;
+    const dist = (i: number) =>
+      s.food < 0 ? 0 : Math.abs(Math.floor(i / SN) - Math.floor(s.food / SN)) + Math.abs((i % SN) - (s.food % SN));
+    const best = safe.sort((a, b) => dist(snWall(head, a)) - dist(snWall(head, b)))[0];
+    return best === s.want[seat] ? null : ["turn", { d: best }];
+  },
+};
+
+// ---------- 默契刻度 ----------
+const SPECTRA: [string, string][] = [
+  ["冷", "热"], ["难吃", "好吃"], ["无聊", "好玩"], ["便宜", "贵"], ["土", "时髦"], ["吓人", "可爱"],
+  ["没用", "有用"], ["小众", "大众"], ["安静", "吵闹"], ["健康", "不健康"], ["简单", "困难"], ["老派", "新潮"],
+  ["适合约会", "不适合约会"], ["软", "硬"], ["慢", "快"], ["普通", "浪漫"],
+];
+const WV_ROUNDS = 6;
+interface WV extends MiniState {
+  round: number;
+  spec: number[];
+  target: number;
+  clue: string | null;
+  guess: number | null;
+  points: number;
+  log: string[];
+}
+const wvGiver = (s: WV) => ((s.round + 1) % 2) as Seat;
+const wvPoints = (d: number) => (d <= 5 ? 4 : d <= 12 ? 3 : d <= 22 ? 2 : d <= 32 ? 1 : 0);
+function wvSetup(s: WV) {
+  s.target = Math.floor(rand(s) * 101);
+  s.clue = null;
+  s.guess = null;
+}
+const wvOver = (s: WV) => s.round > WV_ROUNDS;
+export const wavelength: MiniDef<WV> = {
+  id: "m-wavelength",
+  init(seed) {
+    const s: WV = { r: seed, round: 1, spec: [], target: 0, clue: null, guess: null, points: 0, log: [] };
+    s.spec = shuffle(s, [...SPECTRA.keys()]).slice(0, WV_ROUNDS);
+    wvSetup(s);
+    return s;
+  },
+  view(s, seat) {
+    const over = wvOver(s);
+    if (over)
+      return {
+        status: `六轮一共 ${s.points} 分（满分 ${WV_ROUNDS * 4}）`,
+        turn: null,
+        blocks: [{ b: "log", title: "每一轮", lines: s.log }],
+      };
+    const giver = wvGiver(s),
+      me = seat === giver,
+      [l, r] = SPECTRA[s.spec[s.round - 1]];
+    const bar: Cell[] = Array.from({ length: 11 }, (_, n): Cell => {
+      const near = Math.round(s.target / 10) === n;
+      return { t: String(n * 10), ...(me && near ? { k: "y" as const, hl: 1 as const } : {}) };
+    });
+    const blocks: Block[] = [
+      { b: "pair", title: "这一轮的刻度", names: ["0", "100"], left: l, right: r },
+      ...(me ? [{ b: "grid" as const, cols: 11, cmd: "none", title: `目标在 ${s.target}`, cells: bar }] : []),
+    ];
+    if (me && s.clue === null) blocks.push({ b: "input", cmd: "clue", hint: "说一样东西，让 TA 猜它在哪", max: 12 });
+    if (s.clue !== null) blocks.push({ b: "text", text: `「${s.clue}」`, size: "big" });
+    if (!me && s.clue !== null)
+      blocks.push({ b: "input", cmd: "guess", hint: `0（${l}）到 100（${r}）`, max: 3, num: true });
+    blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
+    return {
+      status: me
+        ? s.clue === null
+          ? `你看得到目标。想一样东西，它在「${l}—${r}」上的位置正好在 ${s.target} 左右`
+          : "等 TA 猜位置"
+        : s.clue === null
+          ? "等 TA 出题"
+          : `这个东西在「${l}」到「${r}」之间的哪里？`,
+      turn: s.clue === null ? giver : other(giver),
+      round: s.round,
+      score: [s.points, s.points],
+      scoreLabel: "一起的分数",
+      blocks,
+    };
+  },
+  act(s, seat, cmd, p) {
+    if (wvOver(s)) bad();
+    const giver = wvGiver(s);
+    if (cmd === "clue") {
+      if (seat !== giver) bad("NOT_YOUR_TURN");
+      if (s.clue !== null) bad();
+      const clue = words(p?.text, 12);
+      if (!bare(clue) || /^[0-9]+$/.test(bare(clue))) bad();
+      s.clue = clue;
+      return;
+    }
+    if (cmd !== "guess") bad();
+    if (seat === giver) bad("NOT_YOUR_TURN");
+    if (s.clue === null) bad();
+    const g = Number(bare(words(p?.text, 4)));
+    if (!Number.isInteger(g) || g < 0 || g > 100) bad();
+    const got = wvPoints(Math.abs(g - s.target));
+    s.points += got;
+    s.log.push(`「${s.clue}」：猜 ${g}，目标 ${s.target}，得 ${got} 分`);
+    s.round++;
+    if (!wvOver(s)) wvSetup(s);
+  },
+  end: (s) =>
+    wvOver(s) ? together("默契刻度", `${s.points} / ${WV_ROUNDS * 4} 分`, s.log.slice(-3), { points: s.points }) : null,
+  bot(s, seat) {
+    if (wvOver(s)) return null;
+    const giver = wvGiver(s);
+    if (s.clue === null) return seat === giver ? ["clue", { text: `像 ${s.target} 那样` }] : null;
+    return seat === giver ? null : ["guess", { text: String(Math.max(0, Math.min(100, s.target + Math.floor(rand(s) * 31) - 15))) }];
+  },
+};

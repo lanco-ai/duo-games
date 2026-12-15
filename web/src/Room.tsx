@@ -1,4 +1,5 @@
 import { localStore, sessionStore } from "./storage";
+import { RuleList } from "./ui/rules";
 import { isExtra, type ExtraView } from "../../shared/games/types";
 import { lazy, Suspense } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -1158,11 +1159,7 @@ export function Room({ code }: { code: string }) {
             </div>
           </div>
           <p class="intro-text">{activeGame.intro}</p>
-          <ol class="rules">
-            {activeGame.rules.map((r) => (
-              <li>{r}</li>
-            ))}
-          </ol>
+          <RuleList game={activeGame} />
           {activeGame.id === "talk-cards" ? (
             <>
               <p class="muted">
@@ -1363,11 +1360,7 @@ export function Room({ code }: { code: string }) {
       )}
       {panel === "rules" && (
         <Modal title="怎么玩" close={() => setPanel("")}>
-          <ol class="rules">
-            {activeGame.rules.map((r) => (
-              <li>{r}</li>
-            ))}
-          </ol>
+          <RuleList game={activeGame} />
           <p>{activeGame.intro}</p>
         </Modal>
       )}
