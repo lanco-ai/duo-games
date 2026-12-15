@@ -721,3 +721,8 @@
 .slot-legend {
   font-size: 12px;
 }
+.answer-options button.hinted {
+  outline: 2.5px dashed var(--pencil);
+  outline-offset: 2px;
+  background: #fff3c4;
+}

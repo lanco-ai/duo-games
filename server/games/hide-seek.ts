@@ -142,7 +142,20 @@ export class HideSeek extends BaseEngine {
         throw Error("INVALID");
       this.hiding = id;
       this.moves++;
-      this.sound = { room: spot.room, at: now };
+      // The creak no longer pins the hider: it comes from the room left,
+      // the room entered or one other room, so it is a lead, not an answer.
+      const to = this.map.spots[id].room,
+        other = shuffled(
+          [0, 1, 2, 3].filter((r) => r !== spot.room && r !== to),
+          this.seed + this.round * 31 + this.moves,
+        )[0];
+      this.sound = {
+        room: shuffled(
+          [spot.room, to, other],
+          this.seed + this.round * 53 + this.moves * 7,
+        )[0],
+        at: now,
+      };
       return true;
     }
     if (cmd === "fake") {

@@ -403,7 +403,7 @@ function HideView(p: GameProps) {
           {placing && <p>选择同一房间内相邻的藏身点</p>}
           <p class="muted">
             TA 已经搜了 {d.searches.length}/6
-            次。换位会在房间里发出吱呀声，声东击西可以在别的房间假装有动静。
+            次。换位会让某个房间发出吱呀声（不一定是你待过的），声东击西可以在别的房间假装有动静。
           </p>
         </div>
       )}

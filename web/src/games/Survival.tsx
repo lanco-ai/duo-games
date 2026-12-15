@@ -32,9 +32,11 @@ export default function Survival(p: GameProps) {
           d.options.map((option: string, i: number) => (
             <button
               style={{ minHeight: 44 }}
+              class={d.highlight === i ? "hinted" : ""}
               disabled={p.disabled || d.own !== null}
               onClick={() => void act("submit", { choice: i })}
             >
+              <span aria-hidden="true">{d.objects[i]?.icon} </span>
               {option}
             </button>
           ))}
@@ -68,14 +70,18 @@ export default function Survival(p: GameProps) {
                 }
                 class={d.highlight === i ? "chosen" : ""}
                 onClick={() => void act("hint", { item: i })}
-                aria-label={"高亮线索" + item.name}
+                aria-label={"用" + item.name + "暗示第 " + (i + 1) + " 个选项"}
               >
                 {item.icon}
                 <small>{item.name}</small>
               </button>
             ))}
           </div>
-          <p>提问者可用物品作暗示，剩余 {d.hints} 次</p>
+          <p>
+            {d.highlight !== null
+              ? `暗示：${d.objects[d.highlight]?.icon} 那个选项`
+              : `提问者可点物品暗示同图标的选项，剩余 ${d.hints} 次`}
+          </p>
         </>
       )}
       {d.answers && (

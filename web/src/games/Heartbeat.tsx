@@ -39,8 +39,10 @@ export default function Heartbeat(p: GameProps) {
     flashes = useRef([0, 0]),
     pops = useRef<{ lane: number; text: string; at: number }[]>([]),
     judged = useRef(new Map<number, number>(d.own)),
-    pending = useRef<[number, number][]>([]),
-    held = useRef(new Map<number, { id: number; grade: number }>()),
+    pending = useRef<number[][]>([]),
+    held = useRef(
+      new Map<number, { id: number; grade: number; delta: number }>(),
+    ),
     pointers = useRef(new Map<number, number>()),
     anchor = useRef<number | null>(null),
     nextSound = useRef(0),
@@ -130,10 +132,15 @@ export default function Heartbeat(p: GameProps) {
       setTimeout(() => setSync(false), 450);
     }
   });
-  function judge(id: number, g: number) {
+  // delta is how far the tap landed from the beat, in ms; the server
+  // compares both players' deltas to decide whether a shared beat was
+  // really hit together.
+  function judge(id: number, g: number, delta?: number) {
     if (judged.current.has(id)) return;
     judged.current.set(id, g);
-    pending.current.push([id, g]);
+    pending.current.push(
+      g > 0 && delta !== undefined ? [id, g, Math.round(delta)] : [id, g],
+    );
     setScore((v) => v + g);
   }
   function release(lane: number, eventTime = performance.now()) {
@@ -151,6 +158,7 @@ export default function Heartbeat(p: GameProps) {
       time >= n.ms + (n.duration || 0) - 135
         ? Math.min(holding.grade, grade(time - n.ms - (n.duration || 0)))
         : 0,
+      holding.delta,
     );
   }
   function hit(lane: number, eventTime = performance.now()) {
@@ -187,8 +195,12 @@ export default function Heartbeat(p: GameProps) {
     if (candidate) {
       const g = grade(time - candidate.ms);
       if (candidate.kind === "hold")
-        held.current.set(lane, { id: candidate.id, grade: g });
-      else judge(candidate.id, g);
+        held.current.set(lane, {
+          id: candidate.id,
+          grade: g,
+          delta: time - candidate.ms,
+        });
+      else judge(candidate.id, g, time - candidate.ms);
       const label = ["Miss", "Good", "Great", "Perfect"][g];
       setFeedback(label);
       pops.current.push({ lane, text: label, at: performance.now() });
@@ -227,7 +239,7 @@ export default function Heartbeat(p: GameProps) {
     for (const [lane, h] of held.current) {
       const n = song.notes[h.id];
       if (time >= n.ms + (n.duration || 0)) {
-        judge(n.id, h.grade);
+        judge(n.id, h.grade, h.delta);
         held.current.delete(lane);
       }
     }

@@ -42,7 +42,7 @@ describe("P6 spatial secret hide-and-seek", () => {
     hide(g);
     expect(() => g.act(g.hider, "move", { round: 0, id: 14 }, 2500)).toThrow();
     g.act(g.hider, "move", { round: 0, id: 7 }, 2600);
-    expect(g.view(g.seeker, 2601).sound?.room).toBe(1);
+    expect([0, 1, 2, 3]).toContain(g.view(g.seeker, 2601).sound?.room);
     g.act(g.hider, "move", { round: 0, id: 8 }, 2700);
     expect(() => g.act(g.hider, "move", { round: 0, id: 7 }, 2800)).toThrow();
   });
