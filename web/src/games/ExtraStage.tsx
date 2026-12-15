@@ -21,8 +21,11 @@ const components = {
   "love-slots": lazy(() => import("./Slots")),
   "tide-chess": lazy(() => import("./Tide")),
 };
+const MiniStage = lazy(() => import("./MiniStage"));
 export default function ExtraStage(p: GameProps) {
-  const Component = components[p.view.kind];
+  const Component = p.view.kind.startsWith("m-")
+    ? MiniStage
+    : components[p.view.kind as keyof typeof components];
   const local = p.local;
   return (
     <Suspense fallback={<p class="stage-loading">两个人的游戏，马上就好…</p>}>

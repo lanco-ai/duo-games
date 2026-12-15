@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { RuleList } from "./rules";
 import {
   games,
   gameGroups,
@@ -114,11 +115,7 @@ export function GameInfo({
       </div>
       <p class="intro-text">{game.intro}</p>
       <h3 class="rules-title">怎么玩</h3>
-      <ol class="rules">
-        {game.rules.map((rule) => (
-          <li>{rule}</li>
-        ))}
-      </ol>
+      <RuleList game={game} />
       <p class="muted center">
         {game.devices === "both" ? "一台设备也能玩" : "两台设备"} · 网络：
         {game.net}

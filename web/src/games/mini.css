@@ -1,0 +1,216 @@
+.mini-stage {
+  display: grid;
+  gap: 10px;
+}
+.mini-bar .mini-me {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 14px 9px 13px 8px;
+  border: 2px dashed transparent;
+}
+.mini-bar .mini-me.turn {
+  border-color: var(--pencil);
+  background: #fff3c4;
+}
+.mini-bar b {
+  font-size: 1.2em;
+}
+.mini-bar .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--pencil);
+  display: inline-block;
+}
+.mini-status {
+  text-align: center;
+  font-weight: 700;
+  margin: 0;
+}
+.mini-text {
+  margin: 0;
+  text-align: center;
+}
+.mini-text.small {
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+.mini-text.big {
+  font-size: 2.2em;
+  font-family: var(--display);
+}
+.mini-title {
+  margin: 4px 0;
+  font-size: 1em;
+  text-align: center;
+}
+.mini-board-wrap {
+  width: min(100%, 460px);
+  margin: auto;
+}
+.mini-grid {
+  display: grid;
+  gap: 4px;
+  padding: 6px;
+  background: #f6e7c8;
+  border: 2px solid var(--pencil);
+  border-radius: 16px 10px 15px 11px / 11px 15px 10px 16px;
+}
+.couple-new-stage .mini-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(14px, 4.4vw, 24px);
+  border: 1.5px solid #c9a679;
+  border-radius: 9px 7px 10px 6px;
+  background: #fffaf0;
+  color: var(--ink);
+  line-height: 1;
+}
+.couple-new-stage .mini-cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.mini-grid.round .mini-cell {
+  border-radius: 50%;
+}
+.mini-grid.card .mini-cell {
+  aspect-ratio: 3 / 4;
+}
+.couple-new-stage .mini-cell.on {
+  cursor: pointer;
+  border-color: var(--pencil);
+  box-shadow: inset 0 0 0 2px #ffd36e;
+}
+.mini-cell.hl {
+  outline: 2.5px dashed #e0567a;
+  outline-offset: -2px;
+}
+.mini-cell.dim {
+  filter: grayscale(0.6);
+  opacity: 0.55 !important;
+}
+.mini-cell.k-a,
+.dot.k-a {
+  background: #ff8fab !important;
+  color: #fff;
+}
+.mini-cell.k-b,
+.dot.k-b {
+  background: #6fb7f2 !important;
+  color: #fff;
+}
+.mini-cell.k-c {
+  background: #ffe27a !important;
+}
+.mini-cell.k-d {
+  background: #a6e3a1 !important;
+}
+.mini-cell.k-w {
+  background: #fff !important;
+}
+.mini-cell.k-x {
+  background: #b9a3e3 !important;
+  color: #fff;
+}
+.mini-cell.k-y {
+  background: #ffb877 !important;
+}
+.mini-cell.k-z {
+  background: #8b6b55 !important;
+  color: #fff;
+}
+.mini-grid.lined {
+  gap: 0;
+  background: #fffaf0;
+}
+.couple-new-stage .mini-grid.lined .mini-cell {
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.couple-new-stage .mini-grid.lined .s-dot {
+  background: var(--pencil);
+  border-radius: 50%;
+  transform: scale(0.7);
+}
+.couple-new-stage .mini-grid.lined .s-h,
+.couple-new-stage .mini-grid.lined .s-v {
+  background: repeating-linear-gradient(45deg, #f0dfc0 0 3px, transparent 3px 6px);
+  border-radius: 4px;
+  transform: scale(0.8, 0.5);
+}
+.couple-new-stage .mini-grid.lined .s-v {
+  transform: scale(0.5, 0.8);
+}
+.couple-new-stage .mini-grid.lined .on:hover {
+  background: #ffd36e;
+}
+.mini-choices,
+.mini-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.mini-choices .mini-title {
+  flex-basis: 100%;
+}
+.couple-new-stage .mini-choices button {
+  min-height: 44px;
+  min-width: 64px;
+}
+.couple-new-stage .mini-choices button.picked {
+  background: #ffd36e;
+  border-color: var(--pencil);
+}
+.mini-input {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.mini-input input {
+  flex: 1;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--pencil);
+  border-radius: 12px 8px 11px 9px;
+  font: inherit;
+}
+.mini-log {
+  max-height: 180px;
+  overflow: auto;
+  padding: 6px 10px;
+  background: #fffdf6;
+  border: 1.5px dashed #c9a679;
+  border-radius: 10px;
+}
+.mini-log p {
+  margin: 3px 0;
+  font-size: 0.9em;
+}
+.mini-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mini-pair .mini-title {
+  grid-column: 1 / -1;
+}
+.mini-pair p {
+  margin: 0;
+  padding: 8px;
+  background: #fffdf6;
+  border: 1.5px solid #c9a679;
+  border-radius: 10px 7px 9px 8px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}

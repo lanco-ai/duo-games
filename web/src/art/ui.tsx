@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { miniMeta } from "../../../shared/mini/meta";
 import { critterSVG, kindOf, type Mood, type Pose, INK } from "./critter";
 export function Critter({
   avatar,
@@ -403,7 +404,7 @@ export function GameIcon({ id }: { id: string }) {
     );
   if (!body) {
     const symbols: Record<string, string> = {survival:'💌','spot-difference':'🔍','coop-kitchen':'🍳','couple-ludo':'🎲','hide-seek':'🔦','couple-jump':'🧊','love-slots':'🎰','tide-chess':'🌊'};
-    body = <text x="32" y="44" text-anchor="middle" font-size="31">{symbols[id] || '💗'}</text>;
+    body = <text x="32" y="44" text-anchor="middle" font-size="31">{symbols[id] || miniMeta.find((m) => m.id === id)?.emoji || '💗'}</text>;
   }
   const [a, b] = TILE_COLORS[id] || ["#FFD", "#FC8"];
   return (
