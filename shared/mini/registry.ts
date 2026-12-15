@@ -8,6 +8,7 @@ import * as board3 from "./games/board3";
 import * as cards from "./games/cards";
 import * as chat from "./games/chat";
 import * as action from "./games/action";
+import * as coop2 from "./games/coop2";
 
 export const miniDefs: MiniDef[] = [
   ...Object.values(board1),
@@ -18,5 +19,6 @@ export const miniDefs: MiniDef[] = [
   ...Object.values(cards),
   ...Object.values(chat),
   ...Object.values(action),
+  ...Object.values(coop2).filter((x) => typeof x === "object"),
 ] as MiniDef[];
 export const miniDef = (id: string) => miniDefs.find((d) => d.id === id);
