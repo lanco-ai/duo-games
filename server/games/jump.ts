@@ -112,7 +112,15 @@ export class CoupleJump extends BaseEngine {
       (p?.n !== undefined && p.n !== this.inputN[seat])
     )
       throw Error("INVALID");
-    this.charges[seat] = Math.min(2200, Math.max(0, now - this.started[seat]!));
+    // The phone measured the hold itself; network delay must not change the
+    // jump. Trust it only within 150 ms of what the server saw, so a client
+    // can't claim a hold it never made.
+    const seen = now - this.started[seat]!,
+      held = Number(p?.heldMs),
+      charge = Number.isFinite(held)
+        ? Math.min(seen + 150, Math.max(seen - 150, held))
+        : seen;
+    this.charges[seat] = Math.min(2200, Math.max(0, charge));
     this.started[seat] = null;
     this.releasedAt[seat] = now;
     if (this.options.mode === "relay" || this.charges.every((x) => x !== null))

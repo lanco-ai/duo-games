@@ -8,21 +8,52 @@ import type { Seat } from "../../../shared/protocol";
 // choices and text as blocks, and this component draws them.
 export default function MiniStage(p: GameProps) {
   const main = p.view.data.mini as MiniView;
+  const shared = !!p.local?.view;
   // On one shared device, whoever's turn it is plays from this screen.
-  const local =
-    p.local?.view && main.turn === p.local.seat
-      ? {
-          seat: p.local.seat,
-          view: p.local.view.data.mini as MiniView,
-          send: p.local.send,
-        }
-      : null;
-  const seat: Seat = local ? local.seat : p.seat,
-    v = local ? local.view : main,
-    sendRaw = local ? local.send : p.send;
+  // When both act at once, the two players take turns holding the phone.
+  const [holder, setHolder] = useState<Seat>(p.seat);
+  const localSeat = p.local?.seat;
+  const useLocal =
+    shared &&
+    (main.turn === null || main.turn === undefined
+      ? holder === localSeat
+      : main.turn === localSeat);
+  const seat: Seat = useLocal ? (localSeat as Seat) : p.seat;
+  return (
+    <Pane
+      key={seat}
+      p={p}
+      seat={seat}
+      v={useLocal ? (p.local!.view!.data.mini as MiniView) : main}
+      send={useLocal ? p.local!.send : p.send}
+      swap={
+        shared && (main.turn === null || main.turn === undefined)
+          ? () => setHolder((1 - seat) as Seat)
+          : null
+      }
+      handed={shared && useLocal}
+    />
+  );
+}
+
+function Pane({
+  p,
+  seat,
+  v,
+  send: sendRaw,
+  swap,
+  handed,
+}: {
+  p: GameProps;
+  seat: Seat;
+  v: MiniView;
+  send: GameProps["send"];
+  swap: (() => void) | null;
+  handed: boolean;
+}) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => setDraft(""), [v.round, p.view.data.moves]);
+  useEffect(() => setDraft(""), [v.round]);
   const act = async (command: string, payload: any = {}) => {
     if (busy || p.disabled) return;
     setBusy(true);
@@ -148,11 +179,11 @@ export default function MiniStage(p: GameProps) {
           <div key={n} class="mini-pair">
             {b.title && <h3 class="mini-title">{b.title}</h3>}
             <p>
-              <b>{me}</b>
+              <b>{b.names ? b.names[0] : me}</b>
               {b.left}
             </p>
             <p>
-              <b>{ta}</b>
+              <b>{b.names ? b.names[1] : ta}</b>
               {b.right}
             </p>
           </div>
@@ -175,9 +206,14 @@ export default function MiniStage(p: GameProps) {
         </span>
       </header>
       <p class="mini-status" aria-live="polite">
-        {local ? `（${me} 的回合）` : ""}
+        {swap ? `（现在是 ${me} 的画面）` : handed ? `（${me} 的回合）` : ""}
         {v.status}
       </p>
+      {swap && (
+        <div class="mini-buttons">
+          <button onClick={swap}>把手机交给 {ta}</button>
+        </div>
+      )}
       {v.blocks.map(block)}
     </section>
   );

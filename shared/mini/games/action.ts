@@ -38,6 +38,7 @@ function qdNext(s: QD, w: Seat, why: string) {
 }
 export const quickdraw: MiniDef<QD> = {
   id: "m-quickdraw",
+  clock: ["at"],
   init: (seed) => ({ r: seed, round: 0, at: null, shown: false, score: [0, 0], log: [] }),
   view(s) {
     const over = qdOver(s);
@@ -88,6 +89,7 @@ function swTarget(s: SW) {
 }
 export const stopwatch: MiniDef<SW> = {
   id: "m-stopwatch",
+  clock: ["start"],
   init(seed) {
     const s: SW = { r: seed, round: 0, target: 5, start: null, stops: [null, null], score: [0, 0], log: [] };
     swTarget(s);
@@ -149,6 +151,7 @@ interface TG extends MiniState {
 const tgOver = (s: TG) => Math.abs(s.rope) >= TUG_END || s.timeUp;
 export const tug: MiniDef<TG> = {
   id: "m-tug",
+  clock: ["deadline"],
   init: (seed) => ({ r: seed, rope: 0, deadline: null, timeUp: false }),
   view(s, seat) {
     const over = tgOver(s),
@@ -272,6 +275,8 @@ export const simon: MiniDef<SM> = {
 // ---------- 打地鼠 ----------
 const WH_TOTAL = 20;
 interface WH extends MiniState {
+  /** Counts moles, so a late tap on the last one can't hit the next. */
+  round: number;
   mole: number;
   until: number;
   next: number;
@@ -281,10 +286,12 @@ interface WH extends MiniState {
 const whOver = (s: WH) => s.spawned >= WH_TOTAL && s.mole < 0;
 export const whack: MiniDef<WH> = {
   id: "m-whack",
-  init: (seed) => ({ r: seed, mole: -1, until: 0, next: 0, spawned: 0, score: [0, 0] }),
+  clock: ["until", "next"],
+  init: (seed) => ({ r: seed, round: 0, mole: -1, until: 0, next: 0, spawned: 0, score: [0, 0] }),
   view(s) {
     const over = whOver(s);
     return {
+      round: s.round,
       status: over ? "地鼠都跑光了" : s.mole >= 0 ? "敲它！" : `准备…（还有 ${WH_TOTAL - s.spawned} 只）`,
       turn: null,
       score: s.score,
@@ -299,11 +306,12 @@ export const whack: MiniDef<WH> = {
       ],
     };
   },
-  act(s, seat, cmd, p) {
+  act(s, seat, cmd, p, now) {
     if (cmd !== "whack" || whOver(s)) bad();
     if (idx(p?.i, 9) !== s.mole) bad();
     s.score[seat]++;
     s.mole = -1;
+    s.next = now + 400;
   },
   tick(s, now) {
     if (whOver(s)) return false;
@@ -316,6 +324,7 @@ export const whack: MiniDef<WH> = {
     if (s.spawned >= WH_TOTAL || now < s.next) return false;
     s.mole = Math.floor(rand(s) * 9);
     s.spawned++;
+    s.round = s.spawned;
     s.until = now + 1100;
     return true;
   },
@@ -328,12 +337,15 @@ interface SC extends MiniState {
   board: number[];
   next: [number, number];
   slips: [number, number];
+  /** After a wrong tap, taps before this time are ignored. */
+  wait: [number, number];
   win: Seat | null;
 }
 export const schulte: MiniDef<SC> = {
   id: "m-schulte",
+  clock: ["wait"],
   init(seed) {
-    const s: SC = { r: seed, board: [], next: [1, 1], slips: [0, 0], win: null };
+    const s: SC = { r: seed, board: [], next: [1, 1], slips: [0, 0], wait: [0, 0], win: null };
     s.board = shuffle(s, Array.from({ length: 25 }, (_, i) => i + 1));
     return s;
   },
@@ -360,12 +372,14 @@ export const schulte: MiniDef<SC> = {
       ],
     };
   },
-  act(s, seat, cmd, p) {
+  act(s, seat, cmd, p, now) {
     if (cmd !== "find" || s.win !== null) bad();
     const v = s.board[idx(p?.i, 25)];
     if (v < s.next[seat]) bad();
+    if (now < s.wait[seat]) return;
     if (v !== s.next[seat]) {
       s.slips[seat]++;
+      s.wait[seat] = now + 600;
       return;
     }
     s.next[seat]++;
@@ -531,6 +545,7 @@ const p7Clap = (n: number) => n % 7 === 0 || String(n).includes("7");
 const p7Over = (s: P7) => s.loser !== null || s.n > 99;
 export const pat7: MiniDef<P7> = {
   id: "m-pat7",
+  clock: ["deadline"],
   init: (seed) => ({ r: seed, n: 1, turn: (seed % 2) as Seat, deadline: null, loser: null, why: "" }),
   view(s, seat) {
     const over = p7Over(s),

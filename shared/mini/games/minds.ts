@@ -172,7 +172,7 @@ export const flowers: MiniDef<GS> = {
     s.hands = [s.hands[0].filter((x) => x !== a), s.hands[1].filter((x) => x !== b)];
     if (a === b) {
       s.pot = value;
-      s.log.push(`${value} 分的花：两人都出 ${a}，留到下一轮`);
+      s.log.push(`${value} 分的花：两人都出 ${a}，${s.round >= 8 ? "最后一朵，谁也没拿到" : "留到下一轮"}`);
     } else {
       const w: Seat = a > b ? 0 : 1;
       s.score[w] += value;

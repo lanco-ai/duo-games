@@ -63,7 +63,9 @@ describe("mini games, batch 7 rules", () => {
     const s = schulte.init(6);
     schulte.act(s, 0, "find", { i: s.board.indexOf(2) }, 0);
     expect(s.slips[0]).toBe(1);
-    for (let n = 1; n <= 25; n++) schulte.act(s, 0, "find", { i: s.board.indexOf(n) }, 0);
+    schulte.act(s, 0, "find", { i: s.board.indexOf(1) }, 300); // still waiting: ignored
+    expect(s.next[0]).toBe(1);
+    for (let n = 1; n <= 25; n++) schulte.act(s, 0, "find", { i: s.board.indexOf(n) }, 1000);
     expect(schulte.end(s)?.stats.winner).toBe(0);
   });
   it("stroop wants the ink, not the word", () => {

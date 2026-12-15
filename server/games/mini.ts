@@ -44,6 +44,15 @@ export class MiniEngine extends BaseEngine {
     this.finish();
     return true;
   }
+  shift(ms: number) {
+    super.shift(ms);
+    for (const key of this.def.clock || []) {
+      const v = this.state[key];
+      if (typeof v === "number" && v > 0) this.state[key] = v + ms;
+      else if (Array.isArray(v))
+        this.state[key] = v.map((x: unknown) => (typeof x === "number" && x > 0 ? x + ms : x));
+    }
+  }
   finish() {
     const end = this.def.end(this.state);
     if (end) {

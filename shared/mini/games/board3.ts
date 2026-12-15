@@ -61,8 +61,10 @@ function jgTargets(b: JP[], from: number): number[] {
     if (t) {
       if (t.s === p.s) continue;
       const rank = TRAPS[p.s].includes(to) ? 0 : t.k;
-      if (p.k === 1 && RIVER.has(from) && !RIVER.has(to)) continue;
-      if (p.k === 8 && t.k === 1) continue;
+      // A rat can't attack between water and land, either way.
+      if (p.k === 1 && RIVER.has(from) !== RIVER.has(to)) continue;
+      // An elephant may not eat a rat, unless the rat sits in its trap.
+      if (p.k === 8 && t.k === 1 && rank !== 0) continue;
       if (!(p.k >= rank || (p.k === 1 && t.k === 8))) continue;
     }
     out.push(to);
@@ -264,7 +266,7 @@ export const darkchess: MiniDef<DC> = {
     const foe = other(seat);
     if (s.color[foe] !== null && !s.board.some((q) => q && q.c === s.color[foe])) s.result = seat;
     else if (!dcCanMove(s, foe)) s.result = seat;
-    else if (s.quiet >= 40) s.result = -1;
+    else if (s.quiet >= 60) s.result = -1;
     s.turn = foe;
   },
   end: (s) => (s.result === null ? null : winner("翻翻棋", s.result === -1 ? null : (s.result as Seat), null)),
@@ -584,7 +586,9 @@ interface AC extends MiniState {
 const acAdj = (a: number, b: number) => {
   const [r1, c1] = rc(a, 3),
     [r2, c2] = rc(b, 3);
-  return a !== b && Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1;
+  // The board's diagonals run through the corners and the centre only, so
+  // two edge midpoints (odd squares) are not joined.
+  return a !== b && Math.abs(r1 - r2) <= 1 && Math.abs(c1 - c2) <= 1 && !(a % 2 === 1 && b % 2 === 1);
 };
 const acPlacing = (s: AC, seat: Seat) => s.placed[seat] < 4;
 function acLegal(s: AC, seat: Seat): number[] {
@@ -853,7 +857,7 @@ export const quarto: MiniDef<QU> = {
             : "TA 正在帮你挑子",
       turn: over ? null : s.turn,
       blocks: [
-        ...(placing ? [{ b: "pair" as const, title: "这一步要放的子", left: qText(s.hand), right: s.hand & 1 ? "蓝" : "粉" }] : []),
+        ...(placing ? [{ b: "pair" as const, title: "这一步要放的子", names: ["样子", "颜色"] as [string, string], left: qText(s.hand), right: s.hand & 1 ? "蓝" : "粉" }] : []),
         {
           b: "grid",
           cols: 4,

@@ -2,6 +2,7 @@
 import type { Seat } from "../../protocol";
 import {
   bad,
+  bare,
   idx,
   other,
   pick,
@@ -104,12 +105,17 @@ interface HP extends MiniState {
   turn: Seat;
   fuse: number | null;
   boom: Seat | null;
+  /** Calls of "doesn't count" each player has left. */
+  fouls: [number, number];
+  /** The last word is still open to a foul call. */
+  fresh: boolean;
 }
 const hpFuse = (s: HP, now: number) => now + 15000 + Math.floor(rand(s) * 25000);
 export const hotpotato: MiniDef<HP> = {
   id: "m-hotpotato",
+  clock: ["fuse"],
   init(seed) {
-    const s: HP = { r: seed, topic: 0, said: [], turn: (seed % 2) as Seat, fuse: null, boom: null };
+    const s: HP = { r: seed, topic: 0, said: [], turn: (seed % 2) as Seat, fuse: null, boom: null, fouls: [2, 2], fresh: false };
     s.topic = Math.floor(rand(s) * TOPICS.length);
     return s;
   },
@@ -127,9 +133,19 @@ export const hotpotato: MiniDef<HP> = {
       turn: over ? null : s.turn,
       blocks: [
         { b: "text", text: over ? "💥" : "💣", size: "big" },
-        ...(can ? [{ b: "input" as const, cmd: "say", hint: TOPICS[s.topic], max: 10 }] : []),
+        ...(can
+          ? [
+              { b: "input" as const, cmd: "say", hint: TOPICS[s.topic], max: 10 },
+              {
+                b: "buttons" as const,
+                items: [
+                  { t: `TA 上一个不算！退回去（还能喊 ${s.fouls[seat]} 次）`, cmd: "foul", on: s.fresh && s.fouls[seat] > 0 },
+                ],
+              },
+            ]
+          : []),
         { b: "log", title: "已经说过的", lines: s.said.slice(-8).reverse() },
-        { b: "text", text: "炸弹随时会炸，说过的不能再说。乱说的话，TA 可以喊犯规", size: "small" },
+        { b: "text", text: "炸弹随时会炸，说过的不能再说。TA 乱说的话，可以喊不算把炸弹退回去", size: "small" },
       ],
     };
   },
@@ -140,11 +156,20 @@ export const hotpotato: MiniDef<HP> = {
       s.boom = s.turn;
       return;
     }
-    if (cmd !== "say") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    const t = words(p?.text, 10);
-    if (s.said.includes(t)) bad();
+    if (cmd === "foul") {
+      if (!s.fresh || s.fouls[seat] <= 0) bad();
+      s.fouls[seat]--;
+      s.said.pop();
+      s.fresh = false;
+      s.turn = other(seat);
+      return;
+    }
+    if (cmd !== "say") bad();
+    const t = bare(words(p?.text, 12));
+    if (!t || [...t].length > 10 || s.said.includes(t)) bad();
     s.said.push(t);
+    s.fresh = true;
     s.turn = other(seat);
   },
   tick(s, now) {
@@ -564,7 +589,7 @@ export const coins: MiniDef<FC> = {
       round: s.round,
       blocks: [
         { b: "grid", cols: 9, cmd: "pan", shape: "round", title: "点硬币换位置：不放 → 左盘 → 右盘", cells },
-        { b: "pair", title: "天平", left: L.length ? L.map((i) => i + 1).join(" ") : "左盘空", right: R.length ? R.map((i) => i + 1).join(" ") : "右盘空" },
+        { b: "pair", title: "天平", names: ["左盘", "右盘"], left: L.length ? L.map((i) => i + 1).join(" ") : "左盘空", right: R.length ? R.map((i) => i + 1).join(" ") : "右盘空" },
         { b: "buttons", items: [{ t: `称一下（还剩 ${2 - s.weighs} 次）`, cmd: "weigh", on: live && s.weighs < 2 && L.length > 0 && L.length === R.length }] },
         { b: "log", title: "称过的结果", lines: s.log },
         ...(live ? [{ b: "choices" as const, cmd: "guess", title: "想好了？点出假币", items: s.pan.map((_, i) => ({ t: `${i + 1}`, v: i })) }] : []),

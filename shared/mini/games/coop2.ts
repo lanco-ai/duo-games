@@ -117,8 +117,7 @@ export const packing: MiniDef<PK> = {
           ? "你说可以了，等 TA 点头（谁再改一下就要重新确认）"
           : "一起往箱子里放东西，别超重",
       turn: null,
-      score: [w, pkJoy(s)],
-      scoreLabel: `重量 / 开心值（箱子最多装 ${PK_CAP} 斤）`,
+      scoreLabel: `重量 ${w} 斤 · 开心值 ${pkJoy(s)}（箱子最多装 ${PK_CAP} 斤）`,
       blocks: [
         {
           b: "grid",
@@ -245,8 +244,7 @@ export const mazeduo: MiniDef<MZS> = {
           ? "你能看到整张地图，用箭头或者直接说话给 TA 指路"
           : `你只看得到走过的路。${s.hint ? `TA 说：${s.hint}` : "听 TA 指挥"}`,
       turn: null,
-      score: [s.steps, s.bumps],
-      scoreLabel: `步数 / 撞墙（最多 ${MZ_STEPS} 步、撞 ${MZ_BUMPS} 次）`,
+      scoreLabel: `走了 ${s.steps} / ${MZ_STEPS} 步 · 撞墙 ${s.bumps} / ${MZ_BUMPS} 次`,
       blocks: [
         {
           b: "grid",
@@ -682,8 +680,7 @@ export const bomb: MiniDef<BM> = {
           ? "你看得到线，但不知道该剪哪根。把线的颜色告诉 TA"
           : "你手里有拆弹手册，但看不到炸弹。问清楚有几根线、什么颜色",
       turn: null,
-      score: [s.module, s.strikes],
-      scoreLabel: `拆掉的炸弹 / 剪错（剪错 ${BM_STRIKES} 次就炸）`,
+      scoreLabel: `拆掉 ${s.module} 个 · 剪错 ${s.strikes} / ${BM_STRIKES} 次`,
       blocks,
     };
   },

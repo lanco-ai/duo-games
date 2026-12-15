@@ -141,7 +141,7 @@ export const ultimate: MiniDef<UT> = {
             return {
               ...piece(v),
               t: v === 0 ? "♥" : v === 1 ? "★" : undefined,
-              bg: (Math.floor(b / 3) + b) % 2 ? "#fff3dd" : "#fffaf0",
+              bg: (Math.floor(b / 3) + (b % 3)) % 2 ? "#fff3dd" : "#fffaf0",
               ...(won === 0 || won === 1 ? { dim: 1 as const } : {}),
               ...(can && utLegal(s, g) ? { on: 1 as const } : {}),
               ...(s.forced === b && s.winner < 0 ? { hl: 1 as const } : {}),

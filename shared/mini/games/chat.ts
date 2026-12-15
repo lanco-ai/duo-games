@@ -2,6 +2,7 @@
 import type { Seat } from "../../protocol";
 import {
   bad,
+  bare,
   idx,
   other,
   pick,
@@ -276,6 +277,8 @@ interface WC extends MiniState {
   turn: Seat;
   loser: Seat | null;
   vetoes: [number, number];
+  /** Index of the last word someone answered; it can't be vetoed any more. */
+  acc: number;
 }
 const WC_MAX = 30,
   WC_VETOES = 3;
@@ -284,14 +287,14 @@ const wcOver = (s: WC) => s.loser !== null || s.chain.length > WC_MAX;
 export const wordchain: MiniDef<WC> = {
   id: "m-wordchain",
   init(seed) {
-    const s: WC = { r: seed, chain: [], by: [-1], turn: (seed % 2) as Seat, loser: null, vetoes: [WC_VETOES, WC_VETOES] };
+    const s: WC = { r: seed, chain: [], by: [-1], turn: (seed % 2) as Seat, loser: null, vetoes: [WC_VETOES, WC_VETOES], acc: 0 };
     s.chain = [pick(s, STARTS)];
     return s;
   },
   view(s, seat) {
     const over = wcOver(s),
       can = !over && s.turn === seat,
-      canVeto = can && s.chain.length > 1 && s.vetoes[seat] > 0;
+      canVeto = can && s.chain.length - 1 > s.acc && s.vetoes[seat] > 0;
     return {
       status: over
         ? "接龙结束"
@@ -305,7 +308,7 @@ export const wordchain: MiniDef<WC> = {
         { b: "text", text: s.chain.slice(-6).join(" → "), size: "big" },
         ...(can
           ? [
-              { b: "input" as const, cmd: "say", hint: `「${wcLast(s)}」开头的词`, max: 6 },
+              { b: "input" as const, cmd: "say", hint: `「${wcLast(s)}」开头的词`, max: 8 },
               {
                 b: "buttons" as const,
                 items: [
@@ -325,7 +328,7 @@ export const wordchain: MiniDef<WC> = {
     if (cmd === "veto") {
       // The player about to answer may reject the word just said; its
       // author has to try another.
-      if (s.chain.length < 2 || s.vetoes[seat] <= 0) bad();
+      if (s.chain.length - 1 <= s.acc || s.vetoes[seat] <= 0) bad();
       s.vetoes[seat]--;
       s.chain.pop();
       s.by.pop();
@@ -337,8 +340,10 @@ export const wordchain: MiniDef<WC> = {
       return;
     }
     if (cmd !== "say") bad();
-    const t = words(p?.text, 6).replace(/\s/g, "");
-    if (chars(t).length < 2 || chars(t)[0] !== wcLast(s) || s.chain.includes(t) || /[\da-zA-Z]/.test(t)) bad();
+    // Input methods often add 。or ！; drop those, and accept only Chinese.
+    const t = bare(words(p?.text, 10));
+    if (!/^[一-鿿]{2,6}$/.test(t) || chars(t)[0] !== wcLast(s) || s.chain.includes(t)) bad();
+    s.acc = s.chain.length - 1;
     s.chain.push(t);
     s.by.push(seat);
     s.turn = other(seat);
@@ -427,7 +432,7 @@ export const taboo: MiniDef<TB> = {
       }
       blocks.push({ b: "log", title: "提示和猜测", lines: s.clues.map((c, i) => `💬 ${c}${s.guesses[i] ? `  🤔 ${s.guesses[i]}` : ""}`) });
       if (me && cluing) blocks.push({ b: "input", cmd: "clue", hint: "写一句提示", max: 30 });
-      if (!me && !cluing) blocks.push({ b: "input", cmd: "guess", hint: "你猜是什么？", max: 8 });
+      if (!me && !cluing) blocks.push({ b: "input", cmd: "guess", hint: "你猜是什么？", max: 10 });
     }
     blocks.push({ b: "log", title: "前几题", lines: s.log.slice(-3).reverse() });
     return {
@@ -457,7 +462,8 @@ export const taboo: MiniDef<TB> = {
       s.clues.push(t);
     } else if (cmd === "guess") {
       if (seat === d || cluing) bad(seat === d ? "NOT_YOUR_TURN" : "INVALID");
-      const t = words(p?.text, 8).replace(/\s/g, "");
+      const t = bare(words(p?.text, 12));
+      if (!t) bad();
       s.guesses.push(t);
       const hit = t === TABOO[s.order[s.done]][0];
       if (hit || s.clues.length >= TB_TRIES) tbNext(s, hit);
@@ -723,7 +729,9 @@ interface EM extends MiniState {
 const EM_N = 6,
   EM_TRIES = 3;
 const emTeller = (s: EM) => (s.done % 2) as Seat;
-const hasWords = (t: string) => /[一-鿿A-Za-z0-9]/.test(t);
+// Keycap emoji such as 7️⃣ are pictures; letters in any width or script are not.
+const hasWords = (t: string) =>
+  /[一-鿿A-Za-z0-9Ａ-Ｚａ-ｚ\u3040-\u30ff\u3100-\u312f]/.test(t.replace(/[0-9#*]\ufe0f?\u20e3/g, ""));
 export const emojiguess: MiniDef<EM> = {
   id: "m-emojiguess",
   init(seed) {
@@ -752,7 +760,7 @@ export const emojiguess: MiniDef<EM> = {
       blocks: [
         ...(over ? [] : s.clue !== null ? [{ b: "text" as const, text: s.clue, size: "big" as const }] : []),
         ...(!over && me && s.clue === null ? [{ b: "input" as const, cmd: "clue", hint: "只能用表情，不能写字", max: 24 }] : []),
-        ...(!over && !me && s.clue !== null ? [{ b: "input" as const, cmd: "guess", hint: "成语、电影或故事名", max: 10 }] : []),
+        ...(!over && !me && s.clue !== null ? [{ b: "input" as const, cmd: "guess", hint: "成语、电影或故事名", max: 12 }] : []),
         { b: "log", lines: s.log.slice(-4).reverse() },
       ],
     };
@@ -769,7 +777,8 @@ export const emojiguess: MiniDef<EM> = {
     } else if (cmd === "guess") {
       if (seat === teller) bad("NOT_YOUR_TURN");
       if (s.clue === null) bad();
-      const t = words(p?.text, 10).replace(/\s/g, "");
+      const t = bare(words(p?.text, 14));
+      if (!t) bad();
       s.tries++;
       const hit = t === answer;
       if (hit) s.score[seat]++;

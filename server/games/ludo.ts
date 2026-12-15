@@ -227,7 +227,10 @@ export class CoupleLudo extends BaseEngine {
     this.endTurn();
   }
   checkFinish() {
-    const winner = this.positions.findIndex((x) => x >= 35),
+    // Both can reach the end in one step (a shared +2): the player whose
+    // turn it is gets there first.
+    const home = this.positions.map((x) => x >= 35),
+      winner = home[0] && home[1] ? this.turn : home.indexOf(true),
       won =
         this.options.victory === "versus"
           ? winner >= 0

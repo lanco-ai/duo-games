@@ -42,7 +42,8 @@ export type Block =
       items: { t: string; cmd: string; p?: any; on?: boolean }[];
     }
   | { b: "log"; title?: string; lines: string[] }
-  | { b: "pair"; title?: string; left: string; right: string };
+  /** Two rows, labelled with the two players' names unless names is set. */
+  | { b: "pair"; title?: string; left: string; right: string; names?: [string, string] };
 
 export interface MiniView {
   status: string;
@@ -71,6 +72,8 @@ export interface MiniDef<S extends MiniState = any> {
   /** Throws Error("INVALID") or Error("NOT_YOUR_TURN") on a bad move. */
   act(s: S, seat: Seat, cmd: string, p: any, now: number): void;
   tick?(s: S, now: number): boolean;
+  /** State fields that hold server times; a pause moves them forward. */
+  clock?: string[];
   end(s: S): MiniEnd | null;
   /** A legal move for this seat, or null if it has none right now. Used
    * by tests to play every game to the end. */
@@ -107,10 +110,16 @@ export function idx(value: unknown, max: number) {
 }
 export function words(value: unknown, max: number) {
   if (typeof value !== "string") bad();
-  const t = (value as string).trim().replace(/\s+/g, " ");
+  // Chinese keyboards may type full-width digits; read them as plain ones.
+  const t = (value as string)
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+    .trim()
+    .replace(/\s+/g, " ");
   if (!t || [...t].length > max) bad();
   return t;
 }
+/** A typed answer without spaces or punctuation, for comparing guesses. */
+export const bare = (t: string) => t.replace(/[\s\p{P}\p{S}]/gu, "");
 export const you = (seat: Seat, who: Seat) => (seat === who ? "你" : "TA");
 export const turnText = (seat: Seat, turn: Seat) =>
   seat === turn ? "轮到你了" : "等 TA 想一想…";

@@ -150,9 +150,13 @@ export const oldmaid: MiniDef<OM> = {
   id: "m-oldmaid",
   init(seed) {
     const s: OM = { r: seed, hands: [[], []], turn: (seed % 2) as Seat, log: [] };
-    const deck = shuffle(s, Array.from({ length: 17 }, (_, i) => i));
-    deck.forEach((c, i) => s.hands[(i % 2) as Seat].push(c));
-    s.hands = [shuffle(s, omDiscard(s.hands[0])), shuffle(s, omDiscard(s.hands[1]))];
+    // Deal again on the rare deal where pairing off empties a hand.
+    do {
+      s.hands = [[], []];
+      const deck = shuffle(s, Array.from({ length: 17 }, (_, i) => i));
+      deck.forEach((c, i) => s.hands[(i % 2) as Seat].push(c));
+      s.hands = [shuffle(s, omDiscard(s.hands[0])), shuffle(s, omDiscard(s.hands[1]))];
+    } while (!s.hands[0].length || !s.hands[1].length);
     return s;
   },
   view(s, seat) {
@@ -243,7 +247,7 @@ export const gofish: MiniDef<GF> = {
       score: [s.books[0].length, s.books[1].length],
       scoreLabel: "凑齐的四张",
       blocks: [
-        { b: "pair", title: "牌堆和 TA", left: `池塘里还有 ${s.pond.length} 张`, right: `TA 手里 ${s.hands[foe].length} 张` },
+        { b: "pair", title: "牌堆和 TA", names: ["池塘", "TA"], left: `池塘里还有 ${s.pond.length} 张`, right: `TA 手里 ${s.hands[foe].length} 张` },
         handGrid(mine.map((c) => ({ t: FRUITS[gfRank(c)], k: "w" as const })), "none", "你的手牌", 8),
         ...(can
           ? [{ b: "choices" as const, cmd: "ask", title: "问 TA 要", items: gfAskable(s, seat).map((r) => ({ t: FRUITS[r], v: r })) }]
@@ -449,7 +453,7 @@ export const yacht: MiniDef<YA> = {
             };
           }),
         },
-        { b: "pair", title: "两人的记分", left: CATS.map((t, i) => `${t}${s.cats[0][i] ?? "-"}`).join(" "), right: CATS.map((t, i) => `${t}${s.cats[1][i] ?? "-"}`).join(" ") },
+        { b: "pair", title: "两人的记分", left: CATS.map((t, i) => `${t}${s.cats[seat][i] ?? "-"}`).join(" "), right: CATS.map((t, i) => `${t}${s.cats[other(seat)][i] ?? "-"}`).join(" ") },
       ],
     };
   },
@@ -570,7 +574,7 @@ export const shutbox: MiniDef<SB> = {
           }),
         },
         { b: "buttons", items: [{ t: "关上这几块", cmd: "shut", on: can && picked === need }] },
-        { b: "pair", title: "TA 的箱子", left: s.open[other(seat)].join(" ") || "全关上了", right: s.out[other(seat)] ? "已停" : "还在关" },
+        { b: "pair", title: "TA 的箱子", names: ["还开着", "状态"], left: s.open[other(seat)].join(" ") || "全关上了", right: s.out[other(seat)] ? "已停" : "还在关" },
         { b: "log", lines: s.log.slice(-3).reverse() },
       ],
     };
@@ -747,7 +751,7 @@ export const crazy8: MiniDef<C8> = {
       score: [s.hands[0].length, s.hands[1].length],
       scoreLabel: "手里的牌",
       blocks: [
-        { b: "pair", title: `桌上 · 现在的花色 ${SUITS[s.suit]}`, left: cardName(c8Top(s)), right: `牌堆 ${s.deck.length} 张` },
+        { b: "pair", title: `桌上 · 现在的花色 ${SUITS[s.suit]}`, names: ["顶上", "牌堆"], left: cardName(c8Top(s)), right: `牌堆 ${s.deck.length} 张` },
         handGrid(mine.map((c) => cardCell(c, can && !s.choosing && c8Ok(s, c))), "play", "你的手牌", 8),
         ...(can && s.choosing
           ? [{ b: "choices" as const, cmd: "suit", title: "换成哪个花色", items: SUITS.map((t, v) => ({ t, v })) }]
@@ -797,7 +801,7 @@ export const crazy8: MiniDef<C8> = {
         s.drew = false;
         s.passes++;
         s.turn = other(seat);
-      }
+      } else s.passes = 0;
     } else if (cmd === "pass") {
       if (any || !s.drew) bad();
       s.drew = false;
@@ -860,7 +864,7 @@ export const shipcaptain: MiniDef<SC> = {
       score: s.totals,
       scoreLabel: `货物总分（每人 ${SC_ROUNDS} 轮）`,
       blocks: [
-        { b: "pair", title: "已经上船的", left: shown || "还没有", right: s.dice.length ? s.dice.map(die).join(" ") : "还没摇" },
+        { b: "pair", title: "已经上船的", names: ["船上", "骰子"], left: shown || "还没有", right: s.dice.length ? s.dice.map(die).join(" ") : "还没摇" },
         {
           b: "buttons",
           items: [
