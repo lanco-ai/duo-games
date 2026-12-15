@@ -1,0 +1,155 @@
+// 华科打卡: walk around a low-poly 3D 华中科技大学 together and take a photo
+// at each landmark on today's list. A photo counts when both of you stand
+// at the spot at the same time.
+import type { Seat } from "../../protocol";
+import { bad, other, pick, shuffle, together, type MiniDef, type MiniState } from "../kit";
+import { LANDMARKS, START, blocked } from "../campus-map";
+
+export const CAMPUS_TIME = 6 * 60_000,
+  CAMPUS_SPOTS = 6,
+  /** How close both must stand to a landmark for the photo. */
+  PHOTO_R = 9,
+  /** Walking speed in units per second; the screen uses the same. */
+  WALK = 14;
+
+interface CP extends MiniState {
+  pos: [number[], number[]];
+  seen: [number | null, number | null];
+  list: string[];
+  done: string[];
+  start: number | null;
+  over: boolean;
+  last: string;
+}
+const cpOver = (s: CP) => s.over || s.done.length >= s.list.length;
+const spot = (id: string) => LANDMARKS.find((l) => l.id === id)!;
+const near = (p: number[], id: string) => Math.hypot(p[0] - spot(id).x, p[1] - spot(id).z) <= PHOTO_R;
+
+export const campus: MiniDef<CP> = {
+  id: "m-campus",
+  clock: ["start", "seen"],
+  init(seed) {
+    const s = { r: seed } as CP;
+    // The gate is always first; the rest are a fresh mix each game.
+    const rest = shuffle(s, LANDMARKS.filter((l) => l.id !== "gate").map((l) => l.id));
+    s.list = ["gate", ...rest.slice(0, CAMPUS_SPOTS - 1)];
+    s.pos = [
+      [...START[0], Math.PI],
+      [...START[1], Math.PI],
+    ];
+    s.seen = [null, null];
+    s.done = [];
+    s.start = null;
+    s.over = false;
+    s.last = "";
+    return s;
+  },
+  view(s, seat) {
+    const over = cpOver(s),
+      next = s.list.find((id) => !s.done.includes(id));
+    return {
+      status: over
+        ? s.done.length >= s.list.length
+          ? "全部打卡完成！"
+          : "时间到"
+        : s.start === null
+          ? "准备…"
+          : next
+            ? `一起走到「${spot(next).name}」，两人都站进光圈就会合影`
+            : "",
+      turn: null,
+      score: [s.done.length, s.done.length],
+      scoreLabel: `合影 ${s.done.length} / ${s.list.length}`,
+      blocks: [
+        {
+          b: "arena",
+          kind: "campus",
+          cmds: ["move"],
+          data: {
+            me: seat,
+            pos: s.pos,
+            list: s.list.map((id) => ({ ...spot(id), done: s.done.includes(id) })),
+            start: s.start,
+            dur: CAMPUS_TIME,
+            live: !over && s.start !== null,
+            over,
+            last: s.last,
+          },
+        },
+      ],
+    };
+  },
+  act(s, seat, cmd, p, now) {
+    if (cpOver(s) || cmd !== "move") bad();
+    if (s.start !== null && now >= s.start + CAMPUS_TIME) {
+      s.over = true;
+      return;
+    }
+    const x = Number(p?.x),
+      z = Number(p?.z),
+      a = Number(p?.a) || 0;
+    if (!Number.isFinite(x) || !Number.isFinite(z) || blocked(x, z, 0.6)) bad();
+    // Hold each walker to walking speed, with room for a late message.
+    const prev = s.pos[seat],
+      since = s.seen[seat],
+      room = (since === null ? 2 : Math.max(0, now - since) / 1000) * WALK * 1.6 + 3,
+      dist = Math.hypot(x - prev[0], z - prev[1]);
+    if (dist > room) {
+      const k = room / dist,
+        nx = prev[0] + (x - prev[0]) * k,
+        nz = prev[1] + (z - prev[1]) * k;
+      if (!blocked(nx, nz, 0.6)) s.pos[seat] = [nx, nz, a];
+    } else s.pos[seat] = [x, z, a];
+    s.seen[seat] = now;
+    for (const id of s.list)
+      if (!s.done.includes(id) && near(s.pos[seat], id) && near(s.pos[other(seat)], id)) {
+        s.done.push(id);
+        s.last = `📸 在「${spot(id).name}」合影了`;
+      }
+  },
+  tick(s, now) {
+    if (cpOver(s)) return false;
+    if (s.start === null) {
+      s.start = now + 1500;
+      return true;
+    }
+    if (now >= s.start + CAMPUS_TIME) {
+      s.over = true;
+      return true;
+    }
+    return false;
+  },
+  end: (s) =>
+    cpOver(s)
+      ? together(
+          "华科打卡",
+          s.done.length >= s.list.length ? "全部打卡" : `打卡 ${s.done.length} / ${s.list.length}`,
+          s.done.map((id) => `📸 ${spot(id).name}`),
+          { photos: s.done.length },
+        )
+      : null,
+  bot(s, seat) {
+    if (cpOver(s) || s.start === null) return null;
+    const next = s.list.find((id) => !s.done.includes(id));
+    if (!next) return null;
+    const p = s.pos[seat],
+      t = spot(next),
+      dx = t.x - p[0],
+      dz = t.z - p[1],
+      d = Math.hypot(dx, dz);
+    if (d < 3) return null;
+    const step = Math.min(d, 12),
+      ux = dx / d,
+      uz = dz / d;
+    // Head straight there, or sidestep around a building.
+    const tries = [0, 0.6, -0.6, 1.2, -1.2, 1.57, -1.57].map((turn) => {
+      const c = Math.cos(turn),
+        n = Math.sin(turn);
+      return [p[0] + (ux * c - uz * n) * step, p[1] + (ux * n + uz * c) * step];
+    });
+    const ok = tries.filter(([x, z]) => !blocked(x, z, 0.6));
+    if (!ok.length) return null;
+    const [x, z] = ok[0] === tries[0] ? ok[0] : pick(s, ok);
+    return ["move", { x, z, a: Math.atan2(-dx, -dz) }];
+  },
+};

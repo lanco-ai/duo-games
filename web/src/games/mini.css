@@ -273,3 +273,106 @@
   border-style: solid;
   background: #fffaf0;
 }
+
+/* 华科打卡 */
+.arena.arena-campus {
+  width: min(100%, 520px);
+}
+.campus-view {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid var(--pencil);
+  border-radius: 18px 12px 16px 13px / 13px 16px 12px 18px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.campus-view > canvas:first-child {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 68vh;
+}
+.campus-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #fffaf0;
+  border: 2px solid var(--pencil);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.campus-tag.next {
+  background: #ffd23f;
+}
+.campus-tag.done {
+  opacity: 0.6;
+}
+.campus-clock {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 10px;
+  font-family: var(--display);
+  font-size: 20px;
+  background: #fffaf0;
+  border: 2px solid var(--pencil);
+  border-radius: 12px;
+}
+.campus-map {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 150px;
+  height: 102px;
+  border: 2px solid var(--pencil);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.campus-knob {
+  display: none;
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border: 2px dashed var(--pencil);
+  border-radius: 50%;
+  background: rgba(255, 250, 240, 0.35);
+  pointer-events: none;
+}
+.campus-knob::after {
+  content: "";
+  position: absolute;
+  left: 30px;
+  top: 30px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ffd23f;
+  border: 2px solid var(--pencil);
+  transform: translate(var(--kx, 0), var(--ky, 0));
+}
+.campus-broken {
+  position: absolute;
+  inset: 40% 10% auto;
+  text-align: center;
+  background: #fffaf0;
+  padding: 8px;
+  border-radius: 12px;
+}
+.campus-list {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 0.9em;
+}
+.campus-list li.done {
+  opacity: 0.55;
+}
+.campus-list li.next b {
+  background: #ffd23f;
+  padding: 0 4px;
+  border-radius: 6px;
+}

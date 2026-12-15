@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import type { ComponentType } from "preact";
 import "./mini.css";
 import { nickname, type GameProps } from "./common";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
@@ -7,7 +8,17 @@ import Stack from "./arena/Stack";
 import Melon from "./arena/Melon";
 import Tiles from "./arena/Tiles";
 
-const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles };
+import type { ArenaProps } from "./arena/util";
+
+/** The 3D campus is large, so it loads only when someone opens it. */
+function Campus(props: ArenaProps) {
+  const [C, setC] = useState<ComponentType<ArenaProps> | null>(null);
+  useEffect(() => {
+    void import("./arena/Campus").then((m) => setC(() => m.default));
+  }, []);
+  return C ? <C {...props} /> : <p class="mini-text">正在搭校园…</p>;
+}
+const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles, campus: Campus };
 
 // One screen for every mini game: the rules module describes the board,
 // choices and text as blocks, and this component draws them.

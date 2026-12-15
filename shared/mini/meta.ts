@@ -95,6 +95,7 @@ const rows: Row[] = [
   ["stack", "叠叠高", "🏗️", "较量", "both", "轮流往塔上放来回滑的方块，放偏掉下去就输", "3 分钟"],
   ["melon", "合成大西瓜", "🍉", "动作", "pair", "各自一罐水果，合出大的就往 TA 罐子里塞", "2 分钟"],
   ["tiles", "叠了个叠", "🐑", "动作", "pair", "同一堆叠起来的牌，三个一样就消，比谁先清空", "5 分钟"],
+  ["campus", "华科打卡", "🏫", "合作", "pair", "在 3D 的华中科技大学里一起走，到每个地标合影", "6 分钟"],
 ];
 export const miniMeta: MiniMeta[] = rows.map(
   ([id, name, emoji, group, devices, tagline, duration]) => ({
