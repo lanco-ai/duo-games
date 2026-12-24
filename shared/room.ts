@@ -41,6 +41,7 @@ export function transition(
     fail = (error: ErrCode) => ({ room, error });
   const reset = () => {
     r.phase = r.profiles[1] ? "lobby" : "waiting";
+    delete r.series;
     r.proposal = null;
     r.ready = [false, false];
     r.rematch = [false, false];
@@ -106,6 +107,11 @@ export function transition(
       if (r.phase !== "result") return { room };
       r.rematch[seat] = true;
       if (r.rematch.every(Boolean)) {
+        if (
+          r.series &&
+          (r.series.rounds >= 3 || Math.max(...r.series.wins) >= 2)
+        )
+          delete r.series;
         r.phase = "intro";
         r.ready = [false, false];
         r.rematch = [false, false];

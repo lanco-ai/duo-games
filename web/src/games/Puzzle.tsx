@@ -364,7 +364,7 @@ export default function Puzzle(p: GameProps) {
           已拼好 {done} / {d.cols * d.rows}
         </span>
         <span>
-          你 {d.counts[p.seat]} · TA {d.counts[1 - p.seat]}
+          你 {d.counts[p.seat]} · TA {d.counts[1 - p.seat]} · 各 {Math.ceil(d.cols*d.rows/3)} 块得金章
         </span>
       </div>
       <div class="puzzle-tools">

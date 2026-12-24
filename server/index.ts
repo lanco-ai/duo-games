@@ -115,7 +115,11 @@ export function createApp(options: Options = {}) {
     },
     returnCards(code: string, seat: Seat, cards: string[]) {
       const saved = loadIsland(code);
-      saveIsland(code, saved.version + 1, depositCards(saved.island, seat, cards));
+      saveIsland(
+        code,
+        saved.version + 1,
+        depositCards(saved.island, seat, cards),
+      );
     },
     reward(code: string, seat: Seat, won: boolean) {
       const saved = loadIsland(code);
@@ -539,6 +543,7 @@ export function createApp(options: Options = {}) {
               await body(req),
               now,
               randomUUID,
+              Object.keys(room.data.stamps || {}).length > 0,
             );
             saved = { version: saved.version + 1, island: result.island };
             saveIsland(code, saved.version, saved.island);

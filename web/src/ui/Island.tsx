@@ -231,7 +231,7 @@ export function IslandEntry(p: {
         ? "water"
         : null;
     const label = x.crop
-      ? `${ITEM_NAMES[x.crop]}，${ready ? "熟了" : "还要 " + left(x.readyAt - now)}${x.wateredAt !== null ? "，浇过水" : ""}`
+      ? `${ITEM_NAMES[x.crop]}，${ready ? "熟了" : "还要 " + left(x.readyAt - now)}${x.wateredAt !== null ? (x.twin ? "，双生收成加一" : "，浇过水") : ""}`
       : "空地";
     const onClick = async (e: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
       const el = e.currentTarget;
@@ -247,10 +247,15 @@ export function IslandEntry(p: {
       } else if (action === "harvest") {
         const crop = x.crop!;
         if (await act({ cmd: "harvest", plot: i }, key))
-          fly(el, { [crop]: CROPS[crop].yield });
+          fly(el, { [crop]: CROPS[crop].yield + (x.twin ? 1 : 0) });
       } else if (action === "water") {
-        if (await act({ cmd: "water", plot: i }, key))
-          setToast(`帮 ${partner} 浇好了，${ITEM_NAMES[x.crop!]}快了一半`);
+        const updated = await act({ cmd: "water", plot: i }, key);
+        if (updated)
+          setToast(
+            updated.plots[other][i].twin
+              ? "双生花开！时间减半，收成 +1"
+              : `帮 ${partner} 浇好了，${ITEM_NAMES[x.crop!]}快了一半`,
+          );
       }
     };
     return (
@@ -292,6 +297,7 @@ export function IslandEntry(p: {
         )}
         {canWater && (
           <span class="water-badge" aria-hidden="true">
+            {x.twin ? "+1" : ""}
             <DropArt />
           </span>
         )}

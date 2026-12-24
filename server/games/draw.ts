@@ -34,6 +34,8 @@ export class DrawGuess extends BaseEngine {
   guesses: { text: string; near: boolean; correct: boolean }[] = [];
   score = 0;
   started = 0;
+  chain = 0;
+  bestChain = 0;
   roundPoints = 0;
   roundTime = 0;
   fastest: { word: string; time: number } | null = null;
@@ -153,6 +155,9 @@ export class DrawGuess extends BaseEngine {
     this.roundPoints = correct
       ? Math.round(this.answer!.lvl * (1 + left / time) * 2) / 2
       : 0;
+    this.chain = correct ? this.chain + 1 : 0;
+    this.bestChain = Math.max(this.bestChain, this.chain);
+    if (this.chain >= 2) this.roundPoints += 1;
     this.score += this.roundPoints;
     if (correct && (!this.fastest || this.roundTime < this.fastest.time))
       this.fastest = { word: this.answer!.w, time: this.roundTime };
@@ -316,7 +321,7 @@ export class DrawGuess extends BaseEngine {
               ? `最快猜中：「${this.fastest.word}」${this.fastest.time.toFixed(1)} 秒`
               : "画得开心，就是两个人的好作品。",
           ],
-          { score: this.score, rounds: this.round + 1 },
+          { chain: this.bestChain, score: this.score, rounds: this.round + 1 },
         );
       } else {
         this.round++;

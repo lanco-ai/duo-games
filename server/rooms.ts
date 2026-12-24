@@ -1,3 +1,4 @@
+import { stamp } from "../shared/postcard";
 import { levelProgress } from "../shared/games/progress";
 import { createGame } from "./games/index";
 import {
@@ -214,6 +215,7 @@ export class RoomManager {
   snapshot(r: LiveRoom): RoomView {
     const view = {
       ...r.view,
+      stamps: r.data.stamps || {},
       progress: levelProgress(r.data.seenQuestions || []),
       journal: [...r.view.journal],
       chat: r.view.chat.slice(-10),
@@ -432,6 +434,21 @@ export class RoomManager {
     r.view.result.highlights = r.view.result.highlights.map(named);
     r.view.result.gameId = r.view.proposal?.gameId || "talk-cards";
     r.view.result.endedAt = Date.now();
+    if (!aborted && !r.view.result.aborted && result) {
+      const book = (r.data.stamps ??= {}),
+        id = r.view.result.gameId;
+      const old = book[id] || 0,
+        { star, mark } = stamp(id, result.stats, old);
+      const series = (r.view.series ??= { wins: [0, 0], rounds: 0, stars: 0 });
+      series.rounds++;
+      if (star) series.stars++;
+      const winner = result.stats.winner;
+      if (winner === 0 || winner === 1) series.wins[winner]++;
+      book[id] = mark;
+      result.stats.postmark = mark;
+      result.stats.challenge = Number(star);
+      result.stats.newStamp = Number(mark !== old);
+    }
     this.store.match(r.data.code, r.view.result);
     this.persist(r);
   }

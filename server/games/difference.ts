@@ -31,6 +31,7 @@ export class SpotDifference extends BaseEngine {
   modified: SceneObject[];
   found: number[] = [];
   deadline: number;
+  lastFinder: Seat | null = null;
   misses = 0;
   lastMiss: { x: number; y: number; at: number } | null = null;
   signal: { text: string; at: number; seat: Seat } | null = null;
@@ -145,6 +146,9 @@ export class SpotDifference extends BaseEngine {
     );
     if (hit) {
       if (this.found.includes(hit.id)) return false;
+      if (this.lastFinder !== null && this.lastFinder !== seat)
+        this.deadline += 2000;
+      this.lastFinder = seat;
       this.found.push(hit.id);
       if (this.found.length === this.scene.count) this.end(now);
     } else {
@@ -171,6 +175,8 @@ export class SpotDifference extends BaseEngine {
       ],
       {
         found: this.found.length,
+        clear: Number(won),
+        hint: Number(this.hintUsed),
         misses: this.misses,
         stars,
         level: this.level + 1,

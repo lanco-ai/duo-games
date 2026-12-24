@@ -12,18 +12,78 @@ export function Catalog({
   pick,
   pair,
   wanted,
+  stamps,
   sameDevice,
 }: {
   pick: (g: GameMeta) => void;
   pair?: number;
   wanted?: string;
+  stamps?: Record<string, number>;
   sameDevice?: boolean;
 }) {
   const [filter, setFilter] = useState("全部");
+  const [query, setQuery] = useState("");
+  const [shared, setShared] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  const list = games.filter(
+    (g) =>
+      (!shared || g.devices === "both") &&
+      (!fresh || !stamps?.[g.id]) &&
+      (!query.trim() ||
+        [g.name, g.tagline, ...g.tags].join(" ").includes(query.trim())),
+  );
+  const pool = list.filter(
+    (g) =>
+      (filter === "全部" || gameGroup(g) === filter) &&
+      (!sameDevice || g.devices === "both"),
+  );
+  const count = games.filter((g) => stamps?.[g.id]).length;
   return (
     <section class="catalog">
       <div class="section-heading">
         <h2 class="wood-sign">挑个游戏，一起玩</h2>
+      </div>
+      <div class="post-search">
+        {stamps && (
+          <div class="post-count">
+            <b>
+              双人邮册 · {count} / {games.length}
+            </b>
+            <progress max={games.length} value={count} />
+          </div>
+        )}
+        <div class="post-line">
+          <input
+            type="search"
+            placeholder="搜游戏名、玩法或标签"
+            aria-label="搜索游戏"
+            value={query}
+            onInput={(e) => setQuery(e.currentTarget.value)}
+          />
+          <button
+            disabled={!pool.length}
+            onClick={() => pick(pool[Math.floor(Math.random() * pool.length)])}
+          >
+            替我挑
+          </button>
+        </div>
+        <div class="post-line">
+          <button aria-pressed={shared} onClick={() => setShared(!shared)}>
+            一台能玩
+          </button>
+          {stamps && (
+            <button aria-pressed={fresh} onClick={() => setFresh(!fresh)}>
+              还没盖章
+            </button>
+          )}
+          <small aria-live="polite">
+            {
+              list.filter((g) => filter === "全部" || gameGroup(g) === filter)
+                .length
+            }{" "}
+            款
+          </small>
+        </div>
       </div>
       <div class="filters" aria-label="游戏分类">
         {["全部", ...gameGroups].map((f) => (
@@ -36,13 +96,27 @@ export function Catalog({
           </button>
         ))}
       </div>
+      {!list.some((g) => filter === "全部" || gameGroup(g) === filter) && (
+        <button
+          class="secondary"
+          onClick={() => {
+            setShared(false);
+            setFresh(false);
+            setQuery("");
+            setFilter("全部");
+          }}
+        >
+          没找到，看看全部
+        </button>
+      )}
       {gameGroups
+        .filter((group) => list.some((g) => gameGroup(g) === group))
         .filter((group) => filter === "全部" || filter === group)
         .map((group) => (
           <section class="catalog-group" aria-label={group + "游戏"}>
             <h3 class="catalog-group-title">{group}</h3>
             <div class="game-grid">
-              {games
+              {list
                 .filter((g) => gameGroup(g) === group)
                 .map((g) => (
                   <button
@@ -55,7 +129,15 @@ export function Catalog({
                   >
                     <GameIcon id={g.id} />
                     {wanted === g.id && <span class="want-badge">TA 想玩</span>}
-                    <span class="game-name">{g.name}</span>
+                    <span class="game-name">
+                      {g.name}
+                      {!!stamps?.[g.id] && (
+                        <small class="post-mark">
+                          {" "}
+                          {stamps[g.id] === 3 ? "♥♥" : "♥"}
+                        </small>
+                      )}
+                    </span>
                     <span class="game-tagline">{g.tagline}</span>
                     <span class="device-tag">
                       {g.devices === "both" ? "一台设备也能玩" : "两台设备"}

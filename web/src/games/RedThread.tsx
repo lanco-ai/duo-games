@@ -589,7 +589,7 @@ export default function RedThread(p: GameProps) {
       <div class="game-mini-stats">
         <span>↑ {stats.height} 米</span>
         <span class="heart-pill">♥ {stats.hearts}</span>
-        <span>拉住 TA {stats.rescues} 次</span>
+        <span>拉住 TA {stats.rescues} 次 · 掉落 {stats.deaths} 次</span>
       </div>
       <div class="red-stage" ref={box}>
         <canvas ref={canvas} aria-label="一线牵攀登画面" />

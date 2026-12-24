@@ -1,4 +1,6 @@
 import { localStore, sessionStore } from "./storage";
+import { goals } from "../../shared/postcard";
+import "./post.css";
 import { RuleList } from "./ui/rules";
 import { isExtra, type ExtraView } from "../../shared/games/types";
 import { lazy, Suspense } from "preact/compat";
@@ -742,7 +744,14 @@ export function Room({ code }: { code: string }) {
             {!p1 && (
               <div class="invite-box panel">
                 <h3>等 TA 加入…</h3>
-                <p>把链接发给 TA，TA 打开就会出现在这里。</p>
+                <p>把链接发给 TA，或点下面的房间号复制给 TA。</p>
+                <button
+                  class="post-code"
+                  onClick={copyRoomCode}
+                  aria-label="复制邀请房间号"
+                >
+                  {code}
+                </button>
                 <button class="go wide" onClick={copyInvite}>
                   复制邀请链接 ↗
                 </button>
@@ -867,6 +876,7 @@ export function Room({ code }: { code: string }) {
               </Suspense>
             )}
             <Catalog
+              stamps={room.stamps || {}}
               pick={setSelected}
               pair={pair}
               sameDevice={!!localToken}
@@ -891,7 +901,9 @@ export function Room({ code }: { code: string }) {
             </button>
             <div class="hud-title">
               <b>{activeGame.name}</b>
-              <small>{activeGame.tagline}</small>
+              <small title={activeGame.tagline}>
+                {goals[activeGame.id]?.[0] || activeGame.tagline}
+              </small>
             </div>
             <button class="hud-net" onClick={() => setPanel("net")}>
               <i class={pair > 250 ? "red" : pair >= 120 ? "yellow" : ""} />
@@ -1052,6 +1064,40 @@ export function Room({ code }: { code: string }) {
                 </p>
               ))}
             </div>
+            {!!room.result.stats.postmark && (
+              <div role="status" class="post-note">
+                <b>
+                  {room.result.stats.challenge
+                    ? "♥♥ 挑战达成"
+                    : room.result.stats.newStamp
+                      ? "♥ 新印章"
+                      : "♥ 又见面啦"}{" "}
+                  · {activeGame.name}
+                </b>
+                <div>
+                  {room.result.stats.challenge ? "一起做到了！" : "再试试 · "}
+                  {goals[activeGame.id]?.[0]}
+                </div>
+                {room.series && (
+                  <div class="post-series">
+                    {room.series.rounds === 3 ||
+                    Math.max(...room.series.wins) >= 2
+                      ? "这组结束啦"
+                      : "第 " + room.series.rounds + " / 3 局"}{" "}
+                    ·{" "}
+                    {room.series.wins.some(Boolean)
+                      ? "你 " +
+                        room.series.wins[seat] +
+                        " ∶ " +
+                        room.series.wins[other] +
+                        " TA · "
+                      : ""}
+                    金章 {room.series.stars}
+                  </div>
+                )}
+                <small>半途岛 · 两岸种同种作物，再帮对方浇水，收成 +1</small>
+              </div>
+            )}
             <div class="result-buttons">
               <button
                 class="primary big"
@@ -1157,6 +1203,24 @@ export function Room({ code }: { code: string }) {
                 {activeGame.net}
               </p>
             </div>
+          </div>
+          <div class="post-note">
+            <small>
+              第 {(room.series?.rounds || 0) + 1} 局 ·
+              连玩三局或一方先赢两局，回大厅重置
+            </small>
+            <br />
+            <b>
+              双人挑战 ·{" "}
+              {room.stamps?.[activeGame.id] === 3 ? "已点亮" : "金色印章"}
+            </b>
+            <div>{goals[activeGame.id]?.[0]}</div>
+            {activeGame.id === "draw-guess" && (
+              <small>从连续猜中第二题起，每题多 1 分</small>
+            )}
+            {activeGame.id === "spot-difference" && (
+              <small>换个人找到下一处，多 2 秒</small>
+            )}
           </div>
           <p class="intro-text">{activeGame.intro}</p>
           <RuleList game={activeGame} />
@@ -1361,6 +1425,7 @@ export function Room({ code }: { code: string }) {
       {panel === "rules" && (
         <Modal title="怎么玩" close={() => setPanel("")}>
           <RuleList game={activeGame} />
+          <p class="post-note">双人挑战 · {goals[activeGame.id]?.[0]}</p>
           <p>{activeGame.intro}</p>
         </Modal>
       )}

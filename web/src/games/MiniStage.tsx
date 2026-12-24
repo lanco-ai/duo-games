@@ -100,7 +100,9 @@ function Pane({
           <div key={n} class="mini-board-wrap">
             {b.title && <h3 class="mini-title">{b.title}</h3>}
             <div
-              class={"mini-grid " + (b.shape || "square") + (b.tpl ? " lined" : "")}
+              class={
+                "mini-grid " + (b.shape || "square") + (b.tpl ? " lined" : "")
+              }
               style={{
                 gridTemplateColumns: b.tpl || `repeat(${b.cols}, 1fr)`,
                 gridTemplateRows: b.tpl,
@@ -120,7 +122,9 @@ function Pane({
                   }
                   style={c.bg ? { background: c.bg } : undefined}
                   disabled={!c.on || off}
-                  aria-label={c.t ? c.t : "第 " + (i + 1) + " 格"}
+                  aria-label={
+                    (c.t ? c.t + " · " : "") + "第 " + (i + 1) + " 格"
+                  }
                   onClick={() => void act(b.cmd, { i })}
                 >
                   {c.t}
@@ -226,11 +230,19 @@ function Pane({
         <span class={"mini-me" + (v.turn === seat ? " turn" : "")}>
           <i class={"dot k-" + (seat === 0 ? "a" : "b")} />
           {me}
-          {v.score && <b>{v.score[seat]}</b>}
+          {v.score && (
+            <b key={"me" + v.score[seat]} class="post-score">
+              {v.score[seat]}
+            </b>
+          )}
         </span>
         {v.scoreLabel && <small>{v.scoreLabel}</small>}
         <span class={"mini-me" + (v.turn === 1 - seat ? " turn" : "")}>
-          {v.score && <b>{v.score[1 - seat]}</b>}
+          {v.score && (
+            <b key={"ta" + v.score[1 - seat]} class="post-score">
+              {v.score[1 - seat]}
+            </b>
+          )}
           {ta}
           <i class={"dot k-" + (seat === 0 ? "b" : "a")} />
         </span>
@@ -238,6 +250,9 @@ function Pane({
       <p class="mini-status" aria-live="polite">
         {swap ? `（现在是 ${me} 的画面）` : handed ? `（${me} 的回合）` : ""}
         {v.status}
+        {typeof p.view.data.moves === "number" && (
+          <small class="post-step"> · {p.view.data.moves} 次操作</small>
+        )}
       </p>
       {swap && (
         <div class="mini-buttons">

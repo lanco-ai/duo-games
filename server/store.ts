@@ -23,6 +23,7 @@ export interface StoredRoom {
   seen: string[];
   favorites: [string[], string[]];
   active: boolean;
+  stamps?: Record<string, number>;
   seenQuestions?: string[];
 }
 export class Store {

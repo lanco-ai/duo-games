@@ -205,7 +205,7 @@ export default function Bounce(p: GameProps) {
           x: positions[1 - fl.owner],
           y: sim.PADDLE_Y - 14,
           at: time,
-          text: fl.combo + " 连击！",
+          text: fl.combo + " 连击！"+(fl.combo%5===0?" +5 分":""),
           color: "#FFD23F",
         });
       if (fl.hit.n > lastN.current && fl.combo > 0) {

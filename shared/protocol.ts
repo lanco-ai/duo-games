@@ -107,6 +107,8 @@ export interface TalkView {
   mode?: "classic" | "pro";
 }
 export interface RoomView {
+  series?: { wins: [number, number]; rounds: number; stars: number };
+  stamps?: Record<string, number>;
   progress?: Record<string, number>;
   code: string;
   seq: number;

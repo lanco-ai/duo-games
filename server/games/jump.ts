@@ -17,6 +17,7 @@ export class CoupleJump extends BaseEngine {
   rand: () => number;
   step = 0;
   points = 0;
+  bestChain = 0;
   combo = 0;
   lives = 3;
   level: number;
@@ -165,6 +166,7 @@ export class CoupleJump extends BaseEngine {
     }
     this.step++;
     this.combo = center ? this.combo + 1 : 0;
+    this.bestChain = Math.max(this.combo, this.bestChain);
     this.points += perfect ? 4 : center ? 2 : 1;
     // Relay jumps are never "perfect" (that needs both players), so a
     // centred relay landing collects the heart instead.
@@ -184,6 +186,7 @@ export class CoupleJump extends BaseEngine {
         "下一段路，也要牵着你。",
       ],
       {
+        chain: this.bestChain,
         score: this.points,
         steps: this.step,
         stars,

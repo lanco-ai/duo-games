@@ -308,6 +308,7 @@ export function Home({ online }: { online: number | null }) {
           >
             全部小游戏 · {games.length}
           </button>
+          {allGames && <p><a href="./together.html" class="home-chip">双人邮册 · 看全部挑战 ↗</a></p>}
           {allGames && <Catalog pick={setSelected} />}
         </div>
         <footer class="home-foot">

@@ -100,7 +100,7 @@ export default function Know(p: GameProps) {
           ) : d.phase === "revealed" ? (
             <>
               <p class="round-score">
-                这一题 +{d.history.at(-1)?.score || 0} 分
+                这一题 +{d.history.at(-1)?.score || 0} 分 · {(d.history.at(-1)?.score || 0)===10?"这次想到一起了":"聊聊为什么选这个？"}
               </p>
               <button
                 class="primary"

@@ -321,7 +321,7 @@ export default function Ludo(p: GameProps) {
           <div class="ludo-choose">
             <p>
               {can
-                ? "选一颗骰子走，或者把两颗都送给 TA"
+                ? "选一颗骰子走，或者把大的那颗送给 TA"
                 : `${nickname(p, d.turn)} 正在挑骰子…`}
             </p>
             <div class="ludo-dice-row">

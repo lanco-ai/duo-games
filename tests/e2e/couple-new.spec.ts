@@ -42,14 +42,14 @@ test("local seats can choose dice and pass turns with separate authority", async
       .click();
     await expect(p.getByRole("button", { name: /^选 \d 点$/ })).toHaveCount(2);
     await p
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(p.getByTestId("ludo-stage")).toHaveAttribute("data-turn", "1");
     await p
       .getByRole("button", { name: "🎲 投掷两颗骰子", exact: true })
       .click();
     await p
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(p.getByTestId("ludo-stage")).toHaveAttribute("data-turn", "0");
   } finally {

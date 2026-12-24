@@ -50,12 +50,17 @@ export class MiniEngine extends BaseEngine {
       const v = this.state[key];
       if (typeof v === "number" && v > 0) this.state[key] = v + ms;
       else if (Array.isArray(v))
-        this.state[key] = v.map((x: unknown) => (typeof x === "number" && x > 0 ? x + ms : x));
+        this.state[key] = v.map((x: unknown) =>
+          typeof x === "number" && x > 0 ? x + ms : x,
+        );
     }
   }
   finish() {
     const end = this.def.end(this.state);
     if (end) {
+      if (end.stats.moves !== undefined) end.stats.ruleMoves = end.stats.moves;
+      if (this.id === "m-schulte")
+        end.stats.slips = this.state.slips[0] + this.state.slips[1];
       end.stats.moves = this.moves;
       this.done(end.label, end.value, end.highlights, end.stats);
     }
