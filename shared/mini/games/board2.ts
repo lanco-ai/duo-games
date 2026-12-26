@@ -17,9 +17,15 @@ import {
 const DECKS = [
   { name: "野餐日", faces: ["🍓", "🥐", "🥝", "🍕", "🍰", "🍒", "🥨", "☕", "🍇", "🍉", "🍑", "🥥"] },
   { name: "海底漫游", faces: ["🐬", "🐳", "🦀", "🐙", "🐠", "🦈", "🐟", "🐚", "🦐", "🐡", "🐢", "🪸"] },
-  { name: "森林来信", faces: ["🐻", "🐼", "🐰", "🦊", "🐿️", "🦉", "🐝", "🐌", "🦋", "🐞", "🍄", "🌰"] },
+  {
+    name: "森林来信",
+    faces: ["棕熊", "大熊猫", "白兔", "赤狐", "松鼠", "考拉", "蜜蜂", "青蛙", "蝴蝶", "瓢虫", "大象", "老虎"],
+  },
 ];
 interface MM extends MiniState {
+  lens: [boolean, boolean];
+  peek: number;
+  history: number[];
   theme: string;
   cards: string[];
   owner: number[];
@@ -28,14 +34,25 @@ interface MM extends MiniState {
   combo: number;
   turns: number;
 }
-const mmScore = (s: MM) =>
-  [0, 1].map((p) => s.owner.filter((v) => v === p).length / 2) as [number, number];
+const mmScore = (s: MM) => [0, 1].map((p) => s.owner.filter((v) => v === p).length / 2) as [number, number];
 const mmDone = (s: MM) => s.owner.every((v) => v >= 0);
 export const memory: MiniDef<MM> = {
   id: "m-memory",
   init(seed) {
     const deck = DECKS[seed % DECKS.length];
-    const s: MM = { r: seed, theme: deck.name, cards: [], owner: [], open: [], turn: 0, combo: 0, turns: 0 };
+    const s: MM = {
+      r: seed,
+      lens: [true, true],
+      peek: -1,
+      history: [],
+      theme: deck.name,
+      cards: [],
+      owner: [],
+      open: [],
+      turn: 0,
+      combo: 0,
+      turns: 0,
+    };
     const faces = shuffle(s, deck.faces).slice(0, 10);
     s.cards = shuffle(s, [...faces, ...faces]);
     s.owner = Array(20).fill(-1);
@@ -56,7 +73,12 @@ export const memory: MiniDef<MM> = {
       turn: mmDone(s) ? null : s.turn,
       score: mmScore(s),
       scoreLabel: s.theme,
-      memory: {combo:s.combo, turns:s.turns},
+      memory: {
+        combo: s.combo,
+        turns: s.turns,
+        lens: s.lens,
+        glimpse: can && s.peek >= 0 ? { i: s.peek, value: s.cards[s.peek] } : null,
+      },
       blocks: [
         {
           b: "grid",
@@ -67,15 +89,9 @@ export const memory: MiniDef<MM> = {
             const shown = s.owner[i] >= 0 || s.open.includes(i);
             return {
               ...(shown ? { t: face } : { t: "?", k: "w" }),
-              ...(s.owner[i] === 0
-                ? { k: "a" }
-                : s.owner[i] === 1
-                  ? { k: "b" }
-                  : {}),
+              ...(s.owner[i] === 0 ? { k: "a" } : s.owner[i] === 1 ? { k: "b" } : {}),
               ...(s.open.includes(i) ? { hl: 1 as const } : {}),
-              ...(can && s.owner[i] < 0 && (pending || !s.open.includes(i))
-                ? { on: 1 as const }
-                : {}),
+              ...(can && s.owner[i] < 0 && (pending || !s.open.includes(i)) ? { on: 1 as const } : {}),
             };
           }),
         },
@@ -88,20 +104,29 @@ export const memory: MiniDef<MM> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "flip" || mmDone(s)) bad();
+    if ((cmd !== "flip" && cmd !== "peek") || mmDone(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, 20);
     if (s.owner[i] >= 0) bad();
+    if (cmd === "peek") {
+      if (!s.lens[seat] || s.open.includes(i)) bad();
+      s.lens[seat] = false;
+      s.peek = i;
+      return;
+    }
     if (s.open.length === 2) s.open = [];
     if (s.open.includes(i)) bad();
     s.open.push(i);
+    s.history = [...s.history.filter((j) => j !== i), i].slice(-8);
     if (s.open.length < 2) return;
     s.turns++;
+    s.peek = -1;
     const [a, b] = s.open;
     if (s.cards[a] === s.cards[b]) {
       s.owner[a] = s.owner[b] = seat;
       s.open = [];
       s.combo++;
+      if ([8, 16].includes(s.owner.filter((v) => v >= 0).length)) s.lens = [true, true];
     } else {
       // The mismatched pair stays face up until the next flip.
       s.turn = other(seat);
@@ -118,12 +143,23 @@ export const memory: MiniDef<MM> = {
     const free = s.owner
       .map((v, i) => (v < 0 && (s.open.length === 2 || !s.open.includes(i)) ? i : -1))
       .filter((i) => i >= 0);
-    return ["flip", { i: pick(s, free) }];
+    // Remember the last eight public flips. No unseen cards are read.
+    const seen = s.history.filter((i) => free.includes(i));
+    const pair = seen.find((i) =>
+      s.open.length === 1
+        ? s.cards[i] === s.cards[s.open[0]]
+        : seen.some((j) => i !== j && s.cards[i] === s.cards[j]),
+    );
+    const unknown = free.filter((i) => !seen.includes(i));
+    return ["flip", { i: pair ?? pick(s, unknown.length ? unknown : free) }];
   },
 };
 
 // ---------- 播种棋 (Kalah) ----------
 interface KL extends MiniState {
+  winds: [boolean, boolean];
+  path: number[];
+  home: number;
   pits: number[]; // 0-5 seat0, 6 store0, 7-12 seat1, 13 store1
   turn: Seat;
   over: boolean;
@@ -134,13 +170,20 @@ const STORE = [6, 13];
 const KL_MAP = [13, 12, 11, 10, 9, 8, 7, -1, -1, 0, 1, 2, 3, 4, 5, 6];
 const pitsOf = (seat: Seat) => (seat === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]);
 // Preview and commit intentionally use the same sow, steal and end-game sweep.
-function sow(s: KL, seat: Seat, pit: number) {
+function sow(s: KL, seat: Seat, pit: number, reverse = false) {
+  const before = s.pits[6] + s.pits[13];
+  const path: number[] = [];
+  s.path = path;
+  s.home = KL_MAP.indexOf(pit);
+  s.winds = [...s.winds];
+  if (reverse) s.winds[seat] = false;
   let n = s.pits[pit],
     at = pit;
   s.pits[pit] = 0;
   while (n) {
-    at = (at + 1) % 14;
+    at = (at + (reverse ? 13 : 1)) % 14;
     if (at === STORE[other(seat)]) continue;
+    path.push(KL_MAP.indexOf(at));
     s.pits[at]++;
     n--;
   }
@@ -152,6 +195,7 @@ function sow(s: KL, seat: Seat, pit: number) {
     s.pits[12 - at] = 0;
     s.pits[at] = 0;
   }
+  if ([16, 32].some((stage) => before < stage && s.pits[6] + s.pits[13] >= stage)) s.winds = [true, true];
   const empty = (q: Seat) => pitsOf(q).every((i) => s.pits[i] === 0);
   if (empty(0) || empty(1)) {
     for (const q of [0, 1] as Seat[])
@@ -170,28 +214,45 @@ export const kalah: MiniDef<KL> = {
   init: (seed) => ({
     r: seed,
     pits: [4, 4, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 0],
+    winds: [true, true],
+    path: [],
+    home: -1,
     turn: (seed % 2) as Seat,
     over: false,
     note: "",
   }),
   view(s, seat) {
     const can = !s.over && s.turn === seat;
+    const trials = (reverse: boolean) =>
+      can
+        ? KL_MAP.map((pit) => {
+            if (!pitsOf(seat).includes(pit) || !s.pits[pit]) return null;
+            const trial = { ...s, pits: [...s.pits] };
+            sow(trial, seat, pit, reverse);
+            return {
+              path: trial.path,
+              counts: KL_MAP.map((p) => trial.pits[p] ?? 0),
+              gain: trial.pits[STORE[seat]] - s.pits[STORE[seat]],
+              again: !trial.over && trial.turn === seat,
+              final: trial.over,
+            };
+          })
+        : [];
+    const forward = trials(false);
     return {
       status: s.over ? "种子都收进仓里了" : turnText(seat, s.turn),
       turn: s.over ? null : s.turn,
       score: [s.pits[6], s.pits[13]],
       scoreLabel: "仓里的种子",
-      sowing: can ? KL_MAP.map((pit) => {
-        if (!pitsOf(seat).includes(pit) || !s.pits[pit]) return null;
-        const trial = { ...s, pits: [...s.pits] };
-        sow(trial, seat, pit);
-        return {
-          counts: KL_MAP.map((p) => trial.pits[p] ?? 0),
-          gain: trial.pits[STORE[seat]] - s.pits[STORE[seat]],
-          again: !trial.over && trial.turn === seat,
-          final: trial.over,
-        };
-      }) : [],
+      sowing: forward.map((x) => x && { counts: x.counts, gain: x.gain, again: x.again, final: x.final }),
+      grove: {
+        forward,
+        winds: s.winds,
+        back: s.winds[seat] ? trials(true) : [],
+        path: s.path,
+        home: s.home,
+        note: s.note,
+      },
       blocks: [
         ...(s.note ? [{ b: "text" as const, text: s.note, size: "small" as const }] : []),
         {
@@ -224,7 +285,9 @@ export const kalah: MiniDef<KL> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const pit = KL_MAP[idx(p?.i, 16)];
     if (!pitsOf(seat).includes(pit) || !s.pits[pit]) bad();
-    sow(s, seat, pit);
+    const reverse = p?.reverse === true;
+    if (reverse && !s.winds[seat]) bad();
+    sow(s, seat, pit, reverse);
   },
   end(s) {
     if (!s.over) return null;
@@ -237,7 +300,20 @@ export const kalah: MiniDef<KL> = {
     const ok = KL_MAP.map((pit, i) =>
       pit >= 0 && pitsOf(seat).includes(pit) && s.pits[pit] > 0 ? i : -1,
     ).filter((i) => i >= 0);
-    return ["sow", { i: pick(s, ok) }];
+    const choices = ok.flatMap((i) =>
+      (s.winds[seat] ? [false, true] : [false]).map((reverse) => {
+        const trial = { ...s, pits: [...s.pits] };
+        sow(trial, seat, KL_MAP[i], reverse);
+        const score =
+          trial.pits[STORE[seat]] -
+          s.pits[STORE[seat]] +
+          (!trial.over && trial.turn === seat ? 2 : 0) -
+          (reverse ? 1.5 : 0);
+        return { i, reverse, score };
+      }),
+    );
+    const { i, reverse } = shuffle(s, choices).sort((a, b) => b.score - a.score)[0];
+    return ["sow", { i, reverse }];
   },
 };
 

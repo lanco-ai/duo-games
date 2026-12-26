@@ -233,12 +233,24 @@ export const hotpotato: MiniDef<HP> = {
 };
 
 // ---------- 九子直棋 (nine men's morris) ----------
-const MP = [
-  0, 3, 6, 8, 10, 12, 16, 17, 18, 21, 22, 23, 25, 26, 27, 30, 31, 32, 36, 38, 40, 42, 45, 48,
-];
+const MP = [0, 3, 6, 8, 10, 12, 16, 17, 18, 21, 22, 23, 25, 26, 27, 30, 31, 32, 36, 38, 40, 42, 45, 48];
 const MILLS = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8], [9, 10, 11], [12, 13, 14], [15, 16, 17], [18, 19, 20], [21, 22, 23],
-  [0, 9, 21], [3, 10, 18], [6, 11, 15], [1, 4, 7], [16, 19, 22], [8, 12, 17], [5, 13, 20], [2, 14, 23],
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [9, 10, 11],
+  [12, 13, 14],
+  [15, 16, 17],
+  [18, 19, 20],
+  [21, 22, 23],
+  [0, 9, 21],
+  [3, 10, 18],
+  [6, 11, 15],
+  [1, 4, 7],
+  [16, 19, 22],
+  [8, 12, 17],
+  [5, 13, 20],
+  [2, 14, 23],
 ];
 const MADJ: number[][] = MP.map(() => []);
 for (const m of MILLS)
@@ -247,6 +259,9 @@ for (const m of MILLS)
     MADJ[m[k + 1]].push(m[k]);
   }
 interface MO extends MiniState {
+  bridge: [boolean, boolean];
+  last: number;
+  crossed: boolean;
   b: (Seat | null)[];
   hand: [number, number];
   turn: Seat;
@@ -259,9 +274,26 @@ interface MO extends MiniState {
 const moCount = (s: MO, seat: Seat) => s.b.filter((v) => v === seat).length;
 const moFly = (s: MO, seat: Seat) => s.hand[seat] === 0 && moCount(s, seat) === 3;
 const moInMill = (s: MO, p: number) => MILLS.some((m) => m.includes(p) && m.every((q) => s.b[q] === s.b[p]));
+const DIAGONALS = [
+  [0, 3, 6],
+  [2, 5, 8],
+  [21, 18, 15],
+  [23, 20, 17],
+];
+function bridges(s: MO, p: number) {
+  const seat = s.b[p];
+  if (seat === null || s.hand[seat] || !s.bridge[seat] || moFly(s, seat)) return [];
+  return DIAGONALS.flatMap((line) =>
+    line.includes(p)
+      ? line.filter((q) => Math.abs(line.indexOf(p) - line.indexOf(q)) === 1 && s.b[q] === null)
+      : [],
+  );
+}
 function moTargets(s: MO, p: number) {
   const seat = s.b[p] as Seat;
-  return moFly(s, seat) ? s.b.map((v, q) => (v === null ? q : -1)).filter((q) => q >= 0) : MADJ[p].filter((q) => s.b[q] === null);
+  return moFly(s, seat)
+    ? s.b.map((v, q) => (v === null ? q : -1)).filter((q) => q >= 0)
+    : [...MADJ[p].filter((q) => s.b[q] === null), ...bridges(s, p)];
 }
 function moRemovable(s: MO, seat: Seat) {
   const theirs = s.b.map((v, p) => (v === other(seat) ? p : -1)).filter((p) => p >= 0);
@@ -280,7 +312,20 @@ function moPass(s: MO) {
 export const morris: MiniDef<MO> = {
   id: "m-morris",
   init(seed) {
-    return { r: seed, b: Array(24).fill(null), hand: [9, 9], turn: (seed % 2) as Seat, removing: false, sel: null, quiet: 0, win: null, draw: false };
+    return {
+      r: seed,
+      last: -1,
+      crossed: false,
+      bridge: [false, false],
+      b: Array(24).fill(null),
+      hand: [9, 9],
+      turn: (seed % 2) as Seat,
+      removing: false,
+      sel: null,
+      quiet: 0,
+      win: null,
+      draw: false,
+    };
   },
   view(s, seat) {
     const over = moOver(s),
@@ -304,12 +349,32 @@ export const morris: MiniDef<MO> = {
         ...(s.sel === p ? { hl: 1 as const } : {}),
       };
     });
-    const hint = s.removing ? "连成一线了！点 TA 的一颗子拿掉" : s.hand[seat] > 0 ? `放一颗子（手里还有 ${s.hand[seat]} 颗）` : s.sel === null ? "选一颗自己的子" : "走到相连的空位";
+    const hint = s.removing
+      ? "连成一线了！点 TA 的一颗子拿掉"
+      : s.hand[seat] > 0
+        ? `放一颗子（手里还有 ${s.hand[seat]} 颗）`
+        : s.sel === null
+          ? "选一颗自己的子"
+          : moFly(s, seat)
+            ? "点任意空位飞子"
+            : "点亮起的空位移防";
     return {
       status: over ? (s.draw ? "和棋" : s.win === seat ? "你赢了" : "TA 赢了") : mine ? hint : "等 TA 走棋…",
       turn: over ? null : s.turn,
       score: [moCount(s, 0) + s.hand[0], moCount(s, 1) + s.hand[1]],
       scoreLabel: "剩余棋子",
+      keep: {
+        hand: s.hand,
+        bridge: s.bridge,
+        quiet: s.quiet,
+        last: s.last,
+        crossed: s.crossed,
+        taking: s.removing,
+        diagonals: DIAGONALS.map((l) => l.map((j) => MP[j])),
+        paths: MILLS.map((l) => l.map((j) => MP[j])),
+        fly: moFly(s, s.turn),
+        jump: s.sel === null ? [] : bridges(s, s.sel).map((j) => MP[j]),
+      },
       blocks: [{ b: "grid", cols: 7, cmd: "tap", shape: "round", cells }],
     };
   },
@@ -321,6 +386,7 @@ export const morris: MiniDef<MO> = {
     if (s.removing) {
       if (!moRemovable(s, seat).includes(at)) bad();
       s.b[at] = null;
+      if (!s.hand[other(seat)] && moCount(s, other(seat)) === 4) s.bridge[other(seat)] = true;
       s.removing = false;
       s.quiet = 0;
       return moPass(s);
@@ -329,6 +395,8 @@ export const morris: MiniDef<MO> = {
       if (s.b[at] !== null) bad();
       s.b[at] = seat;
       s.hand[seat]--;
+      s.crossed = false;
+      if (!s.hand[seat]) s.bridge[seat] = true;
     } else if (s.b[at] === seat) {
       if (!moTargets(s, at).length) bad();
       s.sel = at;
@@ -336,11 +404,14 @@ export const morris: MiniDef<MO> = {
     } else {
       const from = s.sel;
       if (from === null || !moTargets(s, from).includes(at)) return bad();
+      s.crossed = bridges(s, from).includes(at);
+      if (s.crossed) s.bridge[seat] = false;
       s.b[at] = seat;
       s.b[from] = null;
       s.sel = null;
       s.quiet++;
     }
+    s.last = MP[at];
     if (moInMill(s, at)) s.removing = true;
     else moPass(s);
   },
@@ -351,17 +422,32 @@ export const morris: MiniDef<MO> = {
     if (s.removing) return tap(pick(s, moRemovable(s, seat)));
     if (s.hand[seat] > 0) {
       const empty = s.b.map((v, p) => (v === null ? p : -1)).filter((p) => p >= 0);
-      const mill = empty.find((p) => MILLS.some((m) => m.includes(p) && m.every((q) => q === p || s.b[q] === seat)));
-      return tap(mill ?? pick(s, empty));
+      const mill = empty.find((p) =>
+        MILLS.some((m) => m.includes(p) && m.every((q) => q === p || s.b[q] === seat)),
+      );
+      const block = empty.find((p) =>
+        MILLS.some((m) => m.includes(p) && m.every((q) => q === p || s.b[q] === other(seat))),
+      );
+      return tap(mill ?? block ?? pick(s, empty));
     }
-    if (s.sel !== null) return tap(pick(s, moTargets(s, s.sel)));
-    return tap(pick(s, s.b.map((v, p) => (v === seat && moTargets(s, p).length ? p : -1)).filter((p) => p >= 0)));
+    const moves = s.b.flatMap((v, p) =>
+      v === seat && (s.sel === null || s.sel === p) ? moTargets(s, p).map((to) => ({ p, to })) : [],
+    );
+    const best =
+      moves.find(({ p, to }) =>
+        MILLS.some((m) => m.includes(to) && !m.includes(p) && m.every((q) => q === to || s.b[q] === seat)),
+      ) ?? pick(s, moves);
+    return tap(s.sel === null ? best.p : best.to);
   },
 };
 
 // ---------- 围住小猫 ----------
 const CN = 9;
 interface CT extends MiniState {
+  pairs: number;
+  leaps: number;
+  last: number[];
+  trail: number[];
   round: number;
   cat: Seat;
   pos: number;
@@ -386,26 +472,46 @@ const ctNear = (i: number) => {
   if (c < CN - 1) out.push(i + 1);
   return out;
 };
-const ctMoves = (s: CT) => ctNear(s.pos).filter((j) => !s.wall[j]);
-/** First step of a shortest way out, or null if the cat is shut in. */
-function ctWay(s: CT) {
-  const from = new Map<number, number>([[s.pos, -1]]),
-    q = [s.pos];
-  while (q.length) {
-    const i = q.shift() as number;
-    if (ctEdge(i) && i !== s.pos) {
-      let j = i;
-      while (from.get(j) !== s.pos) j = from.get(j) as number;
-      return j;
+const ctSteps = (s: CT, i: number) => ctNear(i).filter((j) => !s.wall[j]);
+function ctOptions(s: CT, pos: number, leaps: number) {
+  const next = ctSteps(s, pos);
+  if (!leaps) return next;
+  // A diagonal requires a clear way around one of its two corners.
+  const diagonal = next
+    .flatMap((i) => ctSteps(s, i))
+    .filter(
+      (j) =>
+        Math.abs((j % CN) - (pos % CN)) === 1 && Math.abs(Math.floor(j / CN) - Math.floor(pos / CN)) === 1,
+    );
+  return [...new Set([...next, ...diagonal])];
+}
+const ctMoves = (s: CT) => ctOptions(s, s.pos, s.leaps);
+/** Search both position and remaining leaps. Reaching a tile with a saved leap
+ * can yield a shorter route than reaching the same tile with none left. */
+function ctRoute(s: CT) {
+  const start = { pos: s.pos, leaps: s.leaps, path: [] as number[] };
+  const q = [start];
+  const visited = new Set([s.pos + CN * CN * s.leaps]);
+  for (const { pos, leaps, path } of q) {
+    if (ctEdge(pos)) return path;
+    for (const j of ctOptions(s, pos, leaps)) {
+      const remaining = leaps - (ctNear(pos).includes(j) ? 0 : 1);
+      const key = j + CN * CN * remaining;
+      if (visited.has(key)) continue;
+      visited.add(key);
+      q.push({ pos: j, leaps: remaining, path: [...path, j] });
     }
-    for (const j of ctNear(i)) if (!s.wall[j] && !from.has(j)) (from.set(j, i), q.push(j));
   }
-  return null;
+  return [];
 }
 function ctSetup(s: CT) {
   s.pos = (CN * CN - 1) / 2;
   s.wall = Array(CN * CN).fill(false);
-  for (const i of shuffle(s, [...s.wall.keys()].filter((i) => i !== s.pos)).slice(0, 10)) s.wall[i] = true;
+  s.last = [];
+  s.trail = [];
+  s.leaps = s.pairs = s.round;
+  const ground = [...s.wall.keys()].filter((i) => i !== s.pos && !ctNear(s.pos).includes(i));
+  for (const i of shuffle(s, ground).slice(0, s.round === 1 ? 10 : 14)) s.wall[i] = true;
   s.turn = other(s.cat);
 }
 function ctRound(s: CT, w: Seat, how: string) {
@@ -422,7 +528,21 @@ function ctRound(s: CT, w: Seat, how: string) {
 export const cattrap: MiniDef<CT> = {
   id: "m-cattrap",
   init(seed) {
-    const s: CT = { r: seed, round: 1, cat: (seed % 2) as Seat, pos: 0, wall: [], turn: 0, score: [0, 0], log: [], done: false };
+    const s: CT = {
+      r: seed,
+      pairs: 0,
+      leaps: 0,
+      last: [],
+      trail: [],
+      round: 1,
+      cat: (seed % 2) as Seat,
+      pos: 0,
+      wall: [],
+      turn: 0,
+      score: [0, 0],
+      log: [],
+      done: false,
+    };
     ctSetup(s);
     return s;
   },
@@ -437,11 +557,26 @@ export const cattrap: MiniDef<CT> = {
       return { ...(ctEdge(i) ? { dim: 1 as const } : {}), ...(live ? { on: 1 as const } : {}) };
     });
     return {
-      status: s.done ? "两局都打完了" : `第 ${s.round} / 2 局 · ${amCat ? "你是小猫，跑到边上就逃掉了" : "你来放花盆，围住小猫"} · ${mine ? "轮到你" : "等 TA…"}`,
+      status: s.done
+        ? "两局都打完了"
+        : `第 ${s.round} / 2 局 · ${amCat ? "你是小猫，跑到边上就逃掉了" : "你来放花盆，围住小猫"} · ${mine ? "轮到你" : "等 TA…"}`,
       turn: s.done ? null : s.turn,
       score: s.score,
       round: s.round,
-      blocks: [{ b: "grid", cols: CN, cmd: "tap", shape: "square", cells }, { b: "log", lines: s.log }],
+      yard: {
+        cat: s.cat,
+        last: s.last,
+        trail: s.trail,
+        pos: s.pos,
+        moves,
+        leaps: s.leaps,
+        pairs: s.pairs,
+        route: ctRoute(s),
+      },
+      blocks: [
+        { b: "grid", cols: CN, cmd: "tap", shape: "square", cells },
+        { b: "log", lines: s.log },
+      ],
     };
   },
   act(s, seat, cmd, p) {
@@ -449,23 +584,38 @@ export const cattrap: MiniDef<CT> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, CN * CN);
     if (seat === s.cat) {
-      if (!ctMoves(s).includes(i)) bad();
+      if (!ctMoves(s).includes(i) || p?.pair !== undefined) bad();
+      if (!ctNear(s.pos).includes(i)) s.leaps--;
+      s.trail = [...s.trail, s.pos].slice(-4);
       s.pos = i;
       if (ctEdge(i)) return ctRound(s, seat, "小猫逃出去了");
     } else {
       if (s.wall[i] || i === s.pos) bad();
-      s.wall[i] = true;
+      const set = [i];
+      if (p?.pair !== undefined) {
+        const next = idx(p.pair, CN * CN);
+        if (!s.pairs || !ctNear(i).includes(next) || s.wall[next] || next === s.pos) bad();
+        set.push(next);
+        s.pairs--;
+      }
+      s.last = set;
+      for (const j of set) s.wall[j] = true;
       if (!ctMoves(s).length) return ctRound(s, seat, "小猫被围住了");
     }
     s.turn = other(seat);
   },
-  end: (s) => (s.done ? winner("围住小猫", s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1, s.score, s.log) : null),
+  end: (s) =>
+    s.done
+      ? winner("围住小猫", s.score[0] === s.score[1] ? null : s.score[0] > s.score[1] ? 0 : 1, s.score, s.log)
+      : null,
   bot(s, seat) {
     if (s.done || s.turn !== seat) return null;
-    const way = ctWay(s);
+    const way = ctRoute(s)[0] ?? null;
     if (seat === s.cat) return ["tap", { i: way ?? pick(s, ctMoves(s)) }];
     const free = s.wall.map((w, i) => (!w && i !== s.pos ? i : -1)).filter((i) => i >= 0);
-    return ["tap", { i: way !== null && rand(s) < 0.7 ? way : pick(s, free) }];
+    const i = way !== null && rand(s) < 0.7 ? way : pick(s, free);
+    const pair = s.pairs ? ctSteps(s, i).find((j) => j !== s.pos && ctMoves(s).includes(j)) : undefined;
+    return ["tap", pair !== undefined ? { i, pair } : { i }];
   },
 };
 
@@ -543,9 +693,20 @@ export const numbomb: MiniDef<NB> = {
 
 // ---------- 消失井字棋 ----------
 const TTT = [
-  [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6],
+  [0, 1, 2],
+  [3, 4, 5],
+  [6, 7, 8],
+  [0, 3, 6],
+  [1, 4, 7],
+  [2, 5, 8],
+  [0, 4, 8],
+  [2, 4, 6],
 ];
 interface FT extends MiniState {
+  sand: [boolean, boolean];
+  last: number;
+  gone: number;
+  saved: boolean;
   marks: [number[], number[]];
   turn: Seat;
   moves: number;
@@ -555,11 +716,24 @@ const ftOwner = (s: FT, i: number) => (s.marks[0].includes(i) ? 0 : s.marks[1].i
 const ftLine = (cells: number[]) => TTT.some((l) => l.every((i) => cells.includes(i)));
 const ftOver = (s: FT) => s.win !== null || s.moves >= 30;
 /** The marks a seat would have after playing at i. */
-const ftAfter = (s: FT, seat: Seat, i: number) => [...(s.marks[seat].length >= 3 ? s.marks[seat].slice(1) : s.marks[seat]), i];
+const ftAfter = (s: FT, seat: Seat, i: number, retire = s.marks[seat][0]) => [
+  ...(s.marks[seat].length >= 3 ? s.marks[seat].filter((j) => j !== retire) : s.marks[seat]),
+  i,
+];
 export const fadettt: MiniDef<FT> = {
   id: "m-fadettt",
   init(seed) {
-    return { r: seed, marks: [[], []], turn: (seed % 2) as Seat, moves: 0, win: null };
+    return {
+      r: seed,
+      sand: [true, true],
+      last: -1,
+      gone: -1,
+      saved: false,
+      marks: [[], []],
+      turn: (seed % 2) as Seat,
+      moves: 0,
+      win: null,
+    };
   },
   view(s, seat) {
     const over = ftOver(s),
@@ -571,9 +745,23 @@ export const fadettt: MiniDef<FT> = {
       return { k: o === 0 ? "a" : "b", ...(fading ? { dim: 1 as const } : {}) };
     });
     return {
-      status: over ? (s.win === null ? "下满 30 步，和棋" : s.win === seat ? "你连成三个了！" : "TA 连成三个了") : mine ? "轮到你，变淡的那颗下完就会消失" : "等 TA 落子…",
+      status: over
+        ? s.win === null
+          ? "下满 30 步，和棋"
+          : s.win === seat
+            ? "你连成三个了！"
+            : "TA 连成三个了"
+        : mine
+          ? s.marks[seat].length === 3
+            ? "轮到你，变淡的那颗下完就会消失"
+            : "轮到你，先把三颗幽灵连成线"
+          : "等 TA 落子…",
       turn: over ? null : s.turn,
-      blocks: [{ b: "grid", cols: 3, cmd: "tap", shape: "round", cells }, { b: "text", text: "每人最多三颗子，放第四颗时最早那颗会消失", size: "small" }],
+      sands: { queue: s.marks, sand: s.sand, moves: s.moves, last: s.last, gone: s.gone, saved: s.saved },
+      blocks: [
+        { b: "grid", cols: 3, cmd: "tap", shape: "round", cells },
+        { b: "text", text: "每人最多三颗子，放第四颗时最早那颗会消失", size: "small" },
+      ],
     };
   },
   act(s, seat, cmd, p) {
@@ -581,8 +769,17 @@ export const fadettt: MiniDef<FT> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, 9);
     if (ftOwner(s, i) !== null) bad();
-    s.marks[seat] = ftAfter(s, seat, i);
+    const retire = p?.retire === undefined ? s.marks[seat][0] : idx(p.retire, 9);
+    if (p?.retire !== undefined && (s.marks[seat].length < 3 || !s.marks[seat].includes(retire))) bad();
+    const saved = retire !== s.marks[seat][0];
+    if (saved && !s.sand[seat]) bad();
+    if (saved) s.sand[seat] = false;
+    s.gone = s.marks[seat].length === 3 ? retire : -1;
+    s.saved = saved;
+    s.last = i;
+    s.marks[seat] = ftAfter(s, seat, i, retire);
     s.moves++;
+    if (s.moves === 14 || s.moves === 22) s.sand = [true, true];
     if (ftLine(s.marks[seat])) s.win = seat;
     s.turn = other(seat);
   },
@@ -591,6 +788,11 @@ export const fadettt: MiniDef<FT> = {
     if (ftOver(s) || s.turn !== seat) return null;
     const empty = [...Array(9).keys()].filter((i) => ftOwner(s, i) === null);
     const win = empty.find((i) => ftLine(ftAfter(s, seat, i)));
+    if (win === undefined && s.sand[seat] && s.marks[seat].length === 3)
+      for (const retire of s.marks[seat].slice(1)) {
+        const i = empty.find((j) => ftLine(ftAfter(s, seat, j, retire)));
+        if (i !== undefined) return ["tap", { i, retire }];
+      }
     const block = empty.find((i) => ftLine(ftAfter(s, other(seat), i)));
     return ["tap", { i: win ?? (rand(s) < 0.7 ? block : undefined) ?? pick(s, empty) }];
   },
