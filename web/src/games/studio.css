@@ -1,0 +1,133 @@
+.drawing-stage .word-choices {
+  background:
+    linear-gradient(#fff2 0 95%, #d7dded 95%) 0 0/100% 22px,
+    #fff9e8;
+  color: #412943;
+  border: 3px solid #543045;
+  padding: 10px 17px 17px;
+  border-radius: 16px;
+  box-shadow:
+    inset 7px 0 #e88a7b,
+    0 6px #884d44;
+  width: min(100%, 420px);
+  box-sizing: border-box;
+}
+.drawing-stage .word-choices .muted {
+  color: #6f4142;
+  text-shadow: none;
+}
+.studio-sketch {
+  position: relative;
+  width: 100%;
+  max-height: 115px;
+}
+.studio-sketch > svg:first-child {
+  width: 100%;
+  height: 110px;
+}
+.studio-sketch .hop {
+  position: absolute;
+  left: 14%;
+  bottom: 6px;
+}
+.drawing-stage .word-choices button.choice {
+  background: #ffdf96;
+  box-shadow: 0 4px #995437;
+  min-height: 66px;
+  border-radius: 14px 4px;
+}
+.drawing-stage .word-choices button.choice:nth-of-type(2) {
+  background: #9ce3d5;
+}
+.drawing-stage .word-choices button.choice:nth-of-type(3) {
+  background: #ffb4b0;
+}
+.ink-trial,
+.rush-line {
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 13px;
+  padding: 6px;
+  background: #263957;
+  color: #ffe6ba;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ink-trial button,
+.rush-line button {
+  font: inherit;
+  font-weight: bold;
+  color: #4d3336;
+  background: #ffdb93;
+  padding: 6px;
+  min-height: 34px;
+  border-radius: 7px;
+  border: 0;
+}
+.ink-trial button:last-child {
+  background: #aee6cc;
+}
+.drawing-stage canvas.drawing-canvas {
+  border-radius: 8px;
+  box-shadow:
+    0 4px #633d45,
+    inset 0 0 0 3px #957a75;
+}
+.rush-line {
+  background: #22453d;
+  color: #ffefbf;
+  font-size: 12px;
+}
+.rush-line button {
+  padding: 4px 8px;
+}
+.kitchen-station .st-icon svg,
+.ticket-foods svg {
+  width: 1.36em;
+  height: 1.36em;
+  vertical-align: middle;
+}
+.kitchen-ticket.special {
+  outline: 3px solid #d44126;
+  outline-offset: -3px;
+}
+.kitchen-stage .kitchen-rail {
+  padding: 6px 4px 3px;
+  background: repeating-linear-gradient(
+      90deg,
+      #ba3523 0 16px,
+      #ffedbf 16px 32px
+    )
+    top/100% 13px no-repeat;
+}
+.kitchen-stage .kitchen-ticket {
+  border: 2px solid #9b6139;
+  border-radius: 6px 6px 14px 14px;
+  background: #fff3d6;
+}
+.kitchen-stage .kitchen-ticket[aria-pressed="true"] {
+  background: #ffdc99;
+}
+.kitchen-stage .kitchen-controls .kitchen-act {
+  border-radius: 50%;
+  background: #db583c;
+  color: white;
+  text-shadow: none;
+}
+.kitchen-stage .kitchen-brief {
+  margin-block: 2px;
+}
+
+@media(max-width:560px){
+.kitchen-stage.couple-new-stage{gap:4px;padding-block:6px}
+.kitchen-stage .kitchen-map{width:clamp(231px,calc(100dvh - 552px),100%)}
+.kitchen-stage .kitchen-top small:not(.kitchen-score small){display:none}
+.kitchen-stage .kitchen-controls{gap:1px}
+.kitchen-stage .kitchen-help{font-size:11px;margin:0}
+.kitchen-stage .kitchen-dpad{grid-template-rows:repeat(3,40px)}
+.kitchen-stage .kitchen-rail{padding-bottom:0}
+.kitchen-stage .kitchen-brief{padding:4px}
+}

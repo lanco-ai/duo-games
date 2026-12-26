@@ -697,7 +697,7 @@ export const nonogram:MiniDef<NGS>={
  view(s,seat){
  if(ngDone(s))return {status:"三幅挂毯完成",turn:null,blocks:[]};
  const n=s.round+5, clues=Array.from({length:n*2},(_,i)=>clue(s,i));
- return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[],weave:{round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
+ return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[{b:"grid",cols:n+1,cmd:"fill",cells:Array.from({length:(n+1)**2},(_,i)=>i<=n||i%(n+1)===0?{}:{on:1 as const})}],weave:{round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
  },
  act(s,seat,cmd,p){
  if(ngDone(s)||p?.r!==undefined&&p.r!==s.round)bad();
@@ -789,9 +789,10 @@ export const bomb: MiniDef<BM> = {
         cells: s.wires.map((c, i): Cell => ({
           t: `${i + 1}. ${WIRES[c][0]}线${s.cut.includes(i) ? " ✂️" : ""}`,
           bg: WIRES[c][1],
-          ...(s.cut.includes(i) ? { dim: 1 as const } : { on: 1 as const }),
+          ...(s.cut.includes(i) ? { dim: 1 as const } : s.module===2&&s.advise!==i?{}:{ on: 1 as const }),
         })),
       });
+    if (!over && !defuser)blocks.push({b:"grid",cols:6,cmd:"advise",cells:Array.from({length:6},()=>({on:1 as const}))});
     if (!over && !defuser)
       for (const n of [3, 4, 5, 6]) blocks.push({ b: "log", title: `${n} 根线（从上往下，按顺序看，第一条符合的就照做）`, lines: BOOK[n] });
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });

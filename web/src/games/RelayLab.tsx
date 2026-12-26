@@ -156,7 +156,7 @@ export function Switchboard({ v, act, off }: Props) {
                     fill="none"
                     stroke={"url(#ins" + i + ")"}
                     stroke-width="12"
-                    stroke-dasharray={c.on ? "none" : "76 32 105"}
+                    stroke-dasharray={!c.dim ? "none" : "76 32 105"}
                   />
                   {[2, 160].map((x) => (
                     <g>
@@ -178,7 +178,7 @@ export function Switchboard({ v, act, off }: Props) {
                   ))}
                 </svg>
                 <i>
-                  {!c.on
+                  {c.dim
                     ? "断"
                     : advise === i
                       ? "★"

@@ -11,6 +11,8 @@ import {
 import { Critter } from "../art/ui";
 import { sfx } from "./sfx";
 import "./kitchen.css";
+import "./studio.css";
+import { Pantry } from "./Pantry";
 import { prepGuide } from "./kitchen-assist";
 import {
   walkable,
@@ -346,6 +348,7 @@ export default function Kitchen(p: GameProps) {
   const order =
     orders.find((o) => o.id === ticket && o.deadline > p.now) ??
     orders.find((o) => o.deadline > p.now);
+  const featured = orders.find((t) => t.id === d.rush?.id) ?? order;
   const guide = order
     ? prepGuide(
         order.kind,
@@ -398,7 +401,11 @@ export default function Kitchen(p: GameProps) {
             k = Math.max(0, Math.min(1, (o.deadline - p.now) / 60000));
           return (
             <button
-              class={"kitchen-ticket" + (k < 0.25 ? " late" : "")}
+              class={
+                "kitchen-ticket" +
+                (d.rush?.id === o.id ? " special" : "") +
+                (k < 0.25 ? " late" : "")
+              }
               aria-pressed={order?.id === o.id}
               onClick={() => setTicket(ticket === o.id ? null : o.id)}
               disabled={o.deadline <= p.now}
@@ -409,7 +416,10 @@ export default function Kitchen(p: GameProps) {
                   const [kind, stage] = f.split(":");
                   return (
                     <i>
-                      {foodIcons[kind as keyof typeof foodIcons]}
+                      <Pantry
+                        id={kind}
+                        label={foodIcons[kind as keyof typeof foodIcons]}
+                      />
                       <sub>{stageMark[stage]}</sub>
                     </i>
                   );
@@ -446,6 +456,37 @@ export default function Kitchen(p: GameProps) {
         })}
         {!d.orders.length && <p class="muted">订单马上来…</p>}
       </div>
+      {featured && (
+        <div class="rush-line">
+          <b>
+            {recipes[featured.kind].name} ·{" "}
+            {d.rush?.active ? "加急中" : "减 " + d.cost + " 秒"} / +{d.bonus} 分
+          </b>
+          {d.rush?.active ? (
+            <span>已完成 {d.rushWon} 单加急</span>
+          ) : (
+            localSeats.map((n) => {
+              const cancel = d.rush?.proposed === n;
+              return (
+                <button
+                  disabled={
+                    p.disabled ||
+                    (!cancel &&
+                      featured.deadline <= p.now + d.cost * 1000 + 3000)
+                  }
+                  onClick={() => {
+                    setTicket(featured.id);
+                    void act(n, "rush", { id: featured.id, cancel });
+                  }}
+                >
+                  {p.local ? n + 1 + "号 " : ""}
+                  {cancel ? "撤回提议" : d.rush ? "同意加急" : "提议加急"}
+                </button>
+              );
+            })
+          )}
+        </div>
+      )}
       {order && guide && (
         <div class="kitchen-brief">
           <b>
@@ -494,7 +535,9 @@ export default function Kitchen(p: GameProps) {
             }}
             title={s.id}
           >
-            <span class="st-icon">{s.label}</span>
+            <span class="st-icon">
+              <Pantry id={s.id} label={s.label} />
+            </span>
             {content(s) && <span class="st-content">{content(s)}</span>}
           </div>
         ))}

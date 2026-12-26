@@ -112,7 +112,7 @@ describe("all nine games enforce rules, protect private views and reach a result
     }
     expect(g.result?.stats.percent).toBe(100);
     expect(c.seenQuestion).toHaveBeenCalledTimes(10);
-    expect(g.result?.highlights).toEqual(["每一道都猜中了，今天也很懂彼此。"]);
+    expect(g.result?.highlights).toEqual(["共同点亮了 19 颗星","每一道都猜中了，今天也很懂彼此。"]);
   });
   it("plays four drawing rounds, hides choices, validates streams, deduplicates stroke chunks, and accepts 400ms deadline grace once", () => {
     const c = ctx(),

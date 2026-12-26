@@ -10,7 +10,7 @@ it("keeps the sensor private and limits adjacent tunnels to one", () => {
   e.act(1, "hide", { round: 2, id: 0, decoys: [1, 2] }, 3);
   expect(() => e.act(1, "vent", { round: 2, room: 3 }, 4)).toThrow();
   e.act(1, "vent", { round: 2, room: 1 }, 5);
-  expect(e.view(0).alarm).toBe(true);
+  expect(e.view(0)).toHaveProperty("alarm", true);
   expect(e.view(0)).not.toHaveProperty("ownHide");
   expect(() => e.act(1, "vent", { round: 2, room: 0 }, 6)).toThrow();
 });

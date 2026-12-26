@@ -34,6 +34,18 @@ export class CoopKitchen extends BaseEngine {
   endsAt: number;
   orders: { id: number; kind: Recipe; deadline: number }[] = [];
   nextOrder = 0;
+  rush: { id: number; proposed: Seat; active: boolean } | null = null;
+  rushWon = 0;
+  get tier() {
+    return Math.min(2, Math.floor((this.level + this.served) / 2));
+  }
+  get bonus() {
+    return 35 + 15 * this.tier;
+  }
+  get cost() {
+    return 8 + this.tier * 4;
+  }
+
   players: [
     { x: number; y: number; held: Item | null },
     { x: number; y: number; held: Item | null },
@@ -99,6 +111,10 @@ export class CoopKitchen extends BaseEngine {
   view(_seat?: Seat, now = this.startAt) {
     return {
       level: this.level,
+      rush: this.rush,
+      rushWon: this.rushWon,
+      cost: this.cost,
+      bonus: this.bonus,
       levelName: kitchenLevels[this.level].name,
       bar: kitchenLevels[this.level].bar,
       swapped: this.swapped,
@@ -187,6 +203,35 @@ export class CoopKitchen extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw Error("INVALID");
+    if (cmd === "rush") {
+      const o = this.orders.find((o) => o.id === p?.id);
+      if (
+        !o ||
+        this.rush?.active ||
+        now >= o.deadline ||
+        (!this.endless && now >= this.endsAt)
+      )
+        throw Error("STALE");
+      if (
+        p?.cancel === true &&
+        this.rush?.id === o.id &&
+        this.rush.proposed === seat
+      ) {
+        this.rush = null;
+        return true;
+      }
+      if (p?.cancel === true) throw Error("STALE");
+      if (o.deadline <= now + this.cost * 1000 + 3000) throw Error("INVALID");
+      if (!this.rush) {
+        this.rush = { id: o.id, proposed: seat, active: false };
+        return true;
+      }
+      if (this.rush.id !== o.id || this.rush.proposed === seat)
+        throw Error("INVALID");
+      this.rush.active = true;
+      o.deadline -= this.cost * 1000;
+      return true;
+    }
     if (cmd === "move") {
       const dx = integer(p?.dx, -1, 1),
         dy = integer(p?.dy, -1, 1);
@@ -326,14 +371,26 @@ export class CoopKitchen extends BaseEngine {
     if (s.id === "serve") {
       const plate = player.held;
       if (plate?.kind !== "plate" || plate.dirty) throw Error("KITCHEN_ORDER");
-      const order = this.orders.find(
-        (o) => now < o.deadline && matchesKitchenOrder(o.kind, plate.foods),
-      );
+      const order = [...this.orders]
+        .sort(
+          (a, b) =>
+            Number(b.id === this.rush?.id) - Number(a.id === this.rush?.id),
+        )
+        .find(
+          (o) => now < o.deadline && matchesKitchenOrder(o.kind, plate.foods),
+        );
       if (!order) throw Error("KITCHEN_ORDER");
       this.combo = Math.min(5, this.combo + 1);
       this.score += Math.round(
         recipes[order.kind].score * (1 + (this.combo - 1) * 0.125),
       );
+      if (this.rush?.id === order.id) {
+        if (this.rush.active) {
+          this.score += this.bonus;
+          this.rushWon++;
+        }
+        this.rush = null;
+      }
       this.served++;
       this.contributions[seat].served++;
       this.orders = this.orders.filter((o) => o.id !== order.id);
@@ -413,6 +470,7 @@ export class CoopKitchen extends BaseEngine {
       }
     const missed = this.orders.filter((o) => now >= o.deadline);
     if (missed.length) {
+      if (missed.some((o) => o.id === this.rush?.id)) this.rush = null;
       this.missed += missed.length;
       this.score = Math.max(0, this.score - missed.length * 30);
       this.combo = 0;
@@ -461,7 +519,7 @@ export class CoopKitchen extends BaseEngine {
         "厨房打烊",
         stars ? "★".repeat(stars) : this.score + " 分",
         [
-          `${this.served} 单 · 超时 ${this.missed} 单`,
+          `${this.served} 单 · 加急完成 ${this.rushWon} 单 · 超时 ${this.missed} 单`,
           ...this.contributions.map(
             (c, i) =>
               `玩家 ${i + 1} 切菜${c.cuts} 出菜${c.served} 传递${c.passed}`,
@@ -471,6 +529,7 @@ export class CoopKitchen extends BaseEngine {
         {
           score: this.score,
           stars,
+          rushWon: this.rushWon,
           served: this.served,
           missed: this.missed,
           level: this.level + 1,
