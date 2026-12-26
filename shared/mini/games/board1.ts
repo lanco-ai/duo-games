@@ -19,6 +19,7 @@ const piece = (v: number): Cell =>
 
 // ---------- 四子连珠 ----------
 interface C4 extends MiniState {
+  last: number;
   board: number[];
   turn: Seat;
   win: number[] | null;
@@ -30,6 +31,7 @@ export const connect4: MiniDef<C4> = {
   init: (seed) => ({
     r: seed,
     board: Array(42).fill(-1),
+    last: -1,
     turn: (seed % 2) as Seat,
     win: null,
     over: false,
@@ -37,7 +39,7 @@ export const connect4: MiniDef<C4> = {
   view(s, seat) {
     const can = !s.over && s.turn === seat;
     return {
-      status: s.over ? "这一盘结束了" : turnText(seat, s.turn),
+      status: s.over ? "这一盘结束了" : can ? "横滑选列，松手落子" : "等 TA 落子",
       turn: s.over ? null : s.turn,
       blocks: [
         {
@@ -48,10 +50,10 @@ export const connect4: MiniDef<C4> = {
           cells: s.board.map((v, i) => ({
             ...piece(v),
             ...(can && s.board[i % 7] === -1 ? { on: 1 as const } : {}),
-            ...(s.win?.includes(i) ? { hl: 1 as const } : {}),
+            ...(s.win?.includes(i) || s.last === i ? { hl: 1 as const } : {}),
           })),
         },
-        { b: "text", text: "点任意一列，棋子会落到最底下", size: "small" },
+        { b: "text", text: "横滑选列，松手落子；也可点同一列两次", size: "small" },
       ],
     };
   },
@@ -66,7 +68,8 @@ export const connect4: MiniDef<C4> = {
         break;
       }
     if (row < 0) bad();
-    s.board[row * 7 + col] = seat;
+    s.last = row * 7 + col;
+    s.board[s.last] = seat;
     s.win = C4_LINES.find((l) => l.every((i) => s.board[i] === seat)) || null;
     s.over = !!s.win || s.board.every((v) => v !== -1);
     s.turn = other(seat);
@@ -129,6 +132,7 @@ export const ultimate: MiniDef<UT> = {
         number,
       ],
       scoreLabel: "赢下的小格",
+      regions: s.small,
       blocks: [
         {
           b: "grid",
@@ -142,7 +146,7 @@ export const ultimate: MiniDef<UT> = {
               ...piece(v),
               t: v === 0 ? "♥" : v === 1 ? "★" : undefined,
               bg: (Math.floor(b / 3) + (b % 3)) % 2 ? "#fff3dd" : "#fffaf0",
-              ...(won === 0 || won === 1 ? { dim: 1 as const } : {}),
+              ...(won >= 0 ? { dim: 1 as const } : {}),
               ...(can && utLegal(s, g) ? { on: 1 as const } : {}),
               ...(s.forced === b && s.winner < 0 ? { hl: 1 as const } : {}),
             };
@@ -239,9 +243,9 @@ export const reversi: MiniDef<RV> = {
     return { r: seed, board, turn: 0, over: false, passed: "" };
   },
   view(s, seat) {
-    const moves = !s.over && s.turn === seat ? rvMoves(s.board, seat) : [];
+    const moves = !s.over && s.turn === seat ? s.board.map((_, i) => flips(s.board, i, seat).length) : [];
     return {
-      status: s.over ? "棋盘下满了" : turnText(seat, s.turn),
+      status: s.over ? "双方都无法落子" : turnText(seat, s.turn),
       turn: s.over ? null : s.turn,
       score: rvScore(s.board),
       scoreLabel: "棋子",
@@ -255,7 +259,7 @@ export const reversi: MiniDef<RV> = {
           cells: s.board.map((v, i) => ({
             ...piece(v),
             bg: "#e8f3dc",
-            ...(moves.includes(i) ? { on: 1 as const, hl: 1 as const } : {}),
+            ...(moves[i] ? { on: 1 as const, hl: 1 as const, t: String(moves[i]) } : {}),
           })),
         },
       ],

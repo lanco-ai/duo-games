@@ -1,0 +1,419 @@
+.bt-table {
+  display: grid;
+  width: min(100%, 440px);
+  min-width: 0;
+  margin-inline: auto;
+  gap: 12px;
+  --pink: #ed637d;
+  --blue: #4b96d8;
+  --ink: #573947;
+  --light: #ffefce;
+  user-select: none;
+}
+.bt-table p {
+  font-size: 13px;
+  margin: 0;
+  text-align: center;
+  color: #735855;
+}
+.bt-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(12px, 3.7vw, 15px);
+}
+.bt-row b {
+  color: #19746d;
+}
+.bt-table button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  line-height: 1;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
+}
+.bt-table button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.bt-table button:focus-visible {
+  outline: 3px solid #f79867;
+  outline-offset: -3px;
+  z-index: 2;
+}
+.bt-square {
+  position: relative;
+  width: min(100%, max(260px, 50svh));
+  margin-inline: auto;
+  display: grid;
+  aspect-ratio: 1;
+  box-shadow: 0 5px #bd9475;
+  overflow: hidden;
+}
+.bt-drop {
+  background: #3b647c;
+  border: 3px solid #314356;
+  box-shadow:
+    0 6px #243748,
+    inset 0 3px #7894a5;
+  border-radius: 20px 20px 10px 10px;
+  padding: 6px 5px 9px;
+  touch-action: pan-y;
+}
+.bt-columns {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  touch-action: pan-y;
+}
+.bt-columns button.bt-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  border-radius: 12px;
+  padding: 4px 0 5px;
+  touch-action: pan-y;
+}
+.bt-columns .bt-column.aim {
+  background: #f6cb694a;
+  box-shadow: inset 0 0 0 2px #ffda77;
+}
+.bt-column b {
+  color: white;
+  font-size: 14px;
+  line-height: 22px;
+}
+.bt-column.aim b {
+  color: #fff0ad;
+  font-size: 20px;
+}
+.bt-hole {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 86%;
+  aspect-ratio: 1;
+  background: #213951;
+  box-shadow:
+    inset 0 4px #152838,
+    0 2px #87adbb;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.bt-hole i {
+  width: 90%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font: 700 clamp(13px, 4.2vw, 22px) / 1 var(--body);
+  font-style: normal;
+  color: white;
+  border-radius: 50%;
+}
+.bt-hole.a i,
+.bt-hole.b i {
+  background: var(--pink);
+  box-shadow:
+    inset 0 3px 0 #ffffff55,
+    inset 0 -4px #83143838;
+}
+.bt-hole.b i {
+  background: var(--blue);
+}
+.bt-hole.ghost i {
+  opacity: 0.82;
+  border: 2px dashed #fef9cb;
+}
+.bt-hole.latest i {
+  outline: 2px solid white;
+  animation: bt-fall 0.32s ease-in;
+}
+.bt-row .bt-go {
+  min-width: 34%;
+  min-height: 42px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px #aa755d;
+  background: #ffda78;
+  border-radius: 12px;
+}
+.bt-row .bt-go:disabled {
+  color: #85695b;
+  background: #eadac4;
+  border-color: #c5a187;
+}
+@keyframes bt-fall {
+  0% {
+    transform: translateY(var(--fall));
+  }
+  80% {
+    transform: translateY(0);
+  }
+  90% {
+    transform: translateY(-15%);
+  }
+}
+.bt-nine,
+.bt-zone {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+.bt-nine {
+  padding: 5px;
+  gap: 4px;
+  background: #654a4b;
+  border-radius: 14px;
+}
+.bt-zone {
+  display: grid;
+  background: #dac4a8;
+  border-radius: 8px;
+  position: relative;
+  overflow: hidden;
+  gap: 1px;
+}
+.bt-zone .bt-point {
+  background: #f0e4d6;
+  color: #a65b50;
+  font-size: clamp(15px, 4.7vw, 23px);
+}
+.bt-zone .bt-point:not(:disabled) {
+  background: #fff9eb;
+}
+.bt-zone .bt-point:not(:disabled):active {
+  background: #ffca68;
+}
+.bt-zone.focus .bt-point:not(:disabled) {
+  background: #ffeba3;
+}
+.bt-zone.focus:after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border: 3px solid #e8993b;
+  border-radius: 8px;
+}
+.bt-zone strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(28px, 12vw, 64px);
+  background: #f1e9dd;
+}
+.bt-zone .a,
+.bt-prize.a {
+  color: #b32c50;
+  background: #ffdce5;
+}
+.bt-zone .b,
+.bt-prize.b {
+  color: #245d9c;
+  background: #d7ebfe;
+}
+.bt-reversi {
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 1px;
+  background: #155952;
+  border: 6px solid #295951;
+  border-radius: 16px;
+}
+.bt-reversi button.bt-tile {
+  background: #388976;
+  position: relative;
+}
+.bt-reversi button.bt-tile:nth-child(odd) {
+  background: #398673;
+}
+.bt-tile i,
+.bt-tile b {
+  width: 84%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: clamp(12px, 3.9vw, 18px);
+}
+.bt-tile b {
+  background: #ffe594;
+  color: #644530;
+  width: 70%;
+  border: 1px solid #ffeebd;
+  box-shadow: 0 2px 0 #83594c;
+}
+.bt-tile i {
+  background: radial-gradient(circle at 32% 21%, #525767, #19232a 70%);
+  border: 1px solid #183535;
+  box-shadow: 0 3px #14332f;
+  animation: bt-flip 0.28s ease-out;
+}
+.bt-tile i.b {
+  background: radial-gradient(circle at 30% 22%, #fff, #f2eadc 70%);
+  border-color: #eee5d7;
+  box-shadow: 0 3px #c7bfad;
+}
+@keyframes bt-flip {
+  from {
+    transform: rotateY(100deg);
+  }
+}
+.bt-boxes {
+  border: 2px solid #855349;
+  border-radius: 18px;
+  background: #fff2d7;
+  padding: 2px;
+  grid-template-columns: repeat(4, 0.75fr 1fr) 0.75fr;
+  grid-template-rows: repeat(4, 0.75fr 1fr) 0.75fr;
+  align-items: stretch;
+  justify-items: stretch;
+}
+.bt-dot {
+  background: #60414b;
+  width: clamp(9px, 2.8vw, 12px);
+  aspect-ratio: 1;
+  align-self: center;
+  justify-self: center;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #ba9574;
+  z-index: 1;
+  pointer-events: none;
+}
+.bt-prize {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #945b28;
+  font-size: clamp(13px, 3.9vw, 22px);
+  border-radius: 9px;
+}
+.bt-edge {
+  position: relative;
+  --edge: #b39a82;
+}
+.bt-edge.a {
+  --edge: var(--pink);
+}
+.bt-edge.b {
+  --edge: var(--blue);
+}
+.bt-edge:before {
+  position: absolute;
+  content: "";
+  border-radius: 6px;
+}
+.bt-edge.h:before {
+  inset: calc(50% - 2px) -38% auto;
+  border-top: 4px dashed var(--edge);
+}
+.bt-edge.v:before {
+  inset: -38% auto -38% calc(50% - 2px);
+  border-left: 4px dashed var(--edge);
+}
+.bt-edge.h.a:before,
+.bt-edge.h.b:before {
+  border-top-style: solid;
+  border-width: 7px;
+  top: calc(50% - 3.5px);
+}
+.bt-edge.v.a:before,
+.bt-edge.v.b:before {
+  border-left-style: solid;
+  border-width: 7px;
+  left: calc(50% - 3.5px);
+}
+.bt-edge.latest:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: white;
+  position: absolute;
+}
+.bt-edge:not(:disabled):active {
+  background: #ffe0a4;
+}
+.bt-memory {
+  width: min(100%, max(270px, 49svh));
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: clamp(5px, 1.6vw, 8px);
+  perspective: 850px;
+}
+.bt-memory button.bt-card {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/5;
+  transform-style: preserve-3d;
+  transition: transform 0.3s ease;
+}
+.bt-card.face {
+  transform: rotateY(180deg);
+}
+.bt-back,
+.bt-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid #5e4656;
+  border-radius: 12px;
+  box-shadow: 0 3px #b59080;
+  backface-visibility: hidden;
+  overflow: hidden;
+}
+.bt-back {
+  background: repeating-linear-gradient(45deg, #68558f 0 5px, #735f9b 5px 10px);
+  color: #ffe7aa;
+  box-shadow:
+    inset 0 0 0 2px #f1d5cd,
+    0 3px #482f56;
+}
+.bt-back i {
+  font: normal clamp(20px, 7vw, 35px) / 1 var(--body);
+  transform: translateY(-12%);
+}
+.bt-card small {
+  position: absolute;
+  bottom: 5px;
+  right: 7px;
+  color: white;
+  font-size: 10px;
+}
+.bt-front {
+  background: #ffefb5;
+  transform: rotateY(180deg);
+  font-size: clamp(20px, 6.8vw, 34px);
+}
+.bt-card.a .bt-front {
+  background: #ffdae2;
+  border-color: #d86481;
+}
+.bt-card.b .bt-front {
+  background: #d7ebfe;
+  border-color: #5091bb;
+}
+.bt-card.a .bt-front small {
+  color: #b32c50;
+}
+.bt-card.b .bt-front small {
+  color: #245d9c;
+}
+.bt-card.miss .bt-front {
+  border: 2px dashed #b36f34;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-tile i,
+  .bt-hole.latest i {
+    animation: none;
+  }
+  .bt-memory button.bt-card {
+    transition: none;
+  }
+}

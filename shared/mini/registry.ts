@@ -22,7 +22,7 @@ export const miniDefs: MiniDef[] = [
   ...Object.values(board3),
   ...Object.values(cards),
   ...Object.values(chat),
-  ...Object.values(action),
+  ...Object.values(action).filter((x) => !!x && typeof x === "object" && "init" in x),
   ...Object.values(coop2).filter((x) => typeof x === "object"),
   ...Object.values(finale),
   ...Object.values(trend),

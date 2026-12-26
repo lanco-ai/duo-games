@@ -1,0 +1,154 @@
+.route-sheet {
+  text-align: left;
+  color: #533326;
+  font-size: 14px;
+}
+.route-book {
+  position: relative;
+  border: 2px solid #614733;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.route-book svg {
+  display: block;
+  width: 100%;
+  height: 109px;
+}
+.route-book > div {
+  display: flex;
+  position: absolute;
+  inset: 0 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+.route-book button,
+.route-book label {
+  display: grid;
+  place-items: center;
+  background: #fff7cf;
+  border: 2px solid #67452c;
+  box-shadow: 0 3px #946233;
+  border-radius: 50%;
+  color: #553c2a;
+  font: bold 27px/1 var(--sans, sans-serif);
+  width: 39px;
+  height: 39px;
+}
+.route-book label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  max-width: calc(100% - 82px);
+  font: normal clamp(16px, 5.6vw, 23px) var(--display);
+  border-radius: 13px;
+  height: 43px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.route-book select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.route-book label:focus-within {
+  outline: 3px solid #166db3;
+}
+.route-stats {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-weight: 750;
+}
+.route-stats span {
+  color: #925020;
+}
+.route-sheet p {
+  margin: 5px 0 10px;
+}
+.route-sheet .route-next {
+  width: 100%;
+  border-radius: 14px;
+  color: #fff;
+  background: #266755;
+  box-shadow: 0 2px #124136;
+  border: 1px solid #17483b;
+  font-weight: 800;
+  padding: 11px;
+}
+.route-sheet ol {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.route-sheet li button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  min-height: 60px;
+  padding: 6px 2px;
+  background: none;
+  border: 0;
+  color: inherit;
+}
+.route-sheet li {
+  position: relative;
+}
+.route-sheet li:not(:last-child)::before {
+  position: absolute;
+  content: "";
+  left: 18px;
+  top: 50%;
+  height: 100%;
+  border-left: 2px dashed #caa67c;
+  pointer-events: none;
+}
+.route-sheet li b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  height: 34px;
+  background: #ffeec6;
+  border: 2px solid #b38353;
+  position: relative;
+}
+.route-sheet .played b {
+  background: #d1f4b5;
+  color: #355532;
+  border-color: #67994a;
+}
+.route-sheet .gold b {
+  background: #ffc43e;
+  color: #7e3717;
+  border-color: #a15f23;
+}
+.route-sheet li span {
+  font-size: 15px;
+  font-weight: 800;
+}
+.route-sheet li small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7d6046;
+  margin-top: 2px;
+}
+.route-sheet li em {
+  font-style: normal;
+  font-size: 11px;
+  max-width: 72px;
+}
+.route-sheet li button:disabled {
+  opacity: 0.55;
+}
+.route-sheet li button:not(:disabled):hover {
+  background: #f8dfb270;
+  border-radius: 14px;
+}

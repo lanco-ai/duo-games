@@ -14,13 +14,19 @@ import {
 } from "../kit";
 
 // ---------- 翻牌配对 ----------
-const FACES = ["🍓", "🌙", "🧸", "🎈", "🍰", "🌷", "🐱", "☕", "🎵", "⭐", "🍑", "🐶"];
+const DECKS = [
+  { name: "野餐日", faces: ["🍓", "🥐", "🥝", "🍕", "🍰", "🍒", "🥨", "☕", "🍇", "🍉", "🍑", "🥥"] },
+  { name: "海底漫游", faces: ["🐬", "🐳", "🦀", "🐙", "🐠", "🦈", "🐟", "🐚", "🦐", "🐡", "🐢", "🪸"] },
+  { name: "森林来信", faces: ["🐻", "🐼", "🐰", "🦊", "🐿️", "🦉", "🐝", "🐌", "🦋", "🐞", "🍄", "🌰"] },
+];
 interface MM extends MiniState {
+  theme: string;
   cards: string[];
   owner: number[];
   open: number[];
   turn: Seat;
   combo: number;
+  turns: number;
 }
 const mmScore = (s: MM) =>
   [0, 1].map((p) => s.owner.filter((v) => v === p).length / 2) as [number, number];
@@ -28,8 +34,9 @@ const mmDone = (s: MM) => s.owner.every((v) => v >= 0);
 export const memory: MiniDef<MM> = {
   id: "m-memory",
   init(seed) {
-    const s: MM = { r: seed, cards: [], owner: [], open: [], turn: 0, combo: 0 };
-    const faces = shuffle(s, FACES).slice(0, 10);
+    const deck = DECKS[seed % DECKS.length];
+    const s: MM = { r: seed, theme: deck.name, cards: [], owner: [], open: [], turn: 0, combo: 0, turns: 0 };
+    const faces = shuffle(s, deck.faces).slice(0, 10);
     s.cards = shuffle(s, [...faces, ...faces]);
     s.owner = Array(20).fill(-1);
     s.turn = (seed % 2) as Seat;
@@ -48,7 +55,8 @@ export const memory: MiniDef<MM> = {
           : turnText(seat, s.turn),
       turn: mmDone(s) ? null : s.turn,
       score: mmScore(s),
-      scoreLabel: "配对",
+      scoreLabel: s.theme,
+      memory: {combo:s.combo, turns:s.turns},
       blocks: [
         {
           b: "grid",
@@ -88,6 +96,7 @@ export const memory: MiniDef<MM> = {
     if (s.open.includes(i)) bad();
     s.open.push(i);
     if (s.open.length < 2) return;
+    s.turns++;
     const [a, b] = s.open;
     if (s.cards[a] === s.cards[b]) {
       s.owner[a] = s.owner[b] = seat;

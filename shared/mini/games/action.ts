@@ -19,11 +19,26 @@ import {
 const lead = (score: number[]) => (score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1) as Seat | null;
 const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
 
+export type ReflexData = {
+  shown?: boolean; star?: boolean; start?: number|null; target?: number; stop?: number|null;
+  deadline?: number|null; used?: number; beat?: number; drag?: number; last?: number;
+  mole?: number; until?: number; padWait?: number;
+};
+export const TUG_BEAT=1250;
+export const TUG_TIME=20000;
+export const tugPhase=(deadline:number,now:number)=>{
+ const t=Math.max(0,now-deadline+TUG_TIME), beat=Math.floor(t/TUG_BEAT);
+ const phase=(t%TUG_BEAT)/TUG_BEAT;
+ return {beat,phase,gold:phase>=.33 && phase<=.67};
+};
+
 // ---------- 快手抢答 ----------
 interface QD extends MiniState {
   round: number;
   at: number | null;
   shown: boolean;
+  star:boolean;
+  decoyOffset:number;
   score: [number, number];
   log: string[];
 }
@@ -35,15 +50,17 @@ function qdNext(s: QD, w: Seat, why: string) {
   s.round++;
   s.at = null;
   s.shown = false;
+  s.star=false;
 }
 export const quickdraw: MiniDef<QD> = {
   id: "m-quickdraw",
   clock: ["at"],
-  init: (seed) => ({ r: seed, round: 0, at: null, shown: false, score: [0, 0], log: [] }),
+  init: (seed) => ({ r: seed, round: 0, at: null, shown: false, star:false, decoyOffset:0, score: [0, 0], log: [] }),
   view(s) {
     const over = qdOver(s);
     return {
-      status: over ? "决出胜负了" : s.shown ? "就是现在！快按！" : "盯住屏幕，爱心出现再按，按早了算输",
+      reflex:{shown:s.shown,star:s.star},
+      status: over ? "决出胜负了" : s.shown ? "就是现在！快按！" : "只拍爱心，星星出现别按",
       turn: null,
       round: s.round,
       score: s.score,
@@ -55,18 +72,26 @@ export const quickdraw: MiniDef<QD> = {
       ],
     };
   },
-  act(s, seat, cmd) {
+  act(s, seat, cmd, _p, now) {
     if (cmd !== "tap" || qdOver(s)) bad();
-    if (s.shown) qdNext(s, seat, "先按到了");
+    if (s.shown) qdNext(s, seat, `先拍中，用时 ${Math.max(0,now-s.at!)} ms`);
     else qdNext(s, other(seat), "赢了，TA 按早了");
   },
   tick(s, now) {
     if (qdOver(s) || s.shown) return false;
     if (s.at === null) {
-      s.at = now + 1500 + Math.floor(rand(s) * 3000);
+      s.at = now + 1800 + Math.floor(rand(s) * 2700);
+      s.decoyOffset=650+Math.floor(rand(s)*850);
       return false;
     }
-    if (now < s.at) return false;
+    if (now < s.at) {
+      const star=s.at-now<s.decoyOffset && s.at-now>s.decoyOffset-400;
+      if(star===s.star)return false;
+      s.star=star;
+      return true;
+    }
+    s.star=false;
+    s.at=now;
     s.shown = true;
     return true;
   },
@@ -98,6 +123,7 @@ export const stopwatch: MiniDef<SW> = {
   view(s, seat) {
     const over = s.round >= SW_N;
     return {
+      reflex:{target:s.target,start:s.start,stop:s.stops[seat]},
       status: over
         ? "五回都掐完了"
         : s.start === null
@@ -118,7 +144,8 @@ export const stopwatch: MiniDef<SW> = {
   },
   act(s, seat, cmd, _p, now) {
     if (cmd !== "stop" || s.round >= SW_N || s.start === null || s.stops[seat] !== null) bad();
-    s.stops[seat] = Math.max(0, now - (s.start as number));
+    if(now<s.start!)bad();
+    s.stops[seat] = now - s.start!;
     if (s.stops[0] === null || s.stops[1] === null) return;
     const goal = s.target * 1000,
       [a, b] = s.stops.map((x) => Math.abs((x as number) - goal)),
@@ -133,7 +160,7 @@ export const stopwatch: MiniDef<SW> = {
   },
   tick(s, now) {
     if (s.round >= SW_N || s.start !== null) return false;
-    s.start = now + 300;
+    s.start = now + 900;
     return true;
   },
   end: (s) => (s.round >= SW_N ? winner("掐秒表", lead(s.score), s.score) : null),
@@ -141,18 +168,20 @@ export const stopwatch: MiniDef<SW> = {
 };
 
 // ---------- 拔河 ----------
-const TUG_END = 8,
-  TUG_TIME = 20000;
+const TUG_END = 12;
 interface TG extends MiniState {
   rope: number; // negative toward seat 0
   deadline: number | null;
   timeUp: boolean;
+  beat:[number,number];
+  used:[number,number];
+  last:[number,number];
 }
 const tgOver = (s: TG) => Math.abs(s.rope) >= TUG_END || s.timeUp;
 export const tug: MiniDef<TG> = {
   id: "m-tug",
   clock: ["deadline"],
-  init: (seed) => ({ r: seed, rope: 0, deadline: null, timeUp: false }),
+  init: (seed) => ({ r: seed, rope: 0, deadline: null, timeUp: false, beat:[-1,-1],used:[0,0],last:[0,0] }),
   view(s, seat) {
     const over = tgOver(s),
       mine = seat === 0 ? -s.rope : s.rope;
@@ -165,12 +194,13 @@ export const tug: MiniDef<TG> = {
       return pos === -mine ? { t: "🎀", k: "x" } : { k: pos < 0 ? you : them, dim: 1 };
     });
     return {
+      reflex:{deadline:s.deadline,beat:s.beat[seat],used:s.used[seat],drag:mine/TUG_END,last:s.last[seat]},
       status: over ? "拔河结束" : s.deadline === null ? "准备…" : mine > 0 ? "你占上风，继续拉！" : mine < 0 ? "快拉！要被拉过去了" : "使劲拉！",
       turn: null,
       blocks: [
         { b: "grid", cols: cells.length, cmd: "none", cells },
         { b: "buttons", items: [{ t: "拉！💪", cmd: "pull", on: !over && s.deadline !== null }] },
-        { b: "text", text: "疯狂点按钮，把绳子中间的蝴蝶结拉到你这边。二十秒到了看蝴蝶结在哪边", size: "small" },
+        { b: "text", text: "每拍可拉两次，第一下在金区拉三格。二十秒看谁领先。", size: "small" },
       ],
     };
   },
@@ -180,7 +210,13 @@ export const tug: MiniDef<TG> = {
       s.timeUp = true;
       return;
     }
-    s.rope += seat === 0 ? -1 : 1;
+    const {beat,gold}=tugPhase(s.deadline!,now);
+    if(s.beat[seat]!==beat){s.beat[seat]=beat;s.used[seat]=0;}
+    if(s.used[seat]>=2) return;
+    const power = gold && s.used[seat]===0?3:1;
+    s.last[seat]=power;
+    s.used[seat]++;
+    s.rope = Math.max(-TUG_END,Math.min(TUG_END,s.rope+(seat===0?-power:power)));
   },
   tick(s, now) {
     if (tgOver(s)) return false;
@@ -292,10 +328,11 @@ export const whack: MiniDef<WH> = {
     const over = whOver(s);
     return {
       round: s.round,
-      status: over ? "地鼠都跑光了" : s.mole >= 0 ? "敲它！" : `准备…（还有 ${WH_TOTAL - s.spawned} 只）`,
+      reflex:{mole:s.mole,until:s.until},
+      status: over ? "地鼠都跑光了" : s.mole >= 0 ? (s.spawned%5===0?"黄金鼠！抢 3 分":"快敲！") : `准备…（还有 ${WH_TOTAL - s.spawned} 只）`,
       turn: null,
       score: s.score,
-      scoreLabel: "敲到的地鼠",
+      scoreLabel: "黄金鼠 ×3",
       blocks: [
         {
           b: "grid",
@@ -309,9 +346,9 @@ export const whack: MiniDef<WH> = {
   act(s, seat, cmd, p, now) {
     if (cmd !== "whack" || whOver(s)) bad();
     if (idx(p?.i, 9) !== s.mole) bad();
-    s.score[seat]++;
+    if(now<s.until)s.score[seat]+=s.spawned%5===0?3:1;
     s.mole = -1;
-    s.next = now + 400;
+    s.next = now + 430 - 10*s.spawned;
   },
   tick(s, now) {
     if (whOver(s)) return false;
@@ -325,7 +362,7 @@ export const whack: MiniDef<WH> = {
     s.mole = Math.floor(rand(s) * 9);
     s.spawned++;
     s.round = s.spawned;
-    s.until = now + 1100;
+    s.until = now + 1300 - 35*(s.spawned-1);
     return true;
   },
   end: (s) => (whOver(s) ? winner("打地鼠", lead(s.score), s.score) : null),
@@ -353,6 +390,7 @@ export const schulte: MiniDef<SC> = {
     const over = s.win !== null,
       n = s.next[seat];
     return {
+      reflex:{padWait:s.wait[seat]},
       status: over ? "有人找完了" : `找 ${n}（按 1 到 25 的顺序点）`,
       turn: null,
       score: [s.next[0] - 1, s.next[1] - 1],
@@ -466,29 +504,37 @@ interface MR extends MiniState {
   round: number;
   a: number;
   b: number;
-  op: "+" | "−" | "×";
+  op: "+" | "−" | "×" | "÷";
+  extra:number;
   locked: [boolean, boolean];
   score: [number, number];
   log: string[];
 }
 const MR_N = 10;
-const mrAnswer = (s: MR) => (s.op === "+" ? s.a + s.b : s.op === "−" ? s.a - s.b : s.a * s.b);
+const mrAnswer = (s: MR) => (s.op === "+" ? s.a + s.b : s.op === "−" ? s.a - s.b : s.op==="×"?s.a*s.b:s.a/s.b)+s.extra;
+const mrExpression = (s:MR)=>`${s.a} ${s.op} ${s.b}`+(s.extra?` ${s.extra>0?"+":"−"} ${Math.abs(s.extra)}`:"");
 function mrDeal(s: MR) {
-  s.op = pick(s, ["+", "−", "×"] as const);
-  if (s.op === "×") {
-    s.a = 2 + Math.floor(rand(s) * 11);
-    s.b = 2 + Math.floor(rand(s) * 8);
-  } else {
-    s.a = 10 + Math.floor(rand(s) * 90);
-    s.b = 5 + Math.floor(rand(s) * 50);
-    if (s.op === "−" && s.b > s.a) [s.a, s.b] = [s.b, s.a];
+  s.extra=0;
+  if(s.round<3){
+    s.op=pick(s,["+", "−"] as const);
+    s.a=20+Math.floor(rand(s)*40);
+    s.b=3+Math.floor(rand(s)*17);
+  }else{
+    s.op= s.round%2===1?"×":"÷";
+    s.b=3+Math.floor(rand(s)*7);
+    s.a=4+Math.floor(rand(s)*(s.round<6?7:12));
+    if (s.op==="÷") s.a*=s.b;
+    if (s.round>=6) {
+      const n=2+Math.floor(rand(s)*19);
+      s.extra=mrAnswer(s)>n && rand(s)<.5?-n:n;
+    }
   }
   s.locked = [false, false];
 }
 export const mathrace: MiniDef<MR> = {
   id: "m-mathrace",
   init(seed) {
-    const s: MR = { r: seed, round: 0, a: 1, b: 1, op: "+", locked: [false, false], score: [0, 0], log: [] };
+    const s: MR = { r: seed, round: 0, a: 1, b: 1, extra: 0, op: "+", locked: [false, false], score: [0, 0], log: [] };
     mrDeal(s);
     return s;
   },
@@ -504,7 +550,7 @@ export const mathrace: MiniDef<MR> = {
         ...(over
           ? []
           : [
-              { b: "text" as const, text: `${s.a} ${s.op} ${s.b} = ?`, size: "big" as const },
+              { b: "text" as const, text: `${mrExpression(s)} = ?`, size: "big" as const },
               ...(!s.locked[seat] ? [{ b: "input" as const, cmd: "answer", hint: "答案", max: 5, num: true }] : []),
             ]),
         { b: "log", lines: s.log.slice(-3).reverse() },
@@ -513,9 +559,11 @@ export const mathrace: MiniDef<MR> = {
   },
   act(s, seat, cmd, p) {
     if (cmd !== "answer" || s.round >= MR_N || s.locked[seat]) bad();
-    const n = Number(words(p?.text, 5));
+    const value=words(p?.text,5);
+    if(!/^\d+$/.test(value))bad();
+    const n=Number(value);
     if (!Number.isFinite(n)) bad();
-    const q = `${s.a} ${s.op} ${s.b} = ${mrAnswer(s)}`;
+    const q = `${mrExpression(s)} = ${mrAnswer(s)}`;
     if (n === mrAnswer(s)) {
       s.score[seat]++;
       s.log.push(`${q}，${who(seat)}抢到了`);
@@ -551,6 +599,7 @@ export const pat7: MiniDef<P7> = {
     const over = p7Over(s),
       can = !over && s.turn === seat;
     return {
+      reflex:{deadline:s.deadline},
       status: over ? (s.loser === null ? "一口气数到了 99" : s.why) : can ? "轮到你报数，带 7 或者是 7 的倍数要拍手！" : "TA 在报数",
       turn: over ? null : s.turn,
       blocks: [
@@ -583,7 +632,7 @@ export const pat7: MiniDef<P7> = {
     if (p7Over(s)) return false;
     if (s.deadline === null) {
       s.deadline = now + P7_LIMIT;
-      return false;
+      return true;
     }
     if (now < s.deadline) return false;
     s.loser = s.turn;

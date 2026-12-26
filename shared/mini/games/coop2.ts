@@ -241,10 +241,10 @@ export const mazeduo: MiniDef<MZS> = {
           ? "走出来了！"
           : "迷路了"
         : guide
-          ? "你能看到整张地图，用箭头或者直接说话给 TA 指路"
+          ? "你看全图，点箭头给 TA 指路"
           : `你只看得到走过的路。${s.hint ? `TA 说：${s.hint}` : "听 TA 指挥"}`,
       turn: null,
-      scoreLabel: `走了 ${s.steps} / ${MZ_STEPS} 步 · 撞墙 ${s.bumps} / ${MZ_BUMPS} 次`,
+      scoreLabel: `${s.steps}/${MZ_STEPS} 步 · 撞墙 ${s.bumps}/${MZ_BUMPS}`,
       blocks: [
         {
           b: "grid",

@@ -69,10 +69,13 @@ describe("mini games, batch 10 rules", () => {
     expect(() => snake.act(s, 0, "turn", { d: 3 }, 0)).toThrow();
     snake.tick!(s, 0);
     snake.act(s, 0, "turn", { d: 0 }, 0);
-    let t = 1500;
-    while (!s.over && t < 20000) {
-      snake.tick!(s, t);
-      t += 260;
+    snake.tick!(s,100);
+    expect(s.body[0][0]).toBe(27);
+    snake.tick!(s,15_000);
+    expect(s.body[0][0]).toBe(27);
+    for(let step=1;step<=3;step++){
+      snake.act(s,0,"turn",{d:0},15_000+step*200);
+      snake.tick!(s,15_100+step*200);
     }
     expect(s.over).toBe(true);
     expect(snake.end(s)?.stats.winner).toBe(1);

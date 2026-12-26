@@ -1,6 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
 import "./mini.css";
+import "./playtables.css";
+import { Orchard } from "./Orchard";
+import { DiceRoom, WordRoom } from "./TableGames";
+import { PuzzleTables } from "./PuzzleTables";
+import { BoardTables } from "./BoardTables";
+import { Reflex } from "./Reflex";
+import { SwipeBoard } from "./SwipeBoard";
 import { nickname, type GameProps } from "./common";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
@@ -135,7 +142,7 @@ function Pane({
         );
       case "choices":
         return (
-          <div key={n} class="mini-choices">
+          <div key={n} class="mini-choices" data-count={b.items.length}>
             {b.title && <h3 class="mini-title">{b.title}</h3>}
             {b.items.map((it) => (
               <button
@@ -174,7 +181,7 @@ function Pane({
         );
       case "buttons":
         return (
-          <div key={n} class="mini-buttons">
+          <div key={n} class="mini-buttons" data-count={b.items.length}>
             {b.items.map((it) => (
               <button
                 disabled={it.on === false || off}
@@ -224,42 +231,90 @@ function Pane({
         );
     }
   };
+  const id = p.view.kind;
+  const props = { id, v, seat, off, act, me, ta };
+  function content() {
+    if (v.snake)
+      return (
+        <Orchard
+          s={v.snake}
+          seat={seat}
+          off={p.disabled}
+          now={p.now}
+          step={(d) =>
+            void sendRaw({
+              type: "game",
+              run: p.view.run,
+              command: "turn",
+              payload: { d },
+            })
+          }
+        />
+      );
+    if (v.dice) return <DiceRoom {...props} key={v.round} s={v.dice} />;
+    if (v.taboo) return <WordRoom {...props} s={v.taboo} />;
+    if (["m-lock", "m-hanoi", "m-sudoku", "m-onestroke"].includes(id))
+      return <PuzzleTables {...props} />;
+    if (id === "m-2048" || id === "m-mazeduo") return <SwipeBoard {...props} />;
+    if (
+      ["m-connect4", "m-ultimate", "m-reversi", "m-boxes", "m-memory"].includes(
+        id,
+      )
+    )
+      return <BoardTables {...props} />;
+    if (
+      [
+        "m-quickdraw",
+        "m-stopwatch",
+        "m-tug",
+        "m-whack",
+        "m-mathrace",
+        "m-stroop",
+        "m-simon",
+        "m-schulte",
+        "m-pat7",
+      ].includes(id)
+    )
+      return <Reflex {...props} now={p.now} />;
+    return v.blocks.map(block);
+  }
   return (
-    <section class="couple-new-stage mini-stage" data-testid="mini-stage">
+    <section
+      class="couple-new-stage mini-stage"
+      data-game={id.slice(2)}
+      data-testid="mini-stage"
+    >
       <header class="couple-bar mini-bar">
         <span class={"mini-me" + (v.turn === seat ? " turn" : "")}>
           <i class={"dot k-" + (seat === 0 ? "a" : "b")} />
-          {me}
+          <span class="player-label">{me}</span>
           {v.score && (
             <b key={"me" + v.score[seat]} class="post-score">
               {v.score[seat]}
             </b>
           )}
         </span>
-        {v.scoreLabel && <small>{v.scoreLabel}</small>}
+        <small>{v.scoreLabel}</small>
         <span class={"mini-me" + (v.turn === 1 - seat ? " turn" : "")}>
           {v.score && (
             <b key={"ta" + v.score[1 - seat]} class="post-score">
               {v.score[1 - seat]}
             </b>
           )}
-          {ta}
+          <span class="player-label">{ta}</span>
           <i class={"dot k-" + (seat === 0 ? "b" : "a")} />
         </span>
       </header>
       <p class="mini-status" aria-live="polite">
         {swap ? `（现在是 ${me} 的画面）` : handed ? `（${me} 的回合）` : ""}
         {v.status}
-        {typeof p.view.data.moves === "number" && (
-          <small class="post-step"> · {p.view.data.moves} 次操作</small>
-        )}
       </p>
       {swap && (
         <div class="mini-buttons">
           <button onClick={swap}>把手机交给 {ta}</button>
         </div>
       )}
-      {v.blocks.map(block)}
+      {content()}
     </section>
   );
 }

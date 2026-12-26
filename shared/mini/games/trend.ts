@@ -328,7 +328,6 @@ export const arrows: MiniDef<AR> = {
 
 // ---------- 双人贪吃蛇 ----------
 const SN = 12,
-  SN_STEP = 260,
   SN_TIME = 90000;
 interface SK extends MiniState {
   body: [number[], number[]];
@@ -337,7 +336,6 @@ interface SK extends MiniState {
   food: number;
   len: [number, number];
   start: number | null;
-  next: number;
   dead: [boolean, boolean];
   over: boolean;
   why: string;
@@ -351,30 +349,35 @@ function snFood(s: SK) {
   const free = [...Array(SN * SN).keys()].filter((i) => !s.body[0].includes(i) && !s.body[1].includes(i));
   s.food = free.length ? pick(s, free) : -1;
 }
+// Each 100 ms room tick resolves only the inputs received in that window.
+// A resting snake keeps its entire body, including its tail.
 function snStep(s: SK) {
-  s.dir = [...s.want] as [number, number];
-  const heads = [0, 1].map((q) => snWall(s.body[q][0], s.dir[q]));
-  const grow = heads.map((h) => h === s.food);
-  // Tails move first unless that snake eats.
-  const bodies = [0, 1].map((q) => (grow[q] ? s.body[q] : s.body[q].slice(0, -1)));
-  const dead = [0, 1].map(
-    (q) => heads[q] < 0 || bodies[0].includes(heads[q]) || bodies[1].includes(heads[q]) || heads[0] === heads[1],
-  );
-  s.dead = dead as [boolean, boolean];
-  if (dead[0] || dead[1]) {
-    s.over = true;
-    s.why = dead[0] && dead[1] ? "两条蛇同时撞了" : `${who(dead[0] ? 0 : 1)}的蛇撞了`;
+  const moving = s.want.map(d=>d !== -1);
+  const heads = s.body.map((body,q)=>moving[q]?snWall(body[0],s.want[q]):body[0]);
+  const bodies = s.body.map((body,q)=>moving[q] && heads[q]!==s.food ? body.slice(0,-1) : body);
+  for (const q of [0,1] as const) {
+    if (moving[q]) s.dir[q]=s.want[q];
+    s.want[q]=-1;
+    s.dead[q]=moving[q] && (heads[q]<0 || bodies.some(body=>body.includes(heads[q])) || heads[0]===heads[1]);
+  }
+  if (s.dead.some(Boolean)) {
+    s.over=true;
+    const loser=s.dead[0]?0:1;
+    s.why=s.dead.every(Boolean)?"两条蛇同时撞了":who(loser)+(heads[loser]<0?"撞到了围栏":"撞到了蛇身");
     return;
   }
-  s.body = [0, 1].map((q) => [heads[q], ...bodies[q]]) as [number[], number[]];
-  if (grow[0] || grow[1]) {
-    grow.forEach((g, q) => g && s.len[q]++);
+  for (const q of [0,1] as const) {
+    if(moving[q]) s.body[q]=[heads[q],...bodies[q]];
+    s.len[q]=s.body[q].length;
+  }
+  if (heads.includes(s.food)) {
     snFood(s);
+    if(s.food===-1){s.over=true;s.why="草地占满了";}
   }
 }
 export const snake: MiniDef<SK> = {
   id: "m-snake",
-  clock: ["start", "next"],
+  clock: ["start"],
   init(seed) {
     const s: SK = {
       r: seed,
@@ -383,11 +386,10 @@ export const snake: MiniDef<SK> = {
         [8 * SN + 8, 8 * SN + 9, 8 * SN + 10],
       ],
       dir: [1, 3],
-      want: [1, 3],
+      want: [-1, -1],
       food: 0,
       len: [3, 3],
       start: null,
-      next: 0,
       dead: [false, false],
       over: false,
       why: "",
@@ -396,22 +398,14 @@ export const snake: MiniDef<SK> = {
     return s;
   },
   view(s, seat) {
-    const cells = Array.from({ length: SN * SN }, (_, i): Cell => {
-      for (const q of [0, 1] as Seat[]) {
-        const at = s.body[q].indexOf(i);
-        if (at === 0) return { t: s.dead[q] ? "💥" : q === seat ? "😺" : "🐶", k: q === 0 ? "a" : "b" };
-        if (at > 0) return { k: q === 0 ? "a" : "b" };
-      }
-      return i === s.food ? { t: "🍓" } : {};
-    });
-    const opp = (s.dir[seat] + 2) % 4;
+    const opp=(s.dir[seat]+2)%4;
     return {
-      status: s.over ? s.why : s.start === null ? "准备…" : "吃草莓变长，别撞墙、别撞到蛇身上；时间到时更长的赢",
-      turn: null,
-      score: s.len,
-      scoreLabel: "蛇的长度",
-      blocks: [
-        { b: "grid", cols: SN, cmd: "none", shape: "square", cells },
+      status: s.over ? s.why : "点一下走一格 · 长按连走，松手停",
+      snake:{size:SN,body:s.body,dir:s.dir,food:s.food,deadline:s.start===null?null:s.start+SN_TIME},
+      turn:null,
+      score:s.len,
+      scoreLabel:"长度",
+      blocks:[
         {
           b: "buttons",
           items: ["⬆️", "➡️", "⬇️", "⬅️"].map((t, d) => ({ t, cmd: "turn", p: { d }, on: !s.over && d !== opp })),
@@ -421,6 +415,7 @@ export const snake: MiniDef<SK> = {
   },
   act(s, seat, cmd, p) {
     if (s.over || cmd !== "turn") bad();
+    if (!Number.isInteger(p?.d)) bad();
     const d = idx(p?.d, 4);
     if (d === (s.dir[seat] + 2) % 4) bad();
     s.want[seat] = d;
@@ -429,7 +424,7 @@ export const snake: MiniDef<SK> = {
     if (s.over) return false;
     if (s.start === null) {
       s.start = now;
-      s.next = now + 1500;
+      if(s.want.some(d=>d>=0)) snStep(s);
       return true;
     }
     if (now >= s.start + SN_TIME) {
@@ -437,8 +432,7 @@ export const snake: MiniDef<SK> = {
       s.why = "时间到";
       return true;
     }
-    if (now < s.next) return false;
-    s.next = now + SN_STEP;
+    if (s.want.every(d=>d<0)) return false;
     snStep(s);
     return true;
   },
@@ -449,7 +443,7 @@ export const snake: MiniDef<SK> = {
     return winner("双人贪吃蛇", w, s.len, [s.why]);
   },
   bot(s, seat) {
-    if (s.over || s.start === null) return null;
+    if (s.over || s.start === null || s.want[seat] !== -1) return null;
     const head = s.body[seat][0],
       opp = (s.dir[seat] + 2) % 4,
       busy = new Set([...s.body[0].slice(0, -1), ...s.body[1].slice(0, -1)]);
@@ -458,7 +452,7 @@ export const snake: MiniDef<SK> = {
     const dist = (i: number) =>
       s.food < 0 ? 0 : Math.abs(Math.floor(i / SN) - Math.floor(s.food / SN)) + Math.abs((i % SN) - (s.food % SN));
     const best = safe.sort((a, b) => dist(snWall(head, a)) - dist(snWall(head, b)))[0];
-    return best === s.want[seat] ? null : ["turn", { d: best }];
+    return ["turn", { d: best }];
   },
 };
 

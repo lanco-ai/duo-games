@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { lazy, Suspense } from "preact/compat";
 import { RuleList } from "./rules";
 import {
   games,
@@ -8,6 +9,7 @@ import {
 } from "../../../shared/catalog";
 import { Modal } from "./common";
 import { GameIcon } from "../art/ui";
+const Trails = lazy(() => import("./Trails"));
 export function Catalog({
   pick,
   pair,
@@ -24,6 +26,7 @@ export function Catalog({
   const [filter, setFilter] = useState("全部");
   const [query, setQuery] = useState("");
   const [shared, setShared] = useState(false);
+  const [showMap, setMap] = useState(false);
   const [fresh, setFresh] = useState(false);
   const list = games.filter(
     (g) =>
@@ -76,6 +79,7 @@ export function Catalog({
               还没盖章
             </button>
           )}
+          <button onClick={() => setMap(true)}>闯关地图</button>
           <small aria-live="polite">
             {
               list.filter((g) => filter === "全部" || gameGroup(g) === filter)
@@ -85,6 +89,20 @@ export function Catalog({
           </small>
         </div>
       </div>
+      {showMap && (
+        <Modal title="双人闯关地图" close={() => setMap(false)}>
+          <Suspense fallback={<p>正在展开地图…</p>}>
+            <Trails
+              marks={stamps || {}}
+              sameDevice={sameDevice || shared}
+              pick={(g) => {
+                setMap(false);
+                pick(g);
+              }}
+            />
+          </Suspense>
+        </Modal>
+      )}
       <div class="filters" aria-label="游戏分类">
         {["全部", ...gameGroups].map((f) => (
           <button
@@ -195,7 +213,7 @@ export function GameInfo({
           </p>
         </div>
       </div>
-      <p class="intro-text">{game.intro}</p>
+      {game.intro !== game.tagline && <p class="intro-text">{game.intro}</p>}
       <h3 class="rules-title">怎么玩</h3>
       <RuleList game={game} />
       <p class="muted center">

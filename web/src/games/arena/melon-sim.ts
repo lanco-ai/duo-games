@@ -17,7 +17,12 @@ export interface Fruit {
   born: number;
 }
 
-export function stepJar(fs: Fruit[], dt: number, clock: number, merged: (lv: number) => void) {
+export function stepJar(
+  fs: Fruit[],
+  dt: number,
+  clock: number,
+  merged: (lv: number, x: number, y: number) => void,
+) {
   // Position-based: move, push overlaps apart, then take the velocity from
   // how far each fruit really moved. Piles stay still this way.
   const px = fs.map((f) => f.x),
@@ -50,7 +55,7 @@ export function stepJar(fs: Fruit[], dt: number, clock: number, merged: (lv: num
           fs.splice(i, 1);
           px.splice(i, 1);
           py.splice(i, 1);
-          merged(lv);
+          merged(lv, mx, my);
           if (lv <= 10) {
             fs.push({ x: mx, y: my, vx: 0, vy: 0, lv, born: clock });
             px.push(mx);
@@ -85,4 +90,59 @@ export function stepJar(fs: Fruit[], dt: number, clock: number, merged: (lv: num
 
 /** A fruit that has sat above the line for a while: the jar is full. */
 export const overflowing = (fs: Fruit[], clock: number) =>
-  fs.some((f) => clock - f.born > 1.5 && f.y - RAD[f.lv] < DANGER && Math.abs(f.vy) < 60);
+  fs.some(
+    (f) =>
+      clock - f.born > 1.5 && f.y - RAD[f.lv] < DANGER && Math.abs(f.vy) < 60,
+  );
+
+export type Point = { x: number; y: number };
+
+// An opening row gives both players a choice from their very first
+// gesture: sacrifice the fruit for a combo, or build on it.
+export function starterFruit(): Fruit[] {
+  return [1, 2, 0, 3, 1, 2].map((lv, i) => ({
+    x: 33 + i * 47,
+    y: FLOOR - RAD[lv],
+    vx: 0,
+    vy: 0,
+    lv,
+    born: 0,
+  }));
+}
+
+// A swept segment rather than point samples: even across a skipped frame
+// a fast swipe hits all fruit along its path, in the order it crossed them.
+export function sliceHits(
+  fruit: Fruit[],
+  trail: Point[],
+  cap: number,
+  earlier: Fruit[] = [],
+) {
+  // Keep earlier contacts by identity, even as they fall. Merges retire both
+  // source objects, so their replacement cannot inherit a hit.
+  const hits = earlier.filter((f) => fruit.includes(f));
+  for (let i = 1; i < trail.length && hits.length < cap; i++) {
+    const a = trail[i - 1],
+      b = trail[i],
+      dx = b.x - a.x,
+      dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (!len) continue;
+    const along: { f: Fruit; d: number }[] = [];
+    for (const f of fruit) {
+      if (hits.includes(f)) continue;
+      const x = f.x - a.x,
+        y = f.y - a.y;
+      const proj = (x * dx + y * dy) / len;
+      const side = (x * dy - y * dx) / len;
+      const chord = RAD[f.lv] ** 2 - side ** 2;
+      if (chord <= 0) continue;
+      const reach = Math.sqrt(chord);
+      if (proj + reach >= 0 && proj - reach <= len)
+        along.push({ f, d: proj - reach });
+    }
+    along.sort((a, b) => a.d - b.d);
+    hits.push(...along.slice(0, cap - hits.length).map((x) => x.f));
+  }
+  return hits;
+}

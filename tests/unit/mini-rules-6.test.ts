@@ -45,13 +45,13 @@ describe("mini games, batch 6 rules", () => {
   });
   it("taboo rejects clues with banned characters and rewards fast guesses", () => {
     const s = taboo.init(5);
-    s.order = [0, 1, 2, 3, 4, 5]; // 电影院 first
+    s.order[0] = [0, 1, 2, 3, 4, 5]; // 电影院 first
     expect(() => taboo.act(s, 0, "clue", { text: "去看电影的地方" }, 0)).toThrow();
-    taboo.act(s, 0, "clue", { text: "黑黑的大屋子，大家一起盯着大屏幕" }, 0);
+    taboo.act(s, 0, "clue", { text: "黑黑的大屋子，大家一起坐着" }, 0);
     expect(() => taboo.act(s, 0, "clue", { text: "再来一条" }, 0)).toThrow();
     taboo.act(s, 1, "guess", { text: "电影院" }, 0);
     expect(s.score).toEqual([3, 3]);
-    expect(s.done).toBe(1);
+    expect(s.round).toBe(1);
   });
   it("story lines must use the keyword", () => {
     const s = story.init(6);

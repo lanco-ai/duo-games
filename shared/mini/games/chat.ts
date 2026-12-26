@@ -366,119 +366,109 @@ export const wordchain: MiniDef<WC> = {
 };
 
 // ---------- 禁词描述 ----------
-const TABOO: [string, string][] = [
-  ["电影院", "影票看"],
-  ["冰淇淋", "冷甜雪"],
-  ["生日蛋糕", "蜡烛岁"],
-  ["摩天轮", "转高圈"],
-  ["火锅", "辣涮锅"],
-  ["企鹅", "南极鸟"],
-  ["圣诞节", "老树礼"],
-  ["奶茶", "珍珠杯"],
-  ["长颈鹿", "脖子高"],
-  ["烟花", "放天亮"],
-  ["月饼", "中秋圆"],
-  ["空调", "冷热风"],
-  ["婚礼", "戒指新"],
-  ["彩虹", "七雨色"],
-  ["雪人", "冬堆白"],
-  ["钢琴", "琴键弹"],
+// Two cards per chapter. Each player describes one, with a shorter
+// clue budget and less literal answers as the team advances.
+const decks = [
+ [
+ ["电影院","影票看屏幕"],["冰淇淋","冷甜雪夏奶"],["生日蛋糕","蜡烛岁庆祝"],["摩天轮","转高圈游乐"],
+ ["火锅","辣涮汤吃肉"],["企鹅","南极鸟黑白"],["圣诞节","老树礼冬红"],["奶茶","珍珠杯喝甜"],
+ ["长颈鹿","脖子高斑点"],["烟花","放天亮爆炸"],["月饼","中秋圆馅吃"],["空调","冷热风温度"],
+ ["彩虹","七雨色桥天"],["雪人","冬堆白萝卜"],["钢琴","键弹黑白音"],["耳机","听音歌戴蓝牙"],
+ ["向日葵","黄花太阳瓜子"],["降落伞","跳飞机天空"],["指南针","方北东磁转"],["电梯","楼层上下按"],
+ ],
+ [
+ ["摩天大楼","高层城市建筑"],["隐形眼镜","近视戴看度数"],["旋转木马","骑游乐园圈童"],
+ ["过山车","游乐园刺激快"],["自助餐","吃拿随便饱"],["露天电影","看票夜幕户外"],
+ ["自动售货机","买钱饮料投币"],["洗衣机","脏干净滚筒水"],["人工智能","机器聊天电脑"],
+ ["共享单车","骑扫街道码锁"],["平行宇宙","时空世界另一个"],["密室逃脱","解谜门锁恐怖"],
+ ["抓娃娃机","夹币玩偶毛绒"],["回旋镖","飞扔投转来"],["红绿灯","停走路口交通"],
+ ["许愿池","硬币扔喷泉梦"],["剧本杀","推理角色凶手"],["二维码","扫黑白支付图"],
+ ],
+ [
+ ["一见钟情","爱喜欢遇次心"],["心有灵犀","默契想同通知"],["画蛇添足","多余脚动物成语"],
+ ["守株待兔","树等撞农夫成语"],["亡羊补牢","丢晚错圈修成语"],["掩耳盗铃","偷听响自己骗"],
+ ["对牛弹琴","懂听动物音乐成语"],["杯弓蛇影","怕害疑水吓"],["井底之蛙","小天青跳看"],
+ ["半途而废","放弃坚持路完"],["望梅止渴","酸水口喝曹操"],["自相矛盾","冲突说武器攻防"],
+ ["不约而同","默契样商量起"],["雪中送炭","帮助冷暖冬难"],["刻舟求剑","船掉水找成语"],
+ ["破镜重圆","复合分手碎好"],["一箭双雕","两鸟射得同时"],["水落石出","真相明白清楚"],
+ ]
 ];
 interface TB extends MiniState {
-  order: number[];
-  done: number;
-  clues: string[];
-  guesses: string[];
-  score: [number, number];
-  log: string[];
+  order:number[][];
+  round:number;
+  clues:string[];
+  guesses:string[];
+  score:[number,number];
+  skips:[number,number];
+  streak:number;
+  log:string[];
 }
-const TB_N = 6,
-  TB_TRIES = 3;
-const tbDescriber = (s: TB) => (s.done % 2) as Seat;
-const tbBanned = (s: TB) => {
-  const [word, extra] = TABOO[s.order[s.done]];
-  return [...new Set([...chars(word), ...chars(extra)])];
-};
-function tbNext(s: TB, hit: boolean) {
-  const word = TABOO[s.order[s.done]][0],
-    d = tbDescriber(s);
-  if (hit) {
-    const pts = TB_TRIES + 1 - s.clues.length;
-    s.score[d] += pts;
-    s.score[other(d)] += pts;
-  }
-  s.log.push(`${word}：${hit ? `第 ${s.clues.length} 条提示就猜中了` : "没猜出来"}`);
-  s.done++;
-  s.clues = [];
-  s.guesses = [];
+const TB_N=6, TB_TRIES=3;
+const tbDescriber=(s:TB)=>(s.round%2) as Seat;
+const tbLevel=(s:TB)=>Math.floor(s.round/2);
+const tbCard=(s:TB)=>decks[tbLevel(s)][s.order[tbLevel(s)][0]];
+const tbLimit=(s:TB)=>[18,12,8][tbLevel(s)];
+const tbBanned=(s:TB)=>[...new Set(chars(tbCard(s).join("")))];
+const tbAward=(s:TB,n:number)=>(TB_TRIES+1-n)*(tbLevel(s)+1)+Math.min(s.streak,3);
+function tbNext(s:TB,hit:boolean){
+ const [word]=tbCard(s), pts=hit?tbAward(s,s.clues.length):0;
+ s.score[0]+=pts;s.score[1]+=pts;
+ s.streak=hit?s.streak+1:0;
+ s.log.push(word+(hit?" · 第 "+s.clues.length+" 条猜中 +"+pts:" · 没猜中"));
+ s.order[tbLevel(s)].shift();s.round++;s.clues=[];s.guesses=[];
 }
 export const taboo: MiniDef<TB> = {
-  id: "m-taboo",
-  init(seed) {
-    const s: TB = { r: seed, order: [], done: 0, clues: [], guesses: [], score: [0, 0], log: [] };
-    s.order = shuffle(s, [...TABOO.keys()]).slice(0, TB_N);
-    return s;
-  },
-  view(s, seat) {
-    const over = s.done >= TB_N,
-      d = tbDescriber(s),
-      me = seat === d,
-      cluing = s.clues.length === s.guesses.length;
-    const blocks: Block[] = [];
-    if (!over) {
-      if (me) {
-        blocks.push({ b: "text", text: `要让 TA 猜：${TABOO[s.order[s.done]][0]}`, size: "big" });
-        blocks.push({ b: "text", text: `这些字不能用：${tbBanned(s).join(" ")}`, size: "small" });
-      }
-      blocks.push({ b: "log", title: "提示和猜测", lines: s.clues.map((c, i) => `💬 ${c}${s.guesses[i] ? `  🤔 ${s.guesses[i]}` : ""}`) });
-      if (me && cluing) blocks.push({ b: "input", cmd: "clue", hint: "写一句提示", max: 30 });
-      if (!me && !cluing) blocks.push({ b: "input", cmd: "guess", hint: "你猜是什么？", max: 10 });
-    }
-    blocks.push({ b: "log", title: "前几题", lines: s.log.slice(-3).reverse() });
-    return {
-      status: over
-        ? "六个词都描述完了"
-        : me
-          ? cluing
-            ? `给第 ${s.clues.length + 1} 条提示（最多 ${TB_TRIES} 条）`
-            : "等 TA 猜"
-          : cluing
-            ? "等 TA 写提示"
-            : "猜猜看",
-      turn: over ? null : cluing ? d : other(d),
-      score: s.score,
-      scoreLabel: "两人一起的得分",
-      blocks,
-    };
-  },
-  act(s, seat, cmd, p) {
-    if (s.done >= TB_N) bad();
-    const d = tbDescriber(s),
-      cluing = s.clues.length === s.guesses.length;
-    if (cmd === "clue") {
-      if (seat !== d || !cluing) bad(seat !== d ? "NOT_YOUR_TURN" : "INVALID");
-      const t = words(p?.text, 30);
-      if (tbBanned(s).some((ch) => t.includes(ch))) bad();
-      s.clues.push(t);
-    } else if (cmd === "guess") {
-      if (seat === d || cluing) bad(seat === d ? "NOT_YOUR_TURN" : "INVALID");
-      const t = bare(words(p?.text, 12));
-      if (!t) bad();
-      s.guesses.push(t);
-      const hit = t === TABOO[s.order[s.done]][0];
-      if (hit || s.clues.length >= TB_TRIES) tbNext(s, hit);
-    } else bad();
-  },
-  end: (s) =>
-    s.done >= TB_N ? together("禁词描述", `一起拿了 ${s.score[0]} 分`, s.log.slice(-3), { score: s.score[0] }) : null,
-  bot(s, seat) {
-    if (s.done >= TB_N) return null;
-    const d = tbDescriber(s),
-      cluing = s.clues.length === s.guesses.length;
-    if (seat === d && cluing) return ["clue", { text: "嗯嗯嗯" }];
-    if (seat !== d && !cluing) return ["guess", { text: rand(s) < 0.5 ? TABOO[s.order[s.done]][0] : "不知道" }];
-    return null;
-  },
+ id:"m-taboo",
+ init(seed){
+  const s:TB={r:seed,round:0,order:[],clues:[],guesses:[],score:[0,0],log:[],streak:0,skips:[1,1]};
+  s.order=decks.map(deck=>shuffle(s,[...deck.keys()]));
+  return s;
+ },
+ view(s,seat){
+  if(s.round>=TB_N)return {status:"六题完成",blocks:[],turn:null,score:s.score};
+  const d=tbDescriber(s),me=seat===d,cluing=s.clues.length===s.guesses.length;
+  const blocks:Block[]=[];
+  if(me&&cluing){
+   blocks.push({b:"input",cmd:"clue",hint:"写一条新提示",max:tbLimit(s)});
+   if(s.skips[seat]&&!s.clues.length)blocks.push({b:"buttons",items:[{t:"换一题",cmd:"swap"}]});
+  }
+  if(!me&&!cluing)blocks.push({b:"input",cmd:"guess",hint:"输入答案",max:12});
+  return {
+   status:me?cluing?"你来描述，避开卡片上的字":"等 TA 猜答案":cluing?"等 TA 发来提示":"你来猜，三次机会",
+   turn:cluing?d:other(d),round:s.round,scoreLabel:"共同得分",score:s.score,blocks,
+   taboo:{
+    ...(me?{word:tbCard(s)[0],banned:tbBanned(s)}:{}),
+    level:tbLevel(s)+1,category:["日常事物","奇妙生活","四字成语"][tbLevel(s)],limit:tbLimit(s),
+    streak:s.streak,cards:TB_N,award:tbAward(s,s.guesses.length+1),skips:s.skips[seat],
+    exchange:s.clues.map((clue,i)=>({clue,guess:s.guesses[i]})),last:s.log.at(-1)
+   }
+  }
+ },
+ act(s,seat,cmd,p){
+   if(s.round>=TB_N)bad();
+   const d=tbDescriber(s),cluing=s.clues.length===s.guesses.length;
+   if(seat!==(cluing?d:other(d)))bad("NOT_YOUR_TURN");
+   if(cmd==="swap"&&cluing&&!s.clues.length&&s.skips[seat]){
+     s.order[tbLevel(s)].shift();s.skips[seat]--;s.streak=0;return;
+   }
+   if(cmd==="clue"&&cluing){
+    const t=words(p?.text,tbLimit(s));
+    if(!bare(t)||tbBanned(s).some(ch=>t.includes(ch))||s.clues.some(c=>bare(c)===bare(t)))bad();
+    s.clues.push(t);return;
+   }
+   if(cmd!=="guess"||cluing)bad();
+   const t=bare(words(p?.text,12));if(!t)bad();
+   s.guesses.push(t);const hit=t===tbCard(s)[0];
+   if(hit||s.clues.length>=TB_TRIES)tbNext(s,hit);
+ },
+ end:s=>s.round>=TB_N?together("禁词描述","一起拿了 "+s.score[0]+" 分",s.log.slice(-3),{score:s.score[0]}):null,
+ bot(s,seat){
+  if(s.round>=TB_N)return null;
+  const d=tbDescriber(s),cluing=s.clues.length===s.guesses.length;
+  if(seat===d&&cluing)return ["clue",{text:"嗯".repeat(s.clues.length+1)}];
+  if(seat!==d&&!cluing)return ["guess",{text:rand(s)<0.5?tbCard(s)[0]:"不知道"}];
+  return null;
+ }
 };
 
 // ---------- 故事接龙 ----------

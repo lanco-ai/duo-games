@@ -43,12 +43,58 @@ export type Block =
     }
   | { b: "log"; title?: string; lines: string[] }
   /** Two rows, labelled with the two players' names unless names is set. */
-  | { b: "pair"; title?: string; left: string; right: string; names?: [string, string] }
+  | {
+      b: "pair";
+      title?: string;
+      left: string;
+      right: string;
+      names?: [string, string];
+    }
   /** A game with a screen of its own (canvas or layered board). The stage
    * draws it by kind and sends only the listed commands. */
-  | { b: "arena"; kind: "stack" | "melon" | "tiles" | "campus"; cmds: string[]; data: any };
+  | {
+      b: "arena";
+      kind: "stack" | "melon" | "tiles" | "campus";
+      cmds: string[];
+      data: any;
+    };
 
+export interface SnakeTable {
+  size: number;
+  body: [number[], number[]];
+  dir: [number, number];
+  food: number;
+  deadline: number | null;
+}
+export interface DiceReveal {
+  dice: [number[], number[]];
+  loser: Seat;
+  bid: [number, number];
+  have: number;
+}
+export interface DiceTable {
+  hand: number[];
+  bid: [number, number] | null;
+  bidder: Seat | null;
+  reveal: DiceReveal | null;
+}
+export interface WordTable {
+  word?: string;
+  banned?: string[];
+  limit: number;
+  category: string;
+  level: number;
+  streak: number;
+  award: number;
+  cards: number;
+  skips: number;
+  exchange: { clue: string; guess?: string }[];
+  last?: string;
+}
 export interface MiniView {
+  snake?: SnakeTable;
+  dice?: DiceTable;
+  taboo?: WordTable;
   status: string;
   /** Whose move it is, for turn games; null when both act at once. */
   turn?: Seat | null;

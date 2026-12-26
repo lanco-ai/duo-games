@@ -11,6 +11,7 @@ import {
   winner,
   words,
   together,
+  type DiceReveal,
   type Block,
   type MiniDef,
   type MiniState,
@@ -473,6 +474,7 @@ interface LD extends MiniState {
   bidder: Seat | null;
   turn: Seat;
   last: string;
+  reveal: DiceReveal | null;
 }
 function roll(s: LD) {
   s.dice = [0, 1].map((p) =>
@@ -483,7 +485,7 @@ const ldOver = (s: LD) => s.count.some((c) => c === 0);
 function nextBids(s: LD) {
   const total = s.count[0] + s.count[1],
     out: [number, number][] = [];
-  for (let c = Math.max(1, s.bid ? s.bid[0] : 1); c <= Math.min(total, (s.bid ? s.bid[0] : 1) + 3); c++)
+  for (let c = Math.max(1, s.bid ? s.bid[0] : 1); c <= total; c++)
     for (let f = 2; f <= 6; f++)
       if (!s.bid || c > s.bid[0] || (c === s.bid[0] && f > s.bid[1])) out.push([c, f]);
   return out;
@@ -491,7 +493,7 @@ function nextBids(s: LD) {
 export const liar: MiniDef<LD> = {
   id: "m-liar",
   init(seed) {
-    const s: LD = { r: seed, round: 0, dice: [[], []], count: [4, 4], bid: null, bidder: null, turn: (seed % 2) as Seat, last: "" };
+    const s: LD = { r: seed, round: 0, dice: [[], []], count: [4, 4], bid: null, bidder: null, turn: (seed % 2) as Seat, last: "", reveal:null };
     roll(s);
     return s;
   },
@@ -502,17 +504,10 @@ export const liar: MiniDef<LD> = {
       status: over ? "有人的骰子输光了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       round: s.round,
+      dice:{hand:s.dice[seat],bid:s.bid,bidder:s.bidder,reveal:s.reveal},
       score: s.count,
       scoreLabel: "剩下的骰子",
       blocks: [
-        { b: "text", text: `你的骰子：${s.dice[seat].map((d) => "⚀⚁⚂⚃⚄⚅"[d - 1]).join(" ")}`, size: "big" },
-        {
-          b: "text",
-          text: s.bid
-            ? `玩家 ${s.bidder! + 1} 喊：至少 ${s.bid[0]} 个 ${s.bid[1]}`
-            : "还没人喊，先喊一个",
-        },
-        ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
         {
           b: "choices",
           cmd: "bid",
@@ -528,6 +523,7 @@ export const liar: MiniDef<LD> = {
     if (ldOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "bid") {
+      if(!Number.isInteger(p?.v)) bad();
       const v = Number(p?.v),
         c = Math.floor(v / 10),
         f = v % 10;
@@ -541,6 +537,7 @@ export const liar: MiniDef<LD> = {
     const [c, f] = s.bid!,
       have = [...s.dice[0], ...s.dice[1]].filter((d) => d === f || d === 1).length,
       loser = have >= c ? seat : s.bidder!;
+    s.reveal = {dice:s.dice,loser,bid:[c,f],have};
     s.last = `开了：桌上有 ${have} 个 ${f}（算上 1），玩家 ${loser + 1} 丢一颗骰子。上一轮玩家 1 是 ${s.dice[0].join("")}，玩家 2 是 ${s.dice[1].join("")}`;
     s.count[loser]--;
     s.bid = null;

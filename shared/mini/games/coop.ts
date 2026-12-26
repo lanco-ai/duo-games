@@ -377,6 +377,14 @@ export const twentyfour: MiniDef<T24> = {
   },
 };
 
+// Extra drawing data is seat-specific. Keep the ordinary blocks as the
+// command contract for clients that do not draw the custom boards.
+export type PuzzleDisplay =
+  | { kind: "lock"; draft: number[]; history: { colors: number[]; hits: number }[] }
+  | { kind: "sudoku"; notes: number[]; watching: number; mistakes: number }
+  | { kind: "hanoi"; pegs: number[][]; held: number; n: number; moves: number }
+  | { kind: "onestroke"; path: number[]; gates: number[]; goal: number; mark: number; undo: number; restart: boolean; level: number; total: number };
+
 // ---------- 合作密码锁 (split-clue mastermind) ----------
 const PEGS = ["🔴", "🟡", "🟢", "🔵", "🟣", "🟠"];
 interface MMS extends MiniState {
@@ -417,10 +425,11 @@ export const lock: MiniDef<MMS> = {
     const line = (t: MMS["tries"][number]) =>
       t.guess.map((g) => PEGS[g]).join("") + "  " + (seat === 0 ? `位置颜色都对 ${t.exact}` : `颜色对位置错 ${t.near}`);
     return {
+      puzzle: { kind: "lock", draft: s.draft, history: s.tries.map(t => ({ colors: t.guess, hits: seat === 0 ? t.exact : t.near })) } satisfies PuzzleDisplay,
       status: over ? (lockWon(s) ? "锁打开了" : "十次机会用完了") : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
-        { b: "text", text: `第 ${s.tries.length + 1}/10 次：${s.draft.map((g) => PEGS[g]).join("") || "（选四个颜色）"}`, size: "big" },
+        { b: "text", text: `第 ${Math.min(10, s.tries.length + 1)}/10 次：${s.draft.map((g) => PEGS[g]).join("") || "（选四个颜色）"}`, size: "big" },
         {
           b: "choices",
           cmd: "add",
@@ -473,6 +482,7 @@ interface SD extends MiniState {
   given: boolean[];
   sel: [number, number];
   mistakes: number;
+  notes: number[];
 }
 const SD_N = 6;
 function sdBase() {
@@ -512,7 +522,7 @@ const sdOver = (s: SD) => sdDone(s) || s.mistakes >= 5;
 export const sudoku: MiniDef<SD> = {
   id: "m-sudoku",
   init(seed) {
-    const s: SD = { r: seed, solution: [], board: [], given: [], sel: [-1, -1], mistakes: 0 };
+    const s: SD = { r: seed, solution: [], board: [], given: [], sel: [-1, -1], mistakes: 0, notes: Array(36).fill(0) };
     const digits = shuffle(s, [1, 2, 3, 4, 5, 6]),
       bands = shuffle(s, [0, 1, 2]),
       stacks = shuffle(s, [0, 1]);
@@ -548,6 +558,7 @@ export const sudoku: MiniDef<SD> = {
       });
     };
     return {
+      puzzle: { kind: "sudoku", notes: s.notes, watching: s.sel[other(seat)], mistakes: s.mistakes } satisfies PuzzleDisplay,
       status: over ? (sdDone(s) ? "填满了" : "错了五次") : "你负责" + (seat === 0 ? "上面三行" : "下面三行") + "，点一格再选数字",
       turn: null,
       blocks: [
@@ -571,6 +582,7 @@ export const sudoku: MiniDef<SD> = {
           title: sel >= 0 ? "填哪个数？" : "先点一个你负责的空格",
           items: [1, 2, 3, 4, 5, 6].map((v) => ({ t: String(v), v, on: !over && sel >= 0 })),
         },
+        { b: "choices", cmd: "note", title: "铅笔标记", items: [1, 2, 3, 4, 5, 6].map(v => ({t: String(v),v,on: !over && sel >= 0 && fits(s.board,sel,v)})) },
         { b: "text", text: "每行、每列、每个 2×3 的小块里 1 到 6 各一个。TA 的行你填不了，可以出主意", size: "small" },
       ],
     };
@@ -581,12 +593,26 @@ export const sudoku: MiniDef<SD> = {
       const i = idx(p?.i, 36);
       if (s.given[i] || s.board[i] || sdOwner(i) !== seat) bad();
       s.sel[seat] = i;
-    } else if (cmd === "fill") {
+    } else if (cmd === "fill" || cmd === "note") {
       const i = s.sel[seat],
         v = idx(Number(p?.v) - 1, 6) + 1;
       if (i < 0 || s.board[i]) bad();
-      if (s.solution[i] === v) s.board[i] = v;
-      else s.mistakes++;
+      if (cmd === "note") {
+        if (!fits(s.board, i, v)) bad();
+        s.notes[i] ^= 1 << v;
+        return;
+      }
+      if (s.solution[i] === v) {
+        s.board[i] = v;
+        s.notes[i] = 0;
+        // A newly placed digit also rules it out in the partner's notes.
+        s.notes.forEach((mask, j) => {
+          if ((mask & (1 << v)) && !fits(s.board, j, v)) s.notes[j] &= ~(1 << v);
+        });
+      } else {
+        s.mistakes++;
+        s.notes[i] &= ~(1 << v);
+      }
       s.sel[seat] = -1;
     } else bad();
   },
@@ -725,6 +751,7 @@ export const hanoi: MiniDef<HN> = {
         });
       }
     return {
+      puzzle: {kind: "hanoi", pegs: s.pegs, held: s.held, n: s.n, moves: s.moves} satisfies PuzzleDisplay,
       status: won ? "全部搬到最右边了" : over ? "步数太多了" : s.held >= 0 ? (can ? "放到哪根柱子上？" : "TA 拿起了一块") : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
@@ -838,90 +865,132 @@ export const slider: MiniDef<SL> = {
   },
 };
 
-// ---------- 一笔画 ----------
+// ---------- 一笔画 · 灯塔接力 ----------
 interface PT extends MiniState {
   open: boolean[];
   path: number[];
   turn: Seat;
   undo: number;
+  restart: boolean;
+  gates: number[];
+  goal: number;
+  mark: number;
+  round: number;
 }
-const PW = 5;
-function walk(s: { r: number }) {
-  for (;;) {
-    const start = Math.floor(rand(s) * PW * PW),
-      path = [start];
-    for (;;) {
-      const next = nbr4(path.at(-1)!, PW, PW).filter((x) => !path.includes(x));
-      if (!next.length) break;
-      path.push(pick(s, next));
-    }
-    if (path.length >= 16) return path;
+const targets = [19, 28, 39];
+const ptWidth = (s: PT) => 5 + s.round;
+function prepareTrail(s: PT) {
+  const w = ptWidth(s);
+  // Randomise a serpentine route by folding its tail back onto a neighbour.
+  // This preserves a simple continuous path. Cut out one stretch, place the
+  // gates along it, then discard the route itself. No unbounded search.
+  const route = Array.from({length:w*w}, (_, i) =>
+    Math.floor(i / w) % 2 ? i + w - 1 - 2 * (i % w) : i);
+  for (let k = 0; k < w*w*3; k++) {
+    if (rand(s) < .5) route.reverse();
+    const near = nbr4(route.at(-1)!, w, w).filter(i => i !== route.at(-2));
+    const suffix = route.splice(route.indexOf(pick(s, near)) + 1);
+    route.push(...suffix.reverse());
   }
+  const size = targets[s.round];
+  const at = Math.floor(rand(s) * (route.length - size + 1));
+  const trail = route.slice(at, at + size);
+  s.open = Array.from({length:w*w}, (_, i) => trail.includes(i));
+  s.path = [trail[0]];
+  s.gates = Array.from({length:2 + s.round}, (_, k) =>
+    trail[Math.floor((k+1)*size/(3 + s.round))]);
+  s.goal = trail.at(-1)!;
+  s.undo = 5;
+  s.restart = true;
+  s.mark = -1;
 }
-const ptStuck = (s: PT) =>
-  !nbr4(s.path.at(-1)!, PW, PW).some((x) => s.open[x] && !s.path.includes(x));
-const ptWon = (s: PT) => s.path.length === s.open.filter(Boolean).length;
+const ptWon = (s: PT) => s.path.at(-1) === s.goal;
+function ptNext(s: PT) {
+  const w = ptWidth(s), need = s.gates.find(g => !s.path.includes(g));
+  return nbr4(s.path.at(-1)!, w, w).filter(i =>
+    s.open[i] && !s.path.includes(i) &&
+    (!s.gates.includes(i) || i === need) &&
+    (i !== s.goal || s.path.length === targets[s.round] - 1));
+}
+const ptOut = (s: PT) => !s.restart && s.undo === 0 && !ptNext(s).length;
 export const onestroke: MiniDef<PT> = {
   id: "m-onestroke",
   init(seed) {
-    const s: PT = { r: seed, open: [], path: [], turn: (seed % 2) as Seat, undo: 5 };
-    const w = walk(s);
-    s.open = [...Array(PW * PW).keys()].map((i) => w.includes(i));
-    s.path = [w[0]];
+    const s: PT = {r: seed, open: [], path: [], turn: (seed % 2) as Seat, undo: 0, restart: false, gates: [], goal: -1, mark: -1, round: 0};
+    prepareTrail(s);
     return s;
   },
   view(s, seat) {
-    const won = ptWon(s),
-      can = !won && s.turn === seat,
-      head = s.path.at(-1)!;
+    const won = ptWon(s), next = ptNext(s), done = won || ptOut(s),
+      can = !done && s.turn === seat, head = s.path.at(-1)!;
+    const grid = (hint: boolean) => ({
+      b: "grid" as const,
+      cols: ptWidth(s),
+      cmd: hint ? "suggest" : "step",
+      cells: s.open.map((o, i): Cell => {
+        if (!o) return {dim:1};
+        const k = s.path.indexOf(i), gate = s.gates.indexOf(i);
+        return {
+          t: i === head ? "●" : gate >= 0 ? String(gate + 1) : i === s.goal ? "⚑" : k >= 0 ? "·" : "",
+          ...(i === head ? {hl:1 as const} : {}),
+          ...(!done && next.includes(i) ? {on:1 as const} : {})
+        };
+      })
+    });
     return {
-      status: won ? "一笔走完了" : ptStuck(s) ? (can ? "走不动了，退几步吧" : "走不动了，等 TA 退") : turnText(seat, s.turn),
-      turn: won ? null : s.turn,
+      round:s.round,
+      puzzle: {kind:"onestroke", path:s.path, gates:s.gates, goal:s.goal, mark:s.mark, undo:s.undo, restart:s.restart, level:s.round+1,total:targets[s.round]} satisfies PuzzleDisplay,
+      status: won ? "三座岛都点亮了" : done ? "被困在岛上了" : !next.length ? (can ? "无路可走，撤回或重走" : "无路可走，等 TA 回退") : can ? "轮到你了，走到相邻的亮点" : "轮到 TA，点亮点给 TA 指路",
+      turn: done ? null : s.turn,
       blocks: [
-        {
-          b: "grid",
-          cols: PW,
-          cmd: "step",
-          cells: s.open.map((o, i): Cell => {
-            if (!o) return { bg: "#8b6b55" };
-            const k = s.path.indexOf(i);
-            return {
-              ...(k >= 0 ? { k: k % 2 ? ("b" as const) : ("a" as const), t: i === head ? "🐾" : String(k + 1) } : {}),
-              ...(i === head ? { hl: 1 as const } : {}),
-              ...(can && k < 0 && nbr4(head, PW, PW).includes(i) ? { on: 1 as const } : {}),
-            };
-          }),
-        },
-        { b: "buttons", items: [{ t: `退一步（还能退 ${s.undo} 次）`, cmd: "undo", on: can && s.undo > 0 && s.path.length > 1 }] },
-        { b: "text", text: "从脚印出发，两人轮流往相邻格走一步，每个空格都要走到且只能走一次", size: "small" },
-      ],
+        grid(!can),
+        {b:"buttons",items:[
+          {t:"撤回一步",cmd:"undo",on:can && s.undo>0 && s.path.length>1},
+          {t:"重走本关",cmd:"restart",on:can && s.restart && s.path.length>1}
+        ]},
+        {b:"text",text:"按顺序点灯，走遍所有空格再到旗子。等待时可以标记建议。",size:"small"}
+      ]
     };
   },
   act(s, seat, cmd, p) {
-    if (ptWon(s)) bad();
-    if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    if (cmd === "undo") {
-      if (!s.undo || s.path.length < 2) bad();
-      s.path.pop();
-      s.undo--;
-      s.turn = other(seat);
+    if (ptWon(s) || ptOut(s)) bad();
+    if (cmd === "suggest" && seat !== s.turn) {
+      const i = idx(p?.i, s.open.length);
+      if (!ptNext(s).includes(i)) bad();
+      s.mark = s.mark === i ? -1 : i;
       return;
     }
-    if (cmd !== "step") bad();
-    const i = idx(p?.i, PW * PW);
-    if (!s.open[i] || s.path.includes(i) || !nbr4(s.path.at(-1)!, PW, PW).includes(i)) bad();
-    s.path.push(i);
+    if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if (cmd === "undo") {
+      if (s.undo < 1 || s.path.length < 2) bad();
+      s.path.pop();
+      s.undo--;
+    } else if (cmd === "restart") {
+      if (!s.restart || s.path.length < 2) bad();
+      s.restart = false;
+      s.path.length = 1;
+    } else {
+      const i = idx(p?.i,s.open.length);
+      if (cmd !== "step" || !ptNext(s).includes(i)) bad();
+      s.path.push(i);
+      if (ptWon(s) && s.round < targets.length - 1) {
+        s.round++;
+        prepareTrail(s);
+      }
+    }
+    s.mark = -1;
     s.turn = other(seat);
   },
   end(s) {
-    if (ptWon(s)) return coopEnd("一笔画", true, `还剩 ${s.undo} 次后悔机会`, { undo: s.undo });
-    if (ptStuck(s) && (s.undo === 0 || s.path.length < 2)) return coopEnd("一笔画", false, `走到了 ${s.path.length} 格`);
+    if (ptWon(s)) return coopEnd("一笔画", true, "点亮三座岛，共走过 86 格", {levels:3, undo:s.undo});
+    if (ptOut(s)) return coopEnd("一笔画", false, `第 ${s.round+1} 关走到了 ${s.path.length} 格`, {levels:s.round});
     return null;
   },
   bot(s, seat) {
     if (ptWon(s) || s.turn !== seat) return null;
-    const next = nbr4(s.path.at(-1)!, PW, PW).filter((x) => s.open[x] && !s.path.includes(x));
-    if (!next.length) return s.undo > 0 && s.path.length > 1 ? ["undo", {}] : null;
-    return ["step", { i: pick(s, next) }];
-  },
+    const next = ptNext(s);
+    if (next.length) return ["step", {i:pick(s,next)}];
+    if (s.undo && s.path.length > 1) return ["undo", {}];
+    return s.restart && s.path.length > 1 ? ["restart", {}] : null;
+  }
 };

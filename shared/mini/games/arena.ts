@@ -154,12 +154,19 @@ export const stack: MiniDef<ST> = {
 // the score and pass fruit across when someone makes a big one.
 export const MELON_TIME = 120_000;
 export const FRUITS = ["🍒", "🍓", "🍇", "🍊", "🥝", "🍅", "🍑", "🍍", "🥥", "🍈", "🍉"];
-const MELON_POINTS = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 100];
+export const BLADE_COST = 5;
+export const MAX_CUT = 4;
+export const cutReward = (hits: number) => ({ points: hits * (hits + 1) / 2, attack: Math.max(0, hits - 2) });
+export const MELON_POINTS = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 100];
 interface ML extends MiniState {
+  ready: boolean;
   start: number | null;
   score: [number, number];
   junk: [number, number];
   top: [number, number];
+  charge: [number, number];
+  cuts: [number, number];
+  best: [number, number];
   out: Seat | null;
   done: boolean;
   last: string;
@@ -168,7 +175,8 @@ const mlOver = (s: ML) => s.out !== null || s.done;
 export const melon: MiniDef<ML> = {
   id: "m-melon",
   clock: ["start"],
-  init: (seed) => ({ r: seed, start: null, score: [0, 0], junk: [0, 0], top: [0, 0], out: null, done: false, last: "" }),
+  init: (seed) => ({ r: seed, ready: false, start: null, score: [0, 0], junk: [0, 0], top: [0, 0],
+    charge: [BLADE_COST, BLADE_COST], cuts: [0, 0], best: [0, 0], out: null, done: false, last: "" }),
   view(s, seat) {
     const over = mlOver(s);
     return {
@@ -178,9 +186,9 @@ export const melon: MiniDef<ML> = {
             ? "你的罐子满出来了"
             : "TA 的罐子满出来了！"
           : "时间到"
-        : s.start === null
+        : !s.ready
           ? "准备…"
-          : `一样的水果碰在一起会合成更大的。合出${FRUITS[5]}以上会往 TA 罐子里塞水果`,
+          : "同类合成 · 连切 3 个送果给 TA",
       turn: null,
       score: s.score,
       scoreLabel: "两分钟比分数",
@@ -188,15 +196,16 @@ export const melon: MiniDef<ML> = {
         {
           b: "arena",
           kind: "melon",
-          cmds: ["merge", "over"],
-          data: { start: s.start, live: !over && s.start !== null, junk: s.junk[seat], top: s.top[other(seat)], dur: MELON_TIME, over },
+          cmds: ["merge", "slice", "over"],
+          data: { seed: s.r, charge: s.charge[seat], cuts: s.cuts[seat],
+            start: s.start, live: !over && s.ready, junk: s.junk[seat], top: s.top[other(seat)], dur: MELON_TIME, over },
         },
         ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
       ],
     };
   },
   act(s, seat, cmd, p, now) {
-    if (mlOver(s) || s.start === null) bad();
+    if (mlOver(s) || s.start === null || now < s.start) bad();
     if (now >= (s.start as number) + MELON_TIME) {
       s.done = true;
       return;
@@ -206,11 +215,27 @@ export const melon: MiniDef<ML> = {
       s.last = `${who(seat)}的罐子满了`;
       return;
     }
+    // As with merges, hit detection runs on the local jar. Energy, chain
+    // cap, attack strength and one-use sequence numbers belong to the room.
+    if (cmd === "slice") {
+      const count = p?.count;
+      if (!Number.isInteger(count) || count < 1 || count > MAX_CUT ||
+          p.seq !== s.cuts[seat] || s.charge[seat] < BLADE_COST) bad();
+      const { points, attack } = cutReward(count);
+      s.charge[seat] -= BLADE_COST;
+      s.cuts[seat]++;
+      s.best[seat] = Math.max(s.best[seat], count);
+      s.score[seat] += points;
+      s.junk[other(seat)] += attack;
+      s.last = `${who(seat)}一刀切了 ${count} 个，+${points} 分` + (attack ? `，送给 TA ${attack} 个水果` : "");
+      return;
+    }
     if (cmd !== "merge" || !Array.isArray(p?.lvs) || !p.lvs.length || p.lvs.length > 40) bad();
+    // Validate the full batch before mutating any game state.
+    if (p.lvs.some((v: unknown) => typeof v !== "number" || !Number.isInteger(v) || v < 1 || v >= MELON_POINTS.length)) bad();
+    s.charge[seat] = Math.min(2 * BLADE_COST, s.charge[seat] + p.lvs.length);
     let sent = 0;
-    for (const v of p.lvs) {
-      const lv = idx(v, 12);
-      if (lv < 1) bad();
+    for (const lv of p.lvs) {
       s.score[seat] += MELON_POINTS[lv];
       s.top[seat] = Math.max(s.top[seat], Math.min(lv, 10));
       if (lv >= 5) sent += lv - 4;
@@ -230,16 +255,21 @@ export const melon: MiniDef<ML> = {
       s.done = true;
       return true;
     }
+    if (!s.ready && now >= s.start) {
+      s.ready = true;
+      return true;
+    }
     return false;
   },
   end: (s) =>
     mlOver(s)
       ? winner("合成大西瓜", s.out !== null ? other(s.out) : lead(s.score), s.score, [
           `最大的水果：${FRUITS[s.top[0]]} / ${FRUITS[s.top[1]]}`,
+          `单刀最多切中：${s.best[0]} / ${s.best[1]} 个`,
         ])
       : null,
   bot(s) {
-    if (mlOver(s) || s.start === null || rand(s) < 0.6) return null;
+    if (mlOver(s) || !s.ready || rand(s) < 0.6) return null;
     return ["merge", { lvs: [1 + Math.floor(rand(s) * 6)] }];
   },
 };

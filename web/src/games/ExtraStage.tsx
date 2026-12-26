@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "preact/compat";
 import "./couple.css";
+import "./classic-boards.css";
 import type { GameProps } from "./common";
 const components = {
   "draw-guess": lazy(() => import("./Draw")),
