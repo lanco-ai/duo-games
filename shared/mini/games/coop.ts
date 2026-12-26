@@ -47,6 +47,9 @@ const coopEnd = (name: string, won: boolean, line: string, stats: Record<string,
 const SW = 8,
   MINES = 10;
 interface SWS extends MiniState {
+  scans:number;
+  area:number[];
+  count:number;
   mines: number[];
   open: number[];
   flags: number[];
@@ -54,17 +57,19 @@ interface SWS extends MiniState {
   turn: Seat;
   boom: number;
 }
+const depthOf=(s:SWS)=>s.open.length>=36?3:s.open.length>=18?2:1;
 const swCount = (s: SWS, i: number) => nbr8(i, SW, SW).filter((j) => s.mines.includes(j)).length;
 const swWon = (s: SWS) => s.mines.length > 0 && s.open.length === SW * SW - MINES;
 const swOver = (s: SWS) => s.boom >= 0 || swWon(s);
 export const sweeper: MiniDef<SWS> = {
   id: "m-sweeper",
-  init: (seed) => ({ r: seed, mines: [], open: [], flags: [], flagMode: [false, false], turn: (seed % 2) as Seat, boom: -1 }),
+  init: (seed) => ({ r: seed,scans:1,area:[],count:0, mines: [], open: [], flags: [], flagMode: [false, false], turn: (seed % 2) as Seat, boom: -1 }),
   view(s, seat) {
     const over = swOver(s),
       can = !over && s.turn === seat;
     return {
-      status: over ? (s.boom >= 0 ? "踩到雷了" : "雷全找出来了") : turnText(seat, s.turn),
+      dive:{depth:depthOf(s),scans:s.scans,area:s.area,count:s.count,ping:!over&&!can&&!!s.mines.length&&s.scans>0},
+      status: over ? (s.boom >= 0 ? "踩到雷了" : "雷全找出来了") : can ? s.mines.length?"轮到你潜水 · 数字表示周围雷数":"挖开第一格，周围一圈也安全":s.mines.length&&s.scans?"你来声呐定位，TA 负责挖开":"等 TA 潜水，留意相邻雷数",
       turn: over ? null : s.turn,
       blocks: [
         {
@@ -102,6 +107,14 @@ export const sweeper: MiniDef<SWS> = {
       s.flagMode[seat] = !s.flagMode[seat];
       return;
     }
+    if(cmd==="ping"){
+      if(seat===s.turn||!s.mines.length||!s.scans)bad();
+      const i=idx(p?.i,SW*SW);
+      const depth=depthOf(s);
+      s.area=depth===1?Array.from({length:SW},(_,j)=>Math.floor(i/SW)*SW+j):depth===2?[i,...nbr8(i,SW,SW)]:[i];
+      s.count=s.area.filter(j=>s.mines.includes(j)).length;
+      s.scans--;return;
+    }
     if (cmd !== "dig") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, SW * SW);
@@ -127,6 +140,7 @@ export const sweeper: MiniDef<SWS> = {
       s.boom = i;
       return;
     }
+    const before=depthOf(s);
     while (stack.length) {
       const x = stack.pop()!;
       if (s.open.includes(x) || s.mines.includes(x)) continue;
@@ -134,6 +148,7 @@ export const sweeper: MiniDef<SWS> = {
       s.flags = s.flags.filter((f) => f !== x);
       if (!swCount(s, x)) stack.push(...nbr8(x, SW, SW));
     }
+    s.scans+=depthOf(s)-before;
     s.turn = other(seat);
   },
   end: (s) =>
@@ -152,6 +167,10 @@ export const sweeper: MiniDef<SWS> = {
 
 // ---------- 双人关灯 ----------
 interface LO extends MiniState {
+  stage:number;
+  path:number[];
+  hint:number;
+  spent:number;
   on: boolean[];
   turn: Seat;
   moves: number;
@@ -159,24 +178,30 @@ interface LO extends MiniState {
 }
 const LS = 5;
 const owns = (seat: Seat, i: number) => (Math.floor(i / LS) + (i % LS)) % 2 === seat;
-function press(on: boolean[], i: number) {
-  for (const j of [i, ...nbr4(i, LS, LS)]) on[j] = !on[j];
+const lanternMode=(stage:number,seat:Seat)=>stage===1?0:stage===2?1:seat;
+function press(s:LO, i:number,seat:Seat){
+  const near=lanternMode(s.stage,seat)===0?nbr4(i,LS,LS):nbr8(i,LS,LS).filter(j=>j%LS!==i%LS&&Math.floor(j/LS)!==Math.floor(i/LS));
+  for(const j of [i,...near])s.on[j]=!s.on[j];
+  if(s.path.includes(i))s.path=s.path.filter(k=>k!==i);else s.path.push(i);
+}
+function dealLantern(s:LO){
+  s.stage++; s.hint=-1;s.spent=0;
+  const count=1+s.stage*2;
+  s.limit=s.moves+count*2+6;
+  do {
+    s.on.fill(false);s.path=[];
+    const order=shuffle(s,Array.from({length:25},(_,i)=>i));
+    for(let n=0;n<count;n++){
+      const seat=n%2?other(s.turn):s.turn;
+      press(s,order.find(i=>owns(seat,i)&&!s.path.includes(i))!,seat);
+    }
+  }while(s.on.every(x=>!x));
 }
 export const lights: MiniDef<LO> = {
   id: "m-lights",
   init(seed) {
-    const s: LO = { r: seed, on: Array(LS * LS).fill(false), turn: (seed % 2) as Seat, moves: 0, limit: 0 };
-    const presses = new Set<number>();
-    // Construct the puzzle by playing a valid alternating solution backwards.
-    // A random set of switches could belong almost entirely to the same seat.
-    const order = shuffle(s,Array.from({length:LS*LS},(_,i)=>i));
-    for(let step=0;step<5;step++) {
-      const who = step%2 ? other(s.turn) : s.turn;
-      presses.add(order.find(i=>owns(who,i)&&!presses.has(i))!);
-    }
-    for (const i of presses) press(s.on, i);
-    if (s.on.every((x) => !x)) press(s.on, 12);
-    s.limit = presses.size * 3 + 6;
+    const s: LO = { r: seed, stage:0,hint:-1,spent:0,path:[],on: Array(LS * LS).fill(false), turn: (seed % 2) as Seat, moves: 0, limit: 0 };
+    dealLantern(s);
     return s;
   },
   view(s, seat) {
@@ -184,10 +209,11 @@ export const lights: MiniDef<LO> = {
       over = done || s.moves >= s.limit,
       can = !over && s.turn === seat;
     return {
-      status: done ? "灯全关了，晚安" : over ? "步数用完了" : turnText(seat, s.turn),
+      lantern:{stage:s.stage,mode:lanternMode(s.stage,s.turn),hint:s.hint,spent:s.spent,total:s.moves,invite:!can&&!over&&s.hint===-1&&s.spent<2&&s.path.some(i=>owns(s.turn,i))},
+      status: done ? "灯全关了，晚安" : over ? "步数用完了" : turnText(seat, s.turn)+" · "+(lanternMode(s.stage,s.turn)?"斜角联动":"十字联动"),
       turn: over ? null : s.turn,
       blocks: [
-        { b: "text", text: `已用 ${s.moves}/${s.limit} 步` },
+        { b: "text", text: `还可按 ${s.limit-s.moves} 次` },
         {
           b: "grid",
           cols: LS,
@@ -199,18 +225,26 @@ export const lights: MiniDef<LO> = {
             ...(can && owns(seat, i) ? { on: 1 as const } : {}),
           })),
         },
-        { b: "text", text: "按一格会切换它和上下左右的灯。你只能按画了虚线的格子，剩下的要靠 TA", size: "small" },
+        { b: "text", text: "按自己负责的灯，依当前图案联动邻灯。每关有两次搭档引路。", size: "small" },
       ],
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "press" || s.on.every((x) => !x) || s.moves >= s.limit) bad();
+    if (s.on.every((x) => !x) || s.moves >= s.limit) bad();
+    if (cmd==="guide"){
+      const i=s.path.find(j=>owns(s.turn,j));
+      if(seat===s.turn||s.hint!==-1||s.spent>=2||i===undefined)bad();
+      s.hint=i!;s.spent++;return;
+    }
+    if (cmd !== "press")bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, LS * LS);
     if (!owns(seat, i)) bad();
-    press(s.on, i);
+    press(s, i,seat);
+    s.hint=-1;
     s.moves++;
     s.turn = other(seat);
+    if(s.on.every(x=>!x)&&s.stage<3)dealLantern(s);
   },
   end(s) {
     const done = s.on.every((x) => !x);
@@ -220,7 +254,7 @@ export const lights: MiniDef<LO> = {
   bot(s, seat) {
     if (s.on.every((x) => !x) || s.moves >= s.limit || s.turn !== seat) return null;
     const mine = [...Array(LS * LS).keys()].filter((i) => owns(seat, i));
-    return ["press", { i: pick(s, mine) }];
+    return ["press",{i:s.path.find(i=>owns(seat,i))??pick(s,mine)}];
   },
 };
 
@@ -244,9 +278,9 @@ function solve24(nums: Q[], names: string[]): string | null {
       const opts: [Q, string][] = [
         [fr(a[0] * b[1] + b[0] * a[1], a[1] * b[1]), `(${x}+${y})`],
         [fr(a[0] * b[1] - b[0] * a[1], a[1] * b[1]), `(${x}-${y})`],
-        [fr(a[0] * b[0], a[1] * b[1]), `${x}×${y}`],
+        [fr(a[0] * b[0], a[1] * b[1]), `(${x}×${y})`],
       ];
-      if (b[0]) opts.push([fr(a[0] * b[1], a[1] * b[0]), `${x}÷${y}`]);
+      if (b[0]) opts.push([fr(a[0] * b[1], a[1] * b[0]), `(${x}÷${y})`]);
       for (const [v, n] of opts) {
         const got = solve24([...rest, v], [...rn, n]);
         if (got) return got;
@@ -302,6 +336,8 @@ export function evaluate(expr: string): { value: Q; used: number[] } {
   return { value, used };
 }
 interface T24 extends MiniState {
+  offer:[string,string];
+  combos:number;
   round: number;
   hand: number[];
   score: [number, number];
@@ -310,8 +346,12 @@ interface T24 extends MiniState {
   wrong: [number, number];
 }
 function deal24(s: T24) {
+  s.offer=["",""];
+  // The final hands allow fractional intermediate results.
+  if(s.round===4){s.hand=shuffle(s,pick(s,[[3,3,8,8],[1,5,5,5],[4,4,7,7],[3,3,7,7]]));return}
   for (;;) {
     const hand = [0, 0, 0, 0].map(() => 1 + Math.floor(rand(s) * 13));
+    if (s.round>=2)hand[3]=hand[1];
     if (solve24(hand.map((n) => fr(n)), hand.map(String))) {
       s.hand = hand;
       return;
@@ -322,14 +362,15 @@ const sameNums = (a: number[], b: number[]) => [...a].sort((x, y) => x - y).join
 export const twentyfour: MiniDef<T24> = {
   id: "m-24",
   init(seed) {
-    const s: T24 = { r: seed, round: 0, hand: [], score: [0, 0], skip: [false, false], log: [], wrong: [0, 0] };
+    const s: T24 = {offer:["",""],combos:0, r: seed, round: 0, hand: [], score: [0, 0], skip: [false, false], log: [], wrong: [0, 0] };
     deal24(s);
     return s;
   },
   view(s, seat) {
     const over = s.round >= 5;
     return {
-      status: over ? "五题算完了" : "用这四个数算出 24，谁先算出谁得分",
+      workbench:{given:s.offer[other(seat)],sent:s.offer[seat],band:s.round<2?1:s.round<4?2:3,last:s.combos},
+      status: over ? "五题算完了" : "先算出 24 得分 · 也可传半式一起得分",
       turn: null,
       round: s.round,
       score: s.score,
@@ -362,6 +403,20 @@ export const twentyfour: MiniDef<T24> = {
       }
       return;
     }
+    if (cmd==="offer"){
+      if(s.offer[seat])bad();
+      const text=words(p?.text,16);
+      const pair=evaluate(text);
+      if(pair.used.length!==2)bad();
+      const cards=s.hand.slice();
+      for(const num of pair.used){
+        const index=cards.indexOf(num);
+        if(index<0)bad();
+        cards.splice(index,1);
+      }
+      s.offer[seat]=text;
+      return;
+    }
     if (cmd !== "answer") bad();
     const text = words(p?.text, 40);
     let ok = false;
@@ -375,6 +430,12 @@ export const twentyfour: MiniDef<T24> = {
       s.wrong[seat]++;
       s.log.push(`玩家 ${seat + 1} 试了 ${text}，不对`);
       return;
+    }
+    const assist=s.offer[other(seat)];
+    if(assist&&text.includes("("+assist+")")){
+      s.score[other(seat)]++;
+      s.combos++;
+      s.log.push("接力成功，双方各得一分");
     }
     s.score[seat]++;
     s.log.push(`玩家 ${seat + 1} 算出：${text} = 24`);
@@ -818,6 +879,10 @@ export const hanoi: MiniDef<HN> = {
 
 // ---------- 双人拼图滑块 (8-puzzle) ----------
 interface SL extends MiniState {
+  stage:number;
+  route:number[];
+  offer:number;
+  boost:number;
   scene: number;
   tiles: number[]; // 0 = blank
   turn: Seat;
@@ -825,20 +890,33 @@ interface SL extends MiniState {
 }
 const slWon = (s: SL) => s.tiles.every((t, i) => t === (i + 1) % 9);
 const SL_LIMIT = 80;
+const slPair=(i:number,j:number)=>Math.abs(i-j)===6||(Math.floor(i/3)===Math.floor(j/3)&&Math.abs(i-j)===2);
+function dealSlide(s:SL){
+  s.stage++;s.scene=s.route[s.stage-1];s.offer=-1;s.boost=2;
+  // A self-avoiding walk from the solved photo provides a legal inverse.
+  const len=[0,4,8,14][s.stage];
+  for(;;){
+    s.tiles=[1,2,3,4,5,6,7,8,0];
+    const seen=new Set([s.tiles.join("")]);
+    for(let n=0;n<len;n++){
+      const b=s.tiles.indexOf(0);
+      const legal=nbr4(b,3,3).filter(i=>{
+        const t=s.tiles.slice();t[b]=t[i];t[i]=0;return !seen.has(t.join(""));
+      });
+      if(!legal.length)break;
+      const i=pick(s,legal);
+      s.tiles[b]=s.tiles[i];s.tiles[i]=0;seen.add(s.tiles.join(""));
+    }
+    if(seen.size===len+1) return;
+  }
+}
 export const slider: MiniDef<SL> = {
   id: "m-slider",
   init(seed) {
-    const s: SL = { scene: seed % Object.keys(landscapes).length, r: seed, tiles: [1, 2, 3, 4, 5, 6, 7, 8, 0], turn: (seed % 2) as Seat, moves: 0 };
-    let blank = 8,
-      prev = -1;
-    for (let k = 0; k < 30; k++) {
-      const opts = nbr4(blank, 3, 3).filter((x) => x !== prev);
-      const j = pick(s, opts);
-      [s.tiles[blank], s.tiles[j]] = [s.tiles[j], s.tiles[blank]];
-      prev = blank;
-      blank = j;
-    }
-    if (slWon(s)) [s.tiles[7], s.tiles[8]] = [s.tiles[8], s.tiles[7]];
+    const size=Object.keys(landscapes).length;
+    const s:SL={r:seed,stage:0,scene:seed%size,tiles:[],route:[],offer:-1,boost:2,turn:(seed%2) as Seat,moves:0};
+    s.route=[s.scene,...shuffle(s,Array.from({length:size},(_,i)=>i).filter(i=>i!==s.scene)).slice(0,2)];
+    dealSlide(s);
     return s;
   },
   view(s, seat) {
@@ -846,6 +924,7 @@ export const slider: MiniDef<SL> = {
       can = !over && s.turn === seat,
       blank = s.tiles.indexOf(0);
     return {
+      voyage:{stage:s.stage,route:s.route,boost:s.boost,offer:s.offer},
       scene: s.scene,
       status: slWon(s) ? "拼好了" : over ? "步数用完了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
@@ -856,6 +935,7 @@ export const slider: MiniDef<SL> = {
           cols: 3,
           cmd: "slide",
           cells: s.tiles.map((t, i): Cell => ({
+            ...(!over&&s.boost&&slPair(i,blank)&&(!can||s.offer===i)?{hl:1 as const}:{}),
             ...(t ? { t: String(t), k: "w" as const } : {}),
             ...(can && t && nbr4(i, 3, 3).includes(blank) ? { on: 1 as const } : {}),
           })),
@@ -866,18 +946,34 @@ export const slider: MiniDef<SL> = {
   },
   act(s, seat, cmd, p) {
     if (slWon(s) || s.moves >= SL_LIMIT) bad();
-    if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    if (cmd === "scene") {
-      s.scene = idx(p?.i, Object.keys(landscapes).length);
+    if(cmd==="tow"){
+      const i=idx(p?.i,9);
+      if(seat===s.turn||!s.boost||!slPair(i,s.tiles.indexOf(0)))bad();
+      s.offer=s.offer===i?-1:i;
       return;
     }
-    if (cmd !== "slide") bad();
+    if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if (cmd === "scene") {
+      const next=idx(p?.i,Object.keys(landscapes).length);
+      const swap=s.route.indexOf(next);
+      if(swap>=s.stage)s.route[swap]=s.scene;
+      s.scene = s.route[s.stage-1]=next;
+      return;
+    }
+    if (cmd !== "slide"&&cmd!=="ride") bad();
     const i = idx(p?.i, 9),
       blank = s.tiles.indexOf(0);
-    if (!nbr4(i, 3, 3).includes(blank)) bad();
-    [s.tiles[i], s.tiles[blank]] = [s.tiles[blank], s.tiles[i]];
-    s.moves++;
+    if(cmd==="ride"){
+      if(!s.boost||i!==s.offer||!slPair(i,blank))bad();
+      const mid=(i+blank)/2;
+      s.tiles[blank]=s.tiles[mid];s.tiles[mid]=s.tiles[i];s.tiles[i]=0;s.boost--;
+    }else{
+      if (!nbr4(i, 3, 3).includes(blank)) bad();
+      [s.tiles[i], s.tiles[blank]] = [s.tiles[blank], s.tiles[i]];
+    }
+    s.offer=-1;s.moves++;
     s.turn = other(seat);
+    if(slWon(s)&&s.stage<3)dealSlide(s);
   },
   end: (s) =>
     slWon(s) || s.moves >= SL_LIMIT ? coopEnd("双人滑块", slWon(s), `一共走了 ${s.moves} 步`, { moves: s.moves, scene: s.scene }) : null,

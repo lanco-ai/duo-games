@@ -92,6 +92,10 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
+  dive?:{depth:number; scans:number; area:number[]; count:number; ping:boolean};
+  lantern?:{stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
+  voyage?:{stage:number;route:number[];offer:number;boost:number};
+  workbench?:{given:string;sent:string;band:number;last:number};
   ink?:{need:number;found:number[];rival:number;miss:number};
   cargo?:{round:number;stars:number[];loan:boolean;shapes:number[][][];carry:number};
   flock?:{wave:number;waiting:number[];chains:number;remaining:number};

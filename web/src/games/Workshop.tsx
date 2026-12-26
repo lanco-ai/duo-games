@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { Block, MiniView, Cell } from "../../../shared/mini/kit";
 import "./workshop.css";
 import "./fieldwork.css";
+import "./depth.css";
 import { Radio } from "./Radio";
 import { PipeBoard, ArrowBoard } from "./FlowBoards";
 import { WildCards, TravelSlider } from "./PhotoTables";
@@ -103,7 +104,15 @@ export default function Workshop(props: Props) {
       case "m-24":
         return (
           <>
-            <MathTable hand={text} off={off} act={act} />
+            {v.workbench && (
+              <MathTable
+                hand={text}
+                off={off}
+                act={act}
+                relay={v.workbench}
+                round={n + 1}
+              />
+            )}
             {remain("buttons", "log")}
           </>
         );
@@ -314,56 +323,161 @@ export default function Workshop(props: Props) {
       }
       case "m-sweeper": {
         const flag = buttons?.items[0].t.startsWith("现在：插旗");
-        const marked = grid.cells.filter((c) => c.t === "🚩").length;
+        const d = v.dive!;
+        const count = grid.cells.filter((c) => c.k === "w").length;
+        const preview = d.ping && chosen >= 0;
+        const pingArea = (i: number) => {
+          if (!preview) return d.area.includes(i);
+          const dy = Math.abs(Math.floor(i / 8) - Math.floor(chosen / 8)),
+            dx = Math.abs((i % 8) - (chosen % 8));
+          return d.depth === 1
+            ? dy === 0
+            : d.depth === 2
+              ? Math.max(dx, dy) <= 1
+              : i === chosen;
+        };
         return (
           <>
-            <div class="wk-caption">
-              <b>安全格 {grid.cells.filter((c) => c.k === "w").length} / 54</b>
-              已标记 {marked} / 10
-            </div>
-            {board(grid, (c, i) =>
-              cell(
-                grid,
-                c,
-                i,
-                c.t,
-                c.k === "w" ? "open count" + c.t : c.t ? "flag" : "earth",
-              ),
-            )}
-            <div class="wk-tabs">
-              {["挖开", "插旗 / 撤旗"].map((t, i) => (
-                <button
-                  aria-pressed={!!i === flag}
-                  disabled={off}
-                  onClick={() => {
-                    if (!!i !== flag) send("mode");
-                  }}
+            <div class="depth-meter">
+              <svg viewBox="0 0 320 55" aria-hidden="true">
+                <path
+                  fill="#2e8cac"
+                  d="M0 32Q49 7 108 32T210 27T320 28V55H0Z"
+                />
+                <path
+                  fill="#0d4467"
+                  d="M0 40Q49 14 110 40T216 36T320 44V55H0Z"
+                />
+                <g
+                  transform={"translate(" + (10 + count * 4.4) + " 4)"}
+                  stroke="#203450"
+                  stroke-width="2.5"
                 >
-                  {t}
-                </button>
-              ))}
+                  <path d="M25 20V5H37V9H31V20" fill="#ffd171" />
+                  <path d="M16 24L2 16V41L16 33" fill="#e78c40" />
+                  <rect
+                    x="10"
+                    y="15"
+                    width="50"
+                    height="27"
+                    rx="14"
+                    fill="#ffbb51"
+                  />
+                  <path d="M14 34H55" stroke="#e27636" />
+                  {[25, 41].map((x) => (
+                    <circle cx={x} cy="27" r="6" fill="#ccffff" />
+                  ))}
+                  {[0, 1, 2].map((i) => (
+                    <circle
+                      cx={64 + i * 8}
+                      cy={19 - i * 6}
+                      r={2 + i}
+                      fill="none"
+                      stroke="white"
+                      stroke-width="1.5"
+                    />
+                  ))}
+                </g>
+              </svg>
+              <strong>
+                {["", "浅滩", "珊瑚礁", "海沟"][d.depth]}　{count} / 54
+              </strong>
             </div>
+            <div class="wk-caption">
+              <span>
+                旗 {grid.cells.filter((c) => c.t === "🚩").length} / 10
+              </span>
+              <b>
+                {preview
+                  ? "预览范围"
+                  : d.area.length
+                    ? "黄框内有 " + d.count + " 颗雷"
+                    : "首挖安全"}
+              </b>
+              <span>声呐 ×{d.scans}</span>
+            </div>
+            {board(grid, (c, i) => (
+              <button
+                disabled={off || (!d.ping && !c.on)}
+                aria-label={coord(i, 8) + " " + (c.t || "")}
+                class={
+                  "wk-cell " +
+                  (c.k === "w" ? "open count" + c.t : c.t ? "flag" : "earth") +
+                  (pingArea(i) ? " ping" : "")
+                }
+                onClick={() => (d.ping ? pick(i) : tap(grid, i))}
+              >
+                {c.t === "🚩" ? (
+                  <svg viewBox="0 0 32 32">
+                    <path
+                      d="M9 29V4L27 12L9 17"
+                      stroke="#603527"
+                      fill="#e64a3a"
+                      stroke-width="2"
+                    />
+                    <path stroke="#4b4133" stroke-width="3" d="M3 28H17" />
+                  </svg>
+                ) : (
+                  c.t
+                )}
+              </button>
+            ))}
+            {d.ping ? (
+              <div class="wk-row">
+                <button onClick={() => pick(-1)}>取消</button>
+                {confirm(
+                  preview
+                    ? "扫描" + ["", "整行", "邻域", "单格"][d.depth]
+                    : "选一格来定位",
+                  "ping",
+                  { i: chosen },
+                  preview,
+                )}
+              </div>
+            ) : v.turn !== seat ? (
+              <small>换手后可继续探测。每挖开 18 格增加一次声呐。</small>
+            ) : (
+              <div class="wk-tabs">
+                {["挖开", "插旗 / 撤旗"].map((t, i) => (
+                  <button
+                    aria-pressed={!!i === flag}
+                    disabled={off}
+                    onClick={() => {
+                      if (!!i !== flag) send("mode");
+                    }}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            )}
             <small>
-              {flag
-                ? "插旗不换手。标错了就再点一次。"
-                : "首挖安全 · 旗数对上后点数字连开，标错会踩雷"}
+              {d.ping
+                ? "扫描结果双方可见，声呐也会统计插旗处"
+                : flag
+                  ? "插旗不换手，再点一次取消"
+                  : "数字周围旗数对上时可连开，标错会踩雷"}
             </small>
           </>
         );
       }
       case "m-lights": {
+        const l = v.lantern!;
         const preview = grid.cells[chosen]?.on ? chosen : -1;
-        const affected = (i: number) =>
-          preview >= 0 &&
-          Math.abs((preview % 5) - (i % 5)) +
-            Math.abs(Math.floor(preview / 5) - Math.floor(i / 5)) <=
-            1;
+        const affected = (i: number) => {
+          const x = Math.abs((i % 5) - (preview % 5)),
+            y = Math.abs(Math.floor(i / 5) - Math.floor(preview / 5));
+          return preview >= 0 && (l.mode ? x === y && x <= 1 : x + y <= 1);
+        };
         const lit = grid.cells.filter((c) => c.t).length;
         const after = grid.cells.filter((c, i) => !!c.t !== affected(i)).length;
         return (
           <>
             <div class="wk-caption">
-              <b>{text}</b>
+              <b>
+                {["", "水巷", "竹庭", "月楼"][l.stage]} · {l.stage}/3
+              </b>
+              <span>{text}</span>
               <span>
                 亮灯 {lit}
                 {preview >= 0 ? " → " + after : ""}
@@ -374,8 +488,55 @@ export default function Workshop(props: Props) {
                 grid,
                 c,
                 i,
-                <i />,
-                (!!c.t !== affected(i) ? "lit " : "") +
+                <svg viewBox="0 0 54 54" aria-hidden="true">
+                  <path
+                    stroke="#f0c079"
+                    stroke-width="2"
+                    d="M27 0V12M27 39V51M24 45V51M30 45V51"
+                  />
+                  <rect
+                    x="19"
+                    y="9"
+                    width="16"
+                    height="34"
+                    rx="3"
+                    fill="#e5a04e"
+                  />
+                  <ellipse
+                    cx="27"
+                    cy="26"
+                    rx="19"
+                    ry="15"
+                    fill="currentColor"
+                  />
+                  <ellipse
+                    cx="27"
+                    cy="26"
+                    rx="10"
+                    ry="15"
+                    fill="none"
+                    stroke="#5a2b3f"
+                    stroke-opacity=".35"
+                    stroke-width="2"
+                  />
+                  <path
+                    d="M12 24Q13 17 21 16"
+                    stroke="#fffbd0"
+                    stroke-opacity=".72"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                    fill="none"
+                  />
+                  {l.hint === i && (
+                    <path
+                      d="M20 26H34M27 19V33"
+                      stroke="#1c5756"
+                      stroke-width="4"
+                    />
+                  )}
+                </svg>,
+                (l.hint === i ? "guided " : "") +
+                  (!!c.t !== affected(i) ? "lit " : "") +
                   (c.hl ? "mine " : "") +
                   (affected(i) ? "ghost " : "") +
                   (preview === i ? "focus" : ""),
@@ -396,7 +557,15 @@ export default function Workshop(props: Props) {
                 )}
               </div>
             ) : (
-              <small>白色虚线是你负责的灯</small>
+              <button
+                class="wk-go"
+                disabled={off || !l.invite}
+                onClick={() => send("guide")}
+              >
+                {l.hint >= 0
+                  ? "已给 TA 标出一盏灯"
+                  : "引路 · 帮 TA 找一盏 ×" + (2 - l.spent)}
+              </button>
             )}
           </>
         );
@@ -408,6 +577,8 @@ export default function Workshop(props: Props) {
             act={act}
             off={off}
             info={text}
+            key={v.voyage!.stage}
+            trip={v.voyage!}
             scene={v.scene ?? 0}
           />
         );
@@ -606,7 +777,17 @@ export default function Workshop(props: Props) {
   return <div class={"wk wk-" + id.slice(2)}>{render()}</div>;
 }
 type Tool = Pick<Props, "off" | "act">;
-function MathTable({ hand, off, act }: Tool & { hand: string }) {
+function MathTable({
+  hand,
+  off,
+  act,
+  relay,
+  round,
+}: Tool & {
+  hand: string;
+  relay: NonNullable<MiniView["workbench"]>;
+  round: number;
+}) {
   const numbers = hand.trim().split(/\s+/);
   const [parts, set] = useState<(number | string)[]>([]);
   const expr = parts
@@ -622,7 +803,13 @@ function MathTable({ hand, off, act }: Tool & { hand: string }) {
     value && depth === 0 && numbers.every((_, i) => parts.includes(i));
   const add = (x: number | string) => set([...parts, x]);
   return (
-    <div class="wk-calc">
+    <div class="wk-calc" data-band={relay.band}>
+      <header class="wk-caption">
+        <b>
+          第 {round}/5 题 · {["", "速算桌", "对子局", "分数局"][relay.band]}
+        </b>
+        <span>合算成功 {relay.last} 次</span>
+      </header>
       <output>{expr || "拼出 24"}</output>
       <div>
         {numbers.map((num, i) => (
@@ -630,6 +817,7 @@ function MathTable({ hand, off, act }: Tool & { hand: string }) {
             disabled={off || value || parts.includes(i)}
             onClick={() => add(i)}
           >
+            <span aria-hidden="true">{["♠", "♥", "♣", "♦"][i]}</span>
             {num}
           </button>
         ))}
@@ -648,6 +836,41 @@ function MathTable({ hand, off, act }: Tool & { hand: string }) {
           </button>
         ))}
       </div>
+      <section class="math-pass">
+        <button
+          disabled={
+            off ||
+            !!relay.sent ||
+            !value ||
+            depth !== 0 ||
+            parts.filter((x) => typeof x === "number").length !== 2 ||
+            expr.length > 16
+          }
+          onClick={() => act("offer", { text: expr })}
+        >
+          {relay.sent ? "已传 " + relay.sent : "用两张牌传半式"}
+        </button>
+        {relay.given && (
+          <button
+            class="wk-go"
+            disabled={off}
+            onClick={() => {
+              const used = new Set<number>();
+              const chips = (relay.given.match(/\d+|[^\d]/g) ?? []).map((t) => {
+                if (!/^\d+$/.test(t)) return t;
+                const i = numbers.findIndex(
+                  (num, j) => t === num && !used.has(j),
+                );
+                used.add(i);
+                return i;
+              });
+              set(["(", ...chips, ")"]);
+            }}
+          >
+            接 TA 的 {relay.given}
+          </button>
+        )}
+      </section>
       <div>
         <button
           disabled={!parts.length}

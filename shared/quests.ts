@@ -46,7 +46,7 @@ const mini: Record<string, Quest> = {
     "排雷员 · 清完并正确标出至少 5 颗雷",
     (s) => !!s.won && s.flagged >= 5,
   ],
-  lights: ["省电高手 · 10 步内关灯", (s) => !!s.won && s.ruleMoves <= 10],
+  lights: ["省电高手 · 三关共 21 步内", (s) => !!s.won && s.ruleMoves <= 21],
   "24": sum("全解 · 五轮都算出 24", 5),
   lock: ["三次定位 · 最多试 3 次", (s) => !!s.won && s.tries <= 3],
   sudoku: ["一次写对 · 全程零失误", (s) => !!s.won && s.mistakes === 0],
