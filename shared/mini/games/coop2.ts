@@ -671,69 +671,57 @@ export const meld: MiniDef<ML> = {
 };
 
 // ---------- 合作数织 ----------
-const NG = 5;
 interface NGS extends MiniState {
-  pic: boolean[];
-  fill: boolean[];
-  moves: number;
+  erased:number;pic:boolean[];fill:boolean[];ink:number[];moves:number;round:number;pattern:number; 
 }
-const runs = (line: boolean[]) => {
-  const out: number[] = [];
-  let n = 0;
-  for (const v of [...line, false]) {
-    if (v) n++;
-    else if (n) (out.push(n), (n = 0));
-  }
-  return out.length ? out : [0];
+const motifs=[
+ [["01110","11011","11111","01110","00100"],["10001","11111","10101","11111","01110"]],
+ [["001100","001100","011110","011110","111111","010010"],["001100","011110","110011","111111","001100","011110"]],
+ [["1000001","1100011","1110111","0111110","0011100","0111110","1101011"],["0010100","0111110","1111111","1011101","1011101","0111110","0001000"]]
+];
+function weave(s:NGS){
+ s.pattern=Math.floor(rand(s)*2);
+ s.pic=motifs[s.round][s.pattern].join("").split("").map(c=>c==="1");
+ s.fill=s.pic.map(()=>false);s.ink=s.pic.map(()=>0)
+}
+const runs=(a:boolean[])=>a.map(v=>v?"1":"0").join("").match(/1+/g)?.map(g=>g.length).join(" ")??"0";
+function clue(s:NGS,line:number){
+ const n=5+s.round, ids=Array.from({length:n},(_,k)=>line<n?k*n+line:(line-n)*n+k);
+ const target=runs(ids.map(i=>s.pic[i]));
+ return {ids,target,fit:target===runs(ids.map(i=>s.fill[i]))};
+}
+const ngDone=(s:NGS)=>s.round===motifs.length;
+export const nonogram:MiniDef<NGS>={
+ id:"m-nonogram",
+ init(seed){const s:NGS={r:seed,moves:0,round:0,pattern:0,erased:0,pic:[],fill:[],ink:[]};weave(s);return s},
+ view(s,seat){
+ if(ngDone(s))return {status:"三幅挂毯完成",turn:null,blocks:[]};
+ const n=s.round+5, clues=Array.from({length:n*2},(_,i)=>clue(s,i));
+ return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[],weave:{round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
+ },
+ act(s,seat,cmd,p){
+ if(ngDone(s)||p?.r!==undefined&&p.r!==s.round)bad();
+ const n=5+s.round;
+ if(cmd==="seal"){
+ const line=idx(p.i,2*n),c=clue(s,line);
+ if(!c.fit||Number(line>=n)!==Number(seat!==s.round%2))bad();
+ if(!c.ids.some(i=>!s.ink[i]))bad();
+ for(const i of c.ids)if(!s.ink[i])s.ink[i]=-1;
+ return;
+ }
+ if(cmd!=="fill"&&cmd!=="cross")bad();
+ const i=idx(p?.i,(n+1)**2),r=Math.floor(i/(n+1))-1,c=i%(n+1)-1,k=r*n+c;
+ if(r<0||c<0||p.prev!==undefined&&p.prev!==s.ink[k])bad();
+ if(cmd==="cross"){if(s.fill[k])bad();s.ink[k]=s.ink[k]?0:-1;return}
+ if(s.fill[k])s.erased++; s.fill[k]=!s.fill[k];s.ink[k]=s.fill[k]?seat+1:0;s.moves++;
+ if(Array.from({length:2*n},(_,i)=>clue(s,i).fit).every(Boolean)){
+ s.round++;if(!ngDone(s))weave(s)
+ }
+ },
+ end:s=>ngDone(s)?together("合作数织",s.moves+" 笔织完三幅挂毯",["从五格到七格，合作完成三件作品"],{moves:s.moves,erased:s.erased}):null,
+ bot(s){if(ngDone(s))return null;const n=5+s.round,k=s.fill.findIndex((v,i)=>v!==s.pic[i]);return ["fill",{i:(Math.floor(k/n)+1)*(n+1)+k%n+1}]}
 };
-const rowOf = (g: boolean[], r: number) => g.slice(r * NG, r * NG + NG);
-const colOf = (g: boolean[], c: number) => Array.from({ length: NG }, (_, r) => g[r * NG + c]);
-const ngSolved = (s: NGS) =>
-  Array.from({ length: NG }, (_, k) => k).every(
-    (k) => runs(rowOf(s.fill, k)).join() === runs(rowOf(s.pic, k)).join() && runs(colOf(s.fill, k)).join() === runs(colOf(s.pic, k)).join(),
-  );
-export const nonogram: MiniDef<NGS> = {
-  id: "m-nonogram",
-  init(seed) {
-    const s: NGS = { r: seed, pic: [], fill: Array(NG * NG).fill(false), moves: 0 };
-    do s.pic = Array.from({ length: NG * NG }, () => rand(s) < 0.55);
-    while (s.pic.every((v) => !v));
-    return s;
-  },
-  view(s) {
-    const over = ngSolved(s),
-      cells: Cell[] = [{}];
-    for (let c = 0; c < NG; c++) cells.push({ t: runs(colOf(s.pic, c)).join(" "), bg: "#f6ecd9" });
-    for (let r = 0; r < NG; r++) {
-      cells.push({ t: runs(rowOf(s.pic, r)).join(" "), bg: "#f6ecd9" });
-      for (let c = 0; c < NG; c++) {
-        const f = s.fill[r * NG + c];
-        cells.push({ ...(f ? { k: "x" as const } : {}), ...(over ? {} : { on: 1 as const }) });
-      }
-    }
-    return {
-      status: over ? "画出来了！" : "按数字提示一起涂格子：数字是这一行（列）里连着涂的格数",
-      turn: null,
-      blocks: [{ b: "grid", cols: NG + 1, cmd: "fill", cells }],
-    };
-  },
-  act(s, _seat, cmd, p) {
-    if (cmd !== "fill" || ngSolved(s)) bad();
-    const i = idx(p?.i, (NG + 1) * (NG + 1)),
-      r = Math.floor(i / (NG + 1)) - 1,
-      c = (i % (NG + 1)) - 1;
-    if (r < 0 || c < 0) bad();
-    s.fill[r * NG + c] = !s.fill[r * NG + c];
-    s.moves++;
-  },
-  end: (s) => (ngSolved(s) ? together("合作数织", `${s.moves} 笔画完`, ["图案是你们一起涂出来的"], { moves: s.moves }) : null),
-  bot(s) {
-    if (ngSolved(s)) return null;
-    const wrong = s.fill.map((v, i) => (v !== s.pic[i] ? i : -1)).filter((i) => i >= 0),
-      k = wrong.length && rand(s) < 0.85 ? pick(s, wrong) : Math.floor(rand(s) * NG * NG);
-    return ["fill", { i: (Math.floor(k / NG) + 1) * (NG + 1) + (k % NG) + 1 }];
-  },
-};
+
 
 // ---------- 拆弹专家 ----------
 const WIRES: [string, string][] = [
@@ -766,6 +754,7 @@ function answer(w: number[]) {
   }
 }
 interface BM extends MiniState {
+  advise:number;
   wires: number[];
   cut: number[];
   module: number;
@@ -776,20 +765,20 @@ const BM_N = 3,
   BM_STRIKES = 3;
 const bmOver = (s: BM) => s.module >= BM_N || s.strikes >= BM_STRIKES;
 function bmDeal(s: BM) {
-  const len = 3 + Math.floor(rand(s) * 4);
+  s.advise=-1; const len = [3,4,5+Math.floor(rand(s)*2)][s.module];
   s.wires = Array.from({ length: len }, () => Math.floor(rand(s) * WIRES.length));
   s.cut = [];
 }
 export const bomb: MiniDef<BM> = {
   id: "m-bomb",
   init(seed) {
-    const s: BM = { r: seed, wires: [], cut: [], module: 0, strikes: 0, log: [] };
+    const s: BM = { r: seed,advise:-1, wires: [], cut: [], module: 0, strikes: 0, log: [] };
     bmDeal(s);
     return s;
   },
   view(s, seat) {
     const over = bmOver(s),
-      defuser = seat === 0;
+      defuser = seat === s.module%2;
     const blocks: Block[] = [];
     if (!over && defuser)
       blocks.push({
@@ -815,16 +804,23 @@ export const bomb: MiniDef<BM> = {
           ? "你看得到线，但不知道该剪哪根。把线的颜色告诉 TA"
           : "你手里有拆弹手册，但看不到炸弹。问清楚有几根线、什么颜色",
       turn: null,
+      panel:{defuser,module:s.module,advise:s.advise,strikes:s.strikes},
       scoreLabel: `拆掉 ${s.module} 个 · 剪错 ${s.strikes} / ${BM_STRIKES} 次`,
       blocks,
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "cut" || bmOver(s)) bad();
-    if (seat !== 0) bad("NOT_YOUR_TURN");
+    if(bmOver(s)||p?.module!==undefined&&p.module!==s.module)bad();
+    if(cmd==="advise"){
+     if(seat===s.module%2)bad("NOT_YOUR_TURN");
+     s.advise=idx(p?.i,6);
+     return;
+    }
+    if(cmd!=="cut"||seat!==s.module%2)bad("NOT_YOUR_TURN");
+    if(s.module===2&&p?.i!==s.advise)bad();
     const i = idx(p?.i, s.wires.length);
     if (s.cut.includes(i)) bad();
-    s.cut.push(i);
+    s.advise=-1; s.cut.push(i);
     if (i === answer(s.wires)) {
       s.log.push(`第 ${s.module + 1} 个炸弹拆掉了`);
       s.module++;
@@ -841,7 +837,9 @@ export const bomb: MiniDef<BM> = {
         })
       : null,
   bot(s, seat) {
-    if (bmOver(s) || seat !== 0) return null;
+    if(bmOver(s))return null;
+    if(seat!==s.module%2)return s.advise===answer(s.wires)?null:["advise",{i:answer(s.wires)}];
+    if(s.module===2)return s.advise<0?null:["cut",{i:s.advise}];
     const right = answer(s.wires),
       wrong = s.wires.map((_, i) => i).filter((i) => i !== right && !s.cut.includes(i));
     return ["cut", { i: rand(s) < 0.75 || !wrong.length ? right : pick(s, wrong) }];

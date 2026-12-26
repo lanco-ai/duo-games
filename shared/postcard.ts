@@ -95,7 +95,7 @@ add("bomb", "一起拆掉 3 个模块", (s) => s.defused >= 3);
 add("dateveto", "轮流排除，留下今晚的约会", (s) => s.idea >= 0 && s.moves >= 7);
 add("mazeduo", "40 步内一起走出去", (s) => !!s.out && s.steps <= 40);
 add("meld", "3 轮内想到同一个数字", (s) => !!s.met && s.rounds <= 3);
-add("nonogram", "24 笔内画出图案", (s) => s.ruleMoves <= 24);
+add("nonogram", "三幅挂毯最多拆五针", (s) => s.erased <= 5);
 add("packing", "装出九成以上的开心值", (s) => s.joy >= s.best * 0.9);
 add("coins", "认出 3 枚假币", (s) => s.solved >= 3);
 add("pipes", "14 次操作内接通水管", (s) => !!s.done && s.moves <= 14);

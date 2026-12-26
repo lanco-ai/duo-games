@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { Block, MiniView, Cell } from "../../../shared/mini/kit";
 import "./workshop.css";
+import { Patchwork, Switchboard } from "./RelayLab";
 import "./fieldwork.css";
 import "./depth.css";
 import { Balance, FuseNumbers, FuseRelay, Loom } from "./SignalGames";
@@ -25,8 +26,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export default function Workshop(props: Props) {
   const { id, v, off, renderBlock, act, seat } = props;
   const [mode, setMode] = useState(0),
-    [chosen, pick] = useState(-1),
-    [notes, note] = useState<number[]>([]);
+    [chosen, pick] = useState(-1);
   const boards = v.blocks.filter((b): b is Grid => b.b === "grid"),
     grid = boards[0];
   const input = v.blocks.find((b) => b.b === "input"),
@@ -195,61 +195,8 @@ export default function Workshop(props: Props) {
           </div>
         );
       }
-      case "m-bomb": {
-        if (seat === 1) {
-          const books = v.blocks.filter(
-            (b): b is Extract<Block, { b: "log" }> =>
-              b.b === "log" && !!b.title,
-          );
-          const page = books[mode];
-          return (
-            <>
-              <b>拆弹手册 · 让对方报根数</b>
-              {toggle(books.map((_, i) => i + 3 + " 根"))}
-              <div class="wk-manual">
-                <strong>从上往下，按第一条符合的操作</strong>
-                {page?.lines.map((line, i) => (
-                  <button aria-pressed={chosen === i} onClick={() => pick(i)}>
-                    <b>{i + 1}</b>
-                    {line}
-                  </button>
-                ))}
-              </div>
-              {v.blocks.map((b, i) =>
-                b.b === "log" && !b.title ? renderBlock(b, i) : null,
-              )}
-            </>
-          );
-        }
-        return (
-          <>
-            <b>{grid.title}</b>
-            <div class="wk-wires">
-              {grid.cells.map((c, i) => (
-                <button
-                  key={i}
-                  disabled={off || !c.on}
-                  aria-pressed={chosen === i}
-                  onClick={() => pick(i)}
-                >
-                  <span>{c.t}</span>
-                  <i style={{ background: c.bg }} />
-                  <b>{!c.on ? "断" : chosen === i ? "✂" : "○"}</b>
-                </button>
-              ))}
-            </div>
-            {confirm(
-              chosen < 0
-                ? "先选一根线，确认后再剪"
-                : "剪断第 " + (chosen + 1) + " 根线",
-              "cut",
-              { i: chosen },
-              !!grid.cells[chosen]?.on,
-            )}
-            {remain("log")}
-          </>
-        );
-      }
+      case "m-bomb":
+        return v.panel && <Switchboard key={v.panel.module} {...props} />;
       case "m-coins":
         return <Balance {...props} />;
       case "m-sweeper": {
@@ -513,49 +460,8 @@ export default function Workshop(props: Props) {
             scene={v.scene ?? 0}
           />
         );
-      case "m-nonogram": {
-        const list = grid.cells;
-        const fits = (i: number) => {
-          const line = range(5)
-            .map((j) => (list[i + (j + 1) * (i < 6 ? 6 : 1)].k ? "1" : "0"))
-            .join("");
-          return (
-            (line
-              .match(/1+/g)
-              ?.map((r) => r.length)
-              .join(" ") || "0") === list[i].t
-          );
-        };
-        return (
-          <>
-            {toggle(["涂色 / 擦除", "标记排除 ×"])}
-            {board(grid, (c, i) =>
-              i < 6 || i % 6 === 0 ? (
-                <b class={i && fits(i) ? "fit" : ""}>{c.t}</b>
-              ) : (
-                cell(
-                  grid,
-                  c,
-                  i,
-                  c.k ? "" : notes.includes(i) ? "×" : "",
-                  c.k ? "filled" : "",
-                  () => {
-                    note((a) =>
-                      a.includes(i)
-                        ? a.filter((k) => k !== i)
-                        : mode && !c.k
-                          ? a.concat(i)
-                          : a,
-                    );
-                    if (!mode) tap(grid, i);
-                  },
-                )
-              ),
-            )}
-            <small>绿底表示当前排列符合线索，叉号仅自己可见。</small>
-          </>
-        );
-      }
+      case "m-nonogram":
+        return v.weave && <Patchwork key={v.weave.round} {...props} />;
       case "m-pixeltrace":
         return <Loom {...props} />;
       case "m-pipes":

@@ -92,6 +92,8 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
+  weave?:{round:number;axis:number;ink:number[];clues:{target:string;fit:boolean}[]};
+  panel?:{defuser:boolean;module:number;advise:number;strikes:number};
   mosaic?:{phase:number;guide:Seat;marks:number[];left:number};
   fuseGame?:{level:number;topic:string;passed:number;switches:number;next:string};
   charge?:{cap:number;double:boolean;otherDouble:boolean;attempts:number};

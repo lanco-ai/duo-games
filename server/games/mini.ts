@@ -151,7 +151,7 @@ export class MiniEngine extends BaseEngine {
           a.bumps = s.bumps;
           break;
         case "m-nonogram":
-          a.clean = Number(s.moves === s.fill.filter(Boolean).length);
+          a.clean = Number(s.erased===0);
           break;
         case "m-bomb":
           a.strikes = s.strikes;
