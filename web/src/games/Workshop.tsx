@@ -288,7 +288,7 @@ export default function Workshop(props: Props) {
       case "m-bomb":
         return v.panel && <Switchboard key={v.panel.module} {...props} />;
       case "m-coins":
-        return <Balance {...props} />;
+        return <Balance key={v.round} {...props} />;
       case "m-sweeper": {
         const flag = buttons?.items[0].t.startsWith("现在：插旗");
         const d = v.dive!;
@@ -306,7 +306,7 @@ export default function Workshop(props: Props) {
         };
         return (
           <>
-            <div class="depth-meter">
+            <div class="depth-meter" data-sea={d.depth}>
               <svg viewBox="0 0 320 55" aria-hidden="true">
                 <path
                   fill="#2e8cac"
@@ -360,7 +360,11 @@ export default function Workshop(props: Props) {
                   ? "预览范围"
                   : d.area.length
                     ? "黄框内有 " + d.count + " 颗雷"
-                    : "首挖安全"}
+                    : d.rescue === 1
+                      ? "气囊待命"
+                      : count
+                        ? "已下潜"
+                        : "首挖安全"}
               </b>
               <span>声呐 ×{d.scans}</span>
             </div>
@@ -385,11 +389,35 @@ export default function Workshop(props: Props) {
                     />
                     <path stroke="#4b4133" stroke-width="3" d="M3 28H17" />
                   </svg>
-                ) : (
+                ) : c.k === "w" ? (
                   c.t
+                ) : (
+                  <svg viewBox="0 0 40 40" aria-hidden="true">
+                    <g fill="none" stroke="#92fff1" opacity=".58">
+                      <circle cx="20" cy="20" r={i % 3 === 0 ? 14 : 11} />
+                      <path d="M20 3V11M20 29V37M3 20H11M29 20H37" />
+                    </g>
+                    <circle cx="20" cy="20" r="3" fill="#c7ffef" />
+                  </svg>
                 )}
               </button>
             ))}
+            {d.ping && d.depth >= 2 && !d.rescue && (
+              <button
+                disabled={off}
+                class="dive-guard"
+                onClick={() => send("guard")}
+              >
+                用 1 次声呐给全队装防雷气囊
+              </button>
+            )}
+            {!!d.rescue && (
+              <strong>
+                {d.rescue === 1
+                  ? "气囊就绪 · 踩雷时自动标旗"
+                  : "气囊已救援 · 注意红旗"}
+              </strong>
+            )}
             {d.ping ? (
               <div class="wk-row">
                 <button onClick={() => pick(-1)}>取消</button>
@@ -443,7 +471,7 @@ export default function Workshop(props: Props) {
           <>
             <div class="wk-caption">
               <b>
-                {["", "水巷", "竹庭", "月楼"][l.stage]} · {l.stage}/3
+                {["", "萤池", "莲庭", "月楼"][l.stage]} · {l.stage}/3
               </b>
               <span>{text}</span>
               <span>
@@ -458,42 +486,25 @@ export default function Workshop(props: Props) {
                 i,
                 <svg viewBox="0 0 54 54" aria-hidden="true">
                   <path
-                    stroke="#f0c079"
-                    stroke-width="2"
-                    d="M27 0V12M27 39V51M24 45V51M30 45V51"
+                    d="M46 44Q29 57 11 44T9 11Q26 -2 44 11Q55 20 50 35L29 30Z"
+                    fill={c.hl ? "#186256" : "#254761"}
+                    stroke={c.hl ? "#a2edbb" : "#597887"}
+                    stroke-width="1.7"
                   />
-                  <rect
-                    x="19"
-                    y="9"
-                    width="16"
-                    height="34"
-                    rx="3"
-                    fill="#e5a04e"
-                  />
-                  <ellipse
+                  {Array.from({ length: 7 }, (_, k) => (
+                    <path
+                      transform={"rotate(" + (k * 360) / 7 + " 27 27)"}
+                      d="M27 28C18 21 22 13 27 6Q39 16 27 28"
+                      fill="currentColor"
+                      stroke="#4b364f"
+                      stroke-width="1.1"
+                    />
+                  ))}
+                  <circle
                     cx="27"
-                    cy="26"
-                    rx="19"
-                    ry="15"
-                    fill="currentColor"
-                  />
-                  <ellipse
-                    cx="27"
-                    cy="26"
-                    rx="10"
-                    ry="15"
-                    fill="none"
-                    stroke="#5a2b3f"
-                    stroke-opacity=".35"
-                    stroke-width="2"
-                  />
-                  <path
-                    d="M12 24Q13 17 21 16"
-                    stroke="#fffbd0"
-                    stroke-opacity=".72"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    fill="none"
+                    cy="27"
+                    r="8"
+                    fill={!!c.t !== affected(i) ? "#fff59c" : "#6e7895"}
                   />
                   {l.hint === i && (
                     <path
@@ -514,11 +525,15 @@ export default function Workshop(props: Props) {
             )}
             {v.turn === seat ? (
               <div class="wk-row">
-                <button onClick={() => pick(-1)}>取消</button>
+                {l.undo ? (
+                  <button disabled={off} onClick={() => send("rewind")}>
+                    撤回 TA 上一步
+                  </button>
+                ) : (
+                  <button onClick={() => pick(-1)}>取消</button>
+                )}
                 {confirm(
-                  preview >= 0
-                    ? "确认按下 " + coord(preview, 5)
-                    : "点自己的灯预览",
+                  preview >= 0 ? "确认按下 " + coord(preview, 5) : "点绿叶预览",
                   "press",
                   { i: preview },
                   preview >= 0,

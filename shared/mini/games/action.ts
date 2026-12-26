@@ -21,6 +21,9 @@ const lead = (score: number[]) =>
 const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
 
 export type ReflexData = {
+  resource?: boolean;
+  beacon?: number;
+  chain?: number[];
   shown?: boolean;
   star?: boolean;
   start?: number | null;
@@ -87,6 +90,7 @@ interface QD extends MiniState {
   score: [number, number];
   log: string[];
 }
+const qdLanes = (round: number) => round < 2 ? 1 : round === 2 ? 2 : 3;
 const QD_WIN = 3;
 const qdOver = (s: QD) => Math.max(...s.score) >= QD_WIN;
 function qdNext(s: QD, w: Seat, why: string) {
@@ -128,7 +132,7 @@ export const quickdraw: MiniDef<QD> = {
       },
       status: over
         ? "决出胜负了"
-        : (double ? "双灯择一 · " : "") +
+        : (double ? (s.round > 2 ? "三灯择一 · " : "双灯择一 · ") : "") +
           (flower ? "只拍花朵，别碰爱心" : "只拍爱心，别碰星星"),
       turn: null,
       round: s.round,
@@ -138,8 +142,8 @@ export const quickdraw: MiniDef<QD> = {
         { b: "text", text: over ? "🏆" : s.shown ? "💖" : "…", size: "big" },
         {
           b: "buttons",
-          items: Array.from({ length: double ? 2 : 1 }, (_, i) => ({
-            t: double ? (i ? "右灯" : "左灯") : "拍灯",
+          items: Array.from({ length: qdLanes(s.round) }, (_, i) => ({
+            t: ["左灯","中灯","右灯"].filter((_,j)=>qdLanes(s.round)===3 || (double ? j!==1 : j===1))[i],
             cmd: "tap",
             p: { i },
             on: !over,
@@ -158,7 +162,7 @@ export const quickdraw: MiniDef<QD> = {
       return;
     }
     if (cmd !== "tap") bad();
-    const lane = s.round < 2 ? 0 : idx(p?.i, 2);
+    const lane = s.round < 2 ? 0 : idx(p?.i, qdLanes(s.round));
     if (s.shown && lane !== s.lane) qdNext(s, other(seat), "赢了，TA 拍错灯了");
     else if (s.shown)
       qdNext(s, seat, `先拍中，用时 ${Math.max(0, now - s.at!)} ms`);
@@ -173,7 +177,7 @@ export const quickdraw: MiniDef<QD> = {
         changed = true;
       }
     if (s.at === null) {
-      s.lane = s.round < 2 ? 0 : Math.floor(rand(s) * 2);
+      s.lane = s.round < 2 ? 0 : Math.floor(rand(s) * qdLanes(s.round));
       s.at = now + 1800 + Math.floor(rand(s) * 2700);
       s.decoyOffset = 650 + Math.floor(rand(s) * 850);
       return changed;
@@ -197,6 +201,7 @@ export const quickdraw: MiniDef<QD> = {
 
 // ---------- 掐秒表 ----------
 interface SW extends MiniState {
+  exact: [boolean,boolean];
   round: number;
   target: number;
   start: number | null;
@@ -219,6 +224,7 @@ export const stopwatch: MiniDef<SW> = {
     const s: SW = {
       r: seed,
       round: 0,
+      exact: [false,false],
       target: 5,
       start: null,
       stops: [null, null],
@@ -278,6 +284,8 @@ export const stopwatch: MiniDef<SW> = {
     )
       bad();
     if (now < s.start!) bad();
+    if(p?.exact === true && (p?.sync === true || s.round<1)) bad();
+    s.exact[seat]=p?.exact===true;
     if (p?.sync === true) {
       if (!s.resonance[seat]) bad();
       s.bets[seat] = true;
@@ -293,7 +301,9 @@ export const stopwatch: MiniDef<SW> = {
     const close =
       Math.max(a, b) <= 400 && Math.abs(s.stops[0] - s.stops[1]) <= 250;
     for (const k of [0, 1]) {
-      if (s.bets[k]) {
+      if (s.exact[k]) {
+        if(Math.abs(s.errors[k]) <= 150) s.score[k]+=2;
+      } else if (s.bets[k]) {
         s.resonance[k] = false;
         if (close) s.score[k] += 2;
       } else if (k === 0 ? a < b : b < a) s.score[k]++;
@@ -302,7 +312,7 @@ export const stopwatch: MiniDef<SW> = {
       ? " · 共振" + (close ? "成功" : "落空")
       : "";
     s.log.push(
-      `目标 ${s.target} 秒 · ${fmt(s.stops[0])} / ${fmt(s.stops[1])} 秒` + sync,
+      `目标 ${s.target} 秒 · ${fmt(s.stops[0])} / ${fmt(s.stops[1])} 秒` + sync + s.exact.map((x,i)=>x?" · "+who(i as Seat)+"手刹"+(Math.abs(s.errors![i])<=150?"成功":"落空"):"").join(""),
     );
     s.bets = [false, false];
     s.round++;
@@ -392,6 +402,7 @@ export const tug: MiniDef<TG> = {
 // ---------- 记忆闪灯 ----------
 const PADS = ["❤️", "💙", "💛", "💚"];
 interface SM extends MiniState {
+  beacon?:number;
   seq: number[];
   round: number;
   shield: boolean;
@@ -429,6 +440,7 @@ export const simon: MiniDef<SM> = {
       round: s.round,
       reflex: {
         reverse: backwards(s),
+        beacon:s.beacon,
         length: s.seq.length,
         pos: s.pos,
         shield: s.shield,
@@ -482,6 +494,13 @@ export const simon: MiniDef<SM> = {
   },
   act(s, seat, cmd, p) {
     if (smOver(s)) bad();
+    if(cmd==="guide"){
+      if(!s.hidden || !s.shield || seat===s.turn) bad();
+      s.shield=false;
+      s.beacon=sequenceAt(s);
+      s.round++;
+      return;
+    }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "go") {
       if (s.hidden) bad();
@@ -493,6 +512,7 @@ export const simon: MiniDef<SM> = {
     }
     if (cmd !== "pad" || !s.hidden) bad();
     const v = idx(p?.i, 4);
+    s.beacon=undefined;
     s.round++;
     s.faded = -1;
     if (v !== sequenceAt(s)) {
@@ -532,6 +552,7 @@ export const simon: MiniDef<SM> = {
 // ---------- 打地鼠 ----------
 const WH_TOTAL = 20;
 interface WH extends MiniState {
+  chain:[number,number];
   /** Counts moles, so a late tap on the last one can't hit the next. */
   round: number;
   mole: number;
@@ -549,6 +570,7 @@ interface WH extends MiniState {
 function whGone(s: WH, now: number) {
   s.mole = -1;
   s.holder = null;
+  s.chain=[0,0];
   s.haul = "地鼠溜走了";
   s.next = now + 400;
 }
@@ -563,6 +585,7 @@ export const whack: MiniDef<WH> = {
     until: 0,
     next: 0,
     spawned: 0,
+    chain:[0,0],
     trap: -1,
     thorn: -1,
     nut: -1,
@@ -576,7 +599,7 @@ export const whack: MiniDef<WH> = {
     const live = s.mole >= 0 && !s.missed[seat];
     return {
       round: s.round,
-      reflex: { mole: s.mole, until: s.until, holder: s.holder, haul: s.haul },
+      reflex: { chain:s.chain.slice(), mole: s.mole, until: s.until, holder: s.holder, haul: s.haul },
       status: over
         ? "地鼠都跑光了"
         : s.mole >= 0 && s.missed[seat]
@@ -629,11 +652,14 @@ export const whack: MiniDef<WH> = {
     if (i !== s.mole) bad();
     const bonus =
       s.holder === seat ? 2 : s.holder !== null && s.spawned >= 11 ? 1 : 0;
-    const points = (s.spawned % 5 === 0 ? 3 : 1) + bonus;
+    const steal = s.chain[other(seat)]>=2;
+    s.chain[seat]++;
+    s.chain[other(seat)]=0;
+    const points = (s.spawned % 5 === 0 ? 3 : 1) + bonus + (steal || s.chain[seat]%3===0 ? 1 : 0);
     s.score[seat] += points;
     s.haul =
       who(seat) +
-      (bonus === 2 ? "连击" : bonus === 1 ? "截胡" : "命中") +
+      (steal ? "断连" : s.chain[seat]%3===0 ? "三连" : bonus === 2 ? "连击" : bonus === 1 ? "截胡" : "命中") +
       " +" +
       points;
     s.holder = null;
@@ -669,6 +695,7 @@ export const whack: MiniDef<WH> = {
 
 // ---------- 数字快找 ----------
 interface SC extends MiniState {
+  anchors:[boolean,boolean];
   board: number[];
   flags: (Seat | null)[];
   tide: [number, number];
@@ -703,6 +730,7 @@ export const schulte: MiniDef<SC> = {
       r: seed,
       board: [],
       flags: [null, null, null, null, null],
+      anchors:[true,true],
       tide: [0, 0],
       clean: [true, true],
       next: [1, 1],
@@ -721,6 +749,7 @@ export const schulte: MiniDef<SC> = {
       n = s.next[seat];
     return {
       reflex: {
+        resource:s.anchors[seat],
         padWait: s.wait[seat],
         flags: s.flags.slice(),
         tide: s.tide[seat],
@@ -753,6 +782,12 @@ export const schulte: MiniDef<SC> = {
     };
   },
   act(s, seat, cmd, p, now) {
+    if(cmd==="anchor") {
+      if(s.win!==null || !s.anchors[seat] || s.tide[seat]===0)bad();
+      s.tide[seat]=0;
+      s.anchors[seat]=false;
+      return;
+    }
     if (cmd !== "find" || s.win !== null) bad();
     if (p?.tide !== undefined && p.tide !== s.tide[seat]) bad("STALE");
     const v = s.board[idx(p?.i, 25)];
@@ -797,6 +832,7 @@ const INKS: [string, string][] = [
   ["紫", "#c4a0f0"],
 ];
 interface CW extends MiniState {
+  rinses:[boolean,boolean];
   round: number;
   word: number;
   ink: number;
@@ -843,6 +879,7 @@ export const stroop: MiniDef<CW> = {
     const s: CW = {
       r: seed,
       round: 0,
+      rinses:[true,true],
       word: 0,
       ink: 1,
       cap: 2,
@@ -860,6 +897,7 @@ export const stroop: MiniDef<CW> = {
       layer = layers[s.steps[seat]];
     return {
       reflex: {
+        resource:s.rinses[seat] && s.locked[seat],
         readWord: layer === 1,
         cap: s.cap,
         layers,
@@ -871,7 +909,7 @@ export const stroop: MiniDef<CW> = {
         ? "十题都抢完了"
         : s.locked[seat]
           ? "你答错了，这题等 TA"
-          : ["选瓶身底色", "读标签上的字", "选瓶塞颜色"][layer],
+          : ["选冰淇淋颜色", "读标签上的字", "选顶部糖球颜色"][layer],
       turn: null,
       round: s.round,
       score: s.score,
@@ -897,6 +935,13 @@ export const stroop: MiniDef<CW> = {
     };
   },
   act(s, seat, cmd, p) {
+    if(cmd==="rinse"){
+      if(s.round>=CW_N || !s.rinses[seat] || !s.locked[seat])bad();
+      s.rinses[seat]=false;
+      s.locked[seat]=false;
+      s.steps[seat]=0;
+      return;
+    }
     if (cmd !== "ink" || s.round >= CW_N || s.locked[seat]) bad();
     const v = idx(p?.v, INKS.length);
     if (p?.step !== undefined && p.step !== s.steps[seat]) bad("STALE");
@@ -904,11 +949,11 @@ export const stroop: MiniDef<CW> = {
       s.steps[seat]++;
       if (s.steps[seat] < cwLayers(s, seat).length) return;
       s.score[seat]++;
-      s.log.push(`第 ${s.round + 1} 瓶 · ${who(seat)}调配成功`);
+      s.log.push(`第 ${s.round + 1} 杯 · ${who(seat)}调配成功`);
     } else {
       s.locked[seat] = true;
       if (!s.locked[other(seat)]) return;
-      s.log.push(`第 ${s.round + 1} 瓶 · 两人都调错了`);
+      s.log.push(`第 ${s.round + 1} 杯 · 两人都调错了`);
     }
     s.round++;
     if (s.round < CW_N) cwDeal(s);
@@ -1097,6 +1142,7 @@ export const mathrace: MiniDef<MR> = {
 // ---------- 拍七 ----------
 const p7Limit = (n: number) => (n < 30 ? 6000 : n < 60 ? 4500 : 3000);
 interface P7 extends MiniState {
+  swap:[boolean,boolean];
   n: number;
   round: number;
   rebound: boolean;
@@ -1120,6 +1166,7 @@ export const pat7: MiniDef<P7> = {
   clock: ["deadline"],
   init: (seed) => ({
     r: seed,
+    swap:[true,true],
     n: 1,
     round: 0,
     rebound: false,
@@ -1137,6 +1184,7 @@ export const pat7: MiniDef<P7> = {
       reflex: {
         deadline: s.deadline,
         roundMs: p7Limit(s.n),
+        resource:s.swap[seat] && !s.follow && s.n>=7,
         rebound: s.rebound,
         follow: s.follow,
       },
@@ -1178,9 +1226,18 @@ export const pat7: MiniDef<P7> = {
     };
   },
   act(s, seat, cmd, p, now) {
-    if (cmd !== "say" || p7Over(s)) bad();
+    if ((cmd !== "say" && cmd!=="pass") || p7Over(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (p7Expired(s, now)) return;
+    if(cmd==="pass"){
+      if(!s.swap[seat] || s.follow || s.n<7)bad();
+      s.swap[seat]=false;
+      s.turn=other(seat);
+      s.rebound=false;
+      s.round++;
+      s.deadline=now+p7Limit(s.n);
+      return;
+    }
     const beat = idx(p?.v, 2);
     if (beat === 1 && p7Beat(s.n) === 2 && !s.follow) {
       s.follow = true;

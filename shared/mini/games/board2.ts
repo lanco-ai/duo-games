@@ -23,6 +23,8 @@ const DECKS = [
   },
 ];
 interface MM extends MiniState {
+  swaps?: boolean[];
+  swapped?: number[];
   lens: [boolean, boolean];
   peek: number;
   history: number[];
@@ -74,6 +76,8 @@ export const memory: MiniDef<MM> = {
       score: mmScore(s),
       scoreLabel: s.theme,
       memory: {
+        swaps: s.swaps ?? [true, true],
+        swapped: s.swapped ?? [],
         combo: s.combo,
         turns: s.turns,
         lens: s.lens,
@@ -104,10 +108,24 @@ export const memory: MiniDef<MM> = {
     };
   },
   act(s, seat, cmd, p) {
-    if ((cmd !== "flip" && cmd !== "peek") || mmDone(s)) bad();
+    if ((cmd !== "flip" && cmd !== "peek" && cmd !== "swap") || mmDone(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, 20);
     if (s.owner[i] >= 0) bad();
+    if (cmd === "swap") {
+      if (!Number.isInteger(p?.i) || !Number.isInteger(p?.j)) bad();
+      const j = idx(p?.j, 20);
+      if (i === j || s.open.includes(i) || s.open.includes(j) || s.owner[j] >= 0 || s.swaps?.[seat] === false)
+        bad();
+      (s.swaps ??= [true, true])[seat] = false;
+      [s.cards[i], s.cards[j]] = [s.cards[j], s.cards[i]];
+      // Public card positions move. Preserve private glimpses without exposing either face.
+      const move = (k: number) => (k === i ? j : k === j ? i : k);
+      s.history = s.history.map(move);
+      s.peek = move(s.peek);
+      s.swapped = [i, j];
+      return;
+    }
     if (cmd === "peek") {
       if (!s.lens[seat] || s.open.includes(i)) bad();
       s.lens[seat] = false;
@@ -126,7 +144,10 @@ export const memory: MiniDef<MM> = {
       s.owner[a] = s.owner[b] = seat;
       s.open = [];
       s.combo++;
-      if ([8, 16].includes(s.owner.filter((v) => v >= 0).length)) s.lens = [true, true];
+      if ([8, 16].includes(s.owner.filter((v) => v >= 0).length)) {
+        s.lens = [true, true];
+        s.swaps = [true, true];
+      }
     } else {
       // The mismatched pair stays face up until the next flip.
       s.turn = other(seat);
@@ -157,6 +178,7 @@ export const memory: MiniDef<MM> = {
 
 // ---------- 播种棋 (Kalah) ----------
 interface KL extends MiniState {
+  roots?: boolean[];
   winds: [boolean, boolean];
   path: number[];
   home: number;
@@ -170,7 +192,7 @@ const STORE = [6, 13];
 const KL_MAP = [13, 12, 11, 10, 9, 8, 7, -1, -1, 0, 1, 2, 3, 4, 5, 6];
 const pitsOf = (seat: Seat) => (seat === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]);
 // Preview and commit intentionally use the same sow, steal and end-game sweep.
-function sow(s: KL, seat: Seat, pit: number, reverse = false) {
+function sow(s: KL, seat: Seat, pit: number, reverse = false, retain = false) {
   const before = s.pits[6] + s.pits[13];
   const path: number[] = [];
   s.path = path;
@@ -179,7 +201,12 @@ function sow(s: KL, seat: Seat, pit: number, reverse = false) {
   if (reverse) s.winds[seat] = false;
   let n = s.pits[pit],
     at = pit;
-  s.pits[pit] = 0;
+  s.pits[pit] = retain ? 1 : 0;
+  if (retain) {
+    s.roots = [...(s.roots ?? [true, true])];
+    s.roots[seat] = false;
+    n--;
+  }
   while (n) {
     at = (at + (reverse ? 13 : 1)) % 14;
     if (at === STORE[other(seat)]) continue;
@@ -195,7 +222,10 @@ function sow(s: KL, seat: Seat, pit: number, reverse = false) {
     s.pits[12 - at] = 0;
     s.pits[at] = 0;
   }
-  if ([16, 32].some((stage) => before < stage && s.pits[6] + s.pits[13] >= stage)) s.winds = [true, true];
+  if ([16, 32].some((stage) => before < stage && s.pits[6] + s.pits[13] >= stage)) {
+    s.winds = [true, true];
+    s.roots = [true, true];
+  }
   const empty = (q: Seat) => pitsOf(q).every((i) => s.pits[i] === 0);
   if (empty(0) || empty(1)) {
     for (const q of [0, 1] as Seat[])
@@ -223,12 +253,12 @@ export const kalah: MiniDef<KL> = {
   }),
   view(s, seat) {
     const can = !s.over && s.turn === seat;
-    const trials = (reverse: boolean) =>
+    const trials = (reverse: boolean, retain = false) =>
       can
         ? KL_MAP.map((pit) => {
-            if (!pitsOf(seat).includes(pit) || !s.pits[pit]) return null;
+            if (!pitsOf(seat).includes(pit) || s.pits[pit] <= (retain ? 1 : 0)) return null;
             const trial = { ...s, pits: [...s.pits] };
-            sow(trial, seat, pit, reverse);
+            sow(trial, seat, pit, reverse, retain);
             return {
               path: trial.path,
               counts: KL_MAP.map((p) => trial.pits[p] ?? 0),
@@ -247,6 +277,8 @@ export const kalah: MiniDef<KL> = {
       sowing: forward.map((x) => x && { counts: x.counts, gain: x.gain, again: x.again, final: x.final }),
       grove: {
         forward,
+        roots: s.roots ?? [true, true],
+        retain: s.roots?.[seat] === false ? [] : trials(false, true),
         winds: s.winds,
         back: s.winds[seat] ? trials(true) : [],
         path: s.path,
@@ -287,7 +319,9 @@ export const kalah: MiniDef<KL> = {
     if (!pitsOf(seat).includes(pit) || !s.pits[pit]) bad();
     const reverse = p?.reverse === true;
     if (reverse && !s.winds[seat]) bad();
-    sow(s, seat, pit, reverse);
+    const retain = p?.retain === true;
+    if (retain && (reverse || s.pits[pit] < 2 || s.roots?.[seat] === false)) bad();
+    sow(s, seat, pit, reverse, retain);
   },
   end(s) {
     if (!s.over) return null;
@@ -320,9 +354,10 @@ export const kalah: MiniDef<KL> = {
 // ---------- 海底寻宝 (battleship) ----------
 const SEA = 6;
 interface BS extends MiniState {
-  planted:[number,number];
-  sweep:[number[],number[]];
-  charge:[number,number];
+  probes?: boolean[];
+  planted: [number, number];
+  sweep: [number[], number[]];
+  charge: [number, number];
   ships: [number[][], number[][]];
   shots: [number[], number[]]; // shots fired by each seat at the other sea
   ready: [boolean, boolean];
@@ -340,9 +375,7 @@ function layout(s: { r: number }) {
         const across = rand(s) < 0.5,
           r = Math.floor(rand(s) * (across ? SEA : SEA - len + 1)),
           c = Math.floor(rand(s) * (across ? SEA - len + 1 : SEA)),
-          cells = [...Array(len).keys()].map((k) =>
-            across ? r * SEA + c + k : (r + k) * SEA + c,
-          );
+          cells = [...Array(len).keys()].map((k) => (across ? r * SEA + c + k : (r + k) * SEA + c));
         if (cells.some((x) => used.has(x))) continue;
         cells.forEach((x) => used.add(x));
         out.push(cells);
@@ -356,27 +389,39 @@ function layout(s: { r: number }) {
 const sunk = (ship: number[], shots: number[]) => ship.every((x) => shots.includes(x));
 const bsWinner = (s: BS) =>
   ([0, 1] as Seat[]).find((p) => s.ships[other(p)].every((sh) => sunk(sh, s.shots[p])));
-function scanArea(i:number, narrow:boolean){
-  return Array.from({length:36},(_,j)=>j).filter(j=>{
-    const dy=Math.abs(Math.floor(i/6)-Math.floor(j/6)),dx=Math.abs(i%6-j%6);
-    return narrow?dx+dy<=1:Math.max(dx,dy)<=1
-  })
+function scanArea(i: number, narrow: boolean) {
+  return Array.from({ length: 36 }, (_, j) => j).filter((j) => {
+    const dy = Math.abs(Math.floor(i / 6) - Math.floor(j / 6)),
+      dx = Math.abs((i % 6) - (j % 6));
+    return narrow ? dx + dy <= 1 : Math.max(dx, dy) <= 1;
+  });
 }
-function deepDive(s:BS, seat:Seat){
-  const foe=other(seat),shots=s.shots[seat],scan=s.sweep[seat],found=s.ships[foe].filter(ship=>sunk(ship,shots)).length;
-  const signals=[...s.ships[foe].flat(),s.planted[foe]];
+function deepDive(s: BS, seat: Seat) {
+  const foe = other(seat),
+    shots = s.shots[seat],
+    scan = s.sweep[seat],
+    found = s.ships[foe].filter((ship) => sunk(ship, shots)).length;
+  const signals = [...s.ships[foe].flat(), s.planted[foe]];
   return {
-    decoy:s.planted[seat],found,narrow:found>=2,charges:s.charge[seat],scan,
-    count:scan.filter(i=>!shots.includes(i)&&signals.includes(i)).length,
-    busted:shots.includes(s.planted[foe])?s.planted[foe]:-1
-  }
+    probes: s.probes?.[seat] !== false,
+    decoy: s.planted[seat],
+    found,
+    narrow: found >= 2,
+    charges: s.charge[seat],
+    scan,
+    count: scan.filter((i) => !shots.includes(i) && signals.includes(i)).length,
+    busted: shots.includes(s.planted[foe]) ? s.planted[foe] : -1,
+  };
 }
 export const treasure: MiniDef<BS> = {
   id: "m-treasure",
   init(seed) {
     const s: BS = {
       r: seed,
-      ships: [[], []], planted:[-1,-1], sweep:[[],[]],charge:[3,3],
+      ships: [[], []],
+      planted: [-1, -1],
+      sweep: [[], []],
+      charge: [3, 3],
       shots: [[], []],
       ready: [false, false],
       turn: (seed % 2) as Seat,
@@ -404,7 +449,7 @@ export const treasure: MiniDef<BS> = {
         };
       });
     return {
-      treasureTrip:deepDive(s,seat),
+      treasureTrip: deepDive(s, seat),
       status: setup
         ? s.ready[seat]
           ? "等 TA 摆好宝箱"
@@ -413,7 +458,10 @@ export const treasure: MiniDef<BS> = {
           ? "宝箱都找到了"
           : turnText(seat, s.turn),
       turn: setup || won !== undefined ? null : s.turn,
-      score: [0, 1].map((p) => s.ships[other(p as Seat)].filter((sh) => sunk(sh, s.shots[p])).length) as [number, number],
+      score: [0, 1].map((p) => s.ships[other(p as Seat)].filter((sh) => sunk(sh, s.shots[p])).length) as [
+        number,
+        number,
+      ],
       scoreLabel: "挖到的宝箱",
       // Only the owner gets their original layout, and only during setup.
       layout: setup && !s.ready[seat] ? s.ships[seat].map((ship) => ship.slice()) : undefined,
@@ -461,20 +509,35 @@ export const treasure: MiniDef<BS> = {
   act(s, seat, cmd, p) {
     const setup = !s.ready.every(Boolean);
     if (cmd === "arrange") {
-      if (!setup || s.ready[seat] || typeof p?.down !== "boolean" ||
-          !Number.isInteger(p.ship) || !Number.isInteger(p.i)) bad();
-      const fleet = s.ships[seat], ship = idx(p.ship, fleet.length), i = idx(p.i, SEA * SEA);
+      if (
+        !setup ||
+        s.ready[seat] ||
+        typeof p?.down !== "boolean" ||
+        !Number.isInteger(p.ship) ||
+        !Number.isInteger(p.i)
+      )
+        bad();
+      const fleet = s.ships[seat],
+        ship = idx(p.ship, fleet.length),
+        i = idx(p.i, SEA * SEA);
       const next = fleet[ship].map((_, k) => i + k * (p.down ? SEA : 1));
-      if (next.some((j) => j >= SEA * SEA || (!p.down && Math.floor(j / SEA) !== Math.floor(i / SEA)) ||
-          fleet.some((cells, n) => n !== ship && cells.includes(j)))) bad();
+      if (
+        next.some(
+          (j) =>
+            j >= SEA * SEA ||
+            (!p.down && Math.floor(j / SEA) !== Math.floor(i / SEA)) ||
+            fleet.some((cells, n) => n !== ship && cells.includes(j)),
+        )
+      )
+        bad();
       fleet[ship] = next;
-      if(next.includes(s.planted[seat]))s.planted[seat]=-1;
+      if (next.includes(s.planted[seat])) s.planted[seat] = -1;
       return;
     }
     if (cmd === "shuffle") {
       if (!setup || s.ready[seat]) bad();
       s.ships[seat] = layout(s);
-      s.planted[seat]=-1;
+      s.planted[seat] = -1;
       return;
     }
     if (cmd === "ready") {
@@ -482,32 +545,51 @@ export const treasure: MiniDef<BS> = {
       s.ready[seat] = true;
       return;
     }
-    if(cmd==="decoy"){
-      if(!setup||s.ready[seat]||!Number.isInteger(p?.i))bad();
-      const i=idx(p.i,36);
-      if(s.ships[seat].flat().includes(i))bad();
-      s.planted[seat]=s.planted[seat]===i?-1:i;
+    if (cmd === "decoy") {
+      if (!setup || s.ready[seat] || !Number.isInteger(p?.i)) bad();
+      const i = idx(p.i, 36);
+      if (s.ships[seat].flat().includes(i)) bad();
+      s.planted[seat] = s.planted[seat] === i ? -1 : i;
       return;
     }
-    if(cmd==="sonar"){
-      if(setup||bsWinner(s)!==undefined||!Number.isInteger(p?.i)||s.charge[seat]<3)bad();
-      if(seat!==s.turn)bad("NOT_YOUR_TURN");
-      const i=idx(p.i,36);
-      if(s.shots[seat].includes(i))bad();
-      const narrow=s.ships[other(seat)].filter(ship=>sunk(ship,s.shots[seat])).length>=2;
-      s.sweep[seat]=scanArea(i,narrow);
-      s.charge[seat]=0;
+    if (cmd === "sonar") {
+      if (setup || bsWinner(s) !== undefined || !Number.isInteger(p?.i) || s.charge[seat] < 3) bad();
+      if (seat !== s.turn) bad("NOT_YOUR_TURN");
+      const i = idx(p.i, 36);
+      if (s.shots[seat].includes(i)) bad();
+      const narrow = s.ships[other(seat)].filter((ship) => sunk(ship, s.shots[seat])).length >= 2;
+      s.sweep[seat] = scanArea(i, narrow);
+      s.charge[seat] = 0;
       return;
     }
     if (cmd !== "dig" || setup || bsWinner(s) !== undefined) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, SEA * SEA);
     if (s.shots[seat].includes(i)) bad();
+    if (p?.extra !== undefined) {
+      if (!Number.isInteger(p.i) || !Number.isInteger(p.extra)) bad();
+      const j = idx(p.extra, 36);
+      if (
+        s.probes?.[seat] === false ||
+        s.shots[seat].includes(j) ||
+        Math.abs((j % 6) - (i % 6)) + Math.abs(Math.floor(j / 6) - Math.floor(i / 6)) !== 1
+      )
+        bad();
+      (s.probes ??= [true, true])[seat] = false;
+      const hits = [i, j].filter((k) => s.ships[other(seat)].flat().includes(k)).length;
+      s.shots[seat].push(i, j);
+      s.note = "玩家 " + (seat + 1) + " 双钩命中 " + hits + " 格" + (hits === 2 ? "，继续挖" : "，换手");
+      if (hits < 2) {
+        s.charge[seat] = Math.min(3, s.charge[seat] + 2 - hits);
+        s.turn = other(seat);
+      }
+      return;
+    }
     s.shots[seat].push(i);
     const ship = s.ships[other(seat)].find((sh) => sh.includes(i));
     if (!ship) {
-      s.charge[seat]=Math.min(3,s.charge[seat]+1);
-      s.note = i===s.planted[other(seat)]?`玩家 ${seat+1} 碰到假信标`:`玩家 ${seat + 1} 挖空了`;
+      s.charge[seat] = Math.min(3, s.charge[seat] + 1);
+      s.note = i === s.planted[other(seat)] ? `玩家 ${seat + 1} 碰到假信标` : `玩家 ${seat + 1} 挖空了`;
       s.turn = other(seat);
     } else
       s.note = sunk(ship, s.shots[seat])

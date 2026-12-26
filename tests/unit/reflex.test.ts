@@ -30,7 +30,9 @@ describe("reflex mechanics", () => {
       expect(s.until - t).toBe(1300 - 35 * (n - 1));
       whack.act(s, 0, "whack", { i: s.mole }, n === 1 ? s.until : t + 110);
     }
-    expect(s.score).toEqual([27, 0]);
+    // First hit expired. The 19 valid hits include four crowns and six completed streaks.
+    expect(s.chain).toEqual([19, 0]);
+    expect(s.score).toEqual([19 + 4 * 2 + 6, 0]);
     expect(whack.end(s)?.stats.winner).toBe(0);
   });
   it("shows the decoy without revealing when the heart will appear", () => {

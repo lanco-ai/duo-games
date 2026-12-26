@@ -43,6 +43,8 @@ const strategy = ids(
 const workshop = ids(
   "sweeper lights 24 slider nonogram bomb pixeltrace hotpotato numbomb coins spot pipes hanzi blockduo arrows wavelength",
 );
+// Only public boards where the partner can act during a turn.
+const partnerActions = ids("pig sweeper lights wordchain simon hotpotato stack");
 const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles, campus: Campus };
 
 // One screen for every mini game: the rules module describes the board,
@@ -54,11 +56,11 @@ export default function MiniStage(p: GameProps) {
   // When both act at once, the two players take turns holding the phone.
   const [holder, setHolder] = useState<Seat>(p.seat);
   const localSeat = p.local?.seat;
-  const useLocal =
-    shared &&
-    (main.turn === null || main.turn === undefined
-      ? holder === localSeat
-      : main.turn === localSeat);
+  const [visiting, visit] = useState(false);
+  const partner = shared && main.turn != null && partnerActions.has(p.view.kind);
+  useEffect(() => visit(false), [main.turn, main.round, p.view.run, shared]);
+  const actor = main.turn ?? holder;
+  const useLocal = shared && (partner && visiting ? 1 - actor : actor) === localSeat;
   const seat: Seat = useLocal ? (localSeat as Seat) : p.seat;
   return (
     <Pane
@@ -68,9 +70,11 @@ export default function MiniStage(p: GameProps) {
       v={useLocal ? (p.local!.view!.data.mini as MiniView) : main}
       send={useLocal ? p.local!.send : p.send}
       swap={
-        shared && (main.turn === null || main.turn === undefined)
-          ? () => setHolder((1 - seat) as Seat)
-          : null
+        partner
+          ? () => visit(!visiting)
+          : shared && main.turn == null
+            ? () => setHolder((1 - seat) as Seat)
+            : null
       }
       handed={shared && useLocal}
     />
@@ -337,7 +341,9 @@ function Pane({
       </p>
       {swap && (
         <div class="mini-buttons">
-          <button onClick={swap}>把手机交给 {ta}</button>
+          <button disabled={off} onClick={swap}>
+            {v.turn == null ? "把手机交给 " : seat === v.turn ? "搭档操作 · " : "回到回合 · "}{ta}
+          </button>
         </div>
       )}
       <Suspense fallback={<p class="stage-loading">正在铺好桌面…</p>}>

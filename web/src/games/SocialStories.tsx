@@ -1,10 +1,28 @@
+import hallstatt from "./album/hallstatt.webp";
+import fuji from "./album/mount-fuji.webp";
+import venice from "./album/venice-canal.webp";
+import wall from "./album/great-wall-of-china.webp";
+import alps from "./album/lago-di-braies.webp";
+import santorini from "./album/santorini.webp";
 import { useEffect, useState } from "preact/hooks";
 import type { Props } from "./SocialTables";
 import type { ChatTable } from "../../../shared/mini/games/chat";
 import type { TripTable } from "../../../shared/mini/games/coop2";
 import { bare } from "../../../shared/mini/kit";
-import { Backdrop, Token } from "./StoryArt";
+import {
+  Backdrop,
+  Token,
+  Postcard,
+  Castle,
+  Theatre,
+  Evidence,
+  Bouquet,
+  roseColors,
+  TrainMap,
+  CoralSea,
+} from "./StoryArt";
 import "./social-stories.css";
+import "./social-atlas.css";
 type Data = ChatTable | TripTable;
 type Card<K extends Data["kind"]> = Props & { d: Extract<Data, { kind: K }> };
 const unpack = (v: Props["v"]) => ({
@@ -58,24 +76,63 @@ function Frame({
     </div>
   );
 }
+function Caption({ name, n, max }: { name: string; n: number; max: number }) {
+  return (
+    <div class="sa-head">
+      <b>{name}</b>
+      <span>
+        {Array.from({ length: max }, (_, i) => (
+          <i data-step={n > i ? "done" : n === i ? "here" : ""} />
+        ))}
+      </span>
+      <b>
+        {Math.min(n + 1, max)} / {max}
+      </b>
+    </div>
+  );
+}
+function Options({
+  labels,
+  selected,
+  choose,
+  disabled = false,
+}: {
+  labels: string[];
+  selected: number;
+  choose: (n: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div class="sa-options">
+      {labels.map((t, i) => (
+        <button
+          disabled={disabled}
+          aria-pressed={i === selected}
+          onClick={() => choose(i)}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
 function Predict({ v, d, seat, off, act }: Card<"predict">) {
-  const [me, self] = useState(-1),
+  const [star, bet] = useState(false),
+    [me, self] = useState(-1),
     [them, guess] = useState(-1),
     [reading, set] = useState(-1);
   const n = v.round ?? 0,
     locked = d.mine !== null;
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={d.chapter}
-        tag={"第 " + (n + 1) + " / 8 张"}
-        meter={n}
-      />
+      <Caption name={d.chapter} n={n} max={8} />
       <div class="se-split">
         {d.options.map((opt, i) => (
           <div class="se-oracle">
-            <b>{opt}</b>
+            <div class="sa-sky">
+              <Postcard sky={(n >= 3 ? 2 : 0) + i} />
+              <b>{opt}</b>
+            </div>
             <button
               disabled={off || locked}
               aria-pressed={(d.mine?.[0] ?? me) === i}
@@ -110,11 +167,29 @@ function Predict({ v, d, seat, off, act }: Card<"predict">) {
         </>
       )}
       <button
+        class="sa-comet"
+        disabled={off || locked || !d.available}
+        aria-pressed={locked ? d.allIn : star}
+        onClick={() => bet(!star)}
+      >
+        <svg width="35" height="32" viewBox="0 0 36 32" aria-hidden="true">
+          <path d="M2 4L24 17L14 30Z" fill="#ffae7b" />
+          <path
+            d="M26 11L29 17L35 19L30 23L30 30L23 27L17 30L18 23L13 17L21 17Z"
+            fill="#ffe084"
+            stroke="#6d4150"
+          />
+        </svg>
+        {d.available ? "押一次流星 · 猜中我 +1，错了 TA +1" : "流星已划过"}
+      </button>
+      <button
         class="se-yes"
         disabled={
           off || locked || me < 0 || them < 0 || (n >= 3 && reading < 0)
         }
-        onClick={() => act("pick", { v: me * 2 + them, read: reading === 1 })}
+        onClick={() =>
+          act("pick", { v: me * 2 + them, read: reading === 1, allIn: star })
+        }
       >
         {locked ? "已密封 · 等 TA" : "封存预测"}
       </button>
@@ -129,23 +204,44 @@ function Predict({ v, d, seat, off, act }: Card<"predict">) {
     </>
   );
 }
+const memories = [hallstatt, fuji, venice, wall, alps, santorini];
 function Never({ d, v, act, off }: Card<"never">) {
-  const [keep, toggle] = useState(false),
+  const [route, pick] = useState(0),
+    [keep, toggle] = useState(false),
     n = v.round ?? 0;
   const { text } = unpack(v);
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={
-          ["开场", "转场", "终场"][n < 3 ? 0 : n < 7 ? 1 : 2] + " · " + d.fork
-        }
-        tag={"第 " + (n + 1) + " / 10 帧"}
-        meter={d.album.length}
-      />
-      <div class="se-film">
+      <Caption name={d.fork + " · 同行 " + d.matches} n={n} max={10} />
+      <div class="sa-photo">
+        <div>
+          <img alt="" src={memories[n % 6]} />
+          <b>
+            {
+              [
+                "哈尔施塔特",
+                "富士山",
+                "威尼斯",
+                "长城",
+                "布莱埃斯湖",
+                "圣托里尼",
+              ][n % 6]
+            }
+          </b>
+        </div>
         <strong>{text}</strong>
       </div>
+      {n < 9 && (
+        <>
+          <small>选下张照片的主题 · 两人选中同一站才改道</small>
+          <Options
+            labels={["随缘", "日常", "彼此", "远行"]}
+            selected={d.mine === null ? route : d.route}
+            choose={pick}
+            disabled={off || d.mine !== null}
+          />
+        </>
+      )}
       <button
         aria-pressed={keep}
         disabled={off || d.mine !== null}
@@ -158,7 +254,7 @@ function Never({ d, v, act, off }: Card<"never">) {
           <button
             disabled={off || d.mine !== null}
             aria-pressed={d.mine === i}
-            onClick={() => act("say", { v: i, keep })}
+            onClick={() => act("say", { v: i, keep, route })}
           >
             {t}
           </button>
@@ -176,15 +272,19 @@ function Never({ d, v, act, off }: Card<"never">) {
         <summary>
           本局相册 {d.album.length} 帧 · 共同经历 {d.both} 件
         </summary>
-        {d.album.map((line) => (
-          <p>{line}</p>
+        {d.album.map((line, i) => (
+          <p class="sa-snap">
+            <img src={memories[d.photos[i] % 6]} alt="" />
+            {line}
+          </p>
         ))}
       </details>
     </>
   );
 }
 function Compliment({ d, v, act, off }: Card<"compliment">) {
-  const [line, set] = useState(""),
+  const [flower, bloom] = useState<number | null>(null),
+    [line, set] = useState(""),
     [gift, pick] = useState(0);
   const { text, box } = unpack(v);
   const rates = v.blocks.find((b) => b.b === "choices");
@@ -192,12 +292,34 @@ function Compliment({ d, v, act, off }: Card<"compliment">) {
     line.includes(d.topic) && line.includes(d.stamp) && [...line].length <= 40;
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={["花苞", "初绽", "盛放"][Math.floor(d.n / 2)] + " · 花笺接力"}
-        tag={"第 " + (d.n + 1) + " / 6 封"}
-        meter={d.petals.reduce((a, b) => a + b, 0)}
+      <Caption
+        name={
+          ["花苞", "初绽", "盛放"][Math.floor(d.n / 2)] + " · 同色 " + d.links
+        }
+        n={d.n}
+        max={6}
       />
+      <div class="sa-planter">
+        <Bouquet colors={d.colors} current={flower ?? -1} petals={d.petals} />
+      </div>
+      {(box || (rates && d.hasFlower)) && (
+        <>
+          <small>
+            {box ? "可藏一朵花进信里" : "猜 TA 藏了哪种花"} · 同色多赠一颗心
+          </small>
+          <div class="sa-flowers">
+            {roseColors.map((c, i) => (
+              <button
+                aria-pressed={flower === i}
+                onClick={() => bloom(flower === i ? null : i)}
+              >
+                <i style={{ background: c }} />
+                {["珊瑚", "金黄", "紫藤"][i]}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {text ? (
         <strong class="se-letter">{text}</strong>
       ) : (
@@ -233,7 +355,7 @@ function Compliment({ d, v, act, off }: Card<"compliment">) {
           <button
             class="se-yes"
             disabled={off || !valid}
-            onClick={() => act("say", { text: line, gift })}
+            onClick={() => act("say", { text: line, gift, color: flower })}
           >
             送出花笺 · {[...line].length}/40
           </button>
@@ -247,7 +369,10 @@ function Compliment({ d, v, act, off }: Card<"compliment">) {
           </b>
           <div class="se-three">
             {rates.items.map(({ v }) => (
-              <button disabled={off} onClick={() => act("rate", { v })}>
+              <button
+                disabled={off}
+                onClick={() => act("rate", { v, color: flower })}
+              >
                 <span class="se-flower">{"✿".repeat(Number(v))}</span>
                 {v} 颗心
               </button>
@@ -261,38 +386,69 @@ function Compliment({ d, v, act, off }: Card<"compliment">) {
   );
 }
 function Chain({ d, act, off, v }: Card<"wordchain">) {
-  const [line, set] = useState(""),
+  const [supply, send] = useState(""),
+    [line, set] = useState(""),
     [track, pick] = useState(0),
     [give, sure] = useState(false);
   const { buttons, box } = unpack(v),
     n = d.words.length;
+  const tracks = d.letter ? [...d.next, d.letter] : d.next;
   const clean = bare(line),
     valid =
       /^[一-鿿]{2,6}$/.test(clean) &&
-      clean.startsWith(d.next[track]) &&
+      clean.startsWith(tracks[track]) &&
       !d.words.includes(clean) &&
       clean.length >= d.minimum;
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title="接龙列车"
-        tag={"第 " + n + " / 30 站"}
-        meter={n}
+      <Caption
+        name={
+          ["青山线", "落日线", "星夜线"][Math.min(2, Math.floor((n - 1) / 10))]
+        }
+        n={(n - 1) % 10}
+        max={10}
       />
-      <div class="se-cars">
-        {d.words.slice(-4).map((t) => (
-          <b>{t}</b>
-        ))}
+      <div class="sa-route">
+        <TrainMap stop={n} />
+        <div class="se-cars">
+          {d.words.slice(-4).map((t) => (
+            <b>{t}</b>
+          ))}
+        </div>
       </div>
+      {d.canSend && (
+        <>
+          <b>给 TA 送个可选的开头字 · 每条线一次</b>
+          <div class="se-question">
+            <Input
+              hint="填一个汉字，比如「春」"
+              value={supply}
+              set={send}
+              limit={1}
+            />
+            <button
+              disabled={off || !/^[一-鿿]$/.test(supply.trim())}
+              onClick={() => act("supply", { letter: supply })}
+            >
+              送字
+            </button>
+          </div>
+        </>
+      )}
+      {d.letter && (
+        <b>
+          {box ? "TA 给你送来" : "已送出"}「{d.letter}」
+        </b>
+      )}
       {box && (
         <>
           <div class="se-tools">
-            {d.next.map(
+            {tracks.map(
               (t, i) =>
                 (i === 0 ||
                   (i === 1 && d.reverse) ||
-                  (i >= 2 && d.transfer)) && (
+                  (i >= 2 && i < 5 && d.transfer) ||
+                  i === 5) && (
                   <button
                     aria-pressed={track === i}
                     onClick={() => {
@@ -300,13 +456,14 @@ function Chain({ d, act, off, v }: Card<"wordchain">) {
                       set(t);
                     }}
                   >
-                    {i === 0 ? "尾" : i === 1 ? "首" : "换"} · {t}
+                    {i === 0 ? "尾" : i === 1 ? "首" : i === 5 ? "赠" : "换"} ·{" "}
+                    {t}
                   </button>
                 ),
             )}
           </div>
           <Input
-            hint={d.next[track] + " 开头，至少 " + d.minimum + " 个字"}
+            hint={tracks[track] + " 开头，至少 " + d.minimum + " 个字"}
             value={line}
             set={set}
             limit={8}
@@ -318,7 +475,8 @@ function Chain({ d, act, off, v }: Card<"wordchain">) {
               act("say", {
                 text: line,
                 reverse: track === 1,
-                ...(track >= 2 ? { transfer: track - 2 } : {}),
+                supply: track === 5,
+                ...(track >= 2 && track < 5 ? { transfer: track - 2 } : {}),
               })
             }
           >
@@ -326,7 +484,7 @@ function Chain({ d, act, off, v }: Card<"wordchain">) {
               ? d.words.includes(clean)
                 ? "这个词已经用过"
                 : "请用「" +
-                  d.next[track] +
+                  tracks[track] +
                   "」开头的 " +
                   d.minimum +
                   " 至 6 字词"
@@ -359,26 +517,47 @@ function Chain({ d, act, off, v }: Card<"wordchain">) {
   );
 }
 function Story({ d, v, act, off }: Card<"story">) {
-  const [line, set] = useState(""),
+  const [cue, setCue] = useState(0),
+    [line, set] = useState(""),
     [motif, pick] = useState(0);
   const { log, box } = unpack(v);
   const chosen = line.includes(d.keys[motif])
     ? motif
     : d.keys.findIndex((t) => line.includes(t));
-  const valid = chosen >= 0 && line.includes(d.echo) && [...line].length <= 40;
+  const cues = ["自由", "问句", "感叹", "对白"];
+  const valid =
+    [/.+/u, /[？?]/u, /[！!]/u, /[“「"].+[”」"]/u][d.cue].test(line) &&
+    chosen >= 0 &&
+    line.includes(d.echo) &&
+    [...line].length <= 40;
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={
+      <Caption
+        name={
           ["起笔", "遇见", "线索", "冲突", "意外", "转折", "回响", "终章"][d.n]
         }
-        tag={"第 " + (d.n + 1) + " / 8 页"}
-        meter={d.n}
+        n={d.n}
+        max={8}
       />
-      <div class="se-book">
-        {log.at(-1) ?? "在你的第一句话里，藏一件结局才会再出现的东西。"}
+      <div class="sa-tale">
+        <div>
+          <Castle page={d.n} />
+        </div>
+        <section>
+          <small>
+            {log.length
+              ? "上页 · " + cues[d.cues.at(-1) ?? 0]
+              : "故事从这里开始"}
+          </small>
+          <p>{log.at(-1) ?? "写下第一句，藏好一件结尾时会再次出现的东西。"}</p>
+        </section>
       </div>
+      {d.cue !== 0 && (
+        <b>
+          本页写{cues[d.cue]} ·{" "}
+          {["", "加问号", "加感叹号", "用引号包住对白"][d.cue]}
+        </b>
+      )}
       {d.echo && (
         <b>
           {d.n >= 6 ? "回收伏笔" : "承接上句"} · {d.echo}
@@ -407,10 +586,16 @@ function Story({ d, v, act, off }: Card<"story">) {
             set={set}
             hint={d.echo ? "用上承接词和任一新词" : "把一个新词写进故事"}
           />
+          {d.n < 7 && (
+            <>
+              <small>给 TA 的下一页定个语气</small>
+              <Options selected={cue} choose={setCue} labels={cues} />
+            </>
+          )}
           <button
             class="se-yes"
             disabled={off || !valid}
-            onClick={() => act("write", { text: line, motif: chosen })}
+            onClick={() => act("write", { text: line, motif: chosen, cue })}
           >
             写进绘本 · {[...line].length}/40
           </button>
@@ -424,7 +609,7 @@ function Story({ d, v, act, off }: Card<"story">) {
           <summary>从头翻阅</summary>
           {log.map((t, i) => (
             <p>
-              {i + 1} · {t}
+              {i + 1} · {cues[d.cues[i]]} · {t}
             </p>
           ))}
         </details>
@@ -453,17 +638,20 @@ const emoji = [
   "🚢🌊🧊🧢👧👑🍎🐵🗻🧙❄️🦁",
   "🐟🐸🍑🐎🐓🕊️🐶🏃⬆️⬇️💧🪨",
   "1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 0️⃣ 🐲 🐯",
+  "🦌🏹🦅🪶🦜🪞🥛📅🌙🚪🤫👑",
 ];
 
 function Detective({ d, v, act, off, seat }: Card<"twentyq">) {
   const { grid, text, box, buttons } = unpack(v);
-  const [mode, setMode] = useState(0),
+  const [sector, zone] = useState(-1),
+    [mode, setMode] = useState(0),
     [marks, note] = useState<number[]>([]),
     [scan, choose] = useState<number[]>([]),
     [pick, set] = useState(-1),
     [q, type] = useState("");
   useEffect(() => {
     setMode(0);
+    zone(-1);
     choose([]);
     set(-1);
     type("");
@@ -471,24 +659,53 @@ function Detective({ d, v, act, off, seat }: Card<"twentyq">) {
   const me = d.part === seat,
     secret = grid.cmd === "secret",
     can = grid.cells.some((c) => c.on);
+  const redSide = (i: number) =>
+    sector === 0
+      ? i % 4 < 2
+      : sector === 1
+        ? i < grid.cells.length / 2
+        : (i + Math.floor(i / 4)) % 2 === 0;
   const toggle = (arr: number[], n: number) =>
     arr.includes(n) ? arr.filter((x) => x !== n) : [...arr, n];
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={d.part ? "月夜案卷" : "黄昏案卷"}
-        tag={"问 " + d.asked + "/10 · 错 " + d.wrong + "/3"}
-        meter={d.asked}
-      />
+      <div class="sa-dossier">
+        <span>
+          <svg viewBox="0 0 42 39" aria-hidden="true">
+            <circle
+              cx="16"
+              cy="15"
+              r="12"
+              fill="#ffedbd"
+              stroke="#e89955"
+              stroke-width="3"
+            />
+            <path
+              d="M25 24L36 34"
+              stroke="#ffcc79"
+              stroke-width="7"
+              stroke-linecap="round"
+            />
+            <path fill="#755457" d="M9 15Q16 5 23 15Q16 25 9 15" />
+            <circle cx="16" cy="15" r="2.5" fill="#fff" />
+          </svg>
+          {d.part ? "月夜" : "黄昏"}档案
+        </span>
+        <b>问 {d.asked}/10</b>
+        <b>失误 {d.wrong}/3</b>
+      </div>
       {text && <strong>{text}</strong>}
       {can && me && (
         <div class="se-three">
           {["猜答案", "做笔记", "排查 ×" + d.scans].map((t, i) => (
             <button
-              disabled={i === 2 && (!d.scans || !box)}
+              disabled={
+                i === 2 &&
+                (!d.scans || !box || grid.cells.filter((c) => c.on).length <= 3)
+              }
               aria-pressed={mode === i}
               onClick={() => {
+                zone(-1);
                 setMode(i);
                 set(-1);
                 choose([]);
@@ -499,10 +716,56 @@ function Detective({ d, v, act, off, seat }: Card<"twentyq">) {
           ))}
         </div>
       )}
-      <div class="se-shelf">
+      {box && d.sector < 0 && grid.cells.filter((c) => c.on).length > 1 && (
+        <div class="sa-cut">
+          <Options
+            labels={[
+              "不切分",
+              "左右区",
+              "上下区",
+              ...(d.part ? ["交错区"] : []),
+            ]}
+            selected={sector + 1}
+            choose={(i) => {
+              zone(i - 1);
+              setMode(0);
+              set(-1);
+              choose([]);
+            }}
+          />
+        </div>
+      )}
+      <div
+        class="se-shelf"
+        data-active={!!box || !!text}
+        data-split={sector}
+        data-rows={grid.cells.length / 4}
+      >
+        <Evidence
+          count={grid.cells.length}
+          sector={sector}
+          red={redSide}
+          chain={scan}
+          dim={grid.cells.flatMap((c, i) => (c.dim ? [i] : []))}
+        />
+
         {grid.cells.map((c, i) => (
           <button
-            disabled={!c.on || off}
+            style={{
+              "--tilt": [-6, 4, -2, 6, 5, -3, 7, -4][i % 8] + "deg",
+              "--drift": [3, -4, 3, -3, -3, 4, -2, 2][i % 8] + "px",
+            }}
+            disabled={!c.on || off || sector >= 0}
+            data-side={
+              sector < 0
+                ? i % 4 < 2
+                  ? "red"
+                  : "blue"
+                : redSide(i)
+                  ? "red"
+                  : "blue"
+            }
+            data-zone={sector < 0 ? "" : redSide(i) ? "red" : "blue"}
             class={c.dim ? "se-banned" : marks.includes(i) ? "se-pencil" : ""}
             aria-pressed={c.hl === 1 || pick === i || scan.includes(i)}
             onClick={() => {
@@ -515,13 +778,29 @@ function Detective({ d, v, act, off, seat }: Card<"twentyq">) {
               set(i);
             }}
           >
+            <i>{String(i + 1).padStart(2, "0")}</i>
             <Token name={c.t!} />
             {c.t?.split(" ")[1]}
           </button>
         ))}
       </div>
       {can &&
-        (mode === 1 ? (
+        (sector >= 0 ? (
+          <button
+            class="se-yes"
+            disabled={
+              off ||
+              !["red", "blue"].every((side) =>
+                grid.cells.some(
+                  (c, i) => c.on && redSide(i) === (side === "red"),
+                ),
+              )
+            }
+            onClick={() => act("sector", { v: sector })}
+          >
+            锁定分区 · 问一次
+          </button>
+        ) : mode === 1 ? (
           <small>只有你看得到划除的物品，点一次恢复。</small>
         ) : mode === 2 ? (
           <button
@@ -577,7 +856,9 @@ function Detective({ d, v, act, off, seat }: Card<"twentyq">) {
 }
 function Letters({ v, off, d, act }: Card<"madlibs">) {
   const { box } = unpack(v);
-  const [one, set] = useState(""),
+  const [scene, stage] = useState(0),
+    [ending, seal] = useState(0),
+    [one, set] = useState(""),
     [two, other] = useState(""),
     [focus, tab] = useState(0);
   const both = d.duet && d.pending.length === 0;
@@ -591,26 +872,64 @@ function Letters({ v, off, d, act }: Card<"madlibs">) {
         [...two].length <= 10));
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title="秘密邮袋"
-        tag={"第 " + (d.done + 1) + " / 4 封"}
-        meter={d.filled}
-      />
-      <div class="se-stamps">
-        {[0, 1, 2].map((i) => (
-          <b class={i === d.filled ? "open" : ""}>
-            {i < d.filled ? "已封" : i < d.done ? "双选" : "单词"}
+      <Caption name="夜间邮局" n={d.done} max={4} />
+      <div class="sa-type">
+        <div class="sa-note">
+          <b>
+            {
+              ["私人信件", "末班车上", "月球之夜", "十年之后"][
+                d.filled || !box ? d.scene : scene
+              ]
+            }
           </b>
-        ))}
+          {[0, 1, 2].map((i) => (
+            <span data-here={d.filled === i}>
+              <i>{i + 1}</i>
+              {i < d.filled
+                ? "已封存"
+                : i === d.filled
+                  ? (box?.hint ??
+                    (d.pending.length ? "请挑一个词" : "等 TA 填词"))
+                  : i < d.done
+                    ? "双选"
+                    : "单词"}
+            </span>
+          ))}
+        </div>
+        <div class="sa-roller" />
+        <div class="sa-keys">
+          {Array.from({ length: 24 }, () => (
+            <i />
+          ))}
+        </div>
       </div>
+      {!d.filled && box && (
+        <>
+          <small>发件人选开场，写完三个词才揭晓全文</small>
+          <Options
+            selected={scene}
+            choose={stage}
+            labels={["原文", "末班车", "月球", "十年后"]}
+          />
+        </>
+      )}
+      {d.filled === 2 && (d.pending.length > 0 || (box && !both)) && (
+        <>
+          <small>最后一位落笔人，给结尾盖章</small>
+          <Options
+            selected={ending}
+            choose={seal}
+            labels={["原文", "藏票", "流星", "大笑"]}
+          />
+        </>
+      )}
       {d.pending.length > 0 ? (
         <div class="se-split">
           {d.pending.map((t, i) => (
             <button
               class="se-letter"
               disabled={off}
-              onClick={() => act("pick", { v: i })}
+              onClick={() => act("pick", { v: i, ending })}
             >
               {t}
             </button>
@@ -618,7 +937,6 @@ function Letters({ v, off, d, act }: Card<"madlibs">) {
         </div>
       ) : box ? (
         <>
-          <strong>{box.hint}</strong>
           <div class="se-question" data-two={both}>
             <Input
               hint={both ? "词语 A" : box.hint}
@@ -662,7 +980,12 @@ function Letters({ v, off, d, act }: Card<"madlibs">) {
             class="se-yes"
             disabled={off || !valid}
             onClick={() =>
-              act("fill", { text: one, ...(both ? { alt: two } : {}) })
+              act("fill", {
+                scene,
+                ending,
+                text: one,
+                ...(both ? { alt: two } : {}),
+              })
             }
           >
             {both ? "寄两个词让 TA 选" : "密封这个词"}
@@ -680,7 +1003,8 @@ const segment = (s: string) =>
 const panes = emoji.map((line) => segment(line.replace(/\s/g, "")));
 function Reel({ v, d, off, act }: Card<"emojiguess">) {
   const { text, box } = unpack(v);
-  const [line, set] = useState(""),
+  const [placed, place] = useState<number[]>([]),
+    [line, set] = useState(""),
     [page, flip] = useState(0);
   const draw = box?.cmd === "clue",
     value = line.replace(/\s/g, ""),
@@ -696,23 +1020,78 @@ function Reel({ v, d, off, act }: Card<"emojiguess">) {
     : bare(value) && [...value].length <= 12;
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={d.request ? "补拍镜头" : "表情放映室"}
-        tag={"第 " + (d.n + 1) + " / 6 场 · 剩 " + (3 - d.tries) + " 次"}
-        meter={d.n}
-      />
-      <div class="se-film">
-        <strong>{text || (draw ? line || "等待第一帧" : "等 TA 发图")}</strong>
-        {d.extra && <strong>＋ {d.extra}</strong>}
-        {d.hint && <b>{d.hint}</b>}
+      <Caption name={d.request ? "补拍中" : "双人片场"} n={d.n} max={6} />
+      <div class="sa-cinema">
+        <div class="sa-proscenium">
+          <Theatre
+            playing={!!text || count > 0}
+            show={d.n + 1}
+            tries={3 - d.tries}
+          />
+          <div class="sa-screen">
+            {draw ? (
+              <>
+                {Array.from({ length: d.limit }, (_, i) => (
+                  <button
+                    disabled={!segment(value)[i]}
+                    aria-label={"移除第 " + (i + 1) + " 帧"}
+                    onClick={() =>
+                      set(
+                        segment(value)
+                          .filter((_, j) => j !== i)
+                          .join(""),
+                      )
+                    }
+                  >
+                    {segment(value)[i] ?? <small>{i + 1}</small>}
+                  </button>
+                ))}
+              </>
+            ) : (
+              <strong>{text || "等待开拍"}</strong>
+            )}
+          </div>
+        </div>
+        {d.extra && <strong>补拍　{d.extra}</strong>}
+        {d.request && draw && <small>原镜头　{text}</small>}
+        <small>
+          {draw ? "点镜头删除 · 拍好后发送" : d.hint || "猜一猜镜头里的故事"}
+        </small>
       </div>
+      {d.tiles.length > 0 && box && !draw && (
+        <div class="sa-tiles">
+          {d.tiles.map((t, i) => (
+            <button
+              disabled={placed.includes(i)}
+              onClick={() => {
+                set(line + t);
+                place([...placed, i]);
+              }}
+            >
+              {t}
+            </button>
+          ))}
+          <button
+            onClick={() => {
+              set("");
+              place([]);
+            }}
+          >
+            清空
+          </button>
+        </div>
+      )}
+      {d.maySpell && (
+        <button disabled={off} onClick={() => act("spell")}>
+          打开拼字板 · 整局一次
+        </button>
+      )}
       {box && (
         <>
           {draw && (
             <>
               <div class="se-tools">
-                {["动作", "故事", "动物", "数字"].map((t, i) => (
+                {["动作", "故事", "动物", "数字", "道具"].map((t, i) => (
                   <button aria-pressed={i === page} onClick={() => flip(i)}>
                     {t}
                   </button>
@@ -731,7 +1110,15 @@ function Reel({ v, d, off, act }: Card<"emojiguess">) {
             </>
           )}
           <div class="se-question">
-            <Input hint={box.hint} value={line} set={set} limit={box.max} />
+            <Input
+              hint={box.hint}
+              value={line}
+              set={(s) => {
+                set(s);
+                place([]);
+              }}
+              limit={box.max}
+            />
             <button
               class="se-yes"
               disabled={off || !valid || [...value].length > box.max}
@@ -1078,12 +1465,37 @@ function Beacons({ d, seat, v, off, act }: Card<"meld">) {
   const recent = d.history.at(-1);
   return (
     <>
-      <Frame
-        kind={d.kind}
-        title={d.parity < 0 ? "灯塔会合" : d.parity ? "奇数航线" : "偶数航线"}
-        tag={"第 " + ((v.round ?? 0) + 1) + " / 10 夜"}
-        meter={100 - (last - first)}
+      <Caption
+        name={d.parity < 0 ? "潜入浅海" : d.parity ? "奇数航线" : "偶数航线"}
+        n={v.round ?? 0}
+        max={10}
       />
+      <div class="sa-reef">
+        <CoralSea
+          first={first}
+          last={last}
+          reefs={d.reefs}
+          value={d.mine ?? n}
+          found={d.pearls}
+        />
+        <div>
+          <span>
+            {d.pearls >= 3
+              ? "满载 " + d.pearls + " 颗"
+              : "已采 " + d.pearls + " / 3"}
+          </span>
+          {d.reefs.map((x) => (
+            <button
+              aria-pressed={(d.mine ?? n) === x}
+              disabled={off || locked}
+              onClick={() => set(x)}
+            >
+              采珠 {x}
+            </button>
+          ))}
+        </div>
+      </div>
+      <small>两人选同数即会合。同点只采一颗，攒三颗再会合可满载归航。</small>
       {recent && (
         <div class="se-split">
           <b>上次我选 {recent[seat]}</b>
@@ -1112,7 +1524,7 @@ function Beacons({ d, seat, v, off, act }: Card<"meld">) {
           max={last}
           step={step}
           aria-label="选择会合数字"
-          value={n}
+          value={d.mine ?? n}
           disabled={off || locked || first === last}
           onInput={(e) => set(Number(e.currentTarget.value))}
         />

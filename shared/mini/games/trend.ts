@@ -271,6 +271,7 @@ const AN = 6;
 const ARW = ["⬆️", "➡️", "⬇️", "⬅️"];
 const STEP = [-AN, 1, AN, -1];
 interface AR extends MiniState {
+  fuel?:boolean;
   wave:number;
   waiting:[number,number];
   chains:number;
@@ -330,7 +331,7 @@ export const arrows: MiniDef<AR> = {
         : "点自己的箭 · 被挡时可联飞待命",
       turn: null,
       round:s.wave,
-      flock:{wave:s.wave,waiting:s.waiting,chains:s.chains,remaining:s.total-s.gone},
+      flock:{boost:!!s.fuel,wave:s.wave,waiting:s.waiting,chains:s.chains,remaining:s.total-s.gone},
       scan:s.scan[seat],probe:s.probe[seat],
       scoreLabel: `飞走 ${s.gone} 支 · 撞 ${s.hits} / ${AR_HITS}`,
       blocks: [
@@ -348,7 +349,7 @@ export const arrows: MiniDef<AR> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (arOver(s) || !["pull","scan","link"].includes(cmd)) bad();
+    if (arOver(s) || !["pull","scan","link","boost"].includes(cmd)) bad();
     const i = idx(p?.i, AN * AN),
       a = s.arrow[i];
     if (!a || a.s !== seat) bad();
@@ -363,8 +364,12 @@ export const arrows: MiniDef<AR> = {
       s.waiting[seat]=s.waiting[seat]===i?-1:i;
       return;
     }
+    if(cmd==="boost"){
+      if(!s.fuel || arFree(s,i))bad();
+      s.fuel=false;
+    }
     s.probe[seat]=-1;
-    if (arFree(s, i)) {
+    if (cmd==="boost"||arFree(s, i)) {
       s.arrow[i] = null;
       s.gone++;
       if(s.waiting[seat]===i)s.waiting[seat]=-1;
@@ -374,7 +379,7 @@ export const arrows: MiniDef<AR> = {
       while(s.waiting[pilot]>=0&&arFree(s,s.waiting[pilot])){
         s.arrow[s.waiting[pilot]]=null;
         s.waiting[pilot]=s.probe[pilot]=-1;
-        s.gone++;s.chains++;
+        s.gone++;s.chains++;s.fuel=true;
         s.last="双人连飞！";pilot=other(pilot);
       }
       if(s.gone===s.total&&s.wave<3)arWave(s);
@@ -536,6 +541,8 @@ const SPECTRA: [string, string][] = [
 ];
 const WV_ROUNDS = 6;
 interface WV extends MiniState {
+  usedProbe:boolean[];
+  probe:null|{index:number;side:number};
   echo:string|null;
   chances:number;
   round: number;
@@ -552,12 +559,13 @@ function wvSetup(s: WV) {
   s.target = Math.floor(rand(s) * 101);
   s.clue = null;
   s.guess = null; s.echo=null;
+  s.probe=null;
 }
 const wvOver = (s: WV) => s.round > WV_ROUNDS;
 export const wavelength: MiniDef<WV> = {
   id: "m-wavelength",
   init(seed) {
-    const s: WV = {echo:null,chances:2,r: seed, round: 1, spec: [], target: 0, clue: null, guess: null, points: 0, log: [] };
+    const s: WV = {usedProbe:[false,false],probe:null,echo:null,chances:2,r: seed, round: 1, spec: [], target: 0, clue: null, guess: null, points: 0, log: [] };
     s.spec = shuffle(s, [...SPECTRA.keys()]).slice(0, WV_ROUNDS);
     wvSetup(s);
     return s;
@@ -590,7 +598,7 @@ export const wavelength: MiniDef<WV> = {
       blocks.push({ b: "input", cmd: "guess", hint: `0（${l}）到 100（${r}）`, max: 3, num: true });
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
-      radio:{trial:s.guess,echo:s.echo,chances:s.chances,band:Math.ceil(s.round/2),limit},
+      radio:{trial:s.guess,canProbe:!me&&!s.usedProbe[seat]&&s.clue!==null&&!needsEcho,probe:s.probe,echo:s.echo,chances:s.chances,band:Math.ceil(s.round/2),limit},
       status: needsEcho?(me?"TA 试调到 "+s.guess+"，请再举一例":"等待 TA 的第二个例子"):me
         ? s.clue === null
           ? `你看得到目标。想一样东西，它在「${l}—${r}」上的位置正好在 ${s.target} 左右`
@@ -609,6 +617,14 @@ export const wavelength: MiniDef<WV> = {
     if (wvOver(s)) bad();
     const giver = wvGiver(s);
     const limit=s.round<=2?12:s.round<=4?6:3;
+    if(cmd==="probe"){
+      if(seat===giver||s.usedProbe[seat]||s.clue===null||(s.guess!==null&&s.echo===null))bad();
+      const index=idx(p?.v,5);
+      const side=Math.sign(Math.min(4,Math.floor(s.target/20))-index);
+      s.probe={index,side};
+      s.usedProbe[seat]=true;
+      return;
+    }
     if(cmd==="echo"){
       if(seat!==giver||s.guess===null||s.echo!==null)bad();
       const clue=words(p?.text,limit);

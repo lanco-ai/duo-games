@@ -27,6 +27,8 @@ const chars = (t: string) => [...t];
 export type ChatTable =
   | {
       kind: "predict";
+      allIn: boolean;
+      available: boolean;
       options: string[];
       mine: [number, number] | null;
       chapter: string;
@@ -35,6 +37,9 @@ export type ChatTable =
     }
   | {
       kind: "never";
+      route: number;
+      matches: number;
+      photos: number[];
       both: number;
       mine: number | null;
       album: string[];
@@ -42,6 +47,9 @@ export type ChatTable =
     }
   | {
       kind: "compliment";
+      hasFlower: boolean;
+      colors: number[];
+      links: number;
       n: number;
       topic: string;
       redraw: boolean;
@@ -51,15 +59,26 @@ export type ChatTable =
     }
   | {
       kind: "wordchain";
+      letter: string;
+      canSend: boolean;
       words: string[];
       reverse: boolean;
       transfer: boolean;
       minimum: number;
       next: string[];
     }
-  | { kind: "story"; keys: string[]; n: number; echo: string; opening: string }
+  | {
+      kind: "story";
+      cue: number;
+      cues: number[];
+      keys: string[];
+      n: number;
+      echo: string;
+      opening: string;
+    }
   | {
       kind: "twentyq";
+      sector: number;
       part: number;
       asked: number;
       wrong: number;
@@ -68,6 +87,7 @@ export type ChatTable =
     }
   | {
       kind: "madlibs";
+      scene: number;
       done: number;
       filled: number;
       duet: boolean;
@@ -75,6 +95,8 @@ export type ChatTable =
     }
   | {
       kind: "emojiguess";
+      maySpell: boolean;
+      tiles: string[];
       n: number;
       tries: number;
       hint: string;
@@ -116,6 +138,8 @@ const WYR: [string, string][] = [
   ["一起给未来留暗号", "为过去画张地图"],
 ];
 interface PR extends MiniState {
+  allIn: boolean[];
+  used: boolean[];
   stars: [number, number];
   // The third choice is whether my partner will have guessed me.
   read: [boolean, boolean];
@@ -132,6 +156,8 @@ export const predict: MiniDef<PR> = {
   init(seed) {
     const s: PR = {
       r: seed,
+      allIn: [false, false],
+      used: [false, false],
       round: 0,
       stars: [0, 0],
       read: [false, false],
@@ -155,6 +181,8 @@ export const predict: MiniDef<PR> = {
     return {
       social: {
         kind: "predict",
+        allIn: s.allIn[seat],
+        available: !s.used[seat],
         options: q ?? [],
         mine,
         stars: [...s.stars],
@@ -169,7 +197,7 @@ export const predict: MiniDef<PR> = {
       turn: null,
       round: s.round,
       score: s.score,
-      scoreLabel: "猜中 TA 的次数",
+      scoreLabel: "预测得分",
       blocks: [
         ...(over
           ? []
@@ -198,6 +226,8 @@ export const predict: MiniDef<PR> = {
   act(s, seat, cmd, p) {
     if (cmd !== "pick" || s.round >= PR_N || s.picks[seat] !== null) bad();
     const v = idx(p?.v, 4);
+    if (p?.allIn === true && s.used[seat]) bad();
+    s.allIn[seat] = p?.allIn === true;
     s.read[seat] = p?.read === true;
     s.picks[seat] = [v >> 1, v & 1];
     if (!s.picks[0] || !s.picks[1]) return;
@@ -205,6 +235,15 @@ export const predict: MiniDef<PR> = {
       q = WYR[s.order[s.round]];
     if (a[1] === b[0]) s.score[0]++;
     if (b[1] === a[0]) s.score[1]++;
+    const bursts: string[] = [];
+    for (const k of [0, 1] as const) {
+      if (!s.allIn[k]) continue;
+      const win = s.picks[k]![1] === s.picks[other(k)]![0] ? k : other(k);
+      s.score[win]++;
+      s.used[k] = true;
+      bursts.push(who(k) + " 押流星，" + who(win) + " 额外 +1");
+    }
+    s.allIn = [false, false];
     s.last = [a[0], b[0]];
     if (s.round >= 3) {
       const worth = s.round >= 6 ? 2 : 1;
@@ -212,7 +251,8 @@ export const predict: MiniDef<PR> = {
       if (s.read[1] === (a[1] === b[0])) s.stars[1] += worth;
     }
     s.log.push(
-      `${q[0]}/${q[1]}：玩家 1 选${q[a[0]]}${b[1] === a[0] ? "，被猜中" : ""}；玩家 2 选${q[b[0]]}${a[1] === b[0] ? "，被猜中" : ""}`,
+      `${q[0]}/${q[1]}：玩家 1 选${q[a[0]]}${b[1] === a[0] ? "，被猜中" : ""}；玩家 2 选${q[b[0]]}${a[1] === b[0] ? "，被猜中" : ""}` +
+        (bursts.length ? " · " + bursts.join(" · ") : ""),
     );
     s.picks = [null, null];
     s.round++;
@@ -268,6 +308,9 @@ const tracks = [
   [20, 21, 22, 26, 1, 5, 7, 8, 11, 13, 18],
 ];
 interface NV extends MiniState {
+  routes: number[];
+  matches: number;
+  photos: number[];
   share: [boolean, boolean];
   album: string[];
   fork: string;
@@ -283,6 +326,9 @@ export const never: MiniDef<NV> = {
   init(seed) {
     const s: NV = {
       r: seed,
+      routes: [0, 0],
+      matches: 0,
+      photos: [],
       round: 0,
       share: [false, false],
       album: [],
@@ -300,6 +346,9 @@ export const never: MiniDef<NV> = {
     return {
       social: {
         kind: "never",
+        route: s.routes[seat],
+        matches: s.matches,
+        photos: s.photos.slice(),
         album: s.album.slice(),
         fork: s.fork,
         both: s.both,
@@ -353,7 +402,10 @@ export const never: MiniDef<NV> = {
   },
   act(s, seat, cmd, p) {
     if (cmd !== "say" || s.round >= NV_N || s.picks[seat] !== null) bad();
+    const route = idx(p?.route ?? 0, 4);
+    if (route && s.round >= NV_N - 1) bad();
     s.picks[seat] = idx(p?.v, 3);
+    s.routes[seat] = route;
     s.share[seat] = p?.keep === true;
     if (s.picks[0] === null || s.picks[1] === null) return;
     const [a, b] = s.picks,
@@ -361,18 +413,26 @@ export const never: MiniDef<NV> = {
     if (a === 1 && b === 1) s.both++;
     if (a !== 2 && b !== 2) {
       const branch = a + b;
-      if (s.share.every(Boolean))
+      if (s.share.every(Boolean)) {
+        s.photos.push(s.round);
         s.album.push(
           ["还没试过", "不同经历", "共同回忆"][branch] + " · " + line,
         );
+      }
       if (s.round < NV_N - 1) {
         s.fork = ["尝鲜", "彼此", "回忆"][branch];
         // At chapters 4 and 8 bias the next prompt toward the two of us
         // or toward an adventure. Never re-draw an earlier prompt.
         const chapter = s.round >= 6 ? 2 : s.round >= 2 ? 1 : 0;
-        const pool = tracks[(branch + chapter) % 3].filter(
-          (x) => !s.order.slice(0, s.round + 1).includes(x),
-        );
+        const destination =
+          s.routes[0] && s.routes[0] === s.routes[1] ? s.routes[0] : 0;
+        if (destination) {
+          s.matches++;
+          s.fork = ["", "日常", "彼此", "远行"][destination];
+        }
+        const pool = tracks[
+          destination ? destination - 1 : (branch + chapter) % 3
+        ].filter((x) => !s.order.slice(0, s.round + 1).includes(x));
         if (pool.length) {
           const i = s.order.indexOf(pick(s, pool)),
             j = s.round + 1;
@@ -382,6 +442,7 @@ export const never: MiniDef<NV> = {
     } else {
       s.fork = "下一页";
     }
+    s.routes = [0, 0];
     s.share = [false, false];
     s.log.push(
       a === 2 || b === 2
@@ -395,7 +456,7 @@ export const never: MiniDef<NV> = {
     s.round >= NV_N
       ? together(
           "我从来没有",
-          `一起做过的 ${s.both} 件`,
+          `一起做过的 ${s.both} 件 · 同行 ${s.matches} 次`,
           s.album.length ? s.album.slice(-3) : ["未共同收藏的答案不收录"],
           { both: s.both, album: s.album.length },
         )
@@ -433,6 +494,9 @@ const giftWords = [
 const giftsFor = (n: number) =>
   n >= 5 ? [] : giftWords[Math.floor((n + 1) / 2)];
 interface CP extends MiniState {
+  color: number;
+  colors: number[];
+  links: number;
   stamp: string;
   petals: number[];
   topics: number[];
@@ -449,6 +513,9 @@ export const compliment: MiniDef<CP> = {
   init(seed) {
     const s: CP = {
       r: seed,
+      color: -1,
+      colors: [],
+      links: 0,
       stamp: "",
       petals: [],
       topics: [],
@@ -469,6 +536,9 @@ export const compliment: MiniDef<CP> = {
     return {
       social: {
         kind: "compliment",
+        hasFlower: s.color >= 0,
+        colors: s.colors.slice(),
+        links: s.links,
         n: s.done,
         stamp: s.stamp,
         gifts: giftsFor(s.done),
@@ -536,16 +606,32 @@ export const compliment: MiniDef<CP> = {
       const t = words(p?.text, 40);
       if (!t.includes(PRAISE[s.topics[s.done]]) || !t.includes(s.stamp)) bad();
       const gifts = giftsFor(s.done);
+      const color = p?.color == null ? -1 : idx(p.color, 3);
       s.stamp = gifts.length ? gifts[idx(p?.gift ?? 0, gifts.length)] : "";
+      s.color = color;
       s.line = t;
     } else if (cmd === "rate") {
       if (seat === s.turn) bad("NOT_YOUR_TURN");
       if (s.line === null) bad();
       const v = idx(p?.v, 4);
       if (v < 1) bad();
-      s.hearts[s.turn] += v;
+      const color = p?.color == null ? -1 : idx(p.color, 3);
+      const same = color >= 0 && color === s.color;
+      if (same) s.links++;
+      s.hearts[s.turn] += v + Number(same);
+      s.colors.push(color);
+      const names = ["珊瑚", "金黄", "紫藤"];
+      const msg =
+        color >= 0 && s.color >= 0
+          ? " · " +
+            names[s.color] +
+            " / " +
+            names[color] +
+            (same ? " 同色 +1" : "")
+          : "";
+      s.color = -1;
       s.petals.push(v);
-      s.log.push(`${who(s.turn)}：“${s.line}” ${"❤️".repeat(v)}`);
+      s.log.push(`${who(s.turn)}：“${s.line}” ${"❤️".repeat(v)}` + msg);
       s.line = null;
       s.done++;
       s.turn = other(s.turn);
@@ -555,7 +641,7 @@ export const compliment: MiniDef<CP> = {
     s.done >= CP_N
       ? together(
           "夸夸接力",
-          `一共 ${s.hearts[0] + s.hearts[1]} 颗心`,
+          `一共 ${s.hearts[0] + s.hearts[1]} 颗心 · 同色 ${s.links} 次`,
           s.log.slice(-2),
           { hearts: s.hearts[0] + s.hearts[1] },
         )
@@ -586,6 +672,8 @@ const STARTS = [
   "音乐",
 ];
 interface WC extends MiniState {
+  letters: string[];
+  letter: string;
   transfer: [number, number];
   chain: string[];
   reversed: [number, number];
@@ -602,11 +690,25 @@ const wcMinimum = (s: WC) =>
   s.chain.length % 10 === 0 ? 4 : s.chain.length % 5 === 0 ? 3 : 2;
 const wcLast = (s: WC) => chars(s.chain[s.chain.length - 1]).pop()!;
 const wcOver = (s: WC) => s.loser !== null || s.chain.length > WC_MAX;
+// Veto restores the previous word and any pending support. Derive the
+// quota from accepted moves so crossing a line and undoing it is reversible.
+function canSendLetter(s: WC, seat: Seat) {
+  const start = 10 * Math.floor((s.chain.length - 1) / 10);
+  return (
+    seat !== s.turn &&
+    !s.letter &&
+    !s.letters
+      .slice(start)
+      .some((letter, i) => letter && s.by[start + i + 1] !== seat)
+  );
+}
 export const wordchain: MiniDef<WC> = {
   id: "m-wordchain",
   init(seed) {
     const s: WC = {
       r: seed,
+      letters: [],
+      letter: "",
       chain: [],
       transfer: [-1, -1],
       reversed: [-1, -1],
@@ -626,6 +728,8 @@ export const wordchain: MiniDef<WC> = {
     return {
       social: {
         kind: "wordchain",
+        letter: s.letter,
+        canSend: !over && canSendLetter(s, seat),
         words: s.chain,
         minimum: wcMinimum(s),
         next: [wcLast(s), s.chain.at(-1)![0], "风", "花", "星"],
@@ -676,6 +780,13 @@ export const wordchain: MiniDef<WC> = {
   },
   act(s, seat, cmd, p) {
     if (wcOver(s)) bad();
+    if (cmd === "supply") {
+      if (!canSendLetter(s, seat)) bad();
+      const letter = words(p?.letter, 1);
+      if (!/^[一-鿿]$/.test(letter)) bad();
+      s.letter = letter;
+      return;
+    }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "veto") {
       // The player about to answer may reject the word just said; its
@@ -686,6 +797,8 @@ export const wordchain: MiniDef<WC> = {
         s.transfer[other(seat)] = -1;
       if (s.reversed[other(seat)] === s.chain.length - 1)
         s.reversed[other(seat)] = -1;
+
+      s.letter = s.letters.pop() ?? "";
       s.chain.pop();
       s.by.pop();
       s.turn = other(seat);
@@ -702,8 +815,11 @@ export const wordchain: MiniDef<WC> = {
     if (reverse && s.reversed[seat] >= 0) bad();
     const transfer = p?.transfer === undefined ? null : idx(p.transfer, 3);
     if (transfer !== null && (reverse || s.transfer[seat] >= 0)) bad();
-    const start =
-      transfer !== null
+    const supply = p?.supply === true;
+    if (supply && (!s.letter || transfer !== null || reverse)) bad();
+    const start = supply
+      ? s.letter
+      : transfer !== null
         ? ["风", "花", "星"][transfer]
         : reverse
           ? s.chain.at(-1)![0]
@@ -718,6 +834,8 @@ export const wordchain: MiniDef<WC> = {
     if (transfer !== null) s.transfer[seat] = s.chain.length;
     if (reverse) s.reversed[seat] = s.chain.length;
     s.acc = s.chain.length - 1;
+    s.letters.push(s.letter);
+    s.letter = "";
     s.chain.push(t);
     s.by.push(seat);
     s.turn = other(seat);
@@ -882,6 +1000,8 @@ const KEYWORDS = [
   "帽子",
 ];
 interface ST extends MiniState {
+  cue: number;
+  cues: number[];
   motif: string[];
   words: number[];
   lines: string[];
@@ -899,6 +1019,8 @@ export const story: MiniDef<ST> = {
   init(seed) {
     const s: ST = {
       r: seed,
+      cue: 0,
+      cues: [],
       motif: [],
       words: [],
       lines: [],
@@ -919,6 +1041,8 @@ export const story: MiniDef<ST> = {
     return {
       social: {
         kind: "story",
+        cue: s.cue,
+        cues: s.cues.slice(),
         keys,
         echo: over ? "" : echo(s),
         opening: s.motif[0] ?? "",
@@ -961,6 +1085,11 @@ export const story: MiniDef<ST> = {
         ? options.find((w) => t.includes(w))
         : options[idx(p.motif, 2)];
     if (!selected || !t.includes(selected) || !t.includes(echo(s))) bad();
+    const cue = idx(p?.cue ?? 0, 4);
+    if (cue && s.lines.length >= ST_N - 1) bad();
+    if (![/.+/u, /[？?]/u, /[！!]/u, /[“「"].+[”」"]/u][s.cue].test(t)) bad();
+    s.cues.push(s.cue);
+    s.cue = cue;
     s.motif.push(selected!);
     s.lines.push(t);
     s.turn = other(seat);
@@ -979,7 +1108,11 @@ export const story: MiniDef<ST> = {
       ? null
       : [
           "write",
-          { text: `然后${KEYWORDS[s.words[s.lines.length]]}出现了${echo(s)}` },
+          {
+            text:
+              `然后${KEYWORDS[s.words[s.lines.length]]}出现了${echo(s)}` +
+              ["。", "？", "！", "「你来了」"][s.cue],
+          },
         ],
 };
 
@@ -1003,6 +1136,7 @@ const THINGS = [
   "📚 书",
 ];
 interface TQ extends MiniState {
+  sector: number;
   excluded: number[];
   scans: number;
   board: number[];
@@ -1022,6 +1156,7 @@ function tqFinish(s: TQ, cost: number) {
   s.part++;
   s.excluded = [];
   s.scans = 0;
+  s.sector = -1;
   if (s.part === 1) s.board = shuffle(s, [...THINGS.keys()]);
   s.q = null;
   s.asked = 0;
@@ -1032,6 +1167,7 @@ export const twentyq: MiniDef<TQ> = {
   init(seed) {
     const s: TQ = {
       r: seed,
+      sector: -1,
       scans: 0,
       excluded: [],
       board: [],
@@ -1116,6 +1252,7 @@ export const twentyq: MiniDef<TQ> = {
     return {
       social: {
         kind: "twentyq",
+        sector: s.sector,
         part: s.part,
         excluded: s.excluded.slice(),
         scans: 2 - s.scans,
@@ -1151,6 +1288,40 @@ export const twentyq: MiniDef<TQ> = {
       return;
     }
     if (secret === null) bad();
+    if (cmd === "sector") {
+      if (
+        seat !== asker ||
+        s.q !== null ||
+        s.sector !== -1 ||
+        s.asked >= TQ_MAX
+      )
+        bad();
+      const direction = idx(p?.v, s.part ? 3 : 2);
+      const side = (i: number) =>
+        direction === 0
+          ? i % 4 < 2
+          : direction === 1
+            ? i < s.board.length / 2
+            : (i + Math.floor(i / 4)) % 2 === 0;
+      const keep = side(s.board.indexOf(secret!));
+      const ruled = s.board.filter(
+        (k, i) =>
+          side(i) !== keep && !s.excluded.includes(k) && !s.wrong.includes(k),
+      );
+      if (!ruled.length) bad();
+      s.excluded.push(...ruled);
+      s.sector = direction;
+      s.asked++;
+      s.log.push(
+        "区域排查 · 答案在" +
+          [
+            ["右区", "左区"],
+            ["下区", "上区"],
+            ["蓝区", "红区"],
+          ][direction][Number(keep)],
+      );
+      return;
+    }
     if (cmd === "scan") {
       if (seat !== asker || s.q !== null || s.scans >= 2 || s.asked >= TQ_MAX)
         bad();
@@ -1279,6 +1450,7 @@ const TEMPLATES: { text: string; asks: string[] }[] = [
   },
 ];
 interface ML extends MiniState {
+  scene: number;
   pending: string[];
   lastFilled: string;
   round: number;
@@ -1295,6 +1467,7 @@ export const madlibs: MiniDef<ML> = {
   init(seed) {
     const s: ML = {
       r: seed,
+      scene: 0,
       round: 0,
       pending: [],
       lastFilled: "",
@@ -1314,6 +1487,7 @@ export const madlibs: MiniDef<ML> = {
     return {
       social: {
         kind: "madlibs",
+        scene: s.scene,
         done: s.done,
         filled: s.answers.length,
         duet: mlDuet(s),
@@ -1359,6 +1533,13 @@ export const madlibs: MiniDef<ML> = {
   },
   act(s, seat, cmd, p) {
     if (s.done >= ML_N) bad();
+    const scene = idx(p?.scene ?? 0, 4),
+      ending = idx(p?.ending ?? 0, 4);
+    if (
+      (scene && (s.answers.length > 0 || s.pending.length)) ||
+      (ending && s.answers.length !== 2)
+    )
+      bad();
     if (s.pending.length) {
       if (cmd !== "pick" || seat === mlAsker(s)) bad();
       s.answers.push(s.pending[idx(p?.v, 2)]);
@@ -1369,11 +1550,13 @@ export const madlibs: MiniDef<ML> = {
       if (mlDuet(s)) {
         const alt = words(p?.alt, 10);
         if (!bare(text) || !bare(alt) || bare(text) === bare(alt)) bad();
+        if (!s.answers.length) s.scene = scene;
         s.pending = [text, alt];
         s.lastFilled = "";
         s.round++;
         return;
       }
+      if (!s.answers.length) s.scene = scene;
       s.answers.push(text);
     }
     s.round++;
@@ -1381,8 +1564,21 @@ export const madlibs: MiniDef<ML> = {
     const t = TEMPLATES[s.order[s.done]];
     if (s.answers.length === t.asks.length) {
       s.stories.push(
-        t.text.replace(/\{(\d)\}/g, (_, n) => s.answers[Number(n)]),
+        [
+          "",
+          "末班车开走前，我拉住你的手。",
+          "在月球的第一夜，我小声告诉你。",
+          "十年后你翻到了一张旧字条。",
+        ][s.scene] +
+          t.text.replace(/\{(\d)\}/g, (_, n) => s.answers[Number(n)]) +
+          [
+            "",
+            "你点点头，把票藏进了口袋。",
+            "窗外刚好落下一颗流星。",
+            "我们笑到忘了关灯。",
+          ][ending],
       );
+      s.scene = 0;
       s.answers = [];
       s.done++;
     }
@@ -1439,6 +1635,8 @@ const EMOJI_Q = [
   "一箭双雕",
 ];
 interface EM extends MiniState {
+  used: boolean[];
+  tiles: string[];
   request: boolean;
   extra: string;
   round: number;
@@ -1461,6 +1659,8 @@ export const emojiguess: MiniDef<EM> = {
   init(seed) {
     const s: EM = {
       r: seed,
+      used: [false, false],
+      tiles: [],
       round: 0,
       request: false,
       extra: "",
@@ -1482,6 +1682,8 @@ export const emojiguess: MiniDef<EM> = {
     return {
       social: {
         kind: "emojiguess",
+        maySpell: !me && !over && s.tries > 0 && !s.used[seat] && !s.request,
+        tiles: me ? [] : s.tiles.slice(),
         n: s.done,
         tries: s.tries,
         request: s.request,
@@ -1550,7 +1752,22 @@ export const emojiguess: MiniDef<EM> = {
     if (s.done >= EM_N) bad();
     const teller = emTeller(s),
       answer = EMOJI_Q[s.order[s.done]];
-    if (cmd === "clue") {
+    if (cmd === "spell") {
+      if (
+        seat === teller ||
+        s.request ||
+        s.clue === null ||
+        !s.tries ||
+        s.used[seat]
+      )
+        bad();
+      const extras = shuffle(
+        s,
+        [...new Set(EMOJI_Q.join(""))].filter((c) => !answer.includes(c)),
+      ).slice(0, 12 - answer.length);
+      s.tiles = shuffle(s, [...answer, ...extras]);
+      s.used[seat] = true;
+    } else if (cmd === "clue") {
       if (seat !== teller) bad("NOT_YOUR_TURN");
       const t = words(p?.text, 24);
       if (
@@ -1578,6 +1795,7 @@ export const emojiguess: MiniDef<EM> = {
         s.done++;
         s.clue = null;
         s.extra = "";
+        s.tiles = [];
         s.tries = 0;
       }
     } else if (

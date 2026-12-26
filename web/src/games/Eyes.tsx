@@ -203,10 +203,15 @@ export default function Eyes(p: GameProps) {
     if (d.seen.includes(i)) return "floor";
     if (d.light?.cell === i && p.now < d.light.until)
       return d.light.wall ? "wall" : "floor";
-    return "fog";
+    const lit = d.flare?.find((x: { i: number }) => x.i === i);
+    return lit ? (lit.wall ? "wall" : "floor") : "fog";
   };
   return (
-    <section class="extra-stage eyes-stage" data-testid="eyes-stage">
+    <section
+      data-forest={d.round % 3}
+      class="extra-stage eyes-stage"
+      data-testid="eyes-stage"
+    >
       <div class="stage-score">
         <span>
           第 {d.round + 1}/6 关 · {d.scene} ·{" "}
@@ -241,13 +246,23 @@ export default function Eyes(p: GameProps) {
           </small>
         </span>
       </div>
-      <p class="muted">
-        {walker
-          ? "听 TA 指挥，身边有 💗 会闪光，感到寒意要小心 👻"
-          : d.round >= 2
-            ? "幽灵在岔路巡逻，💗 藏在死胡同里，要不要冒险去拿？"
-            : "带 TA 找出口，顺路捡起 💗；点格子可点亮 3 秒。"}
-      </p>
+      {walker && d.ward ? (
+        <button
+          class="secondary small"
+          disabled={p.disabled}
+          onClick={() => send("flare", { round: d.round })}
+        >
+          消耗护身灯，照亮周围 {d.round < 2 ? 2 : 3} 步地形
+        </button>
+      ) : (
+        <p class="muted">
+          {walker
+            ? "听 TA 指挥，身边有 💗 会闪光，感到寒意要小心 👻"
+            : d.round >= 2
+              ? "幽灵在岔路巡逻，💗 藏在死胡同里，要不要冒险去拿？"
+              : "带 TA 找出口，顺路捡起 💗；点格子可点亮 3 秒。"}
+        </p>
+      )}
       <div
         class={
           walker && d.stage === "walking"
@@ -336,15 +351,55 @@ export default function Eyes(p: GameProps) {
                     eatenClick.current = false;
                   }}
                 >
-                  {(
-                    {
-                      trap: "✦",
-                      key: "⚿",
-                      exit: "♡",
-                      door: "▥",
-                      heart: "♥",
-                    } as Record<string, string>
-                  )[kind] || ""}
+                  {kind === "wall" ? (
+                    <svg
+                      class="fog-pine"
+                      viewBox="0 0 36 36"
+                      aria-hidden="true"
+                    >
+                      <path d="M17 19v15" stroke="#523338" stroke-width="5" />
+                      <path
+                        d="M17 1L4 21H9L2 29H33L26 21H31Z"
+                        fill="#329063"
+                        stroke="#154b49"
+                        stroke-width="2"
+                      />
+                      <path d="M17 2L7 18 18 13V27L29 28Z" fill="#7fcf81" />
+                    </svg>
+                  ) : kind === "fog" ? (
+                    <svg
+                      viewBox="0 0 36 36"
+                      class="fog-pine"
+                      aria-hidden="true"
+                    >
+                      {i % 5 === 0 ? (
+                        <path
+                          d="M19 6L22 15 30 18 22 20 19 29 16 20 8 18 16 15Z"
+                          fill="#fff3bc99"
+                        />
+                      ) : (
+                        <path
+                          d={
+                            "M1 " + (11 + (i % 9)) + "q9 -6 19 0t19 0m-34 6h17"
+                          }
+                          stroke="#afcced4d"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          fill="none"
+                        />
+                      )}
+                    </svg>
+                  ) : (
+                    (
+                      {
+                        trap: "✦",
+                        key: "⚿",
+                        exit: "♡",
+                        door: "▥",
+                        heart: "♥",
+                      } as Record<string, string>
+                    )[kind] || ""
+                  )}
                   {d.lantern === i ? (
                     <svg
                       aria-hidden="true"

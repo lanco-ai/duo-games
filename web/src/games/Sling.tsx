@@ -22,6 +22,7 @@ export default function Sling(p: GameProps) {
     shown = useRef<{ x: number; y: number }[]>([]),
     drag = useRef<Drag | null>(null),
     lastShot = useRef(-sim.COOLDOWN),
+    [armed, arm] = useState(-1),
     [hud, setHud] = useState({
       mine: sim.PER_SIDE,
       theirs: sim.PER_SIDE,
@@ -103,7 +104,14 @@ export default function Sling(p: GameProps) {
     const pull = aimPull(mySeat, d.x - q.x / sim.Q, d.y - q.y / sim.Q);
     if (!pull) return;
     const v = data.current,
-      shot: sim.Shot = { tick, seat: mySeat, id: d.id, ...pull };
+      shot: sim.Shot = {
+        tick,
+        seat: mySeat,
+        id: d.id,
+        power: armed === sim.rink(tick).stage,
+        ...pull,
+      };
+    arm(-1);
     lastShot.current = tick;
     pending.current = [...pending.current, shot];
     void send("shot", { epoch: v.epoch, ...shot }).then(() => {
@@ -201,10 +209,11 @@ export default function Sling(p: GameProps) {
           tick: s.tick,
           seat: mySeat,
           id: dr.id,
+          power: armed === gap.stage,
           ...pull,
         });
         const end = points.at(-1)!;
-        g.strokeStyle = end.crossed ? "#107865" : "#714630";
+        g.strokeStyle = end.crossed ? "#60ffc2" : "#ffe375";
         for (const point of points) g.lineTo(point.x, point.y);
         g.stroke();
         g.setLineDash([]);
@@ -271,7 +280,28 @@ export default function Sling(p: GameProps) {
           onLostPointerCapture={cancel}
         />
       </div>
-      <p class="game-status">向后拉球 · 橙环内回击加速 20% · 绿线可过门</p>
+      <div
+        style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}
+      >
+        <button
+          class="secondary small"
+          aria-pressed={armed === hud.stage}
+          disabled={p.disabled || p.view.data.used?.[mySeat] >= hud.stage}
+          onClick={() => arm(armed === hud.stage ? -1 : hud.stage)}
+        >
+          {p.view.data.used?.[mySeat] >= hud.stage
+            ? "本段已加速"
+            : armed === hud.stage
+              ? "已装填 · 取消"
+              : "强击 +25% ×1"}
+        </button>
+        <b>
+          后拉发射 ·{" "}
+          {p.view.data.used?.[1 - mySeat] >= hud.stage
+            ? "TA 已强击"
+            : "TA 可强击"}
+        </b>
+      </div>
     </section>
   );
 }
@@ -280,20 +310,24 @@ function drawTable(
   gap: ReturnType<typeof sim.rink>,
 ) {
   const paint = g.createLinearGradient(0, 0, 0, H);
-  paint.addColorStop(0, "#acdfee");
-  paint.addColorStop(0.5, "#f4fcff");
-  paint.addColorStop(1, "#b6e9f3");
+  paint.addColorStop(0, "#142f56");
+  paint.addColorStop(0.5, "#165c72");
+  paint.addColorStop(1, "#512f55");
   g.fillStyle = paint;
   g.fillRect(0, 0, W, H);
   g.save();
-  for (let i = 0; i < 100; i++) {
-    const x = (i * 43) % W,
-      y = (i * i * 43) % H;
-    g.strokeStyle = "#ffffff9f";
-    g.lineWidth = 1;
+  g.lineWidth = 1;
+  g.strokeStyle = "#a2ddff22";
+  for (let i = 0; i <= H; i += 24) {
     g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x + 10 + (i % 29), y - 13);
+    g.moveTo(0, i);
+    g.lineTo(W, i);
+    g.stroke();
+  }
+  for (let i = 0; i <= W; i += 24) {
+    g.beginPath();
+    g.moveTo(i, 0);
+    g.lineTo(i, H);
     g.stroke();
   }
   for (let end = 0; end < 2; end++) {
@@ -302,39 +336,43 @@ function drawTable(
       g.translate(W, H);
       g.rotate(Math.PI);
     }
-    g.lineWidth = 4;
-    g.strokeStyle = end ? "#e7606480" : "#2776ac80";
-    for (let x of [79, W - 79]) {
-      g.beginPath();
-      g.arc(x, 155, 54, 0, Math.PI * 2);
-      g.stroke();
-      g.beginPath();
-      g.arc(x, 155, 6, 0, Math.PI * 2);
-      g.stroke();
-      for (const a of [-1, 1]) {
+    const neon = end ? "#ffa1ab" : "#78dbff";
+    g.shadowBlur = 9;
+    g.shadowColor = neon;
+    g.strokeStyle = neon;
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(8, 212);
+    g.lineTo(120, 212);
+    g.lineTo(155, 249);
+    g.lineTo(205, 249);
+    g.lineTo(240, 212);
+    g.lineTo(W - 8, 212);
+    g.stroke();
+    for (const x of [60, 300]) {
+      for (let j = 0; j < 3; j++) {
+        const y = 226 + j * 16;
         g.beginPath();
-        g.moveTo(x + a * 23, 143);
-        g.lineTo(x + a * 12, 143);
-        g.lineTo(x + a * 12, 167);
-        g.lineTo(x + a * 23, 167);
+        g.moveTo(x - 23, y);
+        g.lineTo(x, y + 11);
+        g.lineTo(x + 23, y);
         g.stroke();
       }
+      g.beginPath();
+      g.arc(x, 80, 40, 0, Math.PI * 2);
+      g.stroke();
     }
-    g.beginPath();
-    g.moveTo(0, 217);
-    g.lineTo(W, 217);
-    g.stroke();
     g.beginPath();
     g.arc(180, 7, 50, 0, Math.PI);
     g.stroke();
     g.restore();
   }
-  g.strokeStyle = "#16649370";
+  g.strokeStyle = "#9df9ef85";
   g.lineWidth = 3;
   g.beginPath();
   g.arc(W / 2, H / 2, 72, 0, Math.PI * 2);
   g.stroke();
-  g.strokeStyle = "#286782";
+  g.strokeStyle = "#7df5ea";
   g.setLineDash([5, 7]);
   g.lineWidth = 1.6;
   for (const y of [296, 344]) {
@@ -380,7 +418,10 @@ function drawPuck(
   tint: string,
   held: boolean,
 ) {
-  g.fillStyle = held ? "#4A3A34" : "#3A2E29";
+  g.save();
+  g.shadowColor = tint;
+  g.shadowBlur = 10;
+  g.fillStyle = held ? "#4A3A34" : "#111e36";
   g.strokeStyle = INK;
   g.lineWidth = 2;
   g.beginPath();
@@ -394,8 +435,9 @@ function drawPuck(
   g.stroke();
   g.fillStyle = tint;
   g.beginPath();
-  g.arc(x, y, R * 0.45, 0, Math.PI * 2);
+  g.arc(x, y, R * 0.63, 0, Math.PI * 2);
   g.fill();
+  g.restore();
   if (held) {
     g.strokeStyle = "#FFE066";
     g.lineWidth = 3;

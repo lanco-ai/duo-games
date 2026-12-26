@@ -3,14 +3,19 @@ import { useEffect, useState } from "preact/hooks";
 import "./couple.css";
 import type {
   Action,
-  TalkView,
+  Deck,
   Seat,
   Profile,
   Card,
 } from "../../../shared/protocol";
 import { chime } from "../ui/common";
 import { Critter } from "../art/ui";
-import { Camp } from "./Evening";
+import type {
+  ChatView,
+  ChatAction,
+} from "../../../shared/games/talk-cards/rules";
+import "./evening.css";
+import "./social-evening.css";
 const prompts = [
   ["先说一个画面", "当时怎么想", "如果换成我"],
   ["讲一个细节", "最在意什么", "想我怎么做"],
@@ -26,7 +31,7 @@ export default function Talk({
   onWrite,
   sendLocal,
 }: {
-  view: TalkView;
+  view: ChatView;
   seat: Seat;
   profiles: [Profile, Profile | null];
   now: number;
@@ -35,6 +40,9 @@ export default function Talk({
   onWrite: (card: Card) => void;
   sendLocal?: (a: Action) => Promise<boolean>;
 }) {
+  const [lane, pick] = useState<Deck | undefined>();
+  const deck = lane && view.lanes?.includes(lane) ? lane : undefined;
+  useEffect(() => pick(undefined), [view.idx]);
   const [pool, setPool] = useState<"truth" | "dare">("truth");
   const visible = view.phase === "shown" && now >= view.flipAt,
     mine = view.turn === seat || !!sendLocal,
@@ -46,16 +54,17 @@ export default function Talk({
     relay = view.relay,
     links = relay?.links ?? 0,
     chapter = Math.min(2, Math.floor(links / 2));
-  const echo = (cue: number, who: number) =>
+  const echo = (cue: number, who: number, askBack?: number) =>
     void (who === seat ? send : sendLocal || send)({
       type: "echo",
       idx: view.idx,
       cue,
-    });
+      askBack,
+    } as ChatAction);
   return (
-    <div class="talk-stage">
+    <div class="talk-stage sa-evening" data-chapter={chapter}>
       <div class="talk-overline">
-        {["林间初遇", "围炉夜话", "约定天明"][chapter]} · 营火 {links}
+        {["灯船启航", "水上夜谈", "约定天明"][chapter]} · 星灯 {links}
       </div>
       <div class="talk-turn">
         {drawer && (
@@ -69,9 +78,13 @@ export default function Talk({
           />
         )}
         <p class="turn-label">
-          {mine
-            ? "轮到你抽卡"
-            : "轮到 " + profiles[view.turn]?.nickname + " 抽卡"}{" "}
+          {visible
+            ? relay?.returning
+              ? "交换提问"
+              : "一起聊聊"
+            : mine
+              ? "轮到你抽卡"
+              : "轮到 " + profiles[view.turn]?.nickname + " 抽卡"}{" "}
           <span>· 第 {view.idx + 1} 张</span>
         </p>
       </div>
@@ -79,7 +92,7 @@ export default function Talk({
         class={"talk-card " + (visible ? "revealed" : "")}
         data-testid="talk-card"
         disabled={view.phase !== "draw" || !mine || busy || view.mode === "pro"}
-        onClick={() => void sendTurn({ type: "draw" })}
+        onClick={() => void sendTurn({ type: "draw", deck } as ChatAction)}
       >
         {visible && view.card ? (
           <>
@@ -103,8 +116,10 @@ export default function Talk({
           </>
         ) : (
           <>
-            <Camp links={links} />
-            <span class="card-back-title">深夜聊天卡</span>
+            <Lanterns links={links} chapter={chapter} />
+            <span class="card-back-title">
+              {deck ? deck + " · 聊天卡" : "深夜聊天卡"}
+            </span>
             <span class="card-foot">
               {view.phase === "shown"
                 ? "正在一起翻开…"
@@ -115,6 +130,27 @@ export default function Talk({
           </>
         )}
       </button>
+      {view.phase === "draw" && view.mode !== "pro" && view.lanes && (
+        <>
+          <div class="sa-lanes">
+            <small>
+              {mine ? "选一座岛，再点卡片翻开" : "等 TA 选岛抽卡"} · 剩{" "}
+              {view.remaining} 张
+            </small>
+            <div>
+              {([undefined, ...view.lanes] as (Deck | undefined)[]).map((t) => (
+                <button
+                  disabled={!mine || busy}
+                  aria-pressed={t === deck}
+                  onClick={() => pick(t)}
+                >
+                  {t ?? "随机"}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
       {visible && view.mode === "pro" && view.pro && (
         <div class="trigger-result">
           {view.pro.trigger.startsWith("wheel")
@@ -223,19 +259,55 @@ export default function Talk({
             {view.pro?.pool !== "dare" && (
               <div class="echo-options">
                 {relay?.complete ? (
-                  "营火已点亮 · 下次轮到对方追问"
+                  relay.returning ? (
+                    "互相追问 · 两盏星灯亮了"
+                  ) : (
+                    "星灯已点亮 · 下次轮到对方追问"
+                  )
                 ) : relay && relay.cue >= 0 ? (
                   <>
-                    <b>{prompts[chapter][relay.cue]}</b>
-                    {!mine || sendLocal ? (
-                      <button
-                        onClick={() => echo(relay.cue, 1 - view.turn)}
-                        disabled={busy}
-                      >
-                        讲完了，点亮营火
-                      </button>
+                    <b>
+                      {relay.returning ? "回问 · " : "追问 · "}
+                      {prompts[chapter][relay.cue]}
+                    </b>
+                    {relay.returning ? (
+                      mine ? (
+                        <button
+                          disabled={busy}
+                          onClick={() => echo(relay.cue, view.turn)}
+                        >
+                          答完回问，点亮两盏
+                        </button>
+                      ) : (
+                        "等抽卡人回答你的问题"
+                      )
+                    ) : !mine || sendLocal ? (
+                      <>
+                        <button
+                          onClick={() => echo(relay.cue, 1 - view.turn)}
+                          disabled={busy}
+                        >
+                          讲完了，点亮一盏
+                        </button>
+                        <small>也可以请 TA 回答，再亮一盏</small>
+                        <div>
+                          {prompts[chapter].map(
+                            (t, i) =>
+                              i !== relay.cue && (
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    echo(relay.cue, 1 - view.turn, i)
+                                  }
+                                >
+                                  {t}
+                                </button>
+                              ),
+                          )}
+                        </div>
+                      </>
                     ) : (
-                      "等对方讲完，点亮营火"
+                      "等对方回答，或向你回问"
                     )}
                   </>
                 ) : mine ? (
@@ -292,9 +364,139 @@ export default function Talk({
             </div>
           </>
         ) : (
-          <p class="talk-hint">慢慢聊，不着急。想跳过的问题，随时可以换。</p>
+          <p class="talk-hint">
+            共三组追问，亮两盏换一组。不想聊的话题可以换卡。
+          </p>
         )}
       </div>
     </div>
+  );
+}
+function Lanterns({ links, chapter }: { links: number; chapter: number }) {
+  const glow = ["#edb76f", "#ed8490", "#ffe4a1"][chapter];
+  return (
+    <svg class="sa-lanterns" viewBox="0 0 330 207" aria-hidden="true">
+      <defs>
+        <linearGradient id="evening-lake" x2="0" y2="1">
+          <stop stop-color={["#201d44", "#29154a", "#664068"][chapter]} />
+          <stop offset=".6" stop-color={glow} />
+          <stop offset=".61" stop-color="#826892" />
+          <stop offset="1" stop-color="#172d5c" />
+        </linearGradient>
+        <radialGradient id="evening-lamp">
+          <stop stop-color="#fffac7" />
+          <stop offset=".55" stop-color="#ffc455" />
+          <stop offset="1" stop-color="#ff7160" />
+        </radialGradient>
+      </defs>
+      <rect width="330" height="207" fill="url(#evening-lake)" />
+      <circle cx="206" cy="83" r="47" fill="#fff4c4" opacity=".22" />
+      <circle cx="206" cy="83" r="38" fill="#ffefa6" />
+      {Array.from({ length: 22 }, (_, i) => (
+        <path
+          d="M0-4Q0 -1 4 0Q0 0 0 4Q0 0 -4 0Q0 0 0 -4"
+          transform={
+            "translate(" +
+            (10 + ((i * 87) % 305)) +
+            " " +
+            (11 + ((i * 19) % 62)) +
+            ") scale(" +
+            (i % 2 ? 0.7 : 1) +
+            ")"
+          }
+          fill="#fff3b4"
+        />
+      ))}
+      <path
+        d="M0 106L60 51L112 104L141 84L198 119L295 62L330 98V131H0Z"
+        fill="#755374"
+      />
+      <path
+        d="M0 75Q58 85 90 101T202 127Q247 100 272 91T330 102V134H0Z"
+        fill="#343052"
+      />
+      <path
+        d="M0 95Q58 89 116 125L146 134H0ZM222 135Q252 115 289 110L330 76V134Z"
+        fill="#282542"
+      />
+      {Array.from({ length: 12 }, (_, i) => (
+        <path
+          stroke="#ffd895"
+          stroke-linecap="round"
+          stroke-width="3"
+          opacity={0.83 - 0.056 * i}
+          d={
+            "M" +
+            (170 + ((i * 37) % 38)) +
+            " " +
+            (136 + i * 5) +
+            "h" +
+            (62 - i * 4)
+          }
+        />
+      ))}
+      {Array.from({ length: 6 }, (_, i) => (
+        <g
+          class="sa-light"
+          transform={
+            "translate(" +
+            (27 + i * 54) +
+            " " +
+            (36 + Math.abs(2.5 - i) * 17) +
+            ")"
+          }
+        >
+          <path stroke="#573148" stroke-width="2" d="M0 -82V-20M0 20v9" />
+          <path
+            d="M-9 -19H9Q24 0 9 18H-9Q-24 0 -9 -19"
+            fill={links > i ? "url(#evening-lamp)" : "#513452"}
+            stroke={links > i ? "#ffcf7b" : "#c98977"}
+            stroke-width="2"
+          />
+          <path
+            d="M-9 -19H9M-9 19H9"
+            stroke="#7a424d"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+          <path
+            d="M-4 -15Q-10 0 -4 16M4 -15Q10 0 4 16"
+            stroke="#ffb477"
+            stroke-width="1"
+            opacity=".6"
+            fill="none"
+          />
+          <path
+            fill="#fff8af"
+            d={
+              links > i
+                ? "M0 -10L3 -3L10 0L3 3L0 10L-3 3L-10 0L-3 -3Z"
+                : "M-3 0H3V2H-3Z"
+            }
+          />
+        </g>
+      ))}
+      <path
+        d="M77 160L205 163Q192 186 106 181Z"
+        stroke="#1d1f3e"
+        stroke-width="3"
+        fill="#d8824d"
+      />
+      <path d="M83 160Q116 92 181 159Z" fill="#482946" />
+      <path
+        d="M79 158Q119 82 174 158"
+        stroke="#f8cf7e"
+        stroke-width="5"
+        fill="none"
+      />
+      <path d="M100 158Q119 107 158 158" fill="url(#evening-lamp)" />
+      <path
+        d="M61 188H188M112 197H150M227 182H304M13 149H68"
+        stroke="#b7c6ee"
+        stroke-width="2"
+        stroke-linecap="round"
+        opacity=".36"
+      />
+    </svg>
   );
 }

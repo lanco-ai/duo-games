@@ -32,6 +32,7 @@ export interface State {
   pucks: Puck[];
 }
 export interface Shot {
+  power?: boolean;
   tick: number;
   seat: 0 | 1;
   id: number;
@@ -209,6 +210,10 @@ export function step(s: State, shots: Shot[]) {
     if (shot.tick === s.tick && grabbable(s.pucks[shot.id], shot.seat)) {
       const puck = s.pucks[shot.id];
       launch(puck, shot.dx, shot.dy);
+      if (shot.power) {
+        puck.vx = Math.trunc((puck.vx * 5) / 4);
+        puck.vy = Math.trunc((puck.vy * 5) / 4);
+      }
       if ((puck.returnUntil ?? 0) > s.tick) {
         puck.vx = Math.trunc((puck.vx * 6) / 5);
         puck.vy = Math.trunc((puck.vy * 6) / 5);

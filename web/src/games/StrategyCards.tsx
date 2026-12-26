@@ -12,6 +12,17 @@ import {
   suits,
 } from "./CardArt";
 import "./card-gallery.css";
+import {
+  LanternBack,
+  Swell,
+  StormTicket,
+  Theatre,
+  Casting,
+  Express,
+  Tempest,
+  Chart,
+} from "./CardJourneys";
+import "./card-journeys.css";
 import { Regatta, Vault, Fan } from "./NightMarket";
 type Table = Game & { grids: Grid[] };
 const view = <T,>(v: MiniView, key: string): T => Reflect.get(v, key);
@@ -145,12 +156,21 @@ function Ghost({ grids, v, off, act, seat }: Table) {
   );
   const [at, set] = useState(-1),
     [bait, offer] = useState(-1);
+  const [guard, protect] = useState(-1),
+    [ward, lock] = useState(false);
+  const shield = view<{ locked: number; available: boolean }>(v, "ward");
   const active = v.turn === seat;
   const draw = () => {
     if (at < 0 || off) return;
     set(-1);
     offer(-1);
-    void act("draw", { i: at, ...(bait >= 0 ? { bait } : {}) });
+    protect(-1);
+    lock(false);
+    void act("draw", {
+      i: at,
+      ...(bait >= 0 ? { bait } : {}),
+      ...(guard >= 0 ? { guard } : {}),
+    });
   };
   return (
     <>
@@ -168,6 +188,7 @@ function Ghost({ grids, v, off, act, seat }: Table) {
         }
       />
       <div class="ct-night">
+        <Theatre bonus={lure.bonus} left={lure.total} />
         <div class="ct-line">
           <b>对方的暗牌</b>
           <span>
@@ -177,14 +198,20 @@ function Ghost({ grids, v, off, act, seat }: Table) {
         <div class="ct-menagerie">
           {grids[0].cells.map((c, i) => (
             <button
-              class={"ct-hidden" + (active && lure.index === i ? " lure" : "")}
+              class={
+                "ct-hidden" +
+                (active && lure.index === i ? " lure" : "") +
+                (active && shield?.locked === i ? " cj-guard" : "")
+              }
               aria-label={"第 " + (i + 1) + " 张暗牌"}
               data-back={i}
               disabled={off || !c.on}
               aria-pressed={i === at}
               onClick={() => (i === at ? draw() : set(i))}
             >
-              {lamp.index === i ? (
+              {active && shield?.locked === i ? (
+                <b>封存</b>
+              ) : lamp.index === i ? (
                 lamp.ghost ? (
                   <GhostToken face="👻" />
                 ) : (
@@ -192,8 +219,9 @@ function Ghost({ grids, v, off, act, seat }: Table) {
                 )
               ) : (
                 <>
+                  <LanternBack gold={active && lure.index === i} />
                   <i>{i + 1}</i>
-                  <span>{active && lure.index === i ? "金签" : "✦"}</span>
+                  <span>{active && lure.index === i ? "金签" : ""}</span>
                 </>
               )}
             </button>
@@ -205,21 +233,40 @@ function Ghost({ grids, v, off, act, seat }: Table) {
             {active
               ? lure.total <= 3
                 ? "祝你好运"
-                : "选一张引诱 TA"
+                : ward
+                  ? "选一张不让 TA 抽"
+                  : "选一张引诱 TA"
               : "等待对方抽牌"}
           </span>
         </div>
         <div class="ct-menagerie">
           {grids[1].cells.map((c, i) => (
             <button
-              class="ct-face"
+              class={
+                "ct-face" +
+                (guard === i || (!active && shield?.locked === i)
+                  ? " cj-guard"
+                  : "")
+              }
               data-bait={i}
               disabled={off || !active || lure.total <= 3}
               aria-label={"诱饵 " + c.t}
               aria-pressed={bait === i}
-              onClick={() => offer(bait === i ? -1 : i)}
+              onClick={() => {
+                if (ward) {
+                  protect(guard === i ? -1 : i);
+                  if (bait === i) offer(-1);
+                  lock(false);
+                } else {
+                  offer(bait === i ? -1 : i);
+                  if (guard === i) protect(-1);
+                }
+              }}
             >
               <GhostToken face={c.t!} />
+              {(guard === i || (!active && shield?.locked === i)) && (
+                <span>封存</span>
+              )}
               {(bait === i || (!active && lure.index === i)) && (
                 <span>金签</span>
               )}
@@ -229,6 +276,16 @@ function Ghost({ grids, v, off, act, seat }: Table) {
       </div>
       {active && (
         <div class="ct-buttons">
+          {shield?.available && (
+            <button
+              data-action="ward"
+              disabled={off}
+              aria-pressed={ward}
+              onClick={() => (guard >= 0 ? protect(-1) : lock(!ward))}
+            >
+              {guard >= 0 ? "撤销封存" : ward ? "选手牌" : "封存一张"}
+            </button>
+          )}
           {lamp.available && (
             <button
               data-action="lamp"
@@ -255,12 +312,13 @@ function Ghost({ grids, v, off, act, seat }: Table) {
             : "这张安全，可以放心抽"
           : lure.total <= 3
             ? "最后拿着鬼牌的人输"
-            : "交棒时，你指定的牌会成为金签。若它已成对或没选，则随机指定。"}
+            : "交棒时金签诱敌。余牌超过五张可封存一张防抽，留在手里才生效，每人一次。"}
       </p>
     </>
   );
 }
 type Fishing = {
+  net?: boolean;
   remaining: number;
   opponent: number;
   slots: number[];
@@ -273,9 +331,17 @@ function Fish({ v, seat, act, off }: Table) {
     active = v.turn === seat;
   const [slot, cast] = useState(-1),
     [ask, choose] = useState(-1);
+  const [dual, arm] = useState(false),
+    [extra, second] = useState(-1);
   const send = () => {
     if (ask < 0) return;
-    void act("ask", { v: ask, ...(slot >= 0 ? { slot } : {}) });
+    void act("ask", {
+      v: ask,
+      ...(slot >= 0 ? { slot } : {}),
+      ...(dual && extra >= 0 ? { extra } : {}),
+    });
+    arm(false);
+    second(-1);
     cast(-1);
     choose(-1);
   };
@@ -294,12 +360,18 @@ function Fish({ v, seat, act, off }: Table) {
         step={"池中 " + f.remaining + " 张"}
         rule="选一种手里的鱼，再选要不到时去哪里钓"
       />
+      <div class="cj-tally">
+        <b>备用钓点</b>
+        <span>对手持有 {f.opponent} 张</span>
+      </div>
       <div class="ct-pool">
-        <div class="ct-line">
-          <b>备用钓点</b>
-          <span>对手持有 {f.opponent} 张</span>
-        </div>
+        <Casting
+          slot={slot}
+          water={f.slots.length}
+          stage={f.remaining > 12 ? 0 : f.remaining > 6 ? 1 : 2}
+        />
         <div class="ct-waters">
+          <Swell />
           {f.remaining > 0 && (
             <button
               data-water="deep"
@@ -324,19 +396,36 @@ function Fish({ v, seat, act, off }: Table) {
           {!f.remaining && <b>只能从对方手中取得鱼牌</b>}
         </div>
       </div>
+      <div class="cj-tally">
+        <b>鱼篓 · 每种集四张</b>
+        <span>
+          我 {f.sets[seat].length} 组　TA {f.sets[1 - seat].length} 组
+        </span>
+      </div>
       <div class="ct-creel">
         {f.counts.map((count, i) => (
           <button
             data-fish={i}
+            class={count ? "stocked" : f.sets[seat].includes(i) ? "caught" : ""}
             aria-label={f.fish[i] + " " + count + " 张"}
-            aria-pressed={ask === i}
+            aria-pressed={ask === i || extra === i}
             disabled={off || !active || count === 0}
-            onClick={() => choose(i)}
+            onClick={() =>
+              dual && ask >= 0
+                ? i === ask
+                  ? (choose(extra), second(-1))
+                  : second(i === extra ? -1 : i)
+                : choose(i)
+            }
           >
             <Catch n={i} />
             <b>{f.fish[i]}</b>
             {count ? (
-              <span>{"●".repeat(count) + "○".repeat(4 - count)}</span>
+              <span class="cj-pegs">
+                {[1, 2, 3, 4].map((n) => (
+                  <i class={n <= count ? "full" : ""} />
+                ))}
+              </span>
             ) : (
               <span>
                 {f.sets[seat].includes(i)
@@ -350,22 +439,43 @@ function Fish({ v, seat, act, off }: Table) {
         ))}
       </div>
       {active && (
-        <button
-          class="ct-go"
-          data-action="ask"
-          disabled={ask < 0 || off}
-          onClick={send}
-        >
-          {ask < 0
-            ? "挑一种鱼向 TA 要"
-            : "向 TA 要" +
-              f.fish[ask] +
-              (f.remaining
-                ? " · 备选" + (slot >= 0 ? f.fish[f.slots[slot]] : "深水")
-                : "")}
-        </button>
+        <div class="ct-buttons">
+          <button
+            disabled={off || !f.net}
+            aria-pressed={dual}
+            data-action="net"
+            onClick={() => {
+              arm(!dual);
+              second(-1);
+            }}
+          >
+            {dual ? "改成单网" : "撒双网"}
+          </button>
+          <button
+            class="ct-go"
+            data-action="ask"
+            disabled={ask < 0 || off || (dual && extra < 0)}
+            onClick={send}
+          >
+            {ask < 0
+              ? dual
+                ? "挑两种鱼向 TA 要"
+                : "挑一种鱼向 TA 要"
+              : dual && extra < 0
+                ? "再选一种鱼"
+                : "向 TA 要" +
+                  f.fish[ask] +
+                  (dual ? "和" + f.fish[extra] : "") +
+                  (f.remaining
+                    ? " · 备选" + (slot >= 0 ? f.fish[f.slots[slot]] : "深水")
+                    : "")}
+          </button>
+        </div>
       )}
-      <p>拿到或钓到指定的鱼可继续问。每种凑齐四张算一组。</p>
+      <p>
+        每种凑齐四张得分。双网同时要两种，命中任一种可再问。池中余 12、6
+        张时补网。
+      </p>
     </>
   );
 }
@@ -667,11 +777,18 @@ function Shut({ v, seat, act, grids, off }: Table) {
   );
 }
 type Rail = {
+  transfer?: boolean;
   length: number;
   previous: string;
   routes: Record<number, number[][]>;
 };
-type Storm = { debt: number; suit: number; plays: number; cost: number };
+type Storm = {
+  twin?: boolean;
+  debt: number;
+  suit: number;
+  plays: number;
+  cost: number;
+};
 function Follow({ v, act, off, id, grids, seat }: Table) {
   const rail = id === "m-sevens",
     active = seat === v.turn;
@@ -686,6 +803,18 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
     actions = v.blocks.find((b) => b.b === "buttons");
   const selected = hand[at]?.on ? [at, ...extra] : [];
   const alternatives = train?.routes[at] ?? [];
+  const twins =
+    !rail &&
+    storm?.twin &&
+    hand[at]?.on &&
+    !["2", "8"].includes(hand[at].t!.slice(1))
+      ? hand.flatMap((c, i) =>
+          i !== at && c.t!.slice(1) === hand[at].t!.slice(1) ? [i] : [],
+        )
+      : [];
+  const linked = rail
+    ? new Map(alternatives.map((a) => [a.at(-1)!, a]))
+    : new Map(twins.map((i) => [i, [i]]));
   const cards = hand
     .map((c, i) => ({ c, i }))
     .sort((a, b) =>
@@ -697,11 +826,16 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
     if (selected.length) {
       set(-1);
       attach([]);
-      void act("play", { i: at, ...(rail ? { relay: extra } : {}) });
+      void act("play", {
+        i: at,
+        ...(rail ? { relay: extra } : extra.length ? { twin: extra[0] } : {}),
+      });
     }
   };
   const choose = (i: number) => {
     if (at === i) return play();
+    const link = linked.get(i);
+    if (link) return attach(extra.join() === link.join() ? [] : link);
     set(i);
     attach([]);
   };
@@ -727,32 +861,42 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
                   : "跟上手花色或点数，最多接三张"
             }
           />
-          <div class="ct-map">
-            {grids[0].cells.map((c, i) => {
-              const label =
-                suits[Math.floor(i / 9)] + (i % 9 === 0 ? "A" : (i % 9) + 1);
-              const index = hand.findIndex((x) => x.t === label),
-                live = index >= 0 && hand[index]?.on;
-              return (
-                <button
-                  class={
-                    (c.t ? "laid " : "") +
-                    (isRed(label) ? "red " : "") +
-                    (i % 9 === 4 ? "depot " : "") +
-                    (live ? "live" : "")
-                  }
-                  aria-label={label}
-                  disabled={off || !live}
-                  aria-pressed={selected.includes(index)}
-                  data-track={i}
-                  onClick={() => choose(index)}
-                >
-                  <span>{label[0]}</span>
-                  {label[1]}
-                </button>
-              );
-            })}
+          <div class="cj-express">
+            <Express length={train.length} />
+            <div class="ct-map">
+              {grids[0].cells.map((c, i) => {
+                const label =
+                  suits[Math.floor(i / 9)] + (i % 9 === 0 ? "A" : (i % 9) + 1);
+                const index = hand.findIndex((x) => x.t === label),
+                  live = index >= 0 && hand[index]?.on;
+                return (
+                  <button
+                    class={
+                      (c.t ? "laid " : "") +
+                      (isRed(label) ? "red " : "") +
+                      (i % 9 === 4 ? "depot " : "") +
+                      (live ? "live" : "") +
+                      (linked.has(index) ? " cj-linked" : "")
+                    }
+                    aria-label={label}
+                    disabled={off || (!live && !linked.has(index))}
+                    aria-pressed={selected.includes(index)}
+                    data-track={i}
+                    onClick={() => choose(index)}
+                  >
+                    <span>{label[0]}</span>
+                    {label[1]}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+          <p class="cj-guide">
+            {train.transfer
+              ? "换线票可再出另一条线上也能出的同点牌"
+              : "换线票已用"}{" "}
+            · 铺到 10、20 张补票
+          </p>
         </>
       ) : (
         <>
@@ -774,6 +918,7 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
             }
           />
           <div class="ct-storm">
+            <Tempest debt={storm.debt} cost={storm.cost} />
             <svg
               aria-hidden="true"
               class="ct-bolt"
@@ -797,6 +942,11 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
                 {suits[storm.suit]}
               </span>
               <b>{storm.debt ? "待摸 " + storm.debt + " 张" : "当前花色"}</b>
+              <div class="cj-meter">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <i class={i < storm.debt ? "on" : ""} />
+                ))}
+              </div>
             </div>
             <span class="ct-top">
               <Card face={pair?.left ?? ""} />
@@ -827,21 +977,55 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
           {sort ? "按花色" : "可出优先"}
         </button>
       </div>
-      <div class={"ct-hand" + (rail ? " train" : "")}>
-        {cards.map(({ c, i }) => (
+      <div
+        class={"ct-hand" + (rail ? " train" : " cj-fan")}
+        style={
+          rail
+            ? {}
+            : {
+                "--per": Math.max(
+                  1,
+                  Math.ceil(
+                    cards.length / Math.max(1, Math.ceil(cards.length / 7)),
+                  ),
+                ),
+              }
+        }
+      >
+        {cards.map(({ c, i }, position) => (
           <button
             key={i}
-            class="ct-flat"
+            class={"ct-flat" + (linked.has(i) ? " cj-linked" : "")}
             data-play={i}
+            style={
+              rail || cards.length > 7
+                ? {}
+                : {
+                    "--tilt": (position - (cards.length - 1) / 2) * 3 + "deg",
+                    "--rise":
+                      Math.pow(position - (cards.length - 1) / 2, 2) * 0.39 +
+                      "cqw",
+                  }
+            }
             aria-label={"出 " + c.t}
             aria-pressed={selected.includes(i)}
-            disabled={!c.on || off}
+            disabled={(!c.on && !linked.has(i)) || off}
             onClick={() => choose(i)}
           >
-            <Card face={c.t!} mini={rail} />
+            {rail ? <Card face={c.t!} mini /> : <StormTicket face={c.t!} />}
           </button>
         ))}
       </div>
+      {!rail && (
+        <p class="cj-guide">
+          {twins.length
+            ? "点亮框牌连出同点，以第二张定花色"
+            : storm.twin
+              ? "选同点可连出两张，2 和 8 除外"
+              : "同点双牌已用"}{" "}
+          · 每次升档补充
+        </p>
+      )}
       {alternatives.length > 0 && (
         <div class="ct-add">
           <span>连挂</span>
@@ -888,6 +1072,7 @@ function Follow({ v, act, off, id, grids, seat }: Table) {
   );
 }
 type Dive = {
+  probes?: boolean;
   decoy: number;
   found: number;
   narrow: boolean;
@@ -904,6 +1089,8 @@ function Treasure({ v, act, grids, off, seat }: Table) {
     [home, toggle] = useState(false),
     [sonar, ping] = useState(false),
     [at, mark] = useState(-1);
+  const [double, arm] = useState(false),
+    [second, hook] = useState(-1);
   const ready = grids.length === 2,
     attack = ready && !home,
     can = attack && v.turn === seat,
@@ -925,13 +1112,28 @@ function Treasure({ v, act, grids, off, seat }: Table) {
       y = Math.abs(Math.floor(i / 6) - Math.floor(at / 6));
     return d.narrow ? x + y <= 1 : Math.max(x, y) <= 1;
   };
+  const adjacent = (i: number) =>
+    at >= 0 &&
+    Math.abs((at % 6) - (i % 6)) +
+      Math.abs(Math.floor(i / 6) - Math.floor(at / 6)) ===
+      1;
   const choose = (i: number) => {
+    if (double && adjacent(i)) return hook(second === i ? -1 : i);
     if (at !== i) {
+      hook(-1);
       mark(i);
       return;
     }
     if (layout) void act(ship < 0 ? "decoy" : "arrange", { i, ship, down });
-    else if (can) void act(sonar ? "sonar" : "dig", { i });
+    else if (can) {
+      if (double && second < 0) return;
+      void act(sonar ? "sonar" : "dig", {
+        i,
+        ...(double ? { extra: second } : {}),
+      });
+    }
+    arm(false);
+    hook(-1);
     mark(-1);
     ping(false);
   };
@@ -992,6 +1194,8 @@ function Treasure({ v, act, grids, off, seat }: Table) {
               data-sea={i}
               onClick={() => {
                 toggle(!!i);
+                arm(false);
+                hook(-1);
                 mark(-1);
                 ping(false);
               }}
@@ -1003,6 +1207,7 @@ function Treasure({ v, act, grids, off, seat }: Table) {
         </div>
       )}
       <div class="ct-ocean">
+        <Chart attack={attack} sonar={sonar || (attack && d.scan.length > 0)} />
         <svg class="ct-reef" aria-hidden="true" viewBox="0 0 360 360">
           <path
             d="M40 0L10 270L96 0M127 0L61 322L178 0M253 0L210 235L278 0"
@@ -1073,7 +1278,8 @@ function Treasure({ v, act, grids, off, seat }: Table) {
                 box === ship && ship >= 0 ? "selected" : "",
                 empty ? "miss" : "",
                 attack && d.scan.includes(i) ? "scanned" : "",
-                preview ? "preview" : "",
+                preview || i === second ? "preview" : "",
+                double && adjacent(i) && c.on ? "cj-possible" : "",
               ].join(" ")}
               aria-label={
                 coord +
@@ -1091,7 +1297,7 @@ function Treasure({ v, act, grids, off, seat }: Table) {
               disabled={off || !(layout ? fits(i) : can && c.on)}
               onClick={() => choose(i)}
             >
-              {icon ? <Trunk what={icon} /> : <i>{empty ? "×" : "·"}</i>}
+              {icon ? <Trunk what={icon} /> : <i>{empty ? "×" : coord}</i>}
               {box >= 0 && <small>{box + 1}</small>}
             </button>
           );
@@ -1145,24 +1351,45 @@ function Treasure({ v, act, grids, off, seat }: Table) {
           </div>
         </>
       ) : can ? (
-        <div class="ct-buttons">
-          <button
-            data-action="sonar"
-            aria-pressed={sonar}
-            disabled={d.charges < 3 || off}
-            onClick={() => ping(!sonar)}
-          >
-            声呐 {d.charges}/3
-          </button>
-          <button
-            data-action="dig"
-            class="ct-go"
-            disabled={at < 0 || off}
-            onClick={() => choose(at)}
-          >
-            {sonar ? "扫描" : "开挖"} {aim}
-          </button>
-        </div>
+        <>
+          {double && (
+            <p>{at < 0 ? "选第一格" : "再选相邻亮格"} · 两钩全中才可继续挖</p>
+          )}
+          <div class="ct-buttons">
+            <button
+              disabled={off || !d.probes}
+              data-action="probe"
+              aria-pressed={double}
+              onClick={() => {
+                ping(false);
+                arm(!double);
+                hook(-1);
+              }}
+            >
+              {double ? "单钩" : "双钩"}
+            </button>
+            <button
+              data-action="sonar"
+              aria-pressed={sonar}
+              disabled={d.charges < 3 || off}
+              onClick={() => {
+                arm(false);
+                hook(-1);
+                ping(!sonar);
+              }}
+            >
+              声呐 {d.charges}/3
+            </button>
+            <button
+              data-action="dig"
+              class="ct-go"
+              disabled={at < 0 || off || (double && second < 0)}
+              onClick={() => choose(at)}
+            >
+              {sonar ? "扫描" : "开挖"} {aim}
+            </button>
+          </div>
+        </>
       ) : null}
       {attack && d.scan.length > 0 && (
         <p class="ct-caption">亮区剩 {d.count} 处信号 · 每挖空一次充一格</p>

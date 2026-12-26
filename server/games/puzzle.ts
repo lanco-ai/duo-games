@@ -24,6 +24,7 @@ export class Puzzle extends BaseEngine {
   last: Seat | null = null;
   best = 0;
   assists = 0;
+  cushion = false;
   retry = [0, 0];
   constructor(
     run: string,
@@ -71,6 +72,7 @@ export class Puzzle extends BaseEngine {
       links: this.links,
       best: this.best,
       assists: this.assists,
+      cushion: this.cushion,
       retry: this.retry,
       focus: this.focus,
       startAt: this.startAt,
@@ -123,6 +125,10 @@ export class Puzzle extends BaseEngine {
         return true;
       }
       if (integer(p?.cell, 0, this.dims.cols * this.dims.rows - 1) !== anchor) {
+        if (this.cushion) {
+          this.cushion = false;
+          return true;
+        }
         this.retry[seat] = now + 1700;
         this.links = 0;
         this.last = null;
@@ -194,7 +200,10 @@ export class Puzzle extends BaseEngine {
         this.best = Math.max(this.best, this.links);
         this.last = seat;
         if (this.pass && g.pieces.includes(this.pass.piece)) {
-          if (this.pass.by !== seat) this.assists++;
+          if (this.pass.by !== seat) {
+            this.assists++;
+            this.cushion = true;
+          }
           this.pass = null;
         }
       }

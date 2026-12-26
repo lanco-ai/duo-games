@@ -1,0 +1,445 @@
+/* Illustrated surfaces for the six route tables. Keep their controls in normal
+   layout so the buttons remain accessible at compact mobile widths. */
+.tv-panel {
+  border-radius: 4cqw;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 1cqw 0.6cqw #39211329;
+}
+.tv-horizon {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+.tv-trace,
+.tv-brook {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tv-panel .rt-night,
+.tv-panel .rt-garden,
+.tv-panel .rt-yard,
+.tv-panel .rt-orbits {
+  border-radius: 0;
+  box-shadow: none;
+}
+.tv-panel .rt-orbits {
+  background:
+    radial-gradient(ellipse at 70% 66%, #5f2a80, transparent 50%),
+    linear-gradient(#101633, #173949);
+}
+.tv-panel .rt-zone {
+  border-radius: 12%;
+  gap: 0.8cqw;
+  background: #080f2b91;
+  box-shadow: inset 0 0 0 0.5cqw #659aca69;
+}
+.tv-panel .rt-zone.now {
+  box-shadow:
+    inset 0 0 0 1cqw #ffb349,
+    0 0 8px #ffaf4188;
+  background: #8b5731;
+}
+.tv-panel .rt-zone.future {
+  background: #188f89;
+  box-shadow: inset 0 0 0 0.6cqw #8bfff4;
+}
+.tv-panel .rt-zone button.rt-slot {
+  border-radius: 50%;
+  background: radial-gradient(circle, #26376099 62%, #15204566 64%);
+  box-shadow: inset 0 0 0 1px #6da7e054;
+}
+.tv-panel .rt-zone button.rt-slot:not(:disabled) {
+  background: radial-gradient(circle, #8cddf066 10%, #4b8bd77a 60%, #29659a7a);
+  box-shadow: inset 0 0 0 0.42cqw #7dcbff;
+}
+.tv-panel .rt-zone .rt-slot:not(:disabled) i:not(.rt-planet) {
+  background: #fbdc96;
+  width: 1.6cqw;
+  height: 1.6cqw;
+}
+.tv-panel .rt-slot em {
+  color: #d5edff;
+}
+.tv-panel .rt-slot:nth-child(5) {
+  background: #0a1938a3;
+}
+.tv-panel .rt-zone button.tv-threat,
+.tv-panel .rt-night button.tv-threat {
+  box-shadow:
+    0 0 2cqw #f5335391,
+    inset 0 0 0 1.05cqw #ff4962;
+}
+.tv-field .rt-garden {
+  background: repeating-linear-gradient(
+    135deg,
+    #668c3d 0 3cqw,
+    #739744 3.05cqw 6cqw
+  );
+}
+.tv-field.season1 .rt-garden {
+  filter: hue-rotate(-12deg);
+}
+.tv-field.season2 .rt-garden {
+  background: #c39144;
+}
+.tv-field .rt-bed:not(.a, .b, .yield, .warn) {
+  background: repeating-linear-gradient(
+    -24deg,
+    #c78146 0 1.5cqw,
+    #dc9756 1.6cqw 3cqw
+  );
+  box-shadow:
+    0 0 0 1px #edc186,
+    0 2px 1px #572716;
+}
+.tv-field .rt-fence.h i,
+.tv-field .rt-fence.v i {
+  border-color: #faf9b9;
+}
+.tv-field .rt-fence:is(.h, .v).tv-branch:not(.chosen) i {
+  background: #ffc43f;
+  box-shadow: 0 0 2cqw gold;
+  border-radius: 2cqw;
+}
+.tv-field .rt-fence.h.tv-branch i {
+  height: 2.5cqw;
+}
+.tv-field .rt-fence.v.tv-branch i {
+  width: 2.5cqw;
+}
+.tv-book {
+  --binding: #2e6248;
+  --frame: #f0dca4;
+  --accent: #7d402e;
+  position: relative;
+  background: var(--binding);
+  border-radius: 3cqw;
+  padding: 2.8cqw;
+  box-shadow:
+    0 0.9cqw 0 #5d4533,
+    inset 0 0 0 0.35cqw #4d342e;
+}
+.tv-book.ocean {
+  --binding: #205073;
+  --frame: #c1eff8;
+  --accent: #1e546a;
+}
+.tv-book.park {
+  --binding: #a24540;
+  --frame: #ffedc7;
+  --accent: #a24540;
+}
+.tv-films {
+  display: flex;
+  align-items: stretch;
+  gap: 1.8cqw;
+  margin-bottom: 2.4cqw;
+}
+.tv-films section {
+  width: 50%;
+  display: flex;
+  gap: 0.6cqw;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 3.4cqw;
+  line-height: 1;
+  color: #faedcf;
+  background: #0003;
+  padding: 1.5cqw;
+  border-radius: 2cqw;
+}
+.tv-films em {
+  margin: auto;
+  font-style: normal;
+  opacity: 0.9;
+}
+.tv-films span {
+  width: 7.5cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: ivory;
+  border-radius: 50%;
+  overflow: hidden;
+}
+.tv-films img,
+.tv-films svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.tv-book .rt-album {
+  gap: 2.2cqw;
+  background: var(--frame);
+  padding: 2cqw;
+  border-radius: 1.8cqw;
+}
+.tv-book .rt-album .rt-shot {
+  aspect-ratio: 4/5;
+  border-radius: 0.9cqw;
+  box-shadow: 0 0.5cqw 0.5cqw #32252255;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 2cqw,
+      #fff2 2cqw,
+      #fff2 3cqw
+    ),
+    var(--light);
+  border: 2px solid #fff9e7;
+  transform: rotate(-2deg);
+}
+.tv-book .rt-album button.rt-shot.open {
+  background: #fffaed;
+  border-color: var(--color, #e99636);
+}
+.tv-book .rt-album button.rt-shot.private {
+  box-shadow: 0 0 0 2px #ffa214;
+}
+.tv-book .rt-album .rt-shot:nth-child(even) {
+  transform: rotate(2deg);
+}
+.tv-book .rt-shot:not(.open) svg {
+  width: 93%;
+  height: 90%;
+  top: 0;
+  left: 4%;
+}
+.tv-book .rt-shot:not(.open) b {
+  background: #fef9e4;
+  color: var(--accent);
+  width: 100%;
+  line-height: 1.32;
+  bottom: 0;
+}
+.tv-book .rt-shot.tv-swapping {
+  outline: 0.9cqw solid #ffe254;
+  z-index: 1;
+}
+.tv-book .rt-shot.tv-swapped:before {
+  content: "↔";
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-size: 4.2cqw;
+  color: #573329;
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 5cqw;
+  height: 5cqw;
+  z-index: 1;
+  background: #ffd494;
+}
+.rt-kalah .rt-grove {
+  overflow: hidden;
+  gap: 1.6cqw 22cqw;
+  padding: 2cqw 12cqw;
+  background:
+    radial-gradient(ellipse, #ffe68088 0 0.8cqw, transparent 0.9cqw) 0 0 / 8cqw
+      9.3cqw,
+    repeating-linear-gradient(135deg, #61884d 0 3cqw, #578245 3.2cqw 6.4cqw);
+  box-shadow: inset 0 0 0 1cqw #425531;
+  border-radius: 4cqw;
+}
+.rt-kalah .rt-grove button.rt-pit {
+  border: 1px solid #411d12;
+  box-shadow:
+    0 0 0 0.8cqw #e4af75,
+    0 0.9cqw 0.8cqw #28171288,
+    inset 0 1.2cqw 0.7cqw #4626196b;
+  background: radial-gradient(ellipse at 45% 70%, #a46333, #693824);
+  color: white;
+}
+.rt-kalah .rt-grove button.rt-pit:not(:disabled) {
+  box-shadow:
+    0 0 0 0.8cqw #ffe489,
+    0 1.2cqw 0.8cqw #28171288,
+    inset 0 1.2cqw 0.7cqw #4626196b;
+}
+.rt-kalah .rt-grove button.rt-pit.thru {
+  background: #385f65;
+}
+.rt-kalah .rt-grove button.rt-pit.landing {
+  box-shadow:
+    0 0 0 0.8cqw #ffdc6d,
+    0 0 2.5cqw gold;
+  background: #227260;
+}
+.rt-kalah .rt-grove button.rt-pit.store {
+  background: repeating-linear-gradient(
+    0deg,
+    #3c3844,
+    #564745 2cqw,
+    #423537 2.2cqw
+  );
+}
+.rt-kalah .rt-grove button.rt-pit.store.home {
+  background: repeating-linear-gradient(
+    0deg,
+    #164f42,
+    #2f745e 2cqw,
+    #1d4935 2.2cqw
+  );
+}
+.rt-kalah .rt-flow {
+  color: white;
+  text-shadow: 0 1px 2px #223d42;
+  inset: 19% 46%;
+}
+.rt-kalah .rt-flow b:first-child {
+  transform: translateX(10cqw);
+}
+.rt-kalah .rt-flow b:last-child {
+  transform: translateX(-11cqw);
+}
+.rt-kalah .rt-pit span {
+  transform: scale(0.9, 0.75);
+}
+.rt-cattrap .rt-yard {
+  background: #417351;
+  gap: 0.35cqw;
+  --tile: #f1d19a;
+  --sod: #96c468;
+}
+.rt-cattrap .rt-yard.dusk {
+  background: #73443a;
+  --tile: #efa96c;
+  --sod: #d6b663;
+}
+.rt-cattrap .rt-yard button.rt-turf {
+  border-radius: 2%;
+  box-shadow: none;
+  background: linear-gradient(135deg, #fff2 15%, transparent 15%), var(--tile);
+}
+.rt-cattrap .rt-yard button.rt-turf.grass {
+  background:
+    radial-gradient(circle at 75% 25%, #fdf8b5 0.6cqw, transparent 0.7cqw),
+    var(--sod);
+}
+.rt-cattrap .rt-yard button.rt-turf:is(.paw, .near) {
+  background: #9ae4a7;
+  box-shadow: inset 0 0 0 0.65cqw #398161;
+}
+.rt-cattrap .rt-yard button.rt-turf.hop.paw {
+  background: #fbe778;
+  box-shadow: inset 0 0 0 0.5cqw #d6952d;
+}
+.rt-cattrap .rt-yard button.rt-turf:is(.plan, .hint, .tv-gate) {
+  background: white;
+}
+.rt-cattrap .rt-yard button.rt-turf.tv-cat svg {
+  width: 135%;
+  height: 135%;
+  left: -17%;
+  top: -20%;
+  z-index: 3;
+  filter: drop-shadow(0 0.6cqw 0.3cqw #5e412488);
+}
+.rt-cattrap .rt-yard button.rt-turf.new {
+  background: #ffe5a5;
+  box-shadow: inset 0 0 0 0.6cqw #c85b2d;
+}
+.tv-panel .rt-night {
+  background:
+    radial-gradient(ellipse at 40% 48%, #694d93, transparent 52%),
+    linear-gradient(#251d45, #3a376d, #b57288);
+}
+.tv-panel .rt-night button.rt-moon {
+  margin: 1.2cqw;
+  border-radius: 50%;
+  border: 0.4cqw solid #ffd6ad99;
+  background: radial-gradient(ellipse at 50% 33%, #5b538d, #322153 69%);
+  box-shadow:
+    inset 0 0 0 1.2cqw #191b3b,
+    0 1.6cqw 0 #22193f,
+    0 2.3cqw 0.6cqw #2d143b88;
+}
+.tv-panel .rt-night button.rt-moon:is(.trial, .line) {
+  background: #634162;
+  box-shadow:
+    0 0 3cqw #ffd887,
+    inset 0 0 0 0.9cqw #ffdc89;
+}
+.tv-panel .rt-night button.rt-moon em {
+  right: -0.6cqw;
+  bottom: 0;
+}
+.tv-book .rt-album {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 1cqw;
+  padding: 1cqw;
+}
+.tv-book .tv-panorama {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.tv-book .rt-album .rt-shot:not(.open) {
+  background: transparent;
+  border-color: #fff8edc4;
+  border-radius: 1.8cqw;
+}
+.tv-book .rt-album button.rt-shot:not(.open) b {
+  bottom: 0.7cqw;
+  right: 0.7cqw;
+  width: auto;
+  padding: 0 1cqw;
+  background: #123943cf;
+  color: white;
+  border-radius: 1cqw;
+  font-size: 3.3cqw;
+}
+.tv-book .rt-album button.rt-shot:nth-child(n) {
+  transform: none;
+}
+.rt-cattrap .rt-yard {
+  background: radial-gradient(circle at 48% 56%, #bbd285 47%, #5f9855 80%);
+  gap: 0.6cqw;
+}
+.rt-cattrap .rt-yard button.rt-turf:not(.grass) {
+  border-radius: 34% 48% 34% 45%;
+  box-shadow:
+    inset 0 -0.78cqw #91553575,
+    0 0.3cqw 0.4cqw #54453459;
+}
+.rt-cattrap .rt-yard button.rt-turf:not(.grass):nth-child(3n) {
+  border-radius: 51% 35% 43% 38%;
+}
+.rt-cattrap .rt-yard button.rt-turf.grass {
+  background:
+    radial-gradient(circle at 20% 72%, #faf0a8 0.5cqw, transparent 0.7cqw),
+    radial-gradient(circle at 34% 84%, #f9b27d 0.53cqw, transparent 0.7cqw),
+    radial-gradient(ellipse, #a7cf64 58%, #79ac47 61%);
+  border-radius: 53%;
+  box-shadow: 0 0.6cqw #4d7f47;
+}
+.rt-cattrap .rt-yard button.rt-turf:is(.paw, .near) {
+  outline: 0.55cqw solid #306951;
+}
+.rt-cattrap .rt-yard button.rt-turf:is(.hint, .tv-gate) {
+  outline: 0.8cqw solid #165f4a;
+  background: #fff9cd;
+}
+.rt-cattrap .rt-yard button.rt-turf.grass.paw {
+  background: #8fffc1;
+}
+.rt-cattrap .rt-yard button.rt-turf.new {
+  outline: 0.6cqw solid #c75b1f;
+}
+.rt-cattrap .rt-yard button.rt-turf:not(.tv-cat) svg {
+  filter: drop-shadow(0 0.5cqw 0 #7a392332);
+}
+.rt-fadettt .tv-panel .rt-night {
+  aspect-ratio: 1.11;
+}

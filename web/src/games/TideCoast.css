@@ -1,0 +1,76 @@
+.tr-race .tide-main .tide-bay {
+  position: relative;
+  gap: 0;
+  padding: 0;
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: 0 3px #18374a;
+  border: 2px solid #f6e9b5;
+}
+.tr-race .tc-ocean {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.tr-race .tide-bay button.tide-cell {
+  background: transparent;
+  box-shadow: inset 0 0 0 0.55px #ffffff5e;
+  border-radius: 1px;
+}
+.tr-race .tide-bay button.tide-cell:before {
+  display: none;
+}
+.tr-race .tide-bay button.tide-cell.flat {
+  border-block: 1.5px dashed #fff3b2aa;
+}
+.tr-race .tide-bay button.tide-cell.option {
+  background: #ffedbf33;
+  outline-color: #dcffdc;
+  border-radius: 9px;
+}
+.tr-race .tide-bay button.tide-cell.tr-goal {
+  background: #ffe58446;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px #ffe792,
+    0 1px 3px #66432577;
+}
+.tr-race .tide-bay button.tide-cell.picked {
+  background: #f6bc6a66;
+  outline-color: #ffd160;
+}
+.tr-race .tide-bay button.tide-cell.tr-shield {
+  box-shadow:
+    inset 0 0 0 4px #83ffff,
+    0 0 13px #6dffee;
+  border-radius: 35%;
+  background: #e7fff75c;
+}
+.tr-race .tr-sail {
+  gap: 4px;
+}
+.tr-race .tr-sail button {
+  font-size: 12px;
+  min-height: 39px;
+  padding: 5px 6px;
+}
+.tr-race .tr-sail button[data-shell] {
+  background: #c1f3ef;
+  color: #174653;
+}
+.tr-race .tr-sail button[data-shell][aria-pressed="true"] {
+  background: #164859;
+  color: white;
+}
+.tr-race .tr-sail button:disabled {
+  color: #557379;
+}
+.tr-race .tide-bay button.tide-cell.last-mine {
+  box-shadow: inset 0 0 0 2px var(--me);
+}
+.tr-race .tide-bay button.tide-cell.last-theirs {
+  box-shadow: inset 0 0 0 2px var(--them);
+}

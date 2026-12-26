@@ -29,6 +29,8 @@ import {
 } from "../../../shared/games/tide/rules";
 import "./tide.css";
 import "./tide-race.css";
+import { Coastline } from "./TideCoast";
+import "./TideCoast.css";
 
 function Buoy() {
   return (
@@ -186,6 +188,7 @@ export function TideBoard(p: TideBoardProps) {
     me = p.seat,
     other = (1 - me) as Seat;
   const [trim, setTrim] = useState<0 | -1 | 1>(0);
+  const [shell, shield] = useState(false);
   const race = d.helm ? tideRace(d.turn) : null;
   const [card, setCard] = useState<number | null>(null),
     [from, setFrom] = useState<number | null>(null),
@@ -194,6 +197,7 @@ export function TideBoard(p: TideBoardProps) {
   useEffect(() => {
     setCard(null);
     setTrim(0);
+    shield(false);
     setFrom(null);
     setTarget(null);
   }, [d.turn, p.runKey]);
@@ -208,6 +212,7 @@ export function TideBoard(p: TideBoardProps) {
   const state: TideState = {
     board,
     helm: d.helm,
+    shells: d.shells,
     turn: d.turn,
     tides: d.tides,
     hands: me === 0 ? [d.hand, []] : [[], d.hand],
@@ -250,6 +255,9 @@ export function TideBoard(p: TideBoardProps) {
           ? { card: chosen, at: from!, to: target! }
           : { card: chosen, at: target! };
   if (plan && trim && !discard && d.helm?.[me]) plan.trim = trim;
+  const shieldable =
+    d.shells?.[me] && !discard && (chosen === "coral" || chosen === "lamp");
+  if (plan && shell && shieldable) plan.shell = true;
   const trial = plan
     ? resolve(state, me === 0 ? [plan, null] : [null, plan])
     : null;
@@ -369,6 +377,7 @@ export function TideBoard(p: TideBoardProps) {
                 <b>{name(s)}</b>
                 <span>
                   {play ? CARD_NAMES[play.card] : "没出牌"}
+                  {play?.shell ? " 贝盾" : ""}
                   {play?.trim ? (play.trim > 0 ? " 涨潮" : " 退潮") : ""}
                 </span>
                 {!!last!.pearls?.[s] && <em>金标 +{last!.pearls[s]}</em>}
@@ -450,6 +459,7 @@ export function TideBoard(p: TideBoardProps) {
             aria-label="潮汐棋盘"
             style={{ "--cols": COLS, "--rows": ROWS }}
           >
+            {race && <Coastline rows={rows} wet={water} stage={race.bonus} />}
             {rows.flatMap((r) =>
               Array.from({ length: COLS }, (_, c) => {
                 const i = r * COLS + c,
@@ -488,6 +498,7 @@ export function TideBoard(p: TideBoardProps) {
                       isOption && "option",
                       race?.cells.includes(i) && "tr-goal",
                       picked && "picked",
+                      picked && (d.pick?.shell || plan?.shell) && "tr-shield",
                       mineLast && "last-mine",
                       theirLast && "last-theirs",
                       caught && "caught",
@@ -575,6 +586,7 @@ export function TideBoard(p: TideBoardProps) {
                     onClick={() => {
                       setCard(card === i ? null : i);
                       setTrim(0);
+                      shield(false);
                       setFrom(null);
                       setTarget(null);
                     }}
@@ -595,15 +607,32 @@ export function TideBoard(p: TideBoardProps) {
                 <div class="tr-sail">
                   <span>
                     {!chosen
-                      ? "选牌后可调本岸潮位"
+                      ? "灯和珊瑚可加贝盾"
                       : discard
                         ? "弃牌不消耗风帆"
                         : EFFECT[chosen]}
                     <small>
-                      {d.helm[me] ? "每段一次调潮" : "风帆已用"} · 潮位{" "}
-                      {forecast?.tide[me] ?? level}
+                      {shell
+                        ? "抢位优先，防网"
+                        : d.helm[me]
+                          ? "每段一次调潮"
+                          : "风帆已用"}{" "}
+                      · 潮位 {forecast?.tide[me] ?? level}
                     </small>
                   </span>
+                  {d.shells && (
+                    <button
+                      data-shell
+                      disabled={p.disabled || !shieldable || busy}
+                      aria-pressed={shell}
+                      onClick={() => {
+                        setTrim(0);
+                        shield(!shell);
+                      }}
+                    >
+                      {d.shells[me] ? "贝盾" : "已用"}
+                    </button>
+                  )}
                   {([-1, 1] as const).map((n) => (
                     <button
                       data-trim={n}
@@ -611,7 +640,10 @@ export function TideBoard(p: TideBoardProps) {
                         p.disabled || !d.helm[me] || !chosen || discard || busy
                       }
                       aria-pressed={n === trim}
-                      onClick={() => setTrim(trim === n ? 0 : n)}
+                      onClick={() => {
+                        shield(false);
+                        setTrim(trim === n ? 0 : n);
+                      }}
                     >
                       {n < 0 ? "退潮 −1" : "涨潮 +1"}
                     </button>

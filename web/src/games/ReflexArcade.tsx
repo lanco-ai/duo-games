@@ -28,135 +28,92 @@ function SymbolPath({ i }: { i: number }) {
     </g>
   );
 }
-const Skyline = memo(function Skyline() {
+function LanternFox({ icon }: { icon: number }) {
+  const lit = icon >= 0;
   return (
     <svg
-      class="rx-sky"
-      viewBox="0 0 320 210"
-      preserveAspectRatio="xMidYMax slice"
+      viewBox="0 0 144 188"
       aria-hidden="true"
+      class={"rx-lamp " + (lit ? "lit" : "")}
     >
-      <circle cx="263" cy="51" r="46" fill="#ffe59a" opacity=".14" />
-      <circle cx="263" cy="51" r="34" fill="#ffdda6" />
-      <path d="M0 95Q56 29 136 129Q200 77 320 112V210H0Z" fill="#775580" />
-      <path d="M0 136Q120 88 211 167Q272 104 320 123V210H0Z" fill="#493c65" />
-      <g fill="#322e4c">
-        {[16, 255, 298].map((x, i) => (
-          <g transform={"translate(" + x + " " + (132 - i * 15) + ")"}>
-            <rect x="-15" width="30" height="120" />
-            {[0, 23, 46].map((y, j) => (
-              <g
-                transform={
-                  "translate(0 " + y + ") scale(" + (1 + j * 0.25) + ")"
-                }
-              >
-                <path d="M-25-3Q-16 2 0-15Q16 2 25-3L18 4H-18Z" />
-                <path
-                  d="M-10 10h3m5 0h3m5 0h3"
-                  stroke="#ffd188"
-                  stroke-width="6"
-                />
-              </g>
-            ))}
-          </g>
-        ))}
-      </g>
-      <path d="M0 192Q112 168 320 190V210H0Z" fill="#222d4c" />
-      {list(17).map((i) => (
-        <circle
-          cx={(i * 73 + 27) % 315}
-          cy={(i * 17 + 7) % 109}
-          r={i % 3 === 0 ? 1.7 : 0.9}
-          fill="#ffe4aa"
-        />
-      ))}
-      <path
-        d="M0 8Q160 30 320 8"
-        fill="none"
-        stroke="#160f30"
-        stroke-width="3"
-      />
-    </svg>
-  );
-});
-const Lamp = memo(function Lamp({ icon }: { icon: number }) {
-  return (
-    <svg
-      viewBox="0 0 150 210"
-      aria-hidden="true"
-      class={"rx-lamp " + (icon >= 0 ? "lit" : "")}
-    >
-      <path d="M75 0V210" stroke="#fed781" stroke-width="3" />
-      <path d="M69 190Q75 178 81 190L85 209H65Z" fill="#f86e57" />
-      <circle cx="75" cy="175" r="8" fill="#ffcd7a" />
-      <rect
-        x="51"
-        y="27"
-        width="48"
-        height="134"
-        rx="8"
-        stroke="#542533"
-        stroke-width="3"
-        fill="#ffc263"
-      />
-      <rect
-        x="12"
-        y="38"
-        width="126"
-        height="111"
-        rx="52"
-        fill={icon < 0 ? "#8d3f56" : "#ee6147"}
-        stroke="#50253a"
-        stroke-width="3"
-      />
-      <ellipse
-        cx="75"
-        cy="94"
-        rx="46"
-        ry="56"
-        fill={icon < 0 ? "#bd5661" : "#ff9b56"}
-      />
-      <ellipse
-        cx="75"
-        cy="94"
-        rx="26"
-        ry="56"
-        fill={icon < 0 ? "#e88070" : "#ffdb86"}
-      />
-      {[60, 127].map((y) => (
+      <path d="M72 0V154" stroke="#ffe4a9" stroke-width="4" />
+      <g stroke="#482239" stroke-width="3.2" stroke-linejoin="round">
+        <path d="M49 135h46v14H49zM72 150l-10 26h20Z" fill="#e97244" />
         <path
-          d={"M22 " + y + "q53 7 106 0"}
-          stroke="#ffcf71"
-          stroke-width="3"
+          d="M22 71L13 15Q41 18 54 42Q72 37 90 42Q103 18 131 15L122 71C171 176 -27 176 22 71Z"
+          fill={lit ? "#fff7c5" : "#ffe0bc"}
+        />
+        <path
+          fill="#cc4241"
+          stroke="none"
+          d="M28 61L22 25Q36 29 45 46ZM116 61l6-36q-14 4-23 21ZM61 44l11 20 11-20M12 83l20 16-19-5M132 83l-20 16 19-5"
+        />
+        <path
+          d="M22 79q12-14 24 0m52 0q12-14 24 0M68 86h8l-4 3z"
           fill="none"
-        />
-      ))}
-      <circle
-        cx="75"
-        cy="94"
-        r="32"
-        stroke="#952d41"
-        stroke-width="3"
-        fill={icon < 0 ? "#732e48" : "#fff2c0"}
-      />
-      {icon < 0 ? (
-        <path
-          d="M65 94h.1m10 0h.1m10 0h.1"
-          stroke="#ffca74"
-          stroke-width="5"
           stroke-linecap="round"
         />
-      ) : (
-        <g
-          transform="translate(75 94) scale(1.16)"
-          fill={icon === 3 ? "#00a785" : icon === 1 ? "#eb9c16" : "#e1284c"}
-        >
+        <circle
+          cx="72"
+          cy="116"
+          r="24"
+          fill={lit ? "#bd3249" : "#633950"}
+          stroke="#e69740"
+        />
+      </g>
+      {lit ? (
+        <g transform="translate(72 116) scale(.8)" fill="#fff5bd">
           <SymbolPath i={icon} />
         </g>
+      ) : (
+        <path d="M61 116h22" stroke="#d09877" stroke-width="4" />
       )}
     </svg>
   );
-});
+}
+function Shrine() {
+  return (
+    <svg
+      class="rx-sky"
+      viewBox="0 0 320 240"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <circle cx="244" cy="65" r="49" fill="#fff0b8" />
+      {[0, 1, 2].map((j) => (
+        <path
+          transform={"translate(" + -j * 22 + " " + j * 22 + ")"}
+          d="M0 113Q40 68 90 105L178 51 290 133 390 89V250H0Z"
+          fill={["#dc8182", "#a65771", "#403058"][j]}
+        />
+      ))}
+      <path d="M0 211H320V240H0Z" fill="#263251" />
+      {list(20).map((i) => (
+        <path
+          d={
+            "M" +
+            ((i * 73) % 320) +
+            " " +
+            (212 + ((i * 19) % 28)) +
+            "h" +
+            (9 + (i % 4) * 5)
+          }
+          stroke="#ffb77a"
+          stroke-width="2"
+        />
+      ))}
+      {[20, 297].map((x) => (
+        <g transform={"translate(" + x + " 0)"}>
+          <path d="M0 8V215" stroke="#872b39" stroke-width="13" />
+          <path d="M-3 8V215" stroke="#ee553b" stroke-width="6" />
+          <path d="M0 185V215" stroke="#322136" stroke-width="16" />
+        </g>
+      ))}
+      <path d="M0 7Q160 28 320 7M4 29H316" stroke="#d34239" stroke-width="9" />
+      <path d="M0 3Q160 19 320 3" stroke="#45213a" stroke-width="9" />
+    </svg>
+  );
+}
 function Festival({ d, v, act, off }: Scene) {
   const n = v.round ?? 0,
     flower = n >= 2 && n % 2 === 0;
@@ -164,11 +121,11 @@ function Festival({ d, v, act, off }: Scene) {
   return (
     <>
       <div class="rx-head">
-        <b>上元灯会 · 第 {n + 1} 回</b>
-        <span>{n < 2 ? "单灯" : "双灯"} / 先赢三回</span>
+        <b>狐面神社 · 第 {n + 1} 回</b>
+        <span>{["单面", "单面", "双面", "三面", "三面"][n]} / 先赢三回</span>
       </div>
       <div class="rx-festival">
-        <Skyline />
+        <Shrine />
         {buttons.map((item, i) => {
           const icon = d.shown
             ? d.lane === i
@@ -207,7 +164,7 @@ function Festival({ d, v, act, off }: Scene) {
                 if (e.detail === 0) tap();
               }}
             >
-              <Lamp icon={icon} />
+              <LanternFox icon={icon} />
             </button>
           );
         })}
@@ -233,7 +190,9 @@ function Festival({ d, v, act, off }: Scene) {
             ? "快拍目标灯！"
             : "本局的铃已用过"}
       </button>
-      <small>直接拍灯笼。拍早或拍错，TA 得 1 分。</small>
+      <small>
+        只拍面具下的{flower ? "花朵" : "爱心"}。拍早或拍错，TA 得 1 分。
+      </small>
     </>
   );
 }
@@ -249,108 +208,158 @@ function Chronos({ v, d, off, act, now, seat }: Scene) {
     !ready ||
     done ||
     !v.blocks.find((b) => b.b === "buttons")?.items[0].on;
+  const [held, setHeld] = useState(-1);
   return (
     <>
       <div class="rx-head">
         <b>
           第 {n + 1} / 5 回 ·{" "}
-          {n < 2 ? "双拍校时" : n === 2 ? "单拍校时" : "无针夜航"}
+          {n < 2 ? "双拍发车" : n === 2 ? "单拍进站" : "盲停末班车"}
         </b>
         <span>目标 {d.target} 秒</span>
       </div>
-      <div class="rx-planet">
-        <svg viewBox="0 0 320 210" aria-hidden="true">
-          <g fill="#c0edf5">
-            {list(38).map((i) => (
-              <circle
-                cx={(13 + i * 73) % 320}
-                cy={(i * 23) % 207}
-                r={i % 4 === 0 ? 1.5 : 0.6}
+      <div class="rx-rail">
+        <svg viewBox="0 0 320 183" aria-hidden="true">
+          <circle cx="248" cy="46" r="34" fill="#ffe7ac" />
+          {list(25).map((i) => (
+            <g
+              transform={
+                "translate(" + i * 14 + " " + (35 + ((i * 41) % 67)) + ")"
+              }
+            >
+              <rect
+                width="17"
+                height="91"
+                fill={i % 2 ? "#625482" : "#484877"}
               />
-            ))}
-          </g>
-          <circle cx="57" cy="55" r="24" fill="#f8bd88" />
-          <path d="M35 60q14-18 44-11a23 23 0 0 1-44 11" fill="#ef8178" />
-          <ellipse
-            cx="57"
-            cy="55"
-            rx="36"
-            ry="6"
-            fill="none"
-            stroke="#ffe2ac"
-            stroke-width="3"
-            transform="rotate(-20 57 55)"
-          />
-          <circle cx="259" cy="147" r="36" fill="#505fbb" />
+              {list(i % 4).map((k) => (
+                <rect x="3" y={k * 9 + 4} width="6" height="4" fill="#ffc98a" />
+              ))}
+            </g>
+          ))}
+          <path d="M0 121H320V183H0" fill="#1b2748" />
+          {[42, 245].map((x) => (
+            <path
+              d={"M" + x + " 10v121m-13-100h26"}
+              stroke="#293053"
+              stroke-width="4"
+            />
+          ))}
           <path
-            d="M232 128Q270 108 278 134Q292 155 277 161Q249 166 236 144Z"
-            fill="#86cbe4"
-          />
-          <circle
-            cx="160"
-            cy="105"
-            r="95"
-            fill="#142c49"
-            stroke="#65c6cb"
+            d="M0 16Q122 53 320 15"
+            fill="none"
+            stroke="#293053"
             stroke-width="2"
           />
-          <g transform="translate(160 105)">
-            {list(60).map((i) => (
-              <path
-                d={i % 5 ? "M0-89v5" : "M0-89v11"}
-                stroke={i % 5 ? "#6991b2" : "#f7df98"}
-                stroke-width={i % 5 ? 1.2 : 3}
-                transform={"rotate(" + i * 6 + ")"}
+          <path d="M0 144H320M0 153H320" stroke="#7d849c" stroke-width="3" />
+          <g
+            style={{
+              transform:
+                "translateX(" +
+                (show
+                  ? Math.min(1, elapsed / cue) * 116 - 70
+                  : done
+                    ? 135
+                    : ready
+                      ? 46
+                      : -70) +
+                "px)",
+            }}
+          >
+            <rect
+              x="3"
+              y="69"
+              width="186"
+              height="70"
+              rx="17"
+              fill="#f8d49c"
+              stroke="#1c2742"
+              stroke-width="4"
+            />
+            <path d="M4 115H188V125H4" fill="#cb4948" />
+            {list(6).map((i) => (
+              <rect
+                x={i * 30 + 10}
+                y="80"
+                width="22"
+                height="27"
+                rx="4"
+                fill={i === 5 ? "#8ac9cf" : "#354160"}
               />
             ))}
-            <circle
-              r="69"
-              fill="#203f59"
-              stroke={ready && !done ? "#74fac1" : "#ffc078"}
-              stroke-width="3"
-            />
-            {show && (
+            {[25, 51, 145, 171].map((x) => (
               <circle
-                r="6"
-                cy="-80"
-                fill="#80ffcc"
-                transform={"rotate(" + elapsed * 0.36 + ")"}
+                cx={x}
+                cy="138"
+                r="8"
+                fill="#768095"
+                stroke="#161d30"
+                stroke-width="5"
               />
-            )}
+            ))}
+            <circle cx="181" cy="121" r="5" fill="#fff" />
           </g>
+          <rect x="262" y="55" width="29" height="60" rx="12" fill="#181f3c" />
+          <path d="M276 108v41" stroke="#181f3c" stroke-width="7" />
+          <circle
+            cx="276"
+            cy="71"
+            r="9"
+            fill={ready && !done ? "#412838" : "#ff5a55"}
+          />
+          <circle
+            cx="276"
+            cy="97"
+            r="9"
+            fill={ready && !done ? "#79fcc3" : "#304458"}
+          />
+          <path
+            d="M0 171H320"
+            stroke="#ffc278"
+            stroke-width="4"
+            stroke-dasharray="21 8"
+          />
         </svg>
         <div>
-          <small>
-            {done
-              ? d.staked
-                ? "已押共振"
-                : "已停表"
-              : !ready
-                ? "准备"
-                : show
-                  ? "校时"
-                  : "默数中"}
-          </small>
+          <span>
+            {done ? "到站" : ready ? (show ? "发车" : "默数中") : "等绿灯"}
+          </span>
           <strong>
             {done
               ? ((d.stop ?? 0) / 1000).toFixed(2)
-              : ready
-                ? show
-                  ? (elapsed / 1000).toFixed(1)
-                  : "· · ·"
-                : d.target}
+              : show
+                ? (elapsed / 1000).toFixed(1)
+                : ready
+                  ? "· · ·"
+                  : d.target}{" "}
+            秒
           </strong>
-          <small>
-            {done
-              ? "等 TA 停表"
-              : !ready
-                ? "绿灯时起算"
-                : show
-                  ? "秒"
-                  : "凭感觉停表"}
-          </small>
+          <span>{done ? "等 TA" : "目标 " + d.target + " 秒"}</span>
         </div>
       </div>
+      {n > 0 && (
+        <button
+          class="rx-brake"
+          disabled={disabled}
+          onPointerDown={(e) => {
+            if (!disabled && e.isPrimary) {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setHeld(n);
+            }
+          }}
+          onPointerCancel={() => setHeld(-1)}
+          onPointerUp={(e) => {
+            if (held === n && e.isPrimary && !disabled)
+              void act("stop", { exact: true });
+            setHeld(-1);
+          }}
+          onClick={(e) => {
+            if (e.detail === 0 && !disabled) void act("stop", { exact: true });
+          }}
+        >
+          {held === n ? "松手刹车" : "按住，准点松手"} · ±0.15 秒内得 2 分
+        </button>
+      )}
       <div class="rx-split">
         <button disabled={disabled} onClick={() => act("stop")}>
           普通停表<small>更准得 1 分</small>
@@ -363,8 +372,8 @@ function Chronos({ v, d, off, act, now, seat }: Scene) {
         </button>
       </div>
       <small>
-        共振每人限一次，取代普通计分。两人误差都在 0.4 秒内，停表相差不超过 0.25
-        秒才得分。
+        共振限一次，双方误差 ≤0.4 秒且相差 ≤0.25 秒得分。
+        {n === 0 ? "第二站解锁手刹。" : "手刹和共振失手均为 0 分。"}
       </small>
       {d.errors && (
         <div class="rx-review">
@@ -381,52 +390,6 @@ function Chronos({ v, d, off, act, now, seat }: Scene) {
   );
 }
 
-const OrchardSky = memo(function OrchardSky({ dusk }: { dusk: boolean }) {
-  return (
-    <svg
-      class="rx-barn"
-      viewBox="0 0 320 73"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <rect width="320" height="73" fill={dusk ? "#ec9b6e" : "#96dff0"} />
-      <circle cx={dusk ? 240 : 52} cy={dusk ? 32 : 22} r="16" fill="#fff5ac" />
-      <path
-        d="M0 49Q80-10 147 38Q196 54 257 27Q296 8 320 13V73H0"
-        fill="#75b168"
-      />
-      <path d="M0 27Q120 94 233 39Q286 17 320 43V73H0" fill="#a2ca66" />
-      <g stroke="#79402e" stroke-width="2.5" stroke-linejoin="round">
-        <path d="M60 52V30L74 13H117L129 31V52Z" fill="#d4563b" />
-        <path d="M90 52V30L74 12H116L131 29V52Z" fill="#e37143" />
-        <path d="M55 30L73 9H119L135 30H91L74 13Z" fill="#54445c" />
-        <path d="M67 52V36H82V52" fill="#753e36" stroke="#ffd797" />
-        <path
-          d="M68 37L82 52M68 52L82 37"
-          stroke="#ffd797"
-          stroke-width="1.3"
-        />
-        <rect x="70" y="23" width="9" height="7" fill="#ffe796" />
-      </g>
-      <path d="M0 55Q140 39 320 58V73H0Z" fill="#b9db78" />
-      <g fill="#ffffff" opacity=".83">
-        <path d="M133 20Q135 12 145 15Q154-2 170 15Q185 13 185 20Z" />
-        <path d="M13 36Q18 21 29 27Q38 25 40 36Z" />
-      </g>
-      <g fill="none" stroke="#f8db98" stroke-width="5">
-        <path d="M0 52Q124 60 320 51" />
-        {list(17).map((i) => (
-          <path d={"M" + i * 20 + " 44v19"} />
-        ))}
-      </g>
-      <g fill="#528450">
-        {[15, 181, 274, 303].map((x) => (
-          <path d={"M" + x + " 68q-15-7-16-13l12 5 3-14 3 13 8-4-4 12"} />
-        ))}
-      </g>
-    </svg>
-  );
-});
 const Mole = memo(function Mole({
   type,
   gold,
@@ -436,14 +399,23 @@ const Mole = memo(function Mole({
 }) {
   return (
     <svg viewBox="0 0 100 86" aria-hidden="true">
-      <ellipse cx="50" cy="63" rx="47" ry="18" fill="#85ac50" />
-      <ellipse cx="50" cy="59" rx="46" ry="18" fill="#e7b979" />
-      <ellipse cx="50" cy="59" rx="41" ry="15" fill="#62372d" />
-      <ellipse cx="50" cy="55" rx="37" ry="11" fill="#382622" />
-      <path
-        d="M14 75 5 62 19 68 16 54 25 66 33 62 26 76M79 76 72 68 80 70 83 60 86 68 99 62 88 76"
-        fill="#619943"
-      />
+      <g stroke="#191735" stroke-width="3">
+        <path d="M5 56h90v11c0 21-90 21-90 0Z" fill="#664990" />
+        <ellipse
+          cx="50"
+          cy="55"
+          rx="45"
+          ry="20"
+          fill={gold ? "#ffdc78" : "#70d4de"}
+        />
+        <ellipse cx="50" cy="55" rx="37" ry="14" fill="#241c44" />
+        <path
+          d="M18 67q30 11 64 0"
+          stroke="#ebffff"
+          stroke-width="3"
+          fill="none"
+        />
+      </g>
       {type === "🐹" ? (
         <g class="rx-pop">
           <path
@@ -556,16 +528,26 @@ function OrchardRace({ v, off, now, act, d, seat }: Scene) {
         <b>第 {Math.max(n, 1)} / 20 只</b>
         <span>
           {n < 6
-            ? "晨光牧场"
+            ? "月球基地"
             : n < 11
-              ? "松果林"
+              ? "松果卫星"
               : n < 16
-                ? "落日截击"
-                : "双刺山谷"}
+                ? "星环截击"
+                : "双刺陨石带"}
         </span>
       </div>
       <div class="rx-meadow">
-        <OrchardSky dusk={n >= 11} />
+        <div class="rx-streak">
+          {[seat, 1 - seat].map((x, j) => (
+            <div>
+              {j ? "TA" : "我"}
+              {list(3).map((k) => (
+                <i class={(d.chain?.[x] ?? 0) > k ? "got" : ""} />
+              ))}
+              <b>×{d.chain?.[x]}</b>
+            </div>
+          ))}
+        </div>
         <div class="rx-track">
           <i
             style={{ width: 100 * clamp(until / (1300 - 35 * (n - 1))) + "%" }}
@@ -605,6 +587,7 @@ function OrchardRace({ v, off, now, act, d, seat }: Scene) {
         </b>
       </div>
       <small>
+        连中三只或打断 TA 的两连都多 1 分。
         {n < 6
           ? "第 6 只起会出现松果和红色刺球。"
           : n < 11
@@ -664,9 +647,41 @@ function StarMemory({ d, v, act, off, seat }: Scene) {
           })}
         </div>
         <div class="rx-pads">
+          <svg class="rx-compass" viewBox="0 0 260 260" aria-hidden="true">
+            {[125, 116, 78, 62, 38].map((r) => (
+              <circle
+                cx="130"
+                cy="130"
+                r={r}
+                fill="none"
+                stroke="#fdcb85"
+                stroke-opacity=".65"
+                stroke-width={r === 116 ? 3 : 1}
+              />
+            ))}
+            {list(16).map((i) => (
+              <path
+                transform={"rotate(" + i * 22.5 + " 130 130)"}
+                d="M130 14L124 30 130 42 136 30Z"
+                fill={i % 2 ? "#fed891" : "#e29393"}
+              />
+            ))}
+            <path
+              d="M130 80L142 118 180 130 142 142 130 180 118 142 80 130 118 118Z"
+              fill="#ffe1a5"
+            />
+          </svg>
+          <strong>
+            {pos + 1}
+            <small> / {len}</small>
+          </strong>
           {grid.cells.map((cell, i) => (
             <button
-              class={i === d.faded ? "miss" : ""}
+              class={
+                (i === d.faded ? "miss " : i === d.beacon ? "guide " : "") +
+                "slot" +
+                ((i + shift) % 4)
+              }
               disabled={off || !cell.on}
               aria-label={seals[i] + "灯"}
               style={{ "--rx-c": padColor[i], order: (i + shift) % 4 }}
@@ -690,9 +705,17 @@ function StarMemory({ d, v, act, off, seat }: Scene) {
           </button>
         ) : (
           <div class="rx-now">
-            {(d.faded ?? -1) >= 0
-              ? "护盾抵消一次失误 · 再试一次"
-              : (can ? "你" : "TA") + "点第 " + (pos + 1) + " 盏"}
+            {d.shield && !can ? (
+              <button disabled={off} onClick={() => act("guide")}>
+                用护盾替 TA 照亮这一盏
+              </button>
+            ) : d.beacon != null ? (
+              "引路灯 · " + seals[d.beacon]
+            ) : (d.faded ?? -1) >= 0 ? (
+              "护盾抵消一次失误 · 再试一次"
+            ) : (
+              (can ? "你" : "TA") + "点第 " + (pos + 1) + " 盏"
+            )}
           </div>
         )}
       </div>
@@ -767,6 +790,32 @@ function Compass({ d, v, act, off, now, seat }: Scene) {
           ))}
         </svg>
         <div class="rx-grid">
+          <svg viewBox="0 0 300 300" class="rx-chart-line" aria-hidden="true">
+            {[seat, 1 - seat].map((k, j) => {
+              const steps = list(v.score?.[k] ?? 0).map(
+                (i) =>
+                  d.order?.[
+                    grid.cells.findIndex((c) => Number(c.t) === i + 1)
+                  ] ?? 0,
+              );
+              return (
+                <polyline
+                  points={steps
+                    .map((i) =>
+                      [
+                        30 + (i % 5) * 60,
+                        30 + Math.floor(i / 5) * 60 + j * 6,
+                      ].join(","),
+                    )
+                    .join(" ")}
+                  stroke={j ? "#7879ff" : "#ff8e59"}
+                  stroke-width="5"
+                  stroke-dasharray={j ? "8 4" : undefined}
+                  fill="none"
+                />
+              );
+            })}
+          </svg>
           {grid.cells.map((c, i) => (
             <button
               key={i}
@@ -778,13 +827,40 @@ function Compass({ d, v, act, off, now, seat }: Scene) {
               disabled={off || wait || !c.on}
               onClick={() => act("find", { i, tide: d.tide })}
             >
-              {c.t}
+              <svg viewBox="0 0 60 60" aria-hidden="true">
+                <path
+                  d="M5 25Q13 11 22 12L27 7Q52 4 53 27T40 50Q24 55 12 48T5 25"
+                  fill={
+                    c.dim ? "#217e87" : Number(c.t) % 5 ? "#ffe5ae" : "#ffb549"
+                  }
+                  stroke={c.dim ? "#88e5dd" : "#fffae8"}
+                  stroke-width="3"
+                />
+                <path
+                  d="M7 45Q18 57 41 52M1 30Q0 20 8 15"
+                  stroke="#a0ebe4"
+                  fill="none"
+                  stroke-width="2.2"
+                />
+              </svg>
+              <b>{c.t}</b>
+              {(v.score?.[1 - seat] ?? 0) >= Number(c.t) && <i />}
             </button>
           ))}
         </div>
         <div class="rx-head">
           <b>橙船 · 我 {n - 1}</b>
-          <span>潮汐 {d.tide}</span>
+          {d.resource && d.tide ? (
+            <button
+              class="rx-anchor"
+              disabled={off}
+              onClick={() => act("anchor")}
+            >
+              抛锚复位 ×1
+            </button>
+          ) : (
+            <span>潮汐 {d.tide}</span>
+          )}
           <b>蓝船 · TA {v.score?.[1 - seat]}</b>
         </div>
       </div>
@@ -795,114 +871,59 @@ function Compass({ d, v, act, off, now, seat }: Scene) {
     </>
   );
 }
-const Flask = memo(function Flask({
+function Sundae({
+  cap,
   glass,
   word,
-  cap,
 }: {
+  cap: number;
   glass: string;
   word: string;
-  cap: number;
 }) {
   return (
-    <svg class="rx-bottle" viewBox="0 0 290 174" aria-hidden="true">
-      <g fill="#ffe185">
-        {list(13).map((i) => (
-          <path
-            transform={
-              "translate(" +
-              (i % 2 ? 25 + i * 6 : 205 + i * 5) +
-              " " +
-              (((i * 47) % 119) + 15) +
-              ")"
-            }
-            d="M0-5 1-1 5 0 1 1 0 5-1 1-5 0-1-1Z"
-          />
-        ))}
+    <svg viewBox="0 0 320 200" aria-label={"底色见冰淇淋，标签" + word}>
+      <ellipse cx="160" cy="187" rx="80" ry="8" fill="#78384855" />
+      <g stroke="#592f43" stroke-width="3" stroke-linejoin="round">
+        <path
+          d="M152 136V165L124 181Q121 188 160 188T196 181L168 165V136"
+          fill="#b7eef1"
+        />
+        <path d="M92 95Q96 157 160 158Q224 157 228 95Z" fill="#fbf2cd" />
+        <path
+          d="M119 110L135 146M201 110L185 146"
+          stroke="#f19772"
+          stroke-width="6"
+        />
+        <path d="M192 79L221 18 232 23 208 95" fill="#fff5cf" />
+        <path d="M220 28l7 10m-14 5 8 10m-15 4 8 10" stroke="#e65c60" />
+        <path
+          d="M89 98Q72 82 99 75Q96 39 136 47Q154 21 182 43Q221 34 218 70Q247 77 231 98Q226 108 218 102V118A7 7 0 0 1 204 118V98Q192 93 181 102T150 97Q138 89 130 101Q123 114 112 101Z"
+          fill={glass}
+        />
+        <path
+          d="M112 68q7-14 19-10m27-9 10 1m18 5 7 6"
+          fill="none"
+          stroke="white"
+          stroke-width="6"
+          stroke-linecap="round"
+        />
+        <circle cx="155" cy="26" r="18" fill={ink[cap]} />
+        <path d="M154 13q9-12 20-10" fill="none" />
+        <rect x="131" y="108" width="58" height="42" rx="17" fill="#fffee9" />
       </g>
-      {[21, 57, 228, 267].map((x, i) => (
-        <g transform={"translate(" + x + " " + (i % 2 ? 107 : 122) + ")"}>
-          <rect width="13" x="-6" y="-5" height="9" fill="#e2a46e" />
-          <path
-            d="M-7 3H7V19Q26 46 8 49H-8Q-26 46-7 19Z"
-            fill={ink[i]}
-            stroke="#fff8cb"
-            stroke-width="2"
-          />
-          <path
-            d="M-14 29Q-1 34 14 29M-6 21 5 9"
-            stroke="white"
-            stroke-width="2"
-            fill="none"
-          />
-        </g>
-      ))}
-      <ellipse cx="145" cy="163" rx="91" ry="9" fill="#2a244d" />
-      <path
-        d="M125 24H165V44C265 89 216 163 179 163H111C74 163 25 89 125 44Z"
-        stroke="#e1eafb"
-        stroke-width="4"
-        fill="#9cd5ef"
-        fill-opacity=".35"
-      />
-      <path
-        d="M82 85Q122 67 160 83T209 83Q228 134 179 156H111Q61 129 82 85"
-        fill={glass}
-      />
-      <path
-        d="M80 85Q110 66 160 83T209 83"
-        stroke="#fff9dc"
-        stroke-width="3"
-        fill="none"
-      />
-      <rect
-        x="117"
-        width="56"
-        y="5"
-        height="24"
-        rx="6"
-        fill={ink[cap]}
-        stroke="#fff8dd"
-        stroke-width="3"
-      />
-      <rect
-        x="113"
-        width="64"
-        y="27"
-        height="9"
-        rx="4"
-        fill="#bce4ed"
-        stroke="#e4f6fb"
-        stroke-width="3"
-      />
-      <path
-        d="M114 58Q95 68 92 79M85 94Q80 111 92 123"
-        stroke="#fff9eb"
-        stroke-width="6"
-        stroke-linecap="round"
-        fill="none"
-      />
-      <circle
-        cx="145"
-        cy="112"
-        r="31"
-        fill={glass}
-        stroke="#fffbdd"
-        stroke-width="3"
-      />
       <text
-        x="145"
-        y="126"
+        x="160"
+        y="139"
+        font-size="29"
+        fill="#452747"
         text-anchor="middle"
-        font-weight="900"
-        font-size="39"
-        fill="#302431"
+        font-weight="bold"
       >
         {word}
       </text>
     </svg>
   );
-});
+}
 function Alchemy({ v, d, act, off }: Scene) {
   const cell = v.blocks.find((b) => b.b === "grid")!.cells[0],
     choices = v.blocks.find((b) => b.b === "choices")!.items;
@@ -912,7 +933,7 @@ function Alchemy({ v, d, act, off }: Scene) {
     <>
       <div class="rx-head">
         <b>
-          第 {(v.round ?? 0) + 1} / 10 瓶 ·{" "}
+          第 {(v.round ?? 0) + 1} / 10 杯 ·{" "}
           {["单色", "双色", "三色"][layers.length - 1]}调配
         </b>
         <span>
@@ -924,12 +945,17 @@ function Alchemy({ v, d, act, off }: Scene) {
           {layers.map((l, i) => (
             <b class={i === step ? "here" : ""}>
               {i < step ? "✓ " : i + 1 + " "}
-              {["底色", "文字", "瓶塞"][l]}
+              {["冰淇淋", "标签", "糖球"][l]}
             </b>
           ))}
         </div>
-        <Flask cap={d.cap ?? 0} glass={cell.bg!} word={cell.t!} />
+        <Sundae cap={d.cap ?? 0} glass={cell.bg!} word={cell.t!} />
       </div>
+      {d.resource && (
+        <button disabled={off} onClick={() => act("rinse")}>
+          倒掉重做 · 每人一次
+        </button>
+      )}
       <div class="rx-mixer">
         {choices.map((opt, i) => (
           <button
@@ -944,7 +970,7 @@ function Alchemy({ v, d, act, off }: Scene) {
       <small>
         {layers.length > 1
           ? "按上方顺序调配，TA 的顺序和你相反。先调完得 1 分。"
-          : "看准配方再挑色。第 5 瓶加入瓶塞，后面还有多色连调。"}
+          : "看准配方再挑色。第 5 杯加入糖球，后面还有多色连调。"}
       </small>
     </>
   );
@@ -963,80 +989,71 @@ function Drum({ v, seat, act, off, now, d }: Scene) {
         <span>每拍 {ms / 1000} 秒</span>
       </div>
       <div class="rx-night">
-        <svg viewBox="0 0 320 140" aria-hidden="true">
-          <g fill="#f7c566">
-            {list(17).map((i) => (
-              <circle
-                cx={(i * 43) % 316}
-                cy={(i * 37) % 99}
-                r={i % 3 === 0 ? 2 : 1}
-              />
-            ))}
-          </g>
-          {[42, 278].map((x, i) => (
-            <g transform={"translate(" + x + " 48)"}>
-              {list(10).map((j) => (
-                <path
-                  d="M0-11V-25"
-                  transform={"rotate(" + 36 * j + ")"}
-                  stroke={i ? "#ff9c81" : "#7fe0b6"}
-                  stroke-width="3"
-                  stroke-linecap="round"
-                />
-              ))}
-            </g>
-          ))}
-          <path d="M0 106Q75 74 142 105T320 93V140H0Z" fill="#ab435c" />
-          <g transform="translate(160 70)">
-            <circle r="65" fill="#7e273f" />
-            <circle r="58" stroke="#e76b55" stroke-width="8" fill="#ffe4af" />
-            <circle
-              r="62"
-              stroke-width="6"
-              fill="none"
-              stroke={remain > 0.27 ? "#87f5c7" : "#ff744c"}
-              pathLength="100"
-              stroke-dasharray={remain * 100 + " 100"}
-              transform="rotate(-90)"
-            />
-            {list(20).map((i) => (
-              <circle
-                cy="-48"
-                r="2.5"
-                fill="#963c37"
-                transform={"rotate(" + i * 18 + ")"}
-              />
-            ))}
-          </g>
-          {[61, 259].map((x, i) => (
-            <g
-              transform={
-                "translate(" + x + " 103) rotate(" + (i ? 26 : -26) + ")"
-              }
-            >
-              <path
-                d="M0-29V30"
-                stroke="#4b283e"
-                stroke-width="14"
-                stroke-linecap="round"
-              />
-              <path
-                d="M0-29V30"
-                stroke={v.turn === seat ? "#ffd592" : "#bf98af"}
-                stroke-width="9"
-                stroke-linecap="round"
-              />
-              <circle
-                cy="-28"
-                r="13"
-                stroke="#5b2b46"
+        <svg viewBox="0 0 320 136" aria-hidden="true">
+          <path d="M0 100Q50 45 110 100T235 87T330 83V136H0" fill="#ad3640" />
+          {[0, 1].map((j) => (
+            <g transform={j ? "translate(320 0)scale(-1 1)" : ""}>
+              <path d="M12 12L100 108" stroke="#db7645" stroke-width="3" />
+              <path d="M27 30L61 67 16 69Z" fill="#ffd164" />
+              <g
+                transform="rotate(-15 88 71)"
+                stroke="#481e32"
                 stroke-width="3"
-                fill={v.turn === seat ? "#f3594a" : "#96678c"}
-              />
+              >
+                <path
+                  d="M43 70Q27 19 76 27L84 15 94 26Q132 25 121 74Q134 104 98 111T46 98Z"
+                  fill={j ? "#51bcb0" : "#ed5141"}
+                />
+                <path
+                  d="M44 69Q28 91 61 99L105 97Q132 88 117 65"
+                  fill="#fecc60"
+                />
+                <path d="M52 78Q77 90 112 77Q90 106 52 78" fill="#fff9cb" />
+                {[57, 101].map((x) => (
+                  <g>
+                    <circle cx={x} cy="55" r="22" fill="#fff4cc" />
+                    <circle cx={x + 3} cy="56" r="12" fill="#44243a" />
+                    <circle
+                      cx={x + 5}
+                      cy="52"
+                      r="5"
+                      fill="white"
+                      stroke="none"
+                    />
+                  </g>
+                ))}
+                <ellipse cx="80" cy="69" rx="14" ry="8" fill="#dc4e47" />
+              </g>
             </g>
           ))}
+          <circle
+            cx="160"
+            cy="68"
+            r="54"
+            fill="#ffeba8"
+            stroke="#732440"
+            stroke-width="10"
+          />
+          <circle
+            cx="160"
+            cy="68"
+            r="54"
+            fill="none"
+            stroke={remain > 0.25 ? "#5cfcc3" : "#f95931"}
+            stroke-width="7"
+            pathLength="100"
+            stroke-dasharray={remain * 100 + " 100"}
+            transform="rotate(-90 160 68)"
+          />
         </svg>
         <strong>{n}</strong>
+      </div>
+      <div class="rx-notes">
+        {list(7).map((k) => (
+          <b class={k === 2 ? "active" : ""}>
+            {n + k < 3 || n + k > 101 ? "·" : n + k - 2}
+          </b>
+        ))}
       </div>
       <div class="rx-drums">
         {btn.map((b, i) => (
@@ -1044,12 +1061,21 @@ function Drum({ v, seat, act, off, now, d }: Scene) {
             disabled={off || !b.on || remain <= 0}
             onClick={() => act(b.cmd, b.p)}
           >
-            <b>{i === 0 ? n : d.follow ? "● ●" : "●"}</b>
+            <b>{i === 0 ? "数" : d.follow ? "补" : "拍"}</b>
             {i === 0 ? "报数" : b.t}
           </button>
         ))}
       </div>
       <small>
+        {d.resource && v.turn === seat && (
+          <button
+            class="rx-pass"
+            disabled={off || remain <= 0}
+            onClick={() => act("pass")}
+          >
+            交棒给 TA · 限一次
+          </button>
+        )}
         {n < 30
           ? "含 7 或 7 的倍数拍手，否则报数。30 起，拍中倍数要再来一拍。"
           : n < 60

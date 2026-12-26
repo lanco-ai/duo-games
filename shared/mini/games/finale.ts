@@ -130,8 +130,9 @@ export const pixeltrace: MiniDef<PX> = {
 };
 
 // ---------- 传炸弹 ----------
-const TOPICS = ["冰箱里的东西","周末活动","三字地名","可以折叠的东西","红色的东西","圆形的物品","海洋生物","随身带的东西","出行工具","水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
+const TOPICS = ["冰箱里的东西","周末活动","国内地名","可以折叠的东西","红色的东西","圆形的物品","海洋生物","随身带的东西","出行工具","水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
 interface HP extends MiniState {
+  dare:[boolean,boolean];length?:number;
   swaps:[boolean,boolean];
   next:number;
   topic: number;
@@ -149,7 +150,7 @@ export const hotpotato: MiniDef<HP> = {
   id: "m-hotpotato",
   clock: ["fuse"],
   init(seed) {
-    const s: HP = {next:0,swaps:[true,true], r: seed, topic: 0, said: [], turn: (seed % 2) as Seat, fuse: null, boom: null, fouls: [2, 2], fresh: false };
+    const s: HP = {dare:[true,true],next:0,swaps:[true,true], r: seed, topic: 0, said: [], turn: (seed % 2) as Seat, fuse: null, boom: null, fouls: [2, 2], fresh: false };
     s.topic = Math.floor(rand(s) * TOPICS.length);
     s.next=(s.topic+1+Math.floor(rand(s)*(TOPICS.length-1)))%TOPICS.length;
     return s;
@@ -158,7 +159,7 @@ export const hotpotato: MiniDef<HP> = {
     const over = s.boom !== null,
       can = !over && s.turn === seat;
     return {
-      fuseGame:{level:s.said.length<4?1:s.said.length<8?2:3,topic:TOPICS[s.topic],passed:s.said.length,switches:Number(s.swaps[seat]),next:TOPICS[s.next]},
+      fuseGame:{dare:s.dare[seat],length:s.length??0,level:s.said.length<4?1:s.said.length<8?2:3,topic:TOPICS[s.topic],passed:s.said.length,switches:Number(s.swaps[seat]),next:TOPICS[s.next]},
       status: over
         ? s.boom === seat
           ? "💥 炸在你手上了"
@@ -192,10 +193,16 @@ export const hotpotato: MiniDef<HP> = {
       s.boom = s.turn;
       return;
     }
+    if(cmd==="dare"){
+      if(seat===s.turn||s.said.length<4||!s.dare[seat]||s.length||![2,3].includes(p?.length))bad();
+      s.dare[seat]=false;s.length=p.length;
+      return;
+    }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "foul") {
       if (!s.fresh || s.fouls[seat] <= 0) bad();
       s.fouls[seat]--;
+      s.length=undefined;
       s.said.pop();
       s.fresh = false;
       s.turn = other(seat);
@@ -211,6 +218,8 @@ export const hotpotato: MiniDef<HP> = {
     if (!t || [...t].length > 10 || s.said.includes(t)) bad();
     if(s.said.length>=4&&[...t].length<2)bad();
     if(s.said.length>=8&&[...t].length>3)bad();
+    if(s.length&&[...t].length!==s.length)bad();
+    s.length=undefined;
     s.said.push(t);
     s.fresh = true;
     s.turn = other(seat);
@@ -229,7 +238,7 @@ export const hotpotato: MiniDef<HP> = {
     s.boom === null
       ? null
       : winner("传炸弹", other(s.boom), null, [`炸在${who(s.boom)}手上`, `一共接了 ${s.said.length} 个词`]),
-  bot: (s, seat) => (s.boom !== null || s.turn !== seat ? null : ["say", { text: `词${s.said.length + 1}`.slice(-3) }]),
+  bot: (s, seat) => (s.boom !== null || s.turn !== seat ? null : ["say", { text: s.length ? String(s.said.length+1).padStart(s.length,"0").slice(-s.length) : `词${s.said.length+1}`.slice(-3) }]),
 };
 
 // ---------- 九子直棋 (nine men's morris) ----------
@@ -444,6 +453,8 @@ export const morris: MiniDef<MO> = {
 // ---------- 围住小猫 ----------
 const CN = 9;
 interface CT extends MiniState {
+  fish: number[];
+  distracted: boolean;
   pairs: number;
   leaps: number;
   last: number[];
@@ -510,6 +521,11 @@ function ctSetup(s: CT) {
   s.last = [];
   s.trail = [];
   s.leaps = s.pairs = s.round;
+  s.distracted = false;
+  const food = ctNear(s.pos);
+  const first = s.r >>> 0;
+  s.fish = [food[first % 4]];
+  if (s.round === 2) s.fish.push(food[(first % 4) ^ 1]);
   const ground = [...s.wall.keys()].filter((i) => i !== s.pos && !ctNear(s.pos).includes(i));
   for (const i of shuffle(s, ground).slice(0, s.round === 1 ? 10 : 14)) s.wall[i] = true;
   s.turn = other(s.cat);
@@ -529,6 +545,8 @@ export const cattrap: MiniDef<CT> = {
   id: "m-cattrap",
   init(seed) {
     const s: CT = {
+      fish: [],
+      distracted: false,
       r: seed,
       pairs: 0,
       leaps: 0,
@@ -564,6 +582,8 @@ export const cattrap: MiniDef<CT> = {
       score: s.score,
       round: s.round,
       yard: {
+        fish: s.fish,
+        distracted: s.distracted,
         cat: s.cat,
         last: s.last,
         trail: s.trail,
@@ -586,6 +606,8 @@ export const cattrap: MiniDef<CT> = {
     if (seat === s.cat) {
       if (!ctMoves(s).includes(i) || p?.pair !== undefined) bad();
       if (!ctNear(s.pos).includes(i)) s.leaps--;
+      s.distracted = s.fish.includes(i);
+      if (s.distracted) s.fish = s.fish.filter((j) => j !== i);
       s.trail = [...s.trail, s.pos].slice(-4);
       s.pos = i;
       if (ctEdge(i)) return ctRound(s, seat, "小猫逃出去了");
@@ -594,11 +616,13 @@ export const cattrap: MiniDef<CT> = {
       const set = [i];
       if (p?.pair !== undefined) {
         const next = idx(p.pair, CN * CN);
-        if (!s.pairs || !ctNear(i).includes(next) || s.wall[next] || next === s.pos) bad();
+        if (s.distracted || !s.pairs || !ctNear(i).includes(next) || s.wall[next] || next === s.pos) bad();
         set.push(next);
         s.pairs--;
       }
       s.last = set;
+      s.distracted = false;
+      s.fish = s.fish.filter((j) => !set.includes(j));
       for (const j of set) s.wall[j] = true;
       if (!ctMoves(s).length) return ctRound(s, seat, "小猫被围住了");
     }
@@ -614,7 +638,7 @@ export const cattrap: MiniDef<CT> = {
     if (seat === s.cat) return ["tap", { i: way ?? pick(s, ctMoves(s)) }];
     const free = s.wall.map((w, i) => (!w && i !== s.pos ? i : -1)).filter((i) => i >= 0);
     const i = way !== null && rand(s) < 0.7 ? way : pick(s, free);
-    const pair = s.pairs ? ctSteps(s, i).find((j) => j !== s.pos && ctMoves(s).includes(j)) : undefined;
+    const pair = !s.distracted && s.pairs ? ctSteps(s, i).find((j) => j !== s.pos && ctMoves(s).includes(j)) : undefined;
     return ["tap", pair !== undefined ? { i, pair } : { i }];
   },
 };
@@ -714,6 +738,8 @@ interface FT extends MiniState {
 }
 const ftOwner = (s: FT, i: number) => (s.marks[0].includes(i) ? 0 : s.marks[1].includes(i) ? 1 : null);
 const ftLine = (cells: number[]) => TTT.some((l) => l.every((i) => cells.includes(i)));
+// A sandglass leaves a one-turn seal on the displaced ghost's pedestal.
+const ftSealed = (s: FT, i: number) => s.saved && s.gone === i;
 const ftOver = (s: FT) => s.win !== null || s.moves >= 30;
 /** The marks a seat would have after playing at i. */
 const ftAfter = (s: FT, seat: Seat, i: number, retire = s.marks[seat][0]) => [
@@ -740,7 +766,7 @@ export const fadettt: MiniDef<FT> = {
       mine = !over && s.turn === seat;
     const cells = Array.from({ length: 9 }, (_, i): Cell => {
       const o = ftOwner(s, i);
-      if (o === null) return mine ? { on: 1 } : {};
+      if (o === null) return mine && !ftSealed(s, i) ? { on: 1 } : {};
       const fading = s.marks[o].length >= 3 && s.marks[o][0] === i && s.turn === o && !over;
       return { k: o === 0 ? "a" : "b", ...(fading ? { dim: 1 as const } : {}) };
     });
@@ -768,7 +794,7 @@ export const fadettt: MiniDef<FT> = {
     if (ftOver(s) || cmd !== "tap") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, 9);
-    if (ftOwner(s, i) !== null) bad();
+    if (ftOwner(s, i) !== null || ftSealed(s, i)) bad();
     const retire = p?.retire === undefined ? s.marks[seat][0] : idx(p.retire, 9);
     if (p?.retire !== undefined && (s.marks[seat].length < 3 || !s.marks[seat].includes(retire))) bad();
     const saved = retire !== s.marks[seat][0];
@@ -786,7 +812,7 @@ export const fadettt: MiniDef<FT> = {
   end: (s) => (ftOver(s) ? winner("消失井字棋", s.win, null, [`一共下了 ${s.moves} 步`]) : null),
   bot(s, seat) {
     if (ftOver(s) || s.turn !== seat) return null;
-    const empty = [...Array(9).keys()].filter((i) => ftOwner(s, i) === null);
+    const empty = [...Array(9).keys()].filter((i) => ftOwner(s, i) === null && !ftSealed(s, i));
     const win = empty.find((i) => ftLine(ftAfter(s, seat, i)));
     if (win === undefined && s.sand[seat] && s.marks[seat].length === 3)
       for (const retire of s.marks[seat].slice(1)) {
@@ -801,6 +827,7 @@ export const fadettt: MiniDef<FT> = {
 // ---------- 找假币 ----------
 const COINS = 9;
 interface FC extends MiniState {
+  votes?:[number,number];
   heavy:boolean;
   tilt:number;
   marks:[number[],number[]];
@@ -818,7 +845,7 @@ interface FC extends MiniState {
 function fcSetup(s: FC) {
   s.fake = Math.floor(rand(s) * COINS);
   s.heavy=s.round===1||(s.round===3&&rand(s)<.5);
-  s.tilt=0;s.marks=[[],[]];
+  s.votes=[-1,-1];s.tilt=0;s.marks=[[],[]];
   s.pan = Array(COINS).fill(0);
   s.weighs = 0;
   s.log = [];
@@ -842,7 +869,7 @@ export const coins: MiniDef<FC> = {
       ...(live && s.weighs < 2 ? { on: 1 as const } : {}),
     }));
     return {
-      mint:{heavy:s.heavy,tilt:s.tilt,marks:s.marks[seat],mate:s.marks[other(seat)],canGroup:s.weighs===0},
+      mint:{vote:s.votes![seat],peer:s.votes![other(seat)],heavy:s.heavy,tilt:s.tilt,marks:s.marks[seat],mate:s.marks[other(seat)],canGroup:s.weighs===0},
       status: s.done ? `三道题解开了 ${s.solved} 道` : `第 ${s.round} / 3 题 · 九枚硬币里有一枚偏${s.heavy?"重":"轻"}，只能称两次`,
       turn: null,
       score: [s.solved, s.solved],
@@ -860,6 +887,11 @@ export const coins: MiniDef<FC> = {
   },
   act(s, seat, cmd, p) {
     if (s.done) bad();
+    if(cmd==="vote"){
+      const i=idx(p?.i,COINS);
+      s.votes![seat]=i;
+      return;
+    }
     if(cmd==="exclude"){
       const i=idx(p?.i,COINS),m=s.marks[seat];
       s.marks[seat]=m.includes(i)?m.filter(v=>v!==i):[...m,i];
@@ -868,6 +900,11 @@ export const coins: MiniDef<FC> = {
     if(cmd==="group"){
       if(s.weighs||s.round===3)bad();
       s.pan=[1,1,1,2,2,2,0,0,0];s.tilt=0;return;
+    }
+    if(cmd==="place"){
+      const i=idx(p?.i,COINS);
+      if(s.weighs>=2 || (p?.pan!==1&&p?.pan!==2))bad();
+      s.pan[i]=p.pan;s.tilt=0;return;
     }
     if (cmd === "pan") {
       if (s.weighs >= 2) bad();
@@ -886,6 +923,7 @@ export const coins: MiniDef<FC> = {
     } else if (cmd === "guess") {
       const g = idx(p?.v, COINS),
         ok = g === s.fake;
+      if (p?.joint && s.votes![other(seat)]!==g)bad();
       if (ok) s.solved++;
       s.results.push(`第 ${s.round} 题：猜 ${g + 1}，${ok ? "答对了" : `其实是 ${s.fake + 1}`}`);
       if (s.round >= 3) s.done = true;

@@ -22,6 +22,7 @@ export interface Piece {
 export interface Play {
   card: Card;
   at?: number; // 放置、网的目标格；船的起点
+  shell?: true;
   trim?: -1 | 1; // real-time matches only: one tide adjustment per stage
   to?: number; // 船的终点
 }
@@ -43,6 +44,7 @@ export interface TurnRecord {
   board: (Piece | null)[]; // 结算后的棋盘
 }
 export interface TideState {
+  shells?: [boolean, boolean];
   helm?: [boolean, boolean];
   turn: number; // 0..TURNS，等于 TURNS 时结束
   tides: number[];
@@ -218,6 +220,15 @@ export function validPlay(s: TideState, seat: Seat, play: Play): boolean {
     (!s.helm?.[seat] || (play.trim !== -1 && play.trim !== 1))
   )
     return false;
+  if (
+    play.shell !== undefined &&
+    (play.shell !== true ||
+      !s.shells?.[seat] ||
+      play.trim !== undefined ||
+      (play.card !== "lamp" && play.card !== "coral") ||
+      play.at === undefined)
+  )
+    return false;
   if (!hasTarget(s, seat, play.card))
     return (
       play.at === undefined && play.to === undefined && play.trim === undefined
@@ -360,7 +371,8 @@ export function resolve(
     const clash = placing.length === 2 && plays[0]!.at === plays[1]!.at;
     for (const x of placing) {
       const p = plays[x]!;
-      if (clash) outcomes[x] = "clash";
+      // A single shell breaks a same-cell tie. Two shells cancel.
+      if (clash && (!p.shell || plays[1 - x]?.shell)) outcomes[x] = "clash";
       else if (board[p.at!]) outcomes[x] = "blocked";
       else board[p.at!] = { kind: p.card as PieceKind, owner: x };
     }
@@ -373,7 +385,8 @@ export function resolve(
     const hit =
       board[at]?.owner === 1 - x &&
       neighbors(at).some((n) => board[n]?.owner === x);
-    if (hit) captured.push(at);
+    if (hit && !(plays[1 - x]?.shell && plays[1 - x]?.at === at))
+      captured.push(at);
     else outcomes[x] = "missed";
   }
   for (const at of captured) board[at] = null;
@@ -416,6 +429,15 @@ export function resolve(
     if (card) hands[seat].push(card);
   }
   return {
+    ...(s.shells
+      ? {
+          shells: seats.map(
+            (seat) =>
+              (s.turn + 1) % 4 === 0 ||
+              (s.shells![seat] && !plays[seat]?.shell),
+          ) as [boolean, boolean],
+        }
+      : {}),
     ...(s.helm ? { helm } : {}),
     turn: s.turn + 1,
     tides: s.tides,

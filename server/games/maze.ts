@@ -228,6 +228,7 @@ export class MyEyes extends BaseEngine {
   lantern = -1;
   fuse = 0;
   ward = false;
+  flare: number[] = [];
   get reach() {
     return this.round < 2 ? 5 : this.round < 4 ? 4 : 3;
   }
@@ -307,6 +308,7 @@ export class MyEyes extends BaseEngine {
       fuse: this.fuse,
       reach: this.reach,
       ward: this.ward,
+      flare: this.flare.map((i) => ({ i, wall: !!m.grid[i] })),
       routeUsed: this.routeUsed,
       route: this.route && now < this.route.until ? this.route : null,
       lastMove: this.lastMove,
@@ -397,6 +399,7 @@ export class MyEyes extends BaseEngine {
       this.lantern = -1;
       this.fuse = 0;
       this.ward = false;
+      this.flare = [];
       this.lastMove = -1;
       this.roundStart = now;
       this.light = null;
@@ -408,6 +411,21 @@ export class MyEyes extends BaseEngine {
       return true;
     }
     if (this.stage !== "walking") throw new Error("INVALID");
+    if (cmd === "flare") {
+      if (seat !== walker || !this.ward) throw Error("INVALID");
+      this.ward = false;
+      const x = this.pos % m.w,
+        y = Math.floor(this.pos / m.w),
+        radius = this.round < 2 ? 2 : 3;
+      this.flare = m.grid
+        .map((_, i) => i)
+        .filter(
+          (i) =>
+            Math.abs((i % m.w) - x) + Math.abs(Math.floor(i / m.w) - y) <=
+            radius,
+        );
+      return true;
+    }
     if (cmd === "move") {
       if (seat !== walker) throw new Error("NOT_YOUR_TURN");
       const n = integer(p.n, 0, 100000);

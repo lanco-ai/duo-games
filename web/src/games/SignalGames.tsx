@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useRef, useState } from "preact/hooks";
 import type { MiniView, Block } from "../../../shared/mini/kit";
 import "./signals.css";
 import { Gauge } from "./Gauge";
@@ -91,6 +91,18 @@ export function Loom({ v, off, act, seat }: PairProps) {
   );
 }
 export function Balance({ v, off, act, seat }: PairProps) {
+  const drag = useRef<{
+      i: number;
+      x: number;
+      y: number;
+      pointer: number;
+    } | null>(null),
+    skip = useRef(false);
+  const [ghost, setGhost] = useState<{
+    x: number;
+    y: number;
+    i: number;
+  } | null>(null);
   const m = v.mint!,
     grid = v.blocks.find((b) => b.b === "grid")!,
     weigh = v.blocks.find((b) => b.b === "buttons")!.items[0];
@@ -111,71 +123,97 @@ export function Balance({ v, off, act, seat }: PairProps) {
           我排除 {m.marks.length} · TA 排除 {m.mate.length}
         </span>
       </div>
-      <svg viewBox="0 0 320 124" class="mint-scale" aria-label="双盘天平">
-        <path
-          d="M135 114L154 36H166L185 114Z"
-          fill="#cb8545"
-          stroke="#ffe2a0"
-          stroke-width="2"
-        />
-        <path
-          d="M118 117H202"
-          stroke="#fee09c"
-          stroke-width="9"
-          stroke-linecap="round"
-        />
-        <g transform={"rotate(" + angle * 8 + " 160 36)"}>
-          <path
-            d="M62 36Q81 24 160 36Q239 24 258 36"
-            fill="none"
-            stroke="#f2c477"
-            stroke-width="7"
-            stroke-linecap="round"
-          />
-          <circle
-            cx="160"
-            cy="36"
-            r="11"
-            fill="#fff6c4"
-            stroke="#ba683a"
-            stroke-width="5"
-          />
-          {[left, right].map((row, i) => (
-            <g
-              transform={
-                "translate(" +
-                (i ? 258 : 62) +
-                " 36) rotate(" +
-                -angle * 8 +
-                ")"
-              }
-            >
-              <path
-                d="M-45 43L0 0L45 43"
-                fill="none"
-                stroke="#ffdc9e"
-                stroke-width="2"
+      <div class="mint-pans">
+        <svg class="mint-brass" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mint-gold">
+              <stop stop-color="#aa6135" />
+              <stop offset=".38" stop-color="#fff1a8" />
+              <stop offset="1" stop-color="#cd7a32" />
+            </linearGradient>
+          </defs>
+          <path d="M153 112L157 10H163L167 112L182 119V124H138V119Z" fill="url(#mint-gold)" />
+          <path d="M36 128H284" stroke="#f4af55" stroke-width="2" opacity=".5" />
+          <g style={{transform:"rotate(" + angle * 5 + "deg)"}}>
+            <path d="M80 20Q117 26 160 14Q203 26 240 20" fill="none" stroke="#d9843b" stroke-width="8" />
+            <path d="M80 18Q117 24 160 12Q203 24 240 18" fill="none" stroke="#ffe69a" stroke-width="3" />
+            {[80,240].map(x=><circle cx={x} cy="19" r="5" fill="#ffd775" stroke="#985328" stroke-width="2"/>)}
+          </g>
+          <circle cx="160" cy="15" r="10" fill="#397c75" stroke="#ffe8a1" stroke-width="4"/>
+          <circle cx="158" cy="12" r="3" fill="white"/>
+        </svg>
+        {[left, right].map((row, i) => (
+          <div
+            data-pan={i + 1}
+            class="mint-dish"
+            style={{
+              transform: "translateY(" + (i ? 1 : -1) * angle * 7 + "px)",
+            }}
+          >
+            <svg class="mint-ropes" viewBox="0 0 140 65" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M20 64L70 2L120 64" fill="none" stroke="#ffe485" stroke-width="2.5" />
+            </svg>
+            <small>
+              {i ? "右盘" : "左盘"} · {row.length} 枚
+            </small>
+            <svg viewBox="0 0 140 83" aria-hidden="true">
+              <ellipse
+                cx="70"
+                cy="47"
+                rx="66"
+                ry="32"
+                fill="#996a3a"
+                stroke="#352839"
+                stroke-width="3"
               />
-              <path
-                d="M-52 41H52Q45 73 0 71Q-45 73 -52 41Z"
-                fill="#ebb265"
-                stroke="#fff2cb"
-                stroke-width="2"
+              <ellipse
+                cx="70"
+                cy="39"
+                rx="65"
+                ry="32"
+                fill="#ffd58e"
+                stroke="#fff2cc"
+                stroke-width="4"
               />
-              <text
-                x="0"
-                y="60"
-                text-anchor="middle"
-                font-size="14"
-                font-weight="bold"
-                fill="#452b20"
-              >
-                {row.join(" ") || (i ? "右盘" : "左盘")}
-              </text>
-            </g>
-          ))}
-        </g>
-      </svg>
+              <ellipse cx="70" cy="39" rx="55" ry="24" fill="#b78251" />
+              {row.map((v, k) => (
+                <g
+                  transform={
+                    "translate(" +
+                    (row.length <= 3
+                      ? 70 + (k - (row.length - 1) / 2) * 29
+                      : 40 + (k % 3) * 30) +
+                    " " +
+                    (row.length <= 3 ? 38 : 22 + Math.floor(k / 3) * 17) +
+                    ")"
+                  }
+                >
+                  <circle
+                    r="15"
+                    fill="#ffe8a0"
+                    stroke="#623925"
+                    stroke-width="2"
+                  />
+                  <text
+                    y="5"
+                    font-weight="900"
+                    font-size="16"
+                    text-anchor="middle"
+                    fill="#5c2e23"
+                  >
+                    {v}
+                  </text>
+                </g>
+              ))}
+            </svg>
+          </div>
+        ))}
+        <b>{angle > 0 ? "＜" : angle < 0 ? "＞" : "＝"}</b>
+      </div>
+      <div class="mint-testimony">
+        <span>我 · {m.vote >= 0 ? m.vote + 1 + " 号" : "待提名"}</span>
+        <span>TA · {m.peer >= 0 ? m.peer + 1 + " 号" : "待提名"}</span>
+      </div>
       <div class="wk-tabs">
         {["摆放", "排除", "指认"].map((t, k) => (
           <button
@@ -189,6 +227,11 @@ export function Balance({ v, off, act, seat }: PairProps) {
           </button>
         ))}
       </div>
+      {ghost && (
+        <span class="mint-drag" style={{ left: ghost.x, top: ghost.y }}>
+          {ghost.i + 1}
+        </span>
+      )}
       <div class="mint-tray">
         {grid.cells.map((c, i) => (
           <button
@@ -197,9 +240,52 @@ export function Balance({ v, off, act, seat }: PairProps) {
             aria-pressed={selected === i}
             disabled={off || (!mode && !c.on)}
             aria-label={"硬币 " + (i + 1)}
-            onClick={() =>
-              mode === 2 ? choose(i) : void act(mode ? "exclude" : "pan", { i })
-            }
+            onPointerDown={(e) => {
+              skip.current = false;
+              if (!mode && e.isPrimary && !off) {
+                drag.current = {
+                  i,
+                  x: e.clientX,
+                  y: e.clientY,
+                  pointer: e.pointerId,
+                };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }
+            }}
+            onPointerMove={(e) => {
+              const a = drag.current;
+              if (
+                a &&
+                a.pointer === e.pointerId &&
+                Math.hypot(e.clientX - a.x, e.clientY - a.y) > 10
+              ) {
+                skip.current = true;
+                setGhost({ x: e.clientX, y: e.clientY, i });
+              }
+            }}
+            onPointerUp={(e) => {
+              if (drag.current?.pointer !== e.pointerId) return;
+              drag.current = null;
+              setGhost(null);
+              if (!skip.current || off) return;
+              const pan = document
+                .elementFromPoint(e.clientX, e.clientY)
+                ?.closest("[data-pan]")
+                ?.getAttribute("data-pan");
+              if (pan) void act("place", { i, pan: Number(pan) });
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+              setGhost(null);
+            }}
+            onClick={(e) => {
+              if (skip.current && e.detail) {
+                skip.current = false;
+                return;
+              }
+              if (mode === 2) choose(i);
+              else void act(mode ? "exclude" : "pan", { i });
+            }}
           >
             <strong>{i + 1}</strong>
             <small>
@@ -227,17 +313,28 @@ export function Balance({ v, off, act, seat }: PairProps) {
       ) : mode === 1 ? (
         <small>点选排除，再点恢复。TA 的排除标在右上角。</small>
       ) : (
-        <button
-          class="wk-go"
-          disabled={selected < 0 || off}
-          onClick={() => void act("guess", { v: selected })}
-        >
-          确认{selected >= 0 ? " " + (selected + 1) + " 号" : ""}是假币
-        </button>
+        <div class="wk-row">
+          <button
+            disabled={selected < 0 || off || selected === m.vote}
+            onClick={() => act("vote", { i: selected })}
+          >
+            提名给 TA
+          </button>
+          <button
+            class="wk-go"
+            disabled={selected < 0 || off}
+            onClick={() =>
+              void act("guess", { v: selected, joint: m.peer === selected })
+            }
+          >
+            {m.peer === selected && selected >= 0 ? "联名指认" : "确认"}
+            {selected >= 0 ? " " + (selected + 1) + " 号" : ""}是假币
+          </button>
+        </div>
       )}
       <small>
         {v.blocks.find((b) => b.b === "log")?.lines.join("　") ||
-          "点硬币换位置 · 左盘 → 右盘 → 取下"}
+          "拖到盘中，或点按切换左盘、右盘和取下"}
       </small>
     </div>
   );
@@ -251,70 +348,69 @@ export function FuseRelay({ v, off, act, seat }: PairProps) {
         <b>{["", "自由接词", "至少两字", "限两到三字"][f.level]}</b>
         <span>已传 {f.passed} 手</span>
       </div>
-      <svg viewBox="0 0 310 156" aria-hidden="true">
+      <svg viewBox="0 0 310 158" aria-hidden="true">
         <path
-          d="M25 123Q155 -63 285 123"
-          stroke="#ffe37b"
-          opacity=".62"
-          stroke-width="3"
-          fill="none"
-          stroke-dasharray="8 9"
+          d="M0 109L52 62 70 72 104 28 149 73 234 9 310 112V158H0"
+          fill="#52314b"
         />
-        {[44, 266].map((x, k) => (
-          <g>
-            <circle
-              cx={x}
-              cy="107"
-              r="31"
-              fill={k ? "#73d2ef" : "#ff9867"}
-              stroke="#492942"
+        <path d="M0 138Q81 118 125 131T310 127V158H0" fill="#f1613a" />
+        <path
+          d="M0 140Q65 160 104 137T209 136T310 138"
+          stroke="#ffc049"
+          stroke-width="5"
+          fill="none"
+        />
+        {[0, 1].map((j) => (
+          <g transform={"translate(" + (j ? 243 : 67) + " 94)"}>
+            <ellipse cy="38" rx="56" ry="12" fill="#241933" />
+            <path
+              d="M-35-14L-36-42 -12-25Q0-30 12-25L36-42 35-14Q66 39 0 39Q-66 39-35-14"
+              stroke="#2d1b34"
               stroke-width="4"
+              fill={j ? "#81ddda" : "#ffb572"}
+            />
+            <circle cx="-16" cy="1" r="4" fill="#3f2843" />
+            <circle cx="16" cy="1" r="4" fill="#3f2843" />
+            <path
+              d="M-5 5Q0 14 5 5"
+              fill="none"
+              stroke="#3f2843"
+              stroke-width="3"
             />
             <text
-              x={x}
-              y="114"
+              y="29"
+              fill="#301936"
               text-anchor="middle"
-              font-size="18"
-              fill="#401e32"
+              font-size="16"
+              font-weight="bold"
             >
-              {k ? "TA" : "我"}
+              {j ? "TA" : "我"}
             </text>
           </g>
         ))}
+        <path
+          d="M80 38Q156-13 230 38"
+          stroke="#ffd790"
+          fill="none"
+          stroke-width="3"
+          stroke-dasharray="6 6"
+        />
         <g
           class="ember-orb"
-          transform={"translate(" + (live ? 100 : 210) + " 100)"}
+          transform={"translate(" + (live ? 67 : 243) + " 31)"}
         >
+          <circle r="24" fill="#222239" stroke="#ffb358" stroke-width="3" />
+          <path d="M0-19L-12 3H-2L-6 17 12-3H1L7-19" fill="#ffc758" />
           <path
-            d="M0 -42 Q5 -72 27 -62T53 -74"
-            stroke="#ffc461"
-            fill="none"
-            stroke-width="6"
-          />
-          <path
-            d="M55 -99L61 -82L76 -83L63 -72L72 -57L53 -64L38 -54L40 -73L26 -83L47 -84Z"
-            fill="#ffab38"
-          />
-          <circle cx="53" cy="-76" r="8" fill="#fffcd5" />
-          <rect
-            x="-15"
-            y="-55"
-            width="30"
-            height="26"
-            rx="5"
-            fill="#c16046"
-            stroke="#392439"
+            d="M17-15q12-18 26-3"
+            stroke="#feaa53"
             stroke-width="4"
-          />
-          <circle r="41" fill="#26243f" stroke="#140f22" stroke-width="4" />
-          <path
-            d="M-31 -13Q-24 -32 -7 -32"
-            stroke="#8a7394"
-            stroke-width="6"
-            stroke-linecap="round"
             fill="none"
           />
-          <path d="M5 -22L-18 7H-3L-9 26L18 -4H3Z" fill="#ffb038" />
+          <path
+            d="M44-28L49-21 58-23 53-14 58-8 48-8 45 0 42-9 34-11 41-18Z"
+            fill="#fff6a8"
+          />
         </g>
       </svg>
       <strong>{f.topic}</strong>
@@ -323,6 +419,19 @@ export function FuseRelay({ v, off, act, seat }: PairProps) {
           换为「{f.next}」 ×1
         </button>
       )}
+      {f.length > 0 ? (
+        <b>本手限定 · 必须 {f.length} 字</b>
+      ) : !live && f.passed >= 4 && f.dare ? (
+        <div class="wk-row">
+          {[2, 3].map((length) => (
+            <button disabled={off} onClick={() => act("dare", { length })}>
+              限 TA 答 {length} 字
+            </button>
+          ))}
+        </div>
+      ) : f.passed < 4 ? (
+        <small>再接 {4 - f.passed} 手，可给 TA 限字</small>
+      ) : null}
     </div>
   );
 }

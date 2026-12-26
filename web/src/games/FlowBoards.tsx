@@ -449,8 +449,6 @@ export function arrowOrder(grid: Grid, i: number) {
   return result;
 }
 function Dart({ c }: { c: Cell }) {
-  const shape =
-    "M50 4 L91 55 L61 48 V68 L76 84 V94 L50 85 L24 94 V84 L39 68 V48 L9 55Z";
   return (
     <svg class={"fl-dart fl-" + c.k} viewBox="0 0 100 100" aria-hidden="true">
       <g
@@ -458,18 +456,26 @@ function Dart({ c }: { c: Cell }) {
         stroke-linejoin="round"
       >
         <path
-          d={shape}
-          fill="var(--paint)"
-          stroke="var(--rim)"
-          stroke-width="6"
+          d="M39 72L50 97 61 72"
+          fill="#ffad42"
+          stroke="#ffeea5"
+          stroke-width="3"
         />
         <path
-          d="M50 10L17 50L42 39L50 38L51 80L31 88L45 69L46 40L50 38Z"
-          fill="var(--glint)"
+          d="M50 4L94 79 50 63 6 79Z"
+          fill="var(--paint)"
+          stroke="#fffbde"
+          stroke-width="5"
         />
-        <path d="M50 11L84 50L58 41V70L70 87L50 79Z" fill="var(--shade)" />
-        <path d="M50 17L29 42L50 33L71 42Z" fill="#fff6d3" />
-        <path d="M41 56H59M41 62H59" stroke="#ffefaf" stroke-width="3" />
+        <path d="M50 10V60L87 74Z" fill="var(--shade)" />
+        <path d="M50 13L35 59 16 73Z" fill="var(--glint)" />
+        <path d="M50 27L60 48 50 43 40 48Z" fill="white" />
+        <path
+          d="M31 80L26 90M69 80L74 90"
+          stroke="var(--paint)"
+          stroke-width="4"
+          stroke-linecap="round"
+        />
       </g>
     </svg>
   );
@@ -477,59 +483,39 @@ function Dart({ c }: { c: Cell }) {
 function AirRoute({ wave }: { wave: number }) {
   return (
     <svg class="flight-art" viewBox="0 0 320 320" aria-hidden="true">
-      {wave === 3 ? (
-        <g fill="#d5ffee">
-          {Array.from({ length: 70 }, (_, i) => (
-            <circle
-              cx={(i * 91) % 320}
-              cy={(i * i * 7) % 320}
-              r={0.5 + (i % 3) * 0.6}
-            />
-          ))}
-          <path
-            d="M0 90Q60 270 160 131T320 111V28Q241 -4 164 80T0 47Z"
-            opacity=".3"
-          />
-        </g>
-      ) : (
-        <circle cx="254" cy="65" r="37" fill="#fff0be" />
-      )}
-      <path
-        d="M0 211L44 165L71 202L155 94L227 207L269 173L320 230V320H0Z"
-        fill="#173554"
-        opacity=".36"
-      />
-      <path
-        d="M112 150L155 94L195 157L166 134L147 148L146 131Z"
-        fill="#f4f6ee"
-        opacity=".65"
-      />
-      <path
-        d="M0 248L46 210L120 268L206 194L258 236L320 184V320H0Z"
-        fill="#123445"
-        opacity=".45"
-      />
-      {[
-        [23, 92],
-        [260, 134],
-        [60, 276],
-        [217, 298],
-      ].map(([x, y]) => (
-        <path
-          transform={"translate(" + x + " " + y + ")"}
-          fill="#fffcef"
-          opacity=".6"
-          d="M-44 9Q-52 -8 -26 -11Q-10 -49 17 -16Q49 -19 43 9Z"
+      {Array.from({ length: 58 }, (_, i) => (
+        <circle
+          cx={(i * 73) % 320}
+          cy={(i * i * 37) % 319}
+          r={i % 4 === 0 ? 1.8 : 0.8}
+          fill="#fff7d8"
         />
       ))}
-      <path
-        d="M-10 112C180 -28 288 130 157 186S88 346 351 182"
-        stroke="white"
-        fill="none"
-        stroke-width="2"
-        stroke-dasharray="6 6"
-        opacity=".55"
-      />
+      <g
+        transform={
+          "translate( " +
+          [0, 260, 55, 135][wave] +
+          " " +
+          [0, 68, 135, 244][wave] +
+          ") rotate(-24)"
+        }
+        opacity=".72"
+      >
+        <circle r="58" fill={["", "#8e6cca", "#ce604d", "#51b18d"][wave]} />
+        <path
+          d="M-54-21Q0-6 54-21M-57-11Q-15 4 57-11M-50 24Q20 46 50 24"
+          stroke="#ffdee565"
+          stroke-width="6"
+          fill="none"
+        />
+        <ellipse
+          rx="91"
+          ry="13"
+          fill="none"
+          stroke="#ffda99"
+          stroke-width="4"
+        />
+      </g>
     </svg>
   );
 }
@@ -613,6 +599,13 @@ function Route({ i, hit, d }: { i: number; hit: number; d: number }) {
 export function ArrowBoard({ grid, v, seat, off, act }: Props) {
   const [choice, select] = useState(-1),
     [flights, setFlights] = useState<{ i: number; c: Cell }[]>([]);
+  const swipe = useRef<{
+      x: number;
+      y: number;
+      id: number;
+      cell: number;
+    } | null>(null),
+    swiped = useRef(false);
   const prev = useRef(grid.cells);
   const chart = useRef<HTMLDivElement>(null);
   const lastScore = useRef(v.scoreLabel);
@@ -677,7 +670,7 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
       {v.flock && (
         <div class="fl-level">
           <b>
-            {["", "云上跑道", "峡谷长航", "极光穿越"][v.flock.wave]}　
+            {["", "星环启航", "火星重力井", "极光穿越"][v.flock.wave]}　
             {v.flock.wave}/3
           </b>
           <span>
@@ -717,7 +710,48 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
                   ? "fl-lead"
                   : "")
               }
-              onClick={() => select(i === origin ? -1 : i)}
+              onPointerDown={(e) => {
+                if (!e.isPrimary || !c.on || off) return;
+                swipe.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  id: e.pointerId,
+                  cell: i,
+                };
+                swiped.current = false;
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerCancel={() => {
+                swipe.current = null;
+              }}
+              onPointerUp={(e) => {
+                const a = swipe.current;
+                if (!a || a.id !== e.pointerId || a.cell !== i) return;
+                swipe.current = null;
+                const dx = e.clientX - a.x,
+                  dy = e.clientY - a.y;
+                if (Math.hypot(dx, dy) < 20) return;
+                swiped.current = true;
+                select(i);
+                if (!c.on || off) return;
+                const dir =
+                  Math.abs(dx) > Math.abs(dy)
+                    ? dx > 0
+                      ? 1
+                      : 3
+                    : dy > 0
+                      ? 2
+                      : 0;
+                if (arrowDir(c) === dir) {
+                  if (arrowRay(grid, i).hit < 0) void act("pull", { i });
+                  else if (v.flock?.waiting[seat] !== i)
+                    void act("link", { i });
+                }
+              }}
+              onClick={(e) => {
+                if (!swiped.current || !e.detail) select(i === origin ? -1 : i);
+                swiped.current = false;
+              }}
             >
               {c.t ? <Dart c={c} /> : <i />}
             </button>
@@ -731,6 +765,7 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
       </div>
       <div role="status" class={"fl-hint " + (hit >= 0 ? "fl-stop" : "")}>
         <b>{hint}</b>
+        {!ray && <small>也可顺箭头滑动，畅通即飞，有阻挡则待命。</small>}
         {probe && (
           <small>
             {hit >= 0
@@ -782,12 +817,18 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
             {v.flock?.waiting[seat] === origin ? "撤销联飞" : "联飞待命"}
           </button>
         )}
-        <button
-          disabled={off || !ray || !v.scan || probe}
-          onClick={() => void act("scan", { i: origin })}
-        >
-          探路 ×{v.scan}
-        </button>
+        {v.flock?.boost && hit >= 0 ? (
+          <button disabled={off} onClick={() => act("boost", { i: origin })}>
+            跃迁 ×1
+          </button>
+        ) : (
+          <button
+            disabled={off || !ray || !v.scan || probe}
+            onClick={() => void act("scan", { i: origin })}
+          >
+            探路 ×{v.scan}
+          </button>
+        )}
         <button
           disabled={off || !ray || (probe && hit >= 0)}
           class={hit >= 0 ? "fl-caution" : "fl-launch"}

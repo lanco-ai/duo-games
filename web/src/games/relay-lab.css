@@ -155,3 +155,123 @@
 .patchwork small {
   line-height: 1.5;
 }
+
+.harness {
+  display: flex;
+  gap: 3px;
+  border-radius: 9px;
+}
+.harness button {
+  display: grid;
+  grid-template-columns: 100%;
+  place-items: center;
+  padding: 6px 0;
+  flex: 1;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.harness svg {
+  height: clamp(146px, 42vw, 180px);
+}
+.relay-screen {
+  position: relative;
+  border: 2px inset #6a8794;
+  border-radius: 10px;
+  background: #091a22;
+  display: flex;
+  align-items: center;
+}
+.relay-screen svg {
+  width: 100%;
+  max-height: 51px;
+}
+.relay-screen b {
+  position: absolute;
+  right: 0;
+  padding: 5px;
+  background: #092228ed;
+  color: #a6fce4;
+  font-size: 13px;
+}
+.switchboard .wire-sample,
+.patchwork .loom-pick {
+  background: #154866;
+  color: #c3f4ff;
+  border: 1px solid #76b3c9;
+  min-height: 40px;
+  border-radius: 11px;
+}
+.switchboard .wire-sample:disabled {
+  opacity: 0.6;
+}
+.patchwork {
+  background: linear-gradient(25deg, #1a2b51, #5e446b);
+  color: white;
+  border: 3px solid #222039;
+}
+.patchwork[data-dusk="1"] {
+  background: #63335a;
+}
+.patchwork[data-dusk="2"] {
+  background: #18284a;
+}
+.patchwork .tapestry {
+  border: 3px solid #b5845f;
+  background: #283556;
+  border-radius: 15px;
+}
+.patchwork .tapestry .hem {
+  background: #51436d;
+  border-radius: 8px;
+}
+.patchwork .tapestry .hem.done {
+  background: #207563;
+}
+.patchwork .stitch {
+  background: radial-gradient(circle, #7475a6 2px, transparent 3px), #394465;
+  color: #ffeed7;
+  border: 1px solid #6c7296;
+  border-radius: 50%;
+}
+.patchwork .stitch.c1,
+.patchwork .stitch.c2 {
+  border-radius: 20%;
+  background: #ffe2ae;
+  color: #d34f48;
+}
+.patchwork .stitch.c2 {
+  color: #0d9394;
+}
+.patchwork .stitch.spot {
+  border: 2px solid #ffce76;
+}
+.patchwork .stitch.center {
+  outline: 3px solid white;
+}
+.loom-row {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+}
+.loom-row i {
+  width: 15%;
+  height: 6px;
+  border-radius: 8px;
+  background: #a88bae;
+}
+.loom-row .done {
+  background: #90ffd6;
+}
+.patchwork .loom-pick[aria-pressed="true"] {
+  background: #fff2ba;
+  color: #65344e;
+}
+
+.patchwork .tapestry .hem:disabled {
+  opacity: 1;
+  color: #fff;
+}
+.patchwork .tapestry .hem:enabled {
+  outline: 2px solid #f9dc80;
+  outline-offset: -3px;
+}

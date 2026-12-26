@@ -291,18 +291,52 @@ export default function Heartbeat(p: GameProps) {
     const k = Math.max(0, Math.min(1, time / song.duration));
     if (Math.abs(k - progress) > 0.01) setProgress(k);
     drawVenue(g, d.track, w, h, now, pulse, chorus);
+    g.save();
+    const veil = g.createLinearGradient(0, 0, 0, line);
+    veil.addColorStop(0, "#140742d9");
+    veil.addColorStop(0.7, "#120c4055");
+    veil.addColorStop(1, "#301349");
+    g.fillStyle = veil;
+    g.fillRect(0, 0, w, line);
+    g.translate(180, 181);
+    g.strokeStyle = "#ffe0a5";
+    g.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      g.globalAlpha = 0.34 + i * 0.1;
+      g.beginPath();
+      g.arc(0, 0, 22 + i * 19 + pulse * 6, 0, Math.PI * 2);
+      g.stroke();
+    }
+    for (let i = 0; i < 36; i++) {
+      g.rotate(Math.PI / 18);
+      g.fillStyle = i % 2 ? "#fff3c8" : "#ff9ab5";
+      g.fillRect(
+        -2,
+        -105,
+        4,
+        5 + (8 + 15 * pulse) * (1 + Math.sin(i * 31 + beatPhase * 6.28)),
+      );
+    }
+    g.scale(1 + pulse * 0.3, 1 + pulse * 0.3);
+    g.fillStyle = "#ff5e84";
+    g.beginPath();
+    g.moveTo(0, 28);
+    g.bezierCurveTo(-50, -10, -20, -40, 0, -19);
+    g.bezierCurveTo(20, -40, 50, -10, 0, 28);
+    g.fill();
+    g.restore();
     for (let lane = 0; lane < 2; lane++) {
       const cx = lane * 180 + 90,
         [light, deep] = LANE_COLORS[lane],
         flash = Math.max(0, 1 - (now - flashes.current[lane]) / 220);
       const lg = g.createLinearGradient(0, 0, 0, line);
       lg.addColorStop(0, "#110e3a44");
-      lg.addColorStop(0.5, "#1e19498c");
+      lg.addColorStop(0.5, lane ? "#146798e6" : "#97265ce6");
       lg.addColorStop(1, "#241d46cd");
       g.fillStyle = lg;
       g.beginPath();
-      g.moveTo(cx - 26, 0);
-      g.lineTo(cx + 26, 0);
+      g.moveTo(cx - 18, 0);
+      g.lineTo(cx + 18, 0);
       g.lineTo(cx + 62, line);
       g.lineTo(cx - 62, line);
       g.closePath();
@@ -502,6 +536,9 @@ export default function Heartbeat(p: GameProps) {
     0,
     events.filter((n) => n.ms <= progress * song.duration + 700).length - 1,
   );
+  const nextStar = events.find((n) => n.ms + d.startAt > p.now + 300);
+  const cast = d.encore?.[p.seat] ?? -1;
+  const peerCast = d.encore?.[1 - p.seat] ?? -1;
   const chapter = ["初遇", "牵手", "合奏", "谢幕"][gateIdx];
   return (
     <section
@@ -580,6 +617,26 @@ export default function Heartbeat(p: GameProps) {
             {lane ? "J  右鼓" : "F  左鼓"}
           </button>
         ))}
+      </div>
+      <div class="arcbeat-bid">
+        <button
+          disabled={cast >= 0 || !nextStar || p.disabled}
+          onClick={() => nextStar && send("encore", { id: nextStar.id })}
+        >
+          {cast >= 0
+            ? "已押第 " + (events.findIndex((n) => n.id === cast) + 1) + " 星"
+            : nextStar
+              ? "押第 " + nextStar.crossing + " 星"
+              : "安可结束"}
+        </button>
+        <span>
+          {peerCast >= 0
+            ? "TA 押第 " +
+              (events.findIndex((n) => n.id === peerCast) + 1) +
+              " 星 · 安可 +" +
+              d.bonus
+            : "合拍 +10 · 同押合拍 +30"}
+        </span>
       </div>
       <p class="arcbeat-info">
         {p.now >= d.startAt + song.duration

@@ -59,13 +59,13 @@ export function boardPoint(i: number) {
 }
 /** Serpentine journey: one row per zone climbing up, finish on top. */
 export const LUDO_W = 360;
-export const LUDO_H = 476;
+export const LUDO_H = 445;
 export function pathPoint(i: number) {
   if (i >= 35) return { x: 180, y: 34 };
   const row = Math.floor(i / 7),
     col = i % 7,
-    x = 44 + (row % 2 ? 6 - col : col) * 45.3;
-  return { x, y: 436 - row * 84 };
+    x = 42 + (row % 2 ? 6 - col : col) * 46;
+  return { x, y: 402 - row * 76 + [0, 10, 9, -1, -9, -8, 0][col] };
 }
 export const zoneScenes = [
   {
@@ -112,18 +112,41 @@ export const cellInfo: Record<string, { name: string; color: string }> = {
 // The lead player visits the chosen tile. The companion advances without
 // drawing an event, with the distance capped by the departure zone.
 export const relayCap = [2, 3, 4, 5, 6];
+// During a relay the companion may trade steps after seeing both landing
+// points. Neither avatar may stand still and banked steps stay with the lead.
+export function tradeSteps(
+  positions: number[],
+  dice: number[],
+  bank: number[],
+  turn: number,
+  index: number,
+  shift: number,
+) {
+  const zone = ludoBoard[positions[turn]].zone;
+  const cap = relayCap[zone];
+  const lead = dice[index] - shift;
+  const companion = Math.min(cap, dice[1 - index]) + shift;
+  if (
+    !Number.isInteger(shift) ||
+    Math.abs(shift) > Math.floor(cap / 2) ||
+    lead < 1 ||
+    lead > 6 ||
+    companion < 1 ||
+    companion > cap
+  )
+    return null;
+  return {
+    lead: Math.min(35, positions[turn] + lead + bank[turn]),
+    companion: Math.min(35, positions[1 - turn] + companion),
+  };
+}
 export function relayPaths(
   positions: number[],
   dice: number[],
   bank: number[],
   turn: number,
 ) {
-  const zone = ludoBoard[positions[turn]].zone;
-  return dice.map((die, index) => ({
-    lead: Math.min(35, positions[turn] + die + bank[turn]),
-    companion: Math.min(
-      35,
-      positions[1 - turn] + Math.min(relayCap[zone], dice[1 - index]),
-    ),
-  }));
+  return dice.map(
+    (_, index) => tradeSteps(positions, dice, bank, turn, index, 0)!,
+  );
 }

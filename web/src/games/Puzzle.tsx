@@ -36,6 +36,7 @@ export default function Puzzle(p: GameProps) {
     send = useGame(p),
     { image, error } = usePicture(d.image, p.code, p.token),
     [preview, setPreview] = useState(false),
+    [desk, toggleDesk] = useState(false),
     [band, setBand] = useState<"all" | "corner" | "edge" | "inside">("all"),
     [grid, showGrid] = useState(false),
     [message, setMessage] = useState(""),
@@ -381,7 +382,7 @@ export default function Puzzle(p: GameProps) {
     .filter((g: Group) => g.placed)
     .reduce((n: number, g: Group) => n + g.pieces.length, 0);
   return (
-    <section class="puzzle-game">
+    <section class={"puzzle-game " + (desk ? "free-desk" : "photo-desk")}>
       <div class="game-mini-stats">
         <span>
           已拼好 {done} / {d.cols * d.rows}
@@ -391,7 +392,7 @@ export default function Puzzle(p: GameProps) {
           {Math.ceil((d.cols * d.rows) / 3)} 块得金章
         </span>
       </div>
-      {image && (
+      {!desk && image && (
         <PieceTray
           d={d}
           img={image}
@@ -402,6 +403,9 @@ export default function Puzzle(p: GameProps) {
         />
       )}
       <div class="puzzle-tools">
+        <button class="secondary small" onClick={() => toggleDesk(!desk)}>
+          {desk ? "回相册" : "自由拖拼"}
+        </button>
         <button class="secondary small" onClick={() => setPreview(!preview)}>
           {preview ? "收起原图" : "看原图"}
         </button>
@@ -483,6 +487,7 @@ export default function Puzzle(p: GameProps) {
         <button
           class="text-button"
           onClick={() => {
+            toggleDesk(true);
             pan.current.x = 360 - d.focus.x * pan.current.scale;
             pan.current.y = 250 - d.focus.y * pan.current.scale;
           }}

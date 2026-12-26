@@ -87,6 +87,8 @@ export const connect4: MiniDef<C4> = {
 
 // ---------- 九宫井字棋 (ultimate tic-tac-toe) ----------
 interface UT extends MiniState {
+  pivots?: boolean[];
+  rotated?: boolean;
   mirrors: [boolean, boolean];
   last: number;
   reflected: boolean;
@@ -129,7 +131,14 @@ export const ultimate: MiniDef<UT> = {
       score: [0, 1].map((p) => s.small.filter((v) => v === p).length) as [number, number],
       scoreLabel: "赢下的小格",
       regions: s.small,
-      orbit: { last: s.last, reflected: s.reflected, forced: s.forced, mirrors: s.mirrors },
+      orbit: {
+        last: s.last,
+        reflected: s.reflected,
+        forced: s.forced,
+        mirrors: s.mirrors,
+        rotated: s.rotated,
+        pivots: [0, 1].map((i) => s.cells.filter((x) => x >= 0).length >= 9 && !s.pivots?.[i]),
+      },
       blocks: [
         {
           b: "grid",
@@ -165,6 +174,19 @@ export const ultimate: MiniDef<UT> = {
     const target = posOf(g);
     const reflect = p?.reflect === true;
     if (reflect && (!s.mirrors[seat] || target === 4 || s.small[8 - target] !== -1)) bad();
+    const rotate = p?.rotate === true;
+    const clockwise = (target % 3) * 3 + 2 - Math.floor(target / 3);
+    if (
+      rotate &&
+      (reflect ||
+        s.pivots?.[seat] ||
+        s.cells.filter((x) => x >= 0).length < 9 ||
+        target === 4 ||
+        s.small[clockwise] !== -1)
+    )
+      bad();
+    if (rotate) (s.pivots ??= [false, false])[seat] = true;
+    s.rotated = rotate;
     s.last = g;
     s.reflected = reflect;
     if (reflect) s.mirrors[seat] = false;
@@ -180,7 +202,7 @@ export const ultimate: MiniDef<UT> = {
       s.winner = a === c ? 2 : a > c ? 0 : 1;
     }
     if (s.small[b] >= 0 && [3, 6].includes(s.small.filter((v) => v >= 0).length)) s.mirrors = [true, true];
-    const next = reflect ? 8 - target : target;
+    const next = rotate ? clockwise : reflect ? 8 - target : target;
     s.forced = s.small[next] === -1 ? next : -1;
     s.turn = other(seat);
   },
@@ -347,6 +369,8 @@ export const reversi: MiniDef<RV> = {
 const N = 4,
   W = 2 * N + 1;
 interface DB extends MiniState {
+  bends?: boolean[];
+  elbow?: number;
   bonus: number[];
   chain: number;
   owner: number[]; // per grid cell: -1 / seat for drawn edges and boxes
@@ -393,7 +417,7 @@ export const boxes: MiniDef<DB> = {
       turn: dbDone(s) ? null : s.turn,
       score: boxScore(s),
       scoreLabel: "收获",
-      orchard: { bonus: s.bonus, chain: s.chain },
+      orchard: { bonus: s.bonus, chain: s.chain, bends: s.bends || [true, true], elbow: s.elbow },
       blocks: [
         {
           b: "grid",
@@ -422,11 +446,27 @@ export const boxes: MiniDef<DB> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, W * W);
     if (!isEdge(i) || s.owner[i] !== -1) bad();
+    // One corner per season. The two segments must share a post inside one field.
+    if (p?.elbow !== undefined && !Number.isInteger(p.elbow)) bad();
+    const elbow = p?.elbow === undefined ? -1 : idx(p.elbow, W * W);
+    if (elbow >= 0) {
+      if (
+        s.bends?.[seat] === false ||
+        s.owner[elbow] !== -1 ||
+        !isEdge(elbow) ||
+        Math.abs(Math.floor(elbow / W) - Math.floor(i / W)) !== 1 ||
+        Math.abs((elbow % W) - (i % W)) !== 1
+      )
+        bad();
+      (s.bends ??= [true, true])[seat] = false;
+      s.owner[elbow] = seat;
+    }
+    s.elbow = elbow;
     s.owner[i] = seat;
     s.last = i;
     let total = s.owner.filter((v, i) => isBox(i) && v >= 0).length;
     const before = total;
-    for (const b of adjoining(i)) {
+    for (const b of new Set([...adjoining(i), ...(elbow >= 0 ? adjoining(elbow) : [])])) {
       if ([b - W, b + W, b - 1, b + 1].every((e) => s.owner[e] !== -1)) {
         s.owner[b] = seat;
         total++;
@@ -437,6 +477,7 @@ export const boxes: MiniDef<DB> = {
       s.chain = 0;
     } else {
       s.chain += total - before;
+      if ([5, 11].some((k) => before < k && total >= k)) s.bends = [true, true];
       if (before < 5 && total >= 5) scatter(s, 2);
       if (before < 11 && total >= 11) scatter(s, 3);
     }

@@ -202,6 +202,19 @@ export default function Bounce(p: GameProps) {
       drawBounceScene(g, W, fade.current.from, time, wind);
       g.globalAlpha = 1;
     }
+    if (d.covered) {
+      g.save();
+      g.strokeStyle = "#7aface";
+      g.lineWidth = 4;
+      for (let i = 0; i < 18; i++) {
+        g.beginPath();
+        g.moveTo(i * 22, 602);
+        g.lineTo(i * 22 + 16, 620);
+        g.lineTo(i * 22 + 32, 602);
+        g.stroke();
+      }
+      g.restore();
+    }
     const active = f.current.owner,
       positions =
         p.seat === 0
@@ -515,13 +528,25 @@ export default function Bounce(p: GameProps) {
         <b>
           ◎ {flight.hoops} 环 · {flight.combo} 连击
         </b>
-        <span>
-          {flight.passing
-            ? "接稳这球 +" + Math.min(flight.link + 1, 3) * 8
-            : flight.owner === p.seat
-              ? "拖动托板 · 瞄到绿环"
-              : "搭档瞄准中 · 准备接球"}
-        </span>
+        {d.covered ? (
+          <strong>护网已开 · 本球失手不扣心</strong>
+        ) : flight.owner !== p.seat && d.hoops > d.nets ? (
+          <button
+            class="secondary small"
+            disabled={p.disabled}
+            onClick={() => send("net", { epoch: d.epoch, n: d.hit.n })}
+          >
+            给 TA 铺网 ×{d.hoops - d.nets}
+          </button>
+        ) : (
+          <span>
+            {flight.passing
+              ? "接稳这球 +" + Math.min(flight.link + 1, 3) * 8
+              : flight.owner === p.seat
+                ? "拖动托板 · 瞄到绿环"
+                : "接稳穿环球可得护网"}
+          </span>
+        )}
       </div>
     </section>
   );

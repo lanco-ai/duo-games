@@ -41,6 +41,7 @@ const TRAPS: [number[], number[]] = [
 type JP = { s: Seat; k: number } | null;
 const ALTARS = [28, 31, 34];
 interface JG extends MiniState {
+  vines?: boolean[];
   ply: number;
   claim: Seat | null;
   trail: number[];
@@ -97,6 +98,29 @@ const jgMoves = (b: JP[], seat: Seat) =>
   b.flatMap((p, i) =>
     p && p.s === seat ? jgTargets(b, i).map((t) => [i, t]) : [],
   );
+// A vine can swing one diagonal onto empty ground. Never bypass a den
+// or a river crossing, or use this for a capture.
+function jgVines(s: JG, from: number) {
+  const p = s.board[from];
+  if (
+    !p ||
+    s.vines?.[p.s] === false ||
+    RIVER.has(from) ||
+    !jgTargets(s.board, from).length
+  )
+    return [];
+  return [-8, -6, 6, 8]
+    .map((d) => d + from)
+    .filter(
+      (i) =>
+        i >= 0 &&
+        i < 63 &&
+        Math.abs((i % 7) - (from % 7)) === 1 &&
+        !s.board[i] &&
+        !RIVER.has(i) &&
+        !DEN.includes(i),
+    );
+}
 function jgPower(s: JG, seat: Seat) {
   return ALTARS.reduce(
     (n, i) =>
@@ -169,6 +193,11 @@ export const jungle: MiniDef<JG> = {
       can = !over && s.turn === seat,
       targets = can && s.sel >= 0 ? jgTargets(b, s.sel) : [];
     return {
+      maneuvers: can
+        ? Object.fromEntries(
+            b.flatMap((p, i) => (p?.s === seat ? [[i, jgVines(s, i)]] : [])),
+          )
+        : {},
       expedition: {
         ...jgScene(s, seat),
         routes: can
@@ -239,8 +268,13 @@ export const jungle: MiniDef<JG> = {
       s.sel = i;
       return;
     }
-    if (start < 0 || !jgTargets(b, start).includes(i)) bad();
+    if (start < 0) bad();
+    if (p?.maneuver === true) {
+      if (!jgVines(s, start).includes(i)) bad();
+      (s.vines ??= [true, true])[seat] = false;
+    } else if (!jgTargets(b, start).includes(i)) bad();
     s.ply++;
+    if (s.ply === 24) s.vines = [true, true];
     s.trail = [start, i];
     s.quiet = b[i] ? 0 : s.quiet + 1;
     b[i] = b[start];
@@ -588,6 +622,7 @@ export const darkchess: MiniDef<DC> = {
 // ---------- 西洋跳棋 ----------
 type CP = { s: Seat; king: boolean } | null;
 interface CK extends MiniState {
+  retreats?: boolean[];
   used: number[];
   trail: number[];
   board: CP[];
@@ -645,6 +680,24 @@ function coronations(s: CK) {
     ...(lost >= 4 ? [28, 35] : []),
     ...(lost >= 10 ? [21, 42] : []),
   ].filter((i) => !s.used.includes(i));
+}
+// A single retreat is available only when an ordinary step is legal.
+// Excluding home rank keeps promotion strictly on the opponent's rank.
+function ckRetreat(s: CK, from: number, targets: number[]) {
+  const p = s.board[from];
+  if (
+    !p ||
+    p.king ||
+    s.retreats?.[p.s] === false ||
+    !targets.length ||
+    s.chain >= 0 ||
+    Math.abs(targets[0] - from) >= 14
+  )
+    return [];
+  return [from + (p.s ? -8 : 8) - 1, from + (p.s ? -8 : 8) + 1].filter(
+    (i) =>
+      i >= 8 && i < 56 && !s.board[i] && Math.abs((from % 8) - (i % 8)) === 1,
+  );
 }
 function ckScene(s: CK): Expedition {
   const lost = 24 - s.board.filter(Boolean).length;
@@ -707,6 +760,9 @@ export const checkers: MiniDef<CK> = {
         number,
       ],
       scoreLabel: "棋子",
+      maneuvers: Object.fromEntries(
+        [...legal].map(([i, list]) => [i, ckRetreat(s, i, list)]),
+      ),
       expedition: {
         ...ckScene(s),
         routes: can ? Object.fromEntries(legal) : {},
@@ -752,7 +808,11 @@ export const checkers: MiniDef<CK> = {
       s.sel = i;
       return;
     }
-    if (start < 0 || !(legal.get(start) || []).includes(i)) bad();
+    if (start < 0) bad();
+    if (p?.maneuver === true) {
+      if (!ckRetreat(s, start, legal.get(start) || []).includes(i)) bad();
+      (s.retreats ??= [true, true])[seat] = false;
+    } else if (!(legal.get(start) || []).includes(i)) bad();
     const from = start,
       piece = s.board[from]!,
       [r0, c0] = rc(from, 8),
@@ -764,6 +824,8 @@ export const checkers: MiniDef<CK> = {
     s.board[i] = piece;
     s.board[from] = null;
     if (jumped) s.board[((r0 + r1) / 2) * 8 + (c0 + c1) / 2] = null;
+    if (jumped && [4, 10].includes(24 - s.board.filter(Boolean).length))
+      s.retreats = [true, true];
     s.quiet = jumped ? 0 : s.quiet + 1;
     const crowned = !piece.king && (gold || r1 === 0 || r1 === 7);
     if (crowned) piece.king = true;
@@ -980,6 +1042,9 @@ export const capturego: MiniDef<GO> = {
 const SIX = 11;
 const SIX_LINES = lines(SIX, SIX, 6);
 interface C6 extends MiniState {
+  cross?: boolean;
+  nextCross?: boolean;
+  prisms?: boolean[];
   played: number;
   link: number;
   pending: number;
@@ -1006,7 +1071,12 @@ function sixRay(s: C6, link: number) {
   if (link < 0) return [];
   const [r, c] = rc(link, SIX);
   return s.board.flatMap((v, i) =>
-    v === -1 && (Math.floor(i / SIX) === r || i % SIX === c) ? [i] : [],
+    v === -1 &&
+    (s.cross
+      ? Math.abs(Math.floor(i / SIX) - r) === Math.abs((i % SIX) - c)
+      : Math.floor(i / SIX) === r || i % SIX === c)
+      ? [i]
+      : [],
   );
 }
 function sixScene(s: C6): Expedition {
@@ -1017,7 +1087,7 @@ function sixScene(s: C6): Expedition {
     title: s.played < 9 ? "四星列阵" : s.played < 21 ? "八星连锁" : "群星终局",
     rule: "抢星位，限对手首子走十字线",
     event: ray.length
-      ? "十字牵制中 · 首子落在亮线上"
+      ? (s.cross ? "斜线" : "十字") + "牵制中 · 首子落在亮线上"
       : s.pending >= 0
         ? "已牵制 · 再占星位可换线"
         : "已落 " +
@@ -1051,6 +1121,7 @@ export const connect6: MiniDef<C6> = {
       expedition = sixScene(s),
       ray = expedition.secondary!;
     return {
+      prism: can && s.prisms?.[seat] !== false,
       expedition,
       status: over
         ? "这一盘结束了"
@@ -1095,9 +1166,17 @@ export const connect6: MiniDef<C6> = {
     const i = idx(p?.i, SIX * SIX);
     const ray = sixRay(s, s.link);
     if (s.board[i] !== -1 || (ray.length && !ray.includes(i))) bad();
+    const star = sixStars(s).includes(i);
+    if (p?.cross === true && (!star || s.prisms?.[seat] === false)) bad();
     s.link = -1;
-    if (sixStars(s).includes(i)) s.pending = i;
+    s.cross = false;
+    if (star) {
+      s.pending = i;
+      s.nextCross = p?.cross === true;
+      if (s.nextCross) (s.prisms ??= [true, true])[seat] = false;
+    }
     s.played++;
+    if ([9, 21].includes(s.played)) s.prisms = [true, true];
     s.board[i] = seat;
     if (s.left === 2 || s.last.length === 2) s.last = [];
     s.last.push(i);
@@ -1106,6 +1185,8 @@ export const connect6: MiniDef<C6> = {
     s.left--;
     if (!s.left) {
       s.link = s.pending;
+      s.cross = s.nextCross;
+      s.nextCross = false;
       s.pending = -1;
       s.turn = other(seat);
       s.left = 2;
@@ -1128,6 +1209,7 @@ export const connect6: MiniDef<C6> = {
 // ---------- 冲锋棋 (Breakthrough) ----------
 const BN = 6;
 interface BT extends MiniState {
+  drift?: boolean[];
   advances: number;
   trail: number[];
   board: number[];
@@ -1183,6 +1265,14 @@ const btMovers = (s: BT, seat: Seat) =>
   s.board
     .map((v, i) => (v === seat && btTargets(s, i).length ? i : -1))
     .filter((i) => i >= 0);
+function btDodge(s: BT, from: number) {
+  const owner = s.board[from];
+  if (owner < 0 || s.drift?.[owner] === false || !btTargets(s, from).length)
+    return [];
+  return [from - 1, from + 1].filter(
+    (i) => Math.floor(from / 6) === Math.floor(i / 6) && s.board[i] === -1,
+  );
+}
 export const breakthrough: MiniDef<BT> = {
   id: "m-breakthrough",
   init: (seed) => ({
@@ -1215,6 +1305,7 @@ export const breakthrough: MiniDef<BT> = {
         number,
       ],
       scoreLabel: "小兵",
+      maneuvers: Object.fromEntries(movers.map((i) => [i, btDodge(s, i)])),
       expedition: {
         ...btScene(s),
         routes: can
@@ -1260,8 +1351,12 @@ export const breakthrough: MiniDef<BT> = {
       s.sel = i;
       return;
     }
-    if (start < 0 || !btTargets(s, start).includes(i)) bad();
-    if (start < 18 !== i < 18) s.advances++;
+    if (start < 0) bad();
+    if (p?.maneuver === true) {
+      if (!btDodge(s, start).includes(i)) bad();
+      (s.drift ??= [true, true])[seat] = false;
+    } else if (!btTargets(s, start).includes(i)) bad();
+    if (start < 18 !== i < 18 && ++s.advances <= 2) s.drift = [true, true];
     s.trail = [start, i];
     s.board[i] = seat;
     s.board[start] = -1;
@@ -1287,6 +1382,7 @@ export const breakthrough: MiniDef<BT> = {
 // ---------- 孤岛跳跳 (Isolation) ----------
 const IN = 6;
 interface IS extends MiniState {
+  anchor?: boolean[];
   ice: number[];
   jumps: number;
   trail: number[];
@@ -1330,11 +1426,16 @@ function isDelay(s: IS) {
   if (s.jumps >= 6) return 2 - (s.jumps % 2);
   return 3 - (s.jumps % 3);
 }
-function isAdvance(s: IS, seat: Seat, i: number) {
+function isAdvance(s: IS, seat: Seat, i: number, anchor = false) {
   const ice = isDelay(s) === 1 ? tides(s) : [];
   s.trail = [s.pos[seat], i];
   s.jumps++;
-  s.sunk.push(s.pos[seat], ...ice.filter((k) => k !== i));
+  if (anchor) {
+    s.anchor = [...(s.anchor ?? [true, true])];
+    s.anchor[seat] = false;
+  } else s.sunk.push(s.pos[seat]);
+  if ([6, 12].includes(s.jumps)) s.anchor = [true, true];
+  s.sunk.push(...ice.filter((k) => k !== i));
   s.pos[seat] = i;
   s.turn = other(seat);
 }
@@ -1375,6 +1476,7 @@ export const isolation: MiniDef<IS> = {
     const over = s.win !== null,
       can = !over && s.turn === seat,
       reach = can ? isReach(s, seat) : [];
+    const anchored = can && s.anchor?.[seat] !== false;
     return {
       status: over
         ? "这一盘结束了"
@@ -1384,6 +1486,25 @@ export const isolation: MiniDef<IS> = {
       turn: over ? null : s.turn,
       score: [isReach(s, 0).length, isReach(s, 1).length],
       scoreLabel: "能跳到的浮冰",
+      anchors: anchored
+        ? Object.fromEntries(
+            reach.map((i) => {
+              const trial = {
+                ...s,
+                pos: [...s.pos] as [number, number],
+                sunk: [...s.sunk],
+              };
+              isAdvance(trial, seat, i, true);
+              return [
+                i,
+                [
+                  isReach(trial, seat).length,
+                  isReach(trial, other(seat)).length,
+                ],
+              ];
+            }),
+          )
+        : undefined,
       expedition: isScene(s),
       floes: Object.fromEntries(
         reach.map((i) => {
@@ -1431,7 +1552,8 @@ export const isolation: MiniDef<IS> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, IN * IN);
     if (!isReach(s, seat).includes(i)) bad();
-    isAdvance(s, seat, i);
+    if (p?.anchor === true && s.anchor?.[seat] === false) bad();
+    isAdvance(s, seat, i, p?.anchor === true);
     if (!isReach(s, s.turn).length) s.win = seat;
   },
   end: (s) => (s.win === null ? null : winner("孤岛跳跳", s.win, null)),
@@ -1449,6 +1571,7 @@ const qText = (n: number) =>
   (n & 2 ? (n & 4 ? "□" : "■") : n & 4 ? "○" : "●") + (n & 8 ? "⭐" : "");
 const qCell = (n: number): Cell => ({ k: n & 1 ? "b" : "a", t: qText(n) });
 interface QU extends MiniState {
+  cuts?: boolean[];
   ban: number[];
   last: number;
   board: number[];
@@ -1517,6 +1640,12 @@ export const quarto: MiniDef<QU> = {
       can = !over && s.turn === seat,
       placing = s.hand >= 0;
     return {
+      cuts:
+        can && placing && s.cuts?.[seat] !== false
+          ? [1, 2, 4, 8]
+              .map((bit) => s.hand ^ bit)
+              .filter((n) => s.pool.includes(n))
+          : [],
       expedition: quScene(s),
       status: over
         ? "这一盘结束了"
@@ -1597,6 +1726,19 @@ export const quarto: MiniDef<QU> = {
     if (cmd !== "place" || s.hand < 0) bad();
     const i = idx(p?.i, 16);
     if (s.board[i] >= 0 || s.ban.includes(i)) bad();
+    if (p?.cut !== undefined) {
+      if (!Number.isInteger(p.cut)) bad();
+      const n = idx(p.cut, 16);
+      if (
+        s.cuts?.[seat] === false ||
+        ![1, 2, 4, 8].includes(s.hand ^ n) ||
+        !s.pool.includes(n)
+      )
+        bad();
+      s.pool[s.pool.indexOf(n)] = s.hand;
+      s.hand = n;
+      (s.cuts ??= [true, true])[seat] = false;
+    }
     s.ban = [];
     s.last = i;
     s.board[i] = s.hand;
