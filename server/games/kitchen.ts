@@ -34,10 +34,14 @@ export class CoopKitchen extends BaseEngine {
   endsAt: number;
   orders: { id: number; kind: Recipe; deadline: number }[] = [];
   nextOrder = 0;
-  rush: { id: number; proposed: Seat; active: boolean } | null = null;
+  rush: { id: number; proposed: Seat; active: boolean; tier: number } | null =
+    null;
   rushWon = 0;
   get tier() {
-    return Math.min(2, Math.floor((this.level + this.served) / 2));
+    // A different ticket can be served while the partner is deciding.
+    return (
+      this.rush?.tier ?? Math.min(2, Math.floor((this.level + this.served) / 2))
+    );
   }
   get bonus() {
     return 35 + 15 * this.tier;
@@ -223,7 +227,12 @@ export class CoopKitchen extends BaseEngine {
       if (p?.cancel === true) throw Error("STALE");
       if (o.deadline <= now + this.cost * 1000 + 3000) throw Error("INVALID");
       if (!this.rush) {
-        this.rush = { id: o.id, proposed: seat, active: false };
+        this.rush = {
+          id: o.id,
+          proposed: seat,
+          active: false,
+          tier: this.tier,
+        };
         return true;
       }
       if (this.rush.id !== o.id || this.rush.proposed === seat)

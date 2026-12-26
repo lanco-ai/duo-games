@@ -21,7 +21,13 @@ it("requires two chefs to sign, then awards the agreed rush ticket even for dupl
   e.orders = [0, 1].map((id) => ({ id, kind: "sandwich", deadline: 60000 }));
   e.act(0, "rush", { id: 1 }, 1);
   expect(() => e.act(0, "rush", { id: 1 }, 2)).toThrow();
+  // Other orders can move the kitchen up a tier between proposing,
+  // accepting and finally serving the featured dish.
+  e.served = 2;
+  expect(e.view().cost).toBe(8);
   e.act(1, "rush", { id: 1 }, 3);
+  e.served = 4;
+  expect(e.view().bonus).toBe(35);
   expect(e.orders[1].deadline).toBe(52000);
   e.players[0] = {
     x: 6,
@@ -40,4 +46,5 @@ it("requires two chefs to sign, then awards the agreed rush ticket even for dupl
   expect(e.rushWon).toBe(1);
   expect(e.orders[0].id).toBe(0);
   expect(e.rush).toBeNull();
+  expect(e.view().bonus).toBe(65);
 });
