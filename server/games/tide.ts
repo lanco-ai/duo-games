@@ -28,7 +28,7 @@ export class TideChess extends BaseEngine {
     c: EngineContext,
   ) {
     super("tide-chess", run, o, seed, at, c);
-    this.state = newGame(seed);
+    this.state = { ...newGame(seed), helm: [true, true] };
     this.deadline = at + SECONDS * 1000;
   }
   view(seat: Seat) {
@@ -37,6 +37,7 @@ export class TideChess extends BaseEngine {
     return {
       turn: s.turn,
       tides: s.tides,
+      helm: s.helm,
       board: s.board,
       hand: s.hands[seat],
       deck: s.decks[seat].length,
@@ -50,8 +51,14 @@ export class TideChess extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result || p?.turn !== this.state.turn) throw new Error("STALE");
+    if (now > this.deadline + 400) throw new Error("STALE");
     if (cmd === "play") {
-      const play: Play = { card: p.card, at: p.at, to: p.to };
+      const play: Play = {
+        card: p.card,
+        at: p.at,
+        to: p.to,
+        ...(p.trim !== undefined ? { trim: p.trim } : {}),
+      };
       if (!validPlay(this.state, seat, play)) throw new Error("INVALID");
       this.picks[seat] = play;
       if (this.picks[0] && this.picks[1]) this.advance(now);

@@ -1,0 +1,72 @@
+.cp-film,
+.cp-fold,
+.cp-poses {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: space-between;
+}
+.cp-film {
+  color: #ffdfae;
+  background: #3b373b;
+  border-block: 3px dashed #958379;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.cp-film i {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 25px;
+  background: #181a1f;
+  color: #c2ac8b;
+  border-radius: 3px;
+  font: 600 14px Georgia;
+}
+.cp-film i.cp-taken {
+  color: #215541;
+  background: #ffda7f;
+}
+.cp-journal .campus-view > canvas:first-child {
+  max-height: 43svh;
+  aspect-ratio: 1.03;
+}
+.cp-journal.arena-campus .cp-trip button,
+.cp-poses button,
+.cp-fold button {
+  min-height: 37px;
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+.cp-fold {
+  font-size: 13px;
+}
+.cp-poses button {
+  flex: 1;
+  border: 1.5px solid #6e492f;
+  color: #522f1b;
+  background: #fff1cc;
+  box-shadow: 0 3px #946143;
+}
+.cp-poses button[aria-pressed="true"] {
+  background: #236558;
+  color: #fff;
+  opacity: 1;
+}
+.cp-fold button {
+  background: #edd5bb;
+  color: #693e27;
+  min-height: 29px;
+  border: 0;
+}
+.cp-journal .campus-list {
+  margin: 0;
+}
+.cp-journal .campus-clock {
+  font-size: 16px;
+}
+.cp-journal .campus-map {
+  border-color: #625138;
+}

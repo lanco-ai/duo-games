@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import { Orbit } from "./Evening";
 import { useEffect, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { wordIssue } from "./ClassicTools";
@@ -15,6 +16,11 @@ export default function Mind(p: GameProps) {
     setBusy(false);
   }, [d.round]);
   const issue = wordIssue(word, d.history);
+  const axes = [
+    ["地点", "食物", "动物"],
+    ["颜色", "动作", "天气"],
+    ["共同回忆", "一种心情", "未来约定"],
+  ][d.round < 3 ? 0 : d.round < 6 ? 1 : 2];
   const revealed = d.answers && p.now >= d.revealAt,
     seats = [p.seat, 1 - p.seat],
     last = d.history.at(-1) as string[] | undefined,
@@ -32,7 +38,32 @@ export default function Mind(p: GameProps) {
               : "…";
   return (
     <section class="extra-stage mind-stage" data-testid="mind-stage">
-      <span class="game-eyebrow">把两个念头，慢慢变成一个</span>
+      <div class="mind-space">
+        <Orbit round={d.round} count={10} />
+        {d.round === 10 ? (
+          "抵达终点"
+        ) : d.axis >= 0 ? (
+          "沿着「" + axes[d.axis] + "」联想"
+        ) : d.submitted.some(Boolean) ? (
+          "自由联想"
+        ) : d.round % 2 === p.seat ? (
+          <>
+            <small>你领航 · 可以选一个方向一起想</small>
+            <div class="beam-routes">
+              {axes.map((t, i) => (
+                <button
+                  disabled={p.disabled}
+                  onClick={() => send("axis", { round: d.round, i })}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          "TA 领航，可等方向或直接写词"
+        )}
+      </div>
       <h2 class="ribbon round-ribbon">第 {Math.min(d.round + 1, 10)} 轮</h2>
       {d.topic && d.topic !== "自由联想" && (
         <p class="muted">
@@ -110,6 +141,20 @@ export default function Mind(p: GameProps) {
             setBusy(false);
           }}
         >
+          {d.submitted[1 - p.seat] &&
+            !d.submitted[p.seat] &&
+            (d.clue ? (
+              <b>探测结果 · TA 写了 {d.clue} 个字</b>
+            ) : (
+              <button
+                class="beam-probe"
+                type="button"
+                disabled={p.disabled || !d.beacons[p.seat]}
+                onClick={() => send("beam", { round: d.round })}
+              >
+                探测字数 · 余 {d.beacons[p.seat]} 次
+              </button>
+            ))}
           <label>
             你的联想词
             <input

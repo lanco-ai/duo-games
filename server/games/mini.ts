@@ -57,7 +57,7 @@ export class MiniEngine extends BaseEngine {
       (this.id === "m-cattrap" && wasTrapper && s.score[seat] > before)
     )
       this.tally++;
-    if (this.id === "m-madlibs") this.distinct.add(p.text.trim());
+    if (this.id === "m-madlibs" && s.lastFilled) this.distinct.add(s.lastFilled);
     if (this.id !== "m-slider" || cmd !== "scene") this.moves++;
     this.finish();
     return true;
@@ -151,13 +151,13 @@ export class MiniEngine extends BaseEngine {
           a.bumps = s.bumps;
           break;
         case "m-nonogram":
-          a.clean = Number(s.moves === s.fill.filter(Boolean).length);
+          a.clean = Number(s.erased===0);
           break;
         case "m-bomb":
           a.strikes = s.strikes;
           break;
         case "m-pixeltrace":
-          a.checks = s.checks;
+          a.checks = s.errors + Number(s.done);
           break;
         case "m-hotpotato":
           a.words = s.said.length;

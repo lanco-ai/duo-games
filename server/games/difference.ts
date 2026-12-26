@@ -37,6 +37,11 @@ export class SpotDifference extends BaseEngine {
   signal: { text: string; at: number; seat: Seat } | null = null;
   hint: { x: number; y: number; at: number } | null = null;
   hintUsed = false;
+  crosshair: { x: number; y: number; by: Seat; until: number } | null = null;
+  links = 0;
+  get span() {
+    return [12, 10, 8, 7, 6][this.level];
+  }
   constructor(
     run: string,
     o: GameOptions,
@@ -105,6 +110,9 @@ export class SpotDifference extends BaseEngine {
       signal: this.signal && now - this.signal.at < 2000 ? this.signal : null,
       hint: this.hint && now - this.hint.at < 4000 ? this.hint : null,
       hintUsed: this.hintUsed,
+      crosshair: this.crosshair,
+      span: this.span,
+      links: this.links,
     };
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
@@ -131,7 +139,7 @@ export class SpotDifference extends BaseEngine {
       return true;
     }
     if (
-      cmd !== "tap" ||
+      (cmd !== "tap" && cmd !== "pin") ||
       !Number.isFinite(p?.x) ||
       !Number.isFinite(p?.y) ||
       p.x < 0 ||
@@ -140,6 +148,16 @@ export class SpotDifference extends BaseEngine {
       p.y > 100
     )
       throw Error("INVALID");
+    if (cmd === "pin") {
+      if (this.crosshair && now < this.crosshair.until) throw Error("INVALID");
+      this.crosshair = {
+        x: p.x,
+        y: p.y,
+        by: seat,
+        until: now + this.span * 1000,
+      };
+      return true;
+    }
     const hit = this.scene.objects.find(
       (o) =>
         this.selected.includes(o.id) && Math.hypot(o.x - p.x, o.y - p.y) <= 7,
@@ -148,6 +166,17 @@ export class SpotDifference extends BaseEngine {
       if (this.found.includes(hit.id)) return false;
       if (this.lastFinder !== null && this.lastFinder !== seat)
         this.deadline += 2000;
+      const c = this.crosshair;
+      if (
+        c &&
+        now < c.until &&
+        c.by !== seat &&
+        Math.hypot(hit.x - c.x, hit.y - c.y) <= 9
+      ) {
+        this.deadline += 3000;
+        this.links++;
+        this.crosshair = null;
+      }
       this.lastFinder = seat;
       this.found.push(hit.id);
       if (this.found.length === this.scene.count) this.end(now);
@@ -174,6 +203,7 @@ export class SpotDifference extends BaseEngine {
         "你说的每一个细节，我都有认真听。",
       ],
       {
+        links: this.links,
         found: this.found.length,
         clear: Number(won),
         hint: Number(this.hintUsed),
@@ -198,6 +228,7 @@ export class SpotDifference extends BaseEngine {
     return true;
   }
   shift(ms: number) {
+    if (this.crosshair) this.crosshair.until += ms;
     super.shift(ms);
     this.deadline += ms;
     if (this.lastMiss) this.lastMiss.at += ms;

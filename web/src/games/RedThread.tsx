@@ -25,7 +25,6 @@ import {
   flag,
   groundTile,
   heart,
-  hills,
   iceBlock,
   plank,
   plate,
@@ -35,8 +34,9 @@ import {
   stars,
 } from "../art/paint";
 import "./play-assist.css";
+import "./knot.css";
 const SKIES = [
-  ["#56B6FF", "#9FD9FF", "#DDF4FF"],
+  ["#5ca9bf", "#f9dbbc", "#ffefc4"],
   ["#8C86FF", "#FFA6C9", "#FFD9A8"],
   ["#141B45", "#2B3479", "#4D4FA3"],
 ];
@@ -61,6 +61,7 @@ export default function RedThread(p: GameProps) {
     canvas = useRef<HTMLCanvasElement>(null),
     session = useRef<RollbackSession>(),
     controls = useRef(new HeldControls()),
+    jumpTap = useRef(false),
     current = useLatest(p),
     epoch = useRef(d.epoch),
     pending = useRef<Frame[]>([]),
@@ -153,14 +154,7 @@ export default function RedThread(p: GameProps) {
         x = ((i * 97) % 280) - 40 + Math.sin(time / 5000 + i) * 12;
       cloud(ctx, x, y, 64 + (i % 3) * 24, cloudAlpha * (i % 2 ? 0.85 : 1));
     }
-    const groundY = (level.height - 2) * 16 - top;
-    hills(
-      ctx,
-      W,
-      H * 0.56 - 40 + (groundY - H * 0.56) * 0.6,
-      70,
-      progress > 0.7,
-    );
+    mountains(ctx, W, H, top, time, progress);
     ctx.save();
     ctx.translate(0, -top);
     const y0 = Math.floor(top / 16) - 1,
@@ -172,6 +166,10 @@ export default function RedThread(p: GameProps) {
         const t = sim.renderTile(raw, level, x, y),
           px = x * 16,
           py = y * 16;
+        if (t === "#" && (x === 0 || x === level.width - 1)) {
+          wallStone(ctx, px, py, x === 0, y);
+          continue;
+        }
         if (t === "#")
           groundTile(ctx, x, y, 16, {
             top: !solid(x, y - 1),
@@ -179,8 +177,26 @@ export default function RedThread(p: GameProps) {
             left: x > 0 && !solid(x - 1, y),
             right: x < level.width - 1 && !solid(x + 1, y),
           });
-        else if (t === "=") plank(ctx, px, py, 16, 6);
-        else if (t === "I") iceBlock(ctx, px, py, 16);
+        else if (t === "=") {
+          plank(ctx, px, py, 16, 6);
+          ctx.fillStyle = "#a6dd84";
+          ctx.fillRect(px, py - 0.4, 16, 1.4);
+          if (
+            sim.renderTile(raw, level, x - 1, y) !== "=" ||
+            sim.renderTile(raw, level, x + 1, y) !== "="
+          ) {
+            ctx.strokeStyle = "#3c8263";
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(px + 5, py + 6);
+            ctx.quadraticCurveTo(px + 9, py + 9, px + 6, py + 15);
+            ctx.stroke();
+            ctx.fillStyle = "#5b9b61";
+            ctx.beginPath();
+            ctx.ellipse(px + 9, py + 10, 4, 2, -0.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (t === "I") iceBlock(ctx, px, py, 16);
         else if (t === "C") crumbleBlock(ctx, px, py, 16);
         else if (t === "S")
           spring(
@@ -223,6 +239,55 @@ export default function RedThread(p: GameProps) {
         else if (t === "D") door(ctx, px, py, 16);
       }
     const groundTop = (level.height - 2) * 16;
+    const campY = level.spawn[0].y - 16 * state.nextKnot;
+    if (campY > top && campY < top + H) {
+      ctx.save();
+      ctx.fillStyle = "#ffe596";
+      ctx.strokeStyle = "#854339";
+      ctx.lineWidth = 1.4;
+      for (const cx of [22, W - 22]) {
+        ctx.beginPath();
+        ctx.roundRect(cx - 5, campY - 12, 10, 13, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#e2533e";
+        ctx.fillRect(cx - 2, campY + 1, 4, 5);
+        ctx.fillRect(cx - 4, campY - 14, 8, 2);
+        ctx.fillStyle = "#ffe596";
+      }
+      if (state.nextKnot > 0) {
+        ctx.strokeStyle = "rgba(253,241,158,.8)";
+        ctx.setLineDash([4, 7]);
+        ctx.beginPath();
+        ctx.moveTo(29, campY - 3);
+        ctx.lineTo(W - 29, campY - 3);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (state.guard || state.weave) {
+      const cx = (state.players[0].x + state.players[1].x) / 2,
+        cy = (state.players[0].y + state.players[1].y) / 2 - 30;
+      ctx.save();
+      ctx.strokeStyle = "#994048";
+      ctx.fillStyle = "#ffd05e";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(
+        cx,
+        cy,
+        8,
+        -Math.PI / 2,
+        -Math.PI / 2 +
+          Math.PI * 2 * (state.guard ? 1 : state.weave / sim.WEAVE_FRAMES),
+      );
+      ctx.lineTo(cx, cy);
+      ctx.fill();
+      ctx.stroke();
+      if (state.guard) heart(ctx, cx, cy, 4, "#ef5460", "#9e3849");
+      ctx.restore();
+    }
+
     if (y1 * 16 > groundTop + 16) {
       const soilTop = groundTop + 16;
       ctx.fillStyle = "#A8703F";
@@ -448,10 +513,14 @@ export default function RedThread(p: GameProps) {
     pending.current = [];
     buffer.current = [];
     controls.current.clear();
+    jumpTap.current = false;
     void restore();
   }, [d.epoch]);
   useEffect(() => {
-    if (p.disabled) controls.current.clear();
+    if (p.disabled) {
+      controls.current.clear();
+      jumpTap.current = false;
+    }
   }, [p.disabled]);
   useEffect(() => {
     const key = (e: KeyboardEvent, on: boolean) => {
@@ -477,12 +546,14 @@ export default function RedThread(p: GameProps) {
       if (b) {
         if (!typing(e.target)) e.preventDefault();
         controls.current.key(e.code || e.key, b, on);
+        if (b === sim.JUMP_KEY && on && !e.repeat) jumpTap.current = true;
       }
     };
     const down = (e: KeyboardEvent) => key(e, true),
       up = (e: KeyboardEvent) => key(e, false),
       blur = () => {
         controls.current.clear();
+        jumpTap.current = false;
       };
     const focus = (e: FocusEvent) => {
       if (typing(e.target)) controls.current.clear();
@@ -511,7 +582,13 @@ export default function RedThread(p: GameProps) {
         0,
         Math.floor((p.transport.now() - d.startAt) * 0.06),
       );
-      s.advance(Math.min(target, s.tick + 120), controls.current.bits);
+      // A short touch may begin and end between two rendering frames.
+      s.advance(Math.min(target, s.tick + 120), () => {
+        const bits =
+          controls.current.bits | (jumpTap.current ? sim.JUMP_KEY : 0);
+        jumpTap.current = false;
+        return bits;
+      });
       if (time - lastFlush.current >= 30) {
         flush();
         lastFlush.current = time;
@@ -571,6 +648,7 @@ export default function RedThread(p: GameProps) {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
         controls.current.pointer(e.pointerId, bit, true);
+        if (bit === sim.JUMP_KEY) jumpTap.current = true;
       }}
       onPointerUp={(e) => {
         controls.current.pointer(e.pointerId, bit, false);
@@ -605,12 +683,13 @@ export default function RedThread(p: GameProps) {
               ? "线快绷紧，靠近 TA"
               : "一起向上";
   return (
-    <section class="action-game red-game">
+    <section class="action-game red-game knotted">
       <div class="game-mini-stats">
         <span>↑ {stats.height} 米</span>
         <span class="heart-pill">♥ {stats.hearts}</span>
         <span>
-          拉住 TA {stats.rescues} 次 · 掉落 {stats.deaths} 次
+          {stats.guard ? "护绳已亮" : "结绳 " + stats.knots + " 次"} · 摔落{" "}
+          {stats.deaths}
         </span>
       </div>
       <div class="thread-meter" aria-label="红线与抓力">
@@ -627,6 +706,20 @@ export default function RedThread(p: GameProps) {
         {level.stamina && (
           <span>抓力 {Math.ceil((self.stamina * 100) / sim.STAMINA)}%</span>
         )}
+      </div>
+      <div class="knot-route">
+        <b>
+          {level.name} · {stats.guard ? "有护绳" : "无护绳"}
+        </b>
+        <span>
+          {stats.weave
+            ? "合力结绳 " +
+              Math.floor((stats.weave * 100) / sim.WEAVE_FRAMES) +
+              "%"
+            : stats.nextKnot > stats.bothHeight
+              ? "两人到 " + stats.nextKnot + " 米可再结绳"
+              : "同高站稳，双人按住「抓」结绳"}
+        </span>
       </div>
       <div class="red-stage" ref={box}>
         <canvas ref={canvas} aria-label="一线牵攀登画面" />
@@ -646,9 +739,7 @@ export default function RedThread(p: GameProps) {
           </div>
         </div>
       </div>
-      <p class="keyboard-help">
-        方向键 / A D 移动 · 空格跳 · Shift 或 S / ↓ 抓住
-      </p>
+      <p class="keyboard-help">护绳挡一次掉落 · A D 移动 · 空格跳 · Shift 抓</p>
       {d.level === "endless" && (
         <button
           class="secondary"
@@ -660,4 +751,119 @@ export default function RedThread(p: GameProps) {
       )}
     </section>
   );
+}
+type Brush = CanvasRenderingContext2D;
+function mountains(
+  ctx: Brush,
+  w: number,
+  h: number,
+  top: number,
+  time: number,
+  progress: number,
+) {
+  ctx.save();
+  ctx.globalAlpha = 1 - progress * 0.55;
+  const sun = ctx.createRadialGradient(225, h * 0.23, 8, 225, h * 0.23, 62);
+  sun.addColorStop(0, "#fff7b6");
+  sun.addColorStop(0.55, "#fff2b2");
+  sun.addColorStop(0.56, "#ffedad66");
+  sun.addColorStop(1, "#ffe2a100");
+  ctx.fillStyle = sun;
+  ctx.fillRect(158, h * 0.23 - 62, 132, 125);
+  for (let i = 0; i < 3; i++) {
+    ctx.fillStyle = ["#8eaeae", "#64848c", "#345d69"][i];
+    const y = h * (0.48 + i * 0.14) + Math.sin(top / 240 + i) * 29;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let j = 0; j < 6; j++) {
+      const left = j * 78 - 57,
+        tip = y - 60 * Math.sin(j * 2 + i * 0.85);
+      ctx.bezierCurveTo(left + 22, y + 50, left + 32, tip - 12, left + 41, tip);
+      ctx.bezierCurveTo(
+        left + 60,
+        tip + 17,
+        left + 52,
+        y + 40,
+        left + 78,
+        y + 33,
+      );
+    }
+    ctx.lineTo(w, h);
+    ctx.fill();
+    if (i === 1) {
+      ctx.save();
+      ctx.translate(263, y - 34);
+      ctx.fillStyle = "#546e73";
+      ctx.beginPath();
+      ctx.moveTo(-26, 30);
+      ctx.lineTo(26, 30);
+      ctx.lineTo(62, 193);
+      ctx.lineTo(-87, 186);
+      ctx.closePath();
+      ctx.fill();
+      for (let k = 0; k < 4; k++) {
+        const width = 17 - k * 2,
+          dy = 9 - k * 17;
+        ctx.fillStyle = "#67484d";
+        ctx.fillRect(-width, dy, width * 2, 22);
+        ctx.fillStyle = "#ffe0a8";
+        for (let x = -1; x < 2; x++) ctx.fillRect(x * 7 - 2, dy + 5, 3, 8);
+        ctx.fillStyle = "#284551";
+        ctx.beginPath();
+        ctx.moveTo(-width - 9, dy + 2);
+        ctx.quadraticCurveTo(-7, dy, 0, dy - 10);
+        ctx.quadraticCurveTo(7, dy, width + 9, dy + 2);
+        ctx.lineTo(0, dy + 5);
+        ctx.fill();
+      }
+      ctx.fillRect(-1, -60, 2, 12);
+      ctx.restore();
+    }
+    const mist = ctx.createLinearGradient(0, y, 0, y + 100);
+    mist.addColorStop(0, "#f1ebc800");
+    mist.addColorStop(1, "#cdedef88");
+    ctx.fillStyle = mist;
+    ctx.fillRect(0, y, w, 120);
+  }
+  for (let j = 0; j < 6; j++) {
+    const x = ((time / 80 + j * 16) % (w + 110)) - 60,
+      y = h * 0.19 + Math.sin(j * 5 + time / 1300) * 12;
+    ctx.strokeStyle = "#344150";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y - 2);
+    ctx.lineTo(x, y + Math.cos(time / 220 + j) * 2);
+    ctx.lineTo(x + 5, y - 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function wallStone(
+  ctx: Brush,
+  x: number,
+  y: number,
+  left: boolean,
+  row: number,
+) {
+  ctx.save();
+  ctx.translate(x + (left ? 0 : 16), y);
+  ctx.scale(left ? 1 : -1, 1);
+  ctx.fillStyle = row % 3 === 0 ? "#516a6f" : "#465959";
+  ctx.fillRect(0, 0, 16, 16);
+  ctx.fillStyle = "#729589";
+  ctx.fillRect(13, 0, 3, 16);
+  ctx.fillRect(1, 1, 13, 2);
+  ctx.fillStyle = "#34434d";
+  ctx.fillRect(0, 15, 16, 1);
+  if (row % 4 === 0) {
+    ctx.fillStyle = "#7db57b";
+    ctx.beginPath();
+    ctx.ellipse(17, 5, 6, 3, -0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#b5d886";
+    ctx.beginPath();
+    ctx.ellipse(11, 5, 5, 3, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }

@@ -155,7 +155,7 @@ describe("love-slots", () => {
       ).toThrow("TOO_EARLY");
       g.act(partner, "stop", { pull: g.pull, at: t + 2500 }, t + 2600);
       expect(g.phase).toBe("task");
-      expect(g.stopped).toBe(stripAt(g.offset, 2500));
+      expect(g.stopped).toBe(stripAt(g.offset, 2500,g.stage));
       expect(
         g.act(partner, "stop", { pull: g.pull, at: t + 2700 }, t + 2700),
       ).toBe(false);

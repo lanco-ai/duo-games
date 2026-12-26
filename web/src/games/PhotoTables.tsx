@@ -1,7 +1,7 @@
 import { photoUrl as src } from "./album";
 import { useRef, useState } from "preact/hooks";
 import { animals, landscapes } from "../../../shared/mini/album";
-import type { Block } from "../../../shared/mini/kit";
+import type { Block, MiniView } from "../../../shared/mini/kit";
 import "./photo-tables.css";
 
 type Grid = Extract<Block, { b: "grid" }>;
@@ -13,12 +13,17 @@ type Tool = {
 const places = Object.entries(landscapes);
 
 export function WildCards({
+  safari,
   boards,
   round,
   info,
   act,
   off,
-}: Tool & { boards: Grid[]; round: number }) {
+}: Tool & {
+  boards: Grid[];
+  round: number;
+  safari: NonNullable<MiniView["safari"]>;
+}) {
   const count = boards[0].cells.length;
   const [miss, setMiss] = useState(-1);
   return (
@@ -27,24 +32,55 @@ export function WildCards({
         <b>
           {round <= 2 ? "热身" : round <= 5 ? "进阶" : "决胜"} · 第 {round} 轮
         </b>
-        <span>先得 5 分</span>
+        <button
+          class="safari-lens"
+          disabled={off || !safari.focus || !boards[1].cells.some((c) => c.on)}
+          onClick={() => void act("focus")}
+        >
+          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "第六轮补充"}
+        </button>
       </div>
       {boards.map((g, k) => (
         <div key={k} class={"wild-pile " + (k ? "wild-answer" : "wild-view")}>
-          <span>{k ? "在这里选" : "看这一组"}</span>
+          <span>
+            {k
+              ? safari.rivalUsed
+                ? "TA 聚焦，也帮你排除了一张"
+                : "拍到同款 · 下方点选"
+              : round <= 2
+                ? "野外观察"
+                : round <= 5
+                  ? "镜中倒影 · 分辨反向照片"
+                  : "特写镜头 · 认局部"}
+          </span>
           <div class="wild-grid">
             {g.cells.map((c, i) => {
               const name = c.t as keyof typeof animals;
               const card = (
-                <img alt={name} src={src(animals[name])} draggable={false} />
+                <img
+                  alt={name}
+                  style={
+                    !k && round >= 3
+                      ? { transform: round < 6 ? "scaleX(-1)" : "scale(1.48)" }
+                      : undefined
+                  }
+                  src={src(animals[name])}
+                  draggable={false}
+                />
               );
               if (!k) return <div key={i}>{card}</div>;
               return (
                 <button
                   key={i}
-                  disabled={off || !c.on}
+                  disabled={off || !c.on || safari.masked.includes(i)}
                   aria-label={"选择" + name}
-                  class={miss === i && !c.on ? "wild-miss" : ""}
+                  class={
+                    safari.masked.includes(i)
+                      ? "safari-out"
+                      : miss === i && !c.on
+                        ? "wild-miss"
+                        : ""
+                  }
                   onClick={() => {
                     setMiss(i);
                     void act("tap", { i });
@@ -68,7 +104,12 @@ export function TravelSlider({
   act,
   off,
   scene,
-}: Tool & { grid: Grid; scene: number }) {
+  trip,
+}: Tool & {
+  grid: Grid;
+  scene: number;
+  trip: NonNullable<MiniView["voyage"]>;
+}) {
   const [look, show] = useState(false);
   const [album, open] = useState(false);
   const [digits, number] = useState(true);
@@ -81,10 +122,23 @@ export function TravelSlider({
   const correct = tiles.filter((v, i) => v === i + 1).length;
   const active = !off && grid.cells.some((c) => c.on);
   const move = (i: number) => {
-    if (active && !look && grid.cells[i]?.on) void act("slide", { i });
+    if (off || look) return;
+    if (grid.cells[i]?.hl) void act(active ? "ride" : "tow", { i });
+    else if (active && grid.cells[i]?.on) void act("slide", { i });
   };
   return (
     <>
+      <div class="travel-stamps">
+        {trip.route.map((img, index) => (
+          <div class={index === trip.stage - 1 ? "visiting" : ""}>
+            <img draggable={false} alt="" src={src(places[img][1])} />
+            <b>
+              {index < trip.stage - 1 ? "✓" : index + 1}{" "}
+              {places[img][0].split("·")[1]}
+            </b>
+          </div>
+        ))}
+      </div>
       <div class="wk-caption">
         <b>{info}</b>
         <span>已归位 {correct} / 8</span>
@@ -168,9 +222,17 @@ export function TravelSlider({
                 <button
                   key={i}
                   data-slide={pos}
-                  aria-disabled={!can || off}
+                  aria-disabled={(!can && !grid.cells[pos].hl) || off}
                   aria-label={"滑块 " + (i + 1) + (can ? "，可移动" : "")}
-                  class={can ? "move" : ""}
+                  class={
+                    grid.cells[pos].hl
+                      ? trip.offer === pos
+                        ? "double chosen"
+                        : "double"
+                      : can
+                        ? "move"
+                        : ""
+                  }
                   style={{
                     transform:
                       "translate(" +
@@ -185,6 +247,11 @@ export function TravelSlider({
                     if (!e.detail || !dragged.current) move(pos);
                   }}
                 >
+                  {grid.cells[pos].hl && (
+                    <strong>
+                      {trip.offer === pos ? (active ? "合滑" : "已选") : "牵引"}
+                    </strong>
+                  )}
                   {digits && (
                     <span class={pos === i ? "sorted" : ""}>{i + 1}</span>
                   )}
@@ -218,8 +285,12 @@ export function TravelSlider({
         {look
           ? "右下角留空，其余按原图拼好。"
           : active
-            ? "点金边拼块或朝空位滑动 · 绿色数字已归位"
-            : "等对方挪动一块，下一步就轮到你。"}
+            ? trip.offer >= 0
+              ? "点「合滑」一次移两块，或单独移动金边拼块"
+              : "点金边拼块或朝空位滑动 · 已归位数字变绿"
+            : grid.cells.some((c) => c.hl)
+              ? "点牵引，邀请 TA 一次滑两块 · 剩 " + trip.boost + " 次"
+              : "等 TA 挪一块，下一步换你。"}
       </small>
     </>
   );

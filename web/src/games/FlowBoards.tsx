@@ -258,13 +258,49 @@ function Port({
     </svg>
   );
 }
-export function PipeBoard({ grid, off, act }: Props) {
+export function PipeBoard({ grid, off, act, v, seat }: Props) {
+  const w = v.works!;
   const id = useId(),
     [ccw, setCCW] = useState(false);
   const { wet, focus, exit } = flowRun(grid);
   return (
-    <div class="fl-game">
+    <div class="fl-game pump-station" data-stage={w.stage}>
       <Plumbing id={id} />
+      <div class="pump-label">
+        <b>
+          {["", "花圃", "山谷", "梯田"][w.stage]}供水 · {w.stage}/3
+        </b>
+        <svg viewBox="0 0 104 45" aria-hidden="true">
+          {[17, 52, 87].map((x, j) => (
+            <g transform={"translate(" + x + " 0)"}>
+              <path
+                d="M0 40V20M0 37L-13 27Q0 26 0 37M0 33L12 26Q0 23 0 33"
+                fill="#91e57f"
+                stroke="#aedb6d"
+                stroke-width="2"
+              />
+              {Array.from({ length: 6 }, (_, i) => (
+                <ellipse
+                  cx="0"
+                  cy="8"
+                  rx="5.4"
+                  ry="7"
+                  transform={"rotate(" + i * 60 + " 0 16)"}
+                  fill={
+                    j + 1 < w.stage
+                      ? "#ffae82"
+                      : j + 1 === w.stage
+                        ? "#fce99e"
+                        : "#69928f"
+                  }
+                />
+              ))}
+              <circle cy="16" r="5" fill="#e58634" />
+            </g>
+          ))}
+        </svg>
+        <span>通 {wet.size} 节</span>
+      </div>
       <div class="fl-keys">
         {[false, true].map((back) => (
           <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
@@ -314,6 +350,39 @@ export function PipeBoard({ grid, off, act }: Props) {
                 }
               >
                 <Pipe id={id} t={t} reverse={wet.get(i)} ccw={ccw} />
+                {i === w.need && !w.used && (
+                  <svg class="pump-valve" viewBox="0 0 40 40">
+                    <circle
+                      r="16"
+                      cx="20"
+                      cy="20"
+                      fill="#922f24"
+                      stroke="#631720"
+                      stroke-width="5"
+                    />
+                    <path
+                      stroke="#ffbe80"
+                      stroke-width="4"
+                      d="M20 4V36M4 20H36"
+                    />
+                    <circle
+                      r="16"
+                      cx="20"
+                      cy="20"
+                      fill="none"
+                      stroke="#ff7858"
+                      stroke-width="4"
+                    />
+                    <circle
+                      r="6"
+                      cx="20"
+                      cy="20"
+                      fill="#ffe984"
+                      stroke="#5b3027"
+                      stroke-width="2"
+                    />
+                  </svg>
+                )}
               </button>
             );
           })}
@@ -324,6 +393,20 @@ export function PipeBoard({ grid, off, act }: Props) {
           ))}
         </div>
       </div>
+      <button
+        class="pump-team"
+        disabled={w.used || off}
+        aria-pressed={w.helpers[seat] >= 0}
+        onClick={() => void act("align")}
+      >
+        {w.used
+          ? "红阀已校正"
+          : w.helpers[seat] >= 0
+            ? "等 TA 合拧 · 点此撤回"
+            : w.helpers[1 - seat] >= 0
+              ? "接力合拧 · 校正红阀"
+              : "邀请 TA 合拧红阀"}
+      </button>
       <div class="fl-caption" role="status">
         <b>进水</b>
         <span>
@@ -376,38 +459,86 @@ export function arrowOrder(grid: Grid, i: number) {
 }
 function Dart({ c }: { c: Cell }) {
   const shape =
-    "M50 4 Q53 4 55 8 L89 48 Q93 55 85 54 L65 50 V69 L77 85 Q81 94 72 92 L50 85 L28 92 Q19 94 23 85 L35 69 V50 L15 54 Q7 55 11 48 L45 8 Q47 4 50 4Z";
+    "M50 4 L91 55 L61 48 V68 L76 84 V94 L50 85 L24 94 V84 L39 68 V48 L9 55Z";
   return (
     <svg class={"fl-dart fl-" + c.k} viewBox="0 0 100 100" aria-hidden="true">
-      <g transform={"rotate(" + arrowDir(c) * 90 + " 50 50)"}>
-        <path
-          d={shape}
-          fill="var(--rim)"
-          stroke="var(--rim)"
-          stroke-width="7"
-          transform="translate(0 3)"
-        />
+      <g
+        transform={"rotate(" + arrowDir(c) * 90 + " 50 50)"}
+        stroke-linejoin="round"
+      >
         <path
           d={shape}
           fill="var(--paint)"
           stroke="var(--rim)"
-          stroke-width="5"
-          stroke-linejoin="round"
+          stroke-width="6"
         />
         <path
-          d="M50 7L50 42L12 51Z M38 49L50 42V77L27 88L38 70Z"
+          d="M50 10L17 50L42 39L50 38L51 80L31 88L45 69L46 40L50 38Z"
           fill="var(--glint)"
         />
-        <path d="M50 42L87 51L63 48V70L74 88L50 77Z" fill="var(--shade)" />
-        <path
-          d="M23 45L49 14M42 52V65"
-          stroke="#fff9db"
-          stroke-width="5"
-          stroke-linecap="round"
-          fill="none"
-        />
-        <path d="M28 88L50 77L72 88L50 82Z" fill="var(--rim)" />
+        <path d="M50 11L84 50L58 41V70L70 87L50 79Z" fill="var(--shade)" />
+        <path d="M50 17L29 42L50 33L71 42Z" fill="#fff6d3" />
+        <path d="M41 56H59M41 62H59" stroke="#ffefaf" stroke-width="3" />
       </g>
+    </svg>
+  );
+}
+function AirRoute({ wave }: { wave: number }) {
+  return (
+    <svg class="flight-art" viewBox="0 0 320 320" aria-hidden="true">
+      {wave === 3 ? (
+        <g fill="#d5ffee">
+          {Array.from({ length: 70 }, (_, i) => (
+            <circle
+              cx={(i * 91) % 320}
+              cy={(i * i * 7) % 320}
+              r={0.5 + (i % 3) * 0.6}
+            />
+          ))}
+          <path
+            d="M0 90Q60 270 160 131T320 111V28Q241 -4 164 80T0 47Z"
+            opacity=".3"
+          />
+        </g>
+      ) : (
+        <circle cx="254" cy="65" r="37" fill="#fff0be" />
+      )}
+      <path
+        d="M0 211L44 165L71 202L155 94L227 207L269 173L320 230V320H0Z"
+        fill="#173554"
+        opacity=".36"
+      />
+      <path
+        d="M112 150L155 94L195 157L166 134L147 148L146 131Z"
+        fill="#f4f6ee"
+        opacity=".65"
+      />
+      <path
+        d="M0 248L46 210L120 268L206 194L258 236L320 184V320H0Z"
+        fill="#123445"
+        opacity=".45"
+      />
+      {[
+        [23, 92],
+        [260, 134],
+        [60, 276],
+        [217, 298],
+      ].map(([x, y]) => (
+        <path
+          transform={"translate(" + x + " " + y + ")"}
+          fill="#fffcef"
+          opacity=".6"
+          d="M-44 9Q-52 -8 -26 -11Q-10 -49 17 -16Q49 -19 43 9Z"
+        />
+      ))}
+      <path
+        d="M-10 112C180 -28 288 130 157 186S88 346 351 182"
+        stroke="white"
+        fill="none"
+        stroke-width="2"
+        stroke-dasharray="6 6"
+        opacity=".55"
+      />
     </svg>
   );
 }
@@ -551,7 +682,18 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
           ? "点蓝箭看路线，再确认拔出"
           : "点橙箭看路线，再确认拔出";
   return (
-    <div class="fl-game">
+    <div class="fl-game relay-chart" data-wave={v.flock?.wave}>
+      {v.flock && (
+        <div class="fl-level">
+          <b>
+            {["", "云上跑道", "峡谷长航", "极光穿越"][v.flock.wave]}　
+            {v.flock.wave}/3
+          </b>
+          <span>
+            剩 {v.flock.remaining} 支 · 连飞 {v.flock.chains} 次
+          </span>
+        </div>
+      )}
       <div class="fl-legend">
         {[mine, seat ? "a" : "b"].map((k, n) => (
           <b class={"fl-" + k}>
@@ -566,6 +708,7 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
           {cells.map((c, i) => (
             <button
               key={i}
+              data-armed={v.flock?.waiting.includes(i) ? "yes" : undefined}
               data-col={String.fromCharCode(65 + (i % 6))}
               aria-pressed={origin === i}
               disabled={off || !c.on}
@@ -588,6 +731,7 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
               {c.t ? <Dart c={c} /> : <i />}
             </button>
           ))}
+          <AirRoute wave={v.flock?.wave ?? 1} />
           {ray && <Route i={origin} hit={hit} d={ray.d} />}
           {flights.map((f) => (
             <Flight key={f.i} {...f} />
@@ -624,8 +768,29 @@ export function ArrowBoard({ grid, v, seat, off, act }: Props) {
           </small>
         )}
         {!ray && last?.includes("撞") && <small>{last}</small>}
+        {v.flock && v.flock.waiting.some((i) => i >= 0) && (
+          <small>
+            {v.flock.waiting
+              .map((i, q) =>
+                i < 0
+                  ? ""
+                  : (q === seat ? "我" : "TA") + " · " + position(i) + " 待飞 ",
+              )
+              .join("")}
+            　对方清障后自动飞出
+          </small>
+        )}
       </div>
       <div class="fl-keys fl-fire">
+        {hit >= 0 && (
+          <button
+            class="arm"
+            disabled={off}
+            onClick={() => void act("link", { i: origin })}
+          >
+            {v.flock?.waiting[seat] === origin ? "撤销联飞" : "联飞待命"}
+          </button>
+        )}
         <button
           disabled={off || !ray || !v.scan || probe}
           onClick={() => void act("scan", { i: origin })}

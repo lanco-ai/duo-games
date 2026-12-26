@@ -1,0 +1,218 @@
+.extra-stage.gl-lake {
+  --pine: #245751;
+  --sienna: #80402a;
+  width: min(100%, 474px);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border: 2px solid #164d48;
+  border-radius: 22px;
+  background: linear-gradient(142deg, #fbefce 5%, #f7f4df 35%, #e0ecdc);
+  color: var(--pine);
+  box-shadow:
+    inset 0 0 0 3px #fffcdf,
+    0 4px #275b57;
+  padding: 11px 10px 12px;
+  font-size: 14px;
+  min-width: 0;
+}
+.gl-lake .gomoku-players {
+  width: 100%;
+  gap: 7px;
+}
+.gl-lake .gomoku-player {
+  position: relative;
+  min-width: 0;
+  border-color: #dacfac;
+  border-width: 1px;
+  border-radius: 14px;
+  box-shadow: none;
+  grid-template-columns: auto minmax(0, 1fr);
+  font-size: 13px;
+}
+.gl-lake .gomoku-player.turn {
+  background: #d4eede;
+  border-color: var(--pine);
+  box-shadow: inset 0 -2px #8bba9d;
+}
+.gl-lake .gomoku-player b {
+  font-size: 13px;
+}
+.gl-lake .gomoku-player em {
+  position: absolute;
+  right: 9px;
+  top: 6px;
+  font-size: 17px;
+  color: #cebea1;
+  font-style: normal;
+}
+.gl-lake .gomoku-player em.charged {
+  color: #ae5514;
+}
+.gl-lake .gomoku-stone.white {
+  border-color: #7e674f;
+  background: radial-gradient(
+    ellipse at 38% 23%,
+    white,
+    #fff8e9 40%,
+    #c6beb0 71%,
+    #f8f4ed
+  );
+  box-shadow: 0 1px 2px #4127197a;
+}
+.gl-lake .gomoku-stone.black {
+  background: radial-gradient(
+    ellipse at 36% 21%,
+    #8c9596,
+    #3e4249 23%,
+    #171921 44%,
+    #05050a 70%,
+    #37353c
+  );
+  box-shadow: 0 1px 3px #442a178f;
+}
+.gl-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  font-weight: bold;
+  gap: 4px;
+  font-size: clamp(12px, 3.65vw, 15px);
+}
+.gl-bar svg {
+  width: 27%;
+  border-radius: 4px;
+}
+.gl-lake .gomoku-board {
+  box-sizing: border-box;
+  padding: 8px;
+  grid-template-rows: repeat(15, minmax(0, 1fr));
+  border-radius: 12px;
+  border: 3px solid #794427;
+  background:
+    repeating-linear-gradient(12deg, #a9591820 0 0.4px, transparent 1px 4px),
+    radial-gradient(ellipse at 40% 68%, #ffdc96, #d99c5a);
+  box-shadow:
+    inset 0 0 0 1px #ffe3a4,
+    inset 0 0 0 4px #ae6c39,
+    inset 0 0 13px #93442b,
+    0 3px 0 #693d2a;
+}
+.gl-lake .gomoku-board button {
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  touch-action: manipulation;
+  opacity: 1;
+}
+.gl-lake .gomoku-board .gomoku-stone {
+  width: 91%;
+}
+.gl-lake .gomoku-board button.preview .gomoku-stone {
+  opacity: 0.78;
+  outline-color: #1b7c61;
+  outline-style: solid;
+}
+.gl-lake .gomoku-board i {
+  background: #e55136;
+  border: 1px solid white;
+}
+.gl-lake .gomoku-board .gl-source .gomoku-stone {
+  opacity: 0.6;
+  outline: 2px dashed #ffc64c;
+}
+.gl-option:after,
+.gl-origin:after {
+  position: absolute;
+  content: "";
+  border-radius: 50%;
+  width: 49%;
+  height: 49%;
+  background: #136c59;
+  box-shadow: 0 0 0 1px #f7efcf;
+}
+.gl-origin:after {
+  background: transparent;
+  border: 1.5px dashed #863e2f;
+  box-shadow: none;
+}
+.gl-history,
+.gl-caption,
+.gl-contract {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.gl-caption {
+  margin-top: 5px;
+  font-size: 13px;
+  text-align: center;
+}
+.gl-history {
+  font-size: clamp(10px, 2.9vw, 13px);
+  gap: 5px;
+}
+.gl-history b {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.gl-history i {
+  width: 10px;
+  height: 10px;
+}
+.gl-contract {
+  color: var(--sienna);
+  overflow-wrap: anywhere;
+}
+.gl-lake .game-actions {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+}
+.gl-lake .game-actions button,
+.gl-lake .agreement button,
+.gl-lake .stone-nudge button,
+.gl-lake > button.secondary {
+  display: inline-grid;
+  place-items: center;
+  min-height: 39px;
+  min-width: 0;
+  margin: 0;
+  background: #fffcf0;
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--pine);
+  border: 1px solid #498272;
+  padding: 5px 12px;
+  box-shadow: 0 2px #2457514d;
+}
+.gl-lake .game-actions button.primary,
+.gl-lake .agreement button.primary {
+  color: white;
+  background: var(--pine);
+}
+.gl-lake .game-actions button.text-button {
+  color: #904332;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.gl-lake .stone-nudge button {
+  padding: 0;
+  display: grid;
+  font-size: 18px;
+  height: 40px;
+}
+.gl-lake .game-actions button:disabled,
+.gl-lake .stone-nudge button:disabled {
+  opacity: 0.5;
+}

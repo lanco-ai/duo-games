@@ -1,3 +1,4 @@
+import "./lantern-path.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   useGame,
@@ -215,6 +216,31 @@ export default function Eyes(p: GameProps) {
           ★ {d.stars} · 💗 {d.got.length}/{d.heartGoal}
         </b>
       </div>
+      <div class="way-light">
+        <svg viewBox="0 0 68 43" aria-hidden="true">
+          <path d="M0 40L14 14L29 31L42 12L68 40" fill="#519e98" />
+          <circle cx="52" cy="11" r="9" fill="#ffc566" />
+          <path d="M2 39L31 20L60 42" fill="#1f6c6b" />
+          <path
+            d="M20 5Q28 4 28 15Q28 26 20 26Q12 25 12 15Q12 4 20 5"
+            fill="#ff784f"
+          />
+          <path d="M16 5h8m-8 21h8M20 27v9" stroke="#ffe291" stroke-width="3" />
+        </svg>
+        <span>
+          <b>
+            灯径 {d.lamps.length}　
+            {d.ward ? "护身灯已亮" : "余光 " + d.lights + " 次"}
+          </b>
+          <small>
+            {d.lantern >= 0
+              ? "还有 " + d.fuse + " 步抵达金灯"
+              : walker
+                ? "在 " + d.reach + " 步内接灯，回充并挡一次幽灵"
+                : "点未走过的安全路，给行者留一盏灯"}
+          </small>
+        </span>
+      </div>
       <p class="muted">
         {walker
           ? "听 TA 指挥，身边有 💗 会闪光，感到寒意要小心 👻"
@@ -290,6 +316,11 @@ export default function Eyes(p: GameProps) {
                   class={
                     "maze-cell " +
                     kind +
+                    (d.lantern === i
+                      ? " beacon"
+                      : d.lamps.includes(i)
+                        ? " reached"
+                        : "") +
                     (d.light?.cell === i && p.now < d.light.until ? " lit" : "")
                   }
                   aria-label={"迷宫格" + i}
@@ -314,7 +345,31 @@ export default function Eyes(p: GameProps) {
                       heart: "♥",
                     } as Record<string, string>
                   )[kind] || ""}
-                  {d.seen.includes(i) && kind === "floor" ? <i /> : null}
+                  {d.lantern === i ? (
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 32 32"
+                      class="goal-lamp"
+                    >
+                      <ellipse
+                        cx="16"
+                        cy="14"
+                        rx="10"
+                        ry="11"
+                        fill="#f56427"
+                        stroke="#ffdb63"
+                        stroke-width="3"
+                      />
+                      <path
+                        d="M12 3H20M12 25H20M16 26V32M16 8V20"
+                        fill="none"
+                        stroke="#ffe985"
+                        stroke-width="4"
+                      />
+                    </svg>
+                  ) : d.seen.includes(i) && kind === "floor" ? (
+                    <i />
+                  ) : null}
                 </button>
               );
             })}

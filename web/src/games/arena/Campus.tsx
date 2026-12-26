@@ -9,6 +9,7 @@ import {
 import { WALK, PHOTO_R } from "../../../../shared/mini/games/campus";
 import { mat, project, renderer, type Mesh } from "./gl";
 import { campusMesh, markerMesh, walkerMesh } from "./campus-scene";
+import "./campus-trip.css";
 import type { ArenaProps } from "./util";
 
 // 华科打卡: a third-person walk around a low-poly 华中科技大学.
@@ -28,9 +29,9 @@ interface Spot {
 type R = NonNullable<ReturnType<typeof renderer>>;
 
 const turnTo = (from: number, to: number) => {
-  let d = to - from;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
+  let d = (to - from) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
   return d;
 };
 
@@ -48,7 +49,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     gfx = useRef<{
       r: R;
       scene: Mesh;
-      walkers: Mesh[];
+      walkers: Mesh[][];
       next: Mesh;
       spot: Mesh;
     } | null>(null),
@@ -119,7 +120,9 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     gfx.current = {
       r,
       scene: r.mesh(campusMesh()),
-      walkers: COLORS.map((c) => r.mesh(walkerMesh(c))),
+      walkers: COLORS.map((c) =>
+        [-1, 0, 1, 2].map((v) => r.mesh(walkerMesh(c, v))),
+      ),
       next: r.mesh(markerMesh(0xffc83d)),
       spot: r.mesh(markerMesh(0xff9ac0)),
     };
@@ -229,8 +232,8 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     );
     g.r.frame(w, h, vp);
     g.r.draw(g.scene, mat.place(0, 0, 0));
-    g.r.draw(g.walkers[me], mat.place(p.x, 0, p.z, p.a));
-    g.r.draw(g.walkers[them], mat.place(m.x, 0, m.z, m.a));
+    g.r.draw(g.walkers[me][dd.poses[me] + 1], mat.place(p.x, 0, p.z, p.a));
+    g.r.draw(g.walkers[them][dd.poses[them] + 1], mat.place(m.x, 0, m.z, m.a));
     const nextId = dd.list.find((s: Spot) => !s.done)?.id,
       spin = t / 600;
     for (const s of dd.list as Spot[])
@@ -254,13 +257,26 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     });
   });
 
+  const [expanded, expand] = useState(false);
+  const poses = ["挥手", "拍照", "欢呼"];
   const at = (e: PointerEvent) => {
     const r = wrap.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top, half: r.width / 2 };
   };
 
   return (
-    <div class="arena arena-campus">
+    <div class="arena arena-campus cp-journal">
+      <div class="cp-film">
+        <b>春日胶片</b>
+        {Array.from({ length: 6 }, (_, i) => (
+          <i
+            title={list.find((l) => l.id === d.album[i]?.id)?.name}
+            class={i < d.album.length ? "cp-taken" : ""}
+          >
+            {i < d.album.length ? "✓" : i + 1}
+          </i>
+        ))}
+      </div>
       <div
         ref={wrap}
         class={"campus-view" + (mapOnly ? " cp-flat" : "")}
@@ -353,28 +369,45 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           </button>
         )}
       </div>
-      <p class="mini-text small">
-        {mapOnly
-          ? "左侧拖动行走，地图上方是北。黄点是集合地点。"
-          : "左边拖动走路，右边转视角 · 键盘 WASD 走，Q / E 转身"}
-      </p>
-      <small>点下方地标，和 TA 一起更换集合地点</small>
-      <ol class="campus-list">
-        {list.map((s) => (
-          <li key={s.id} class={s.done ? "done" : s === nextSpot ? "next" : ""}>
-            <button
-              disabled={s.done || off || s === nextSpot}
-              onClick={() => send("guide", { id: s.id })}
-            >
-              <b>
-                {s.done ? "📸 " : s === nextSpot ? "集合 · " : ""}
-                {s.name}
-              </b>{" "}
-              {s.hint}
-            </button>
-          </li>
+      <div class="cp-poses">
+        {poses.map((name, i) => (
+          <button
+            aria-pressed={d.poses[me] === i}
+            disabled={off || !d.live || d.poses[me] === i}
+            onClick={() => void send("pose", { v: i, n: d.album.length })}
+          >
+            {name}
+            {d.poses[them] === i ? " · TA" : ""}
+          </button>
         ))}
-      </ol>
+      </div>
+      <div class="cp-fold">
+        <span>{d.last || "左拖走路 · 右拖转向"}</span>
+        <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
+          {expanded ? "收起" : "地标册"}
+        </button>
+      </div>
+      {expanded && (
+        <ol class="campus-list">
+          {list.map((s) => (
+            <li
+              key={s.id}
+              class={s.done ? "done" : s === nextSpot ? "next" : ""}
+            >
+              <button
+                disabled={s.done || off || s === nextSpot}
+                onClick={() => send("guide", { id: s.id })}
+              >
+                <b>
+                  {s.done ? "📸 " : s === nextSpot ? "集合 · " : ""}
+                  {s.name}
+                </b>{" "}
+                {s.hint}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -412,6 +445,18 @@ function drawMap(
     if (!b.soft)
       ctx.fillRect(X(b.x - b.w / 2), Z(b.z - b.d / 2), b.w * sx, b.d * sz);
   const next = list.find((s) => !s.done);
+  if (next) {
+    ctx.save();
+    ctx.strokeStyle = "#fffcd6";
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([2, 1]);
+    ctx.beginPath();
+    ctx.moveTo(X(p.x), Z(p.z));
+    ctx.lineTo(X(next.x), Z(next.z));
+    ctx.lineTo(X(m.x), Z(m.z));
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const s of list) {
     ctx.fillStyle = s.done ? "#4f9a45" : s === next ? "#ffb400" : "#ff7aa2";
     ctx.beginPath();

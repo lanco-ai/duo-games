@@ -577,3 +577,55 @@
   opacity: 0.55;
   animation: ghost-float 1.6s ease-in-out infinite alternate;
 }
+
+.sensor-strip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px;
+  background: #172f39;
+  border-radius: 13px;
+  color: #a7f2d8;
+  font-size: 13px;
+  text-align: left;
+}
+.sensor-strip .scope {
+  flex: 0 0 42px;
+  stroke: #69dbc1;
+  fill: none;
+  stroke-width: 1.2;
+}
+.sensor-strip div:nth-child(2) {
+  flex: 1;
+}
+.sensor-strip nav {
+  display: flex;
+  gap: 4px;
+}
+.sensor-strip nav button {
+  flex: 1;
+  font-size: 12px;
+  padding: 3px;
+  min-height: 34px;
+  background: #245660;
+  color: #fffae8;
+  border: 1px solid #43847e;
+  border-radius: 6px;
+}
+.sensor-strip nav button[aria-pressed="true"] {
+  color: #26383a;
+  background: #ffcf6c;
+}
+.room-plan {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.house-room.watched {
+  box-shadow: inset 0 0 0 6px #00d5a7;
+}
+.house-room.watched h3 {
+  background: #115947;
+}

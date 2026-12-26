@@ -17,6 +17,7 @@ import {
   hasTarget,
   netTargets,
   placeTargets,
+  tideRace,
   resolve,
   side,
   type Card,
@@ -27,6 +28,57 @@ import {
   type TurnRecord,
 } from "../../../shared/games/tide/rules";
 import "./tide.css";
+import "./tide-race.css";
+
+function Buoy() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 40 40" class="tr-buoy">
+      <path fill="#995838" stroke="#553520" d="M18 5h4v23h-4z" />
+      <path fill="#ffb235" stroke="#79451d" d="M22 4L37 11L22 18Z" />
+      <path
+        fill="#ffdc67"
+        stroke="#904823"
+        stroke-width="2"
+        d="M5 31L9 24H30L35 31L31 36H9Z"
+      />
+      <path stroke="#fffbe5" stroke-width="3" d="M16 27h7" />
+    </svg>
+  );
+}
+function Cape({ stage }: { stage: number }) {
+  return (
+    <svg viewBox="0 0 110 48" aria-hidden="true">
+      <circle
+        cx="76"
+        cy="18"
+        r="14"
+        fill={stage === 3 ? "#ffedab" : "#ffd286"}
+      />
+      <path fill="#368989" d="M0 43L15 22L29 26L50 10L75 36L96 18L110 42Z" />
+      <path fill="#176071" d="M0 36L30 32L40 43L70 39L83 27L110 36V48H0Z" />
+      <path
+        fill="#fff9d9"
+        stroke="#24404c"
+        stroke-width="1.2"
+        d="M21 35L25 10H37L41 35Z"
+      />
+      <path fill="#df6342" d="M22 28L39 21L38 15L23 22Z" />
+      <path
+        fill="#ffdb75"
+        stroke="#233c50"
+        stroke-width="2"
+        d="M24 11V6H38V11Z"
+      />
+      <path fill="#e65041" stroke="#542b2f" d="M21 6L31 1L41 6Z" />
+      <path
+        d="M7 40H22M28 42H59M61 45H86M72 41H79"
+        stroke="#a7eee3"
+        stroke-width="2"
+      />
+      <path fill="#ffebce" d="M49 16L73 14L67 17L58 17L54 24L51 19L44 18Z" />
+    </svg>
+  );
+}
 
 const EFFECT: Record<Card, string> = {
   lamp: "干地上每回合 1 分",
@@ -133,12 +185,15 @@ export function TideBoard(p: TideBoardProps) {
     send = p.send,
     me = p.seat,
     other = (1 - me) as Seat;
+  const [trim, setTrim] = useState<0 | -1 | 1>(0);
+  const race = d.helm ? tideRace(d.turn) : null;
   const [card, setCard] = useState<number | null>(null),
     [from, setFrom] = useState<number | null>(null),
     [target, setTarget] = useState<number | null>(null),
     [busy, setBusy] = useState(false);
   useEffect(() => {
     setCard(null);
+    setTrim(0);
     setFrom(null);
     setTarget(null);
   }, [d.turn, p.runKey]);
@@ -152,6 +207,7 @@ export function TideBoard(p: TideBoardProps) {
   // Forecast from public pieces, known tides and our own hand only.
   const state: TideState = {
     board,
+    helm: d.helm,
     turn: d.turn,
     tides: d.tides,
     hands: me === 0 ? [d.hand, []] : [[], d.hand],
@@ -177,7 +233,7 @@ export function TideBoard(p: TideBoardProps) {
 
   const finished = d.turn >= TURNS;
   const level = d.tides[Math.min(d.turn, TURNS - 1)];
-  const water = (i: number) => flooded(board, i, [level, level]);
+
   const rows = me === 0 ? [6, 5, 4, 3, 2, 1, 0] : [0, 1, 2, 3, 4, 5, 6];
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
   const discard = !!chosen && !hasTarget(state, me, chosen);
@@ -193,6 +249,7 @@ export function TideBoard(p: TideBoardProps) {
         : chosen === "boat"
           ? { card: chosen, at: from!, to: target! }
           : { card: chosen, at: target! };
+  if (plan && trim && !discard && d.helm?.[me]) plan.trim = trim;
   const trial = plan
     ? resolve(state, me === 0 ? [plan, null] : [null, plan])
     : null;
@@ -201,6 +258,9 @@ export function TideBoard(p: TideBoardProps) {
       ? resolve(trial, [null, null]).history.at(-1)
       : null;
   const reveal = !!last && !chosen && !d.pick;
+  const forecast = trial?.history.at(-1);
+  const water = (i: number) =>
+    flooded(forecast?.board ?? board, i, forecast?.tide ?? [level, level]);
 
   // 结算后：哪些棋子刚得了分（按结算时的潮位）
   const scored = useMemo(() => {
@@ -307,7 +367,11 @@ export function TideBoard(p: TideBoardProps) {
               </span>
               <span class="tide-mini-text">
                 <b>{name(s)}</b>
-                <span>{play ? CARD_NAMES[play.card] : "没出牌"}</span>
+                <span>
+                  {play ? CARD_NAMES[play.card] : "没出牌"}
+                  {play?.trim ? (play.trim > 0 ? " 涨潮" : " 退潮") : ""}
+                </span>
+                {!!last!.pearls?.[s] && <em>金标 +{last!.pearls[s]}</em>}
                 {OUTCOME[last!.outcomes[s]] && (
                   <em>{OUTCOME[last!.outcomes[s]]}</em>
                 )}
@@ -325,7 +389,8 @@ export function TideBoard(p: TideBoardProps) {
       class={
         "tide-stage" +
         (p.back ? " overlay" : "") +
-        (p.compact ? " compact" : "")
+        (p.compact ? " compact" : "") +
+        (race ? " tr-race tr-race-" + race.bonus : "")
       }
       data-testid="tide-stage"
     >
@@ -366,6 +431,15 @@ export function TideBoard(p: TideBoardProps) {
         </div>
       </header>
 
+      {race && (
+        <div class="tr-cape">
+          <Cape stage={race.bonus} />
+          <b>{race.title}</b>
+          <span>
+            {race.task} +{race.bonus}
+          </span>
+        </div>
+      )}
       <div class="tide-main">
         <TideChart tides={d.tides} turn={d.turn} />
         <div class="tide-bay-wrap">
@@ -412,6 +486,7 @@ export function TideBoard(p: TideBoardProps) {
                       wet && "wet",
                       r === FLAT && "flat-row",
                       isOption && "option",
+                      race?.cells.includes(i) && "tr-goal",
                       picked && "picked",
                       mineLast && "last-mine",
                       theirLast && "last-theirs",
@@ -424,6 +499,7 @@ export function TideBoard(p: TideBoardProps) {
                     disabled={!isOption}
                     onClick={() => tap(i)}
                   >
+                    {race?.cells.includes(i) && <Buoy />}
                     {piece && (
                       <span
                         class={
@@ -490,6 +566,7 @@ export function TideBoard(p: TideBoardProps) {
               <div class="tide-hand" role="listbox" aria-label="手牌">
                 {d.hand.map((c: Card, i: number) => (
                   <button
+                    data-hand={c}
                     role="option"
                     aria-selected={card === i}
                     aria-label={CARD_NAMES[c] + "：" + EFFECT[c]}
@@ -497,6 +574,7 @@ export function TideBoard(p: TideBoardProps) {
                     disabled={p.disabled}
                     onClick={() => {
                       setCard(card === i ? null : i);
+                      setTrim(0);
                       setFrom(null);
                       setTarget(null);
                     }}
@@ -513,12 +591,41 @@ export function TideBoard(p: TideBoardProps) {
                   </span>
                 )}
               </div>
+              {race && (
+                <div class="tr-sail">
+                  <span>
+                    {!chosen
+                      ? "选牌后可调本岸潮位"
+                      : discard
+                        ? "弃牌不消耗风帆"
+                        : EFFECT[chosen]}
+                    <small>
+                      {d.helm[me] ? "每段一次调潮" : "风帆已用"} · 潮位{" "}
+                      {forecast?.tide[me] ?? level}
+                    </small>
+                  </span>
+                  {([-1, 1] as const).map((n) => (
+                    <button
+                      data-trim={n}
+                      disabled={
+                        p.disabled || !d.helm[me] || !chosen || discard || busy
+                      }
+                      aria-pressed={n === trim}
+                      onClick={() => setTrim(trim === n ? 0 : n)}
+                    >
+                      {n < 0 ? "退潮 −1" : "涨潮 +1"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {(trial || (from !== null && chosen === "boat")) && (
                 <div class="tide-future" role="status">
                   {trial && (
                     <span>
-                      仅算你这手 · 你 +{trial.scores[me]} / TA +
-                      {trial.scores[other]}
+                      预估 你 +{trial.scores[me]} / TA +{trial.scores[other]}
+                      {!!forecast?.pearls?.[me] && (
+                        <b>（含金标 {forecast.pearls[me]}）</b>
+                      )}
                       {next && <strong> · 下轮不动 +{next.gained[me]}</strong>}
                     </span>
                   )}

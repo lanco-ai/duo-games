@@ -1,0 +1,107 @@
+.heartbeat-stage.arcbeat {
+  gap: 7px;
+  justify-content: center;
+  color: white;
+}
+.arcbeat .arcbeat-panel,
+.arcbeat .arcbeat-pads,
+.arcbeat .rhythm-field {
+  width: min(100%, calc((100svh - 325px) * 0.8182));
+  min-width: min(252px, 100%);
+}
+.arcbeat-panel {
+  display: grid;
+  gap: 3px;
+  color: #fff5e5;
+  font-size: 13px;
+  font-family: var(--body);
+}
+.arcbeat-panel > div:not(.beat-progress) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.arcbeat-panel b {
+  font-size: 15px;
+}
+.arcbeat-panel strong {
+  color: #ffe187;
+  font-weight: 800;
+}
+.arcbeat-panel .beat-progress {
+  height: 5px;
+  flex: none;
+}
+.arcbeat-gates {
+  display: flex;
+  gap: 7px;
+}
+.arcbeat-gates i {
+  font: 18px/1 sans-serif;
+  color: #8082a6;
+}
+.arcbeat-gates i[data-lit="active"] {
+  color: #fff0cd;
+}
+.arcbeat-gates i[data-lit="on"] {
+  color: #ffd44e;
+  text-shadow: 0 0 10px #ffba36;
+}
+.arcbeat-pads {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+.arcbeat .arcbeat-pad {
+  min-height: 54px;
+  flex: 1;
+  touch-action: none;
+  border: 2px solid #ffd2dd;
+  background: linear-gradient(#ad315c, #802d59);
+  border-radius: 18px;
+  box-shadow:
+    0 4px #682449,
+    inset 0 -6px #e35a82;
+  font-size: 18px;
+  font-weight: 800;
+  color: white;
+}
+.arcbeat .arcbeat-pad + .arcbeat-pad {
+  border-color: #cfeaff;
+  background: linear-gradient(#306ab2, #2d5286);
+  box-shadow:
+    0 4px #2c366e,
+    inset 0 -6px #5797cb;
+}
+.arcbeat .arcbeat-pad:active {
+  transform: translateY(3px);
+  filter: brightness(1.45);
+}
+.arcbeat-info {
+  font-size: 12px;
+  line-height: 16px;
+  margin: 3px 0 0;
+}
+.arcbeat .arcbeat-sound {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arcbeat .arcbeat-sound button {
+  margin: 0;
+  padding: 4px 13px;
+  min-height: 31px;
+  font-size: 13px;
+}
+@media (max-height: 705px) {
+  .heartbeat-stage.arcbeat {
+    gap: 4px;
+  }
+  .arcbeat .arcbeat-pad {
+    min-height: 44px;
+  }
+  .arcbeat .rhythm-field {
+    min-width: 0;
+    width: min(100%, calc((100svh - 288px) * 0.818));
+  }
+}

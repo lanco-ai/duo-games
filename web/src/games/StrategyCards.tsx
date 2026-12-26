@@ -1,495 +1,1168 @@
 import { useState } from "preact/hooks";
-import type { MiniView } from "../../../shared/mini/kit";
 import type { Game, Grid } from "./StrategyTables";
-
+import type { MiniView } from "../../../shared/mini/kit";
+import {
+  Card,
+  Catch,
+  Die,
+  Emblem,
+  GhostToken,
+  Trunk,
+  isRed,
+  suits,
+} from "./CardArt";
+import "./card-gallery.css";
 type Table = Game & { grids: Grid[] };
-type Lamp = { available?: boolean; index?: number; ghost?: boolean };
+const view = <T,>(v: MiniView, key: string): T => Reflect.get(v, key);
+function Banner({
+  title,
+  step,
+  rule,
+}: {
+  title: string;
+  step: string;
+  rule: string;
+}) {
+  return (
+    <div class="ct-banner">
+      <div>
+        <b>{title}</b>
+        <small>{step}</small>
+      </div>
+      <span>{rule}</span>
+    </div>
+  );
+}
+function TwentyOne({ v, grids, act, off }: Table) {
+  const values = view<number[]>(v, "drawValues"),
+    round = v.round ?? 0;
+  const market = view<
+    { id: number; face: string; total: number; open: boolean }[]
+  >(v, "market");
+  const moves = v.blocks.find((b) => b.b === "buttons")?.items;
+  const [pick, select] = useState(-1);
+  const current = market.find((x) => x.id === pick && x.open);
+  if (!moves || grids.length !== 2) return null;
+  return (
+    <>
+      <Banner
+        title={round < 2 ? "双牌开场" : round < 4 ? "争最后一张" : "决胜停牌"}
+        step={"第 " + (round + 1) + " / 5 局"}
+        rule={
+          round === 4
+            ? "本局拿明牌就停牌，暗抽仍可继续"
+            : "共享明牌先到先得，每人每局限拿一次"
+        }
+      />
+      <div class="ct-velvet">
+        <div class="ct-row">
+          <span>{grids[0].title}</span>
+          <div class="ct-deck">
+            {grids[0].cells.map((c) => (
+              <Card face={c.t!} />
+            ))}
+          </div>
+        </div>
+        <div class="ct-market">
+          <div>
+            <b>公共牌</b>
+            <small>
+              {market.length
+                ? view<boolean>(v, "bought")
+                  ? "你已取过"
+                  : "点选看结果"
+                : "已取完"}
+            </small>
+          </div>
+          {market.map((c) => (
+            <button
+              class="ct-flat"
+              aria-label={"选明牌" + c.face}
+              data-market={c.id}
+              disabled={!c.open || off}
+              aria-pressed={pick === c.id}
+              onClick={() => select(c.id === pick ? -1 : c.id)}
+            >
+              <Card face={c.face} />
+            </button>
+          ))}
+          <button
+            class="ct-buy"
+            data-action="take"
+            disabled={!current || off}
+            onClick={() => current && act("take", { card: current.id })}
+          >
+            {current
+              ? current.total > 21
+                ? "会爆牌"
+                : "到 " + current.total + " 点"
+              : "选明牌"}
+            <small>{current ? "确认拿牌" : "再确认"}</small>
+          </button>
+        </div>
+        <div class="ct-row">
+          <span>{grids[1].title}</span>
+          <div class="ct-deck">
+            {grids[1].cells.map((c) => (
+              <Card face={c.t!} />
+            ))}
+          </div>
+        </div>
+      </div>
+      {values.length > 0 && (
+        <>
+          <div class="ct-buttons">
+            {moves.slice(0, 2).map((m) => (
+              <button
+                data-action={m.cmd}
+                class={m.cmd === "hit" ? "ct-go" : ""}
+                disabled={off || !m.on}
+                onClick={() => {
+                  select(-1);
+                  void act(m.cmd);
+                }}
+              >
+                {m.cmd === "hit" ? "暗抽一张" : m.t}
+              </button>
+            ))}
+          </div>
+          <div class="ct-odds">
+            {values.map((n, i) => (
+              <span class={n > 21 ? "bust" : n === 21 ? "best" : ""}>
+                <small>{i ? i + 1 : "A"}</small>
+                {n > 21 ? "爆" : n}
+              </span>
+            ))}
+          </div>
+          <p>暗抽后总点数 · 10 也代表 J、Q、K</p>
+        </>
+      )}
+    </>
+  );
+}
+function Ghost({ grids, v, off, act, seat }: Table) {
+  const lamp = view<{ available?: boolean; index?: number; ghost?: boolean }>(
+    v,
+    "lamp",
+  );
+  const lure = view<{ index: number; bonus: boolean; total: number }>(
+    v,
+    "lure",
+  );
+  const [at, set] = useState(-1),
+    [bait, offer] = useState(-1);
+  const active = v.turn === seat;
+  const draw = () => {
+    if (at < 0 || off) return;
+    set(-1);
+    offer(-1);
+    void act("draw", { i: at, ...(bait >= 0 ? { bait } : {}) });
+  };
+  return (
+    <>
+      <Banner
+        title={
+          lure.bonus ? "奖励抽牌" : lure.total <= 3 ? "最后的鬼牌" : "假面舞会"
+        }
+        step={"剩 " + lure.total + " 张"}
+        rule={
+          lure.bonus
+            ? "再抽一次，奖励不能连续触发"
+            : lure.total <= 3
+              ? "诱饵消失，先清空手牌获胜"
+              : "金签配对可再抽，金签藏鬼会熄灯"
+        }
+      />
+      <div class="ct-night">
+        <div class="ct-line">
+          <b>对方的暗牌</b>
+          <span>
+            {lure.index >= 0 && active ? "金签可能是陷阱" : "配对会自动打出"}
+          </span>
+        </div>
+        <div class="ct-menagerie">
+          {grids[0].cells.map((c, i) => (
+            <button
+              class={"ct-hidden" + (active && lure.index === i ? " lure" : "")}
+              aria-label={"第 " + (i + 1) + " 张暗牌"}
+              data-back={i}
+              disabled={off || !c.on}
+              aria-pressed={i === at}
+              onClick={() => (i === at ? draw() : set(i))}
+            >
+              {lamp.index === i ? (
+                lamp.ghost ? (
+                  <GhostToken face="👻" />
+                ) : (
+                  <b>安全</b>
+                )
+              ) : (
+                <>
+                  <i>{i + 1}</i>
+                  <span>{active && lure.index === i ? "金签" : "✦"}</span>
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+        <div class="ct-line">
+          <b>你的手牌</b>
+          <span>
+            {active
+              ? lure.total <= 3
+                ? "祝你好运"
+                : "选一张引诱 TA"
+              : "等待对方抽牌"}
+          </span>
+        </div>
+        <div class="ct-menagerie">
+          {grids[1].cells.map((c, i) => (
+            <button
+              class="ct-face"
+              data-bait={i}
+              disabled={off || !active || lure.total <= 3}
+              aria-label={"诱饵 " + c.t}
+              aria-pressed={bait === i}
+              onClick={() => offer(bait === i ? -1 : i)}
+            >
+              <GhostToken face={c.t!} />
+              {(bait === i || (!active && lure.index === i)) && (
+                <span>金签</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+      {active && (
+        <div class="ct-buttons">
+          {lamp.available && (
+            <button
+              data-action="lamp"
+              disabled={off || at < 0}
+              onClick={() => act("lamp", { i: at })}
+            >
+              探灯 × 1
+            </button>
+          )}
+          <button
+            class="ct-go"
+            data-action="draw"
+            disabled={off || at < 0}
+            onClick={draw}
+          >
+            {at < 0 ? "先选对方暗牌" : "抽第 " + (at + 1) + " 张"}
+          </button>
+        </div>
+      )}
+      <p>
+        {lamp.index !== undefined
+          ? lamp.ghost
+            ? "探到鬼牌，换一张吧"
+            : "这张安全，可以放心抽"
+          : lure.total <= 3
+            ? "最后拿着鬼牌的人输"
+            : "交棒时，你指定的牌会成为金签。若它已成对或没选，则随机指定。"}
+      </p>
+    </>
+  );
+}
+type Fishing = {
+  remaining: number;
+  opponent: number;
+  slots: number[];
+  counts: number[];
+  fish: string[];
+  sets: number[][];
+};
+function Fish({ v, seat, act, off }: Table) {
+  const f = view<Fishing>(v, "fishing"),
+    active = v.turn === seat;
+  const [slot, cast] = useState(-1),
+    [ask, choose] = useState(-1);
+  const send = () => {
+    if (ask < 0) return;
+    void act("ask", { v: ask, ...(slot >= 0 ? { slot } : {}) });
+    cast(-1);
+    choose(-1);
+  };
+  return (
+    <>
+      <Banner
+        title={
+          f.remaining > 12
+            ? "浅海鱼群"
+            : f.remaining > 6
+              ? "退潮双湾"
+              : f.remaining
+                ? "最后浅滩"
+                : "清网决胜"
+        }
+        step={"池中 " + f.remaining + " 张"}
+        rule="选一种手里的鱼，再选要不到时去哪里钓"
+      />
+      <div class="ct-pool">
+        <div class="ct-line">
+          <b>备用钓点</b>
+          <span>对手持有 {f.opponent} 张</span>
+        </div>
+        <div class="ct-waters">
+          {f.remaining > 0 && (
+            <button
+              data-water="deep"
+              aria-pressed={slot === -1}
+              disabled={off || !active}
+              onClick={() => cast(-1)}
+            >
+              <i>?</i>深水
+            </button>
+          )}
+          {f.slots.map((r, i) => (
+            <button
+              data-water={i}
+              aria-pressed={slot === i}
+              disabled={off || !active}
+              onClick={() => cast(i)}
+            >
+              <Catch n={r} />
+              {f.fish[r]}
+            </button>
+          ))}
+          {!f.remaining && <b>只能从对方手中取得鱼牌</b>}
+        </div>
+      </div>
+      <div class="ct-creel">
+        {f.counts.map((count, i) => (
+          <button
+            data-fish={i}
+            aria-label={f.fish[i] + " " + count + " 张"}
+            aria-pressed={ask === i}
+            disabled={off || !active || count === 0}
+            onClick={() => choose(i)}
+          >
+            <Catch n={i} />
+            <b>{f.fish[i]}</b>
+            {count ? (
+              <span>{"●".repeat(count) + "○".repeat(4 - count)}</span>
+            ) : (
+              <span>
+                {f.sets[seat].includes(i)
+                  ? "你已集齐"
+                  : f.sets[1 - seat].includes(i)
+                    ? "TA 已集齐"
+                    : "尚未钓到"}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+      {active && (
+        <button
+          class="ct-go"
+          data-action="ask"
+          disabled={ask < 0 || off}
+          onClick={send}
+        >
+          {ask < 0
+            ? "挑一种鱼向 TA 要"
+            : "向 TA 要" +
+              f.fish[ask] +
+              (f.remaining
+                ? " · 备选" + (slot >= 0 ? f.fish[f.slots[slot]] : "深水")
+                : "")}
+        </button>
+      )}
+      <p>拿到或钓到指定的鱼可继续问。每种凑齐四张算一组。</p>
+    </>
+  );
+}
 type Tally = {
   mine: (number | null)[];
   theirs: (number | null)[];
   available: number[];
   labels: string[];
 };
-type Chest = { dice: number[]; chosen: number[]; need: number; fits: number[] };
-const suit = ["♠", "♥", "♣", "♦"];
-const dim = (v: string) => (v.includes("♥") || v.includes("♦") ? " red" : "");
-function PlayingCard({ text }: { text: string }) {
-  return (
-    <span class={"st-playing" + dim(text)}>
-      {suit.includes(text[0]) ? (
-        <>
-          <b>{text.slice(1)}</b>
-          <em>{text[0]}</em>
-        </>
-      ) : (
-        text
-      )}
-    </span>
-  );
-}
-function Deck({ cards }: { cards: Grid }) {
-  return (
-    <div class="st-deck">
-      {cards.cells.map((c, i) => (
-        <span key={i} class={"st-card" + (c.t === "🎴" ? " back" : "")}>
-          <PlayingCard text={c.t === "🎴" ? "✦" : c.t || ""} />
-        </span>
-      ))}
-    </div>
-  );
-}
-function TwentyOne({ v, grids, act, off }: Table) {
-  const choices = v.blocks.find((b) => b.b === "buttons");
-  const values = (v as MiniView & { drawValues: number[] }).drawValues;
-  if (!choices || grids.length !== 2) return null;
-  return (
-    <>
-      <div class="st-felt">
-        <header>
-          {grids[0].title}
-          <small>第 {(v.round ?? 0) + 1} / 5 局</small>
-        </header>
-        <Deck cards={grids[0]} />
-        <header>{grids[1].title}</header>
-        <Deck cards={grids[1]} />
-      </div>
-      {values.length > 0 && (
-        <>
-          <p>再抽一张的总点数 · 10 包括 J、Q、K</p>
-          <div class="st-values">
-            {values.map((n, i) => (
-              <b class={n > 21 ? "bust" : n === 21 ? "great" : ""}>
-                <small>{!i ? "A" : i + 1}</small>
-                {n > 21 ? "爆" : n}
-              </b>
-            ))}
-          </div>
-        </>
-      )}
-      <div class="st-controls">
-        {choices.items.map((b) => (
-          <button
-            class="st-confirm"
-            disabled={off || !b.on}
-            onClick={() => act(b.cmd)}
-          >
-            {b.t}
-          </button>
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Ghost({ v, grids, act, off, seat }: Table) {
-  const lamp = (v as MiniView & { lamp: Lamp }).lamp;
-  const [at, set] = useState(-1);
-  const draw = (i: number) => {
-    if (!grids[0].cells[i]?.on || off) return;
-    if (at !== i) return set(i);
-    set(-1);
-    void act("draw", { i });
+type Regatta = {
+  held: boolean;
+  passed: number;
+  turn: number;
+  rolls: number;
+  dice: number[];
+};
+const cats = [
+  "五骰相加",
+  "至少三颗相同",
+  "至少四颗相同",
+  "三同加一对",
+  "连续四点",
+  "连续五点",
+  "五骰全同",
+];
+function Yacht({ grids, v, act, seat, off }: Table) {
+  const sheet = view<Tally>(v, "tally"),
+    race = view<Regatta>(v, "regatta");
+  const [chosen, set] = useState(-1),
+    [pass, send] = useState(0);
+  const active = v.turn === seat;
+  const score = () => {
+    if (chosen >= 0) void act("score", { v: chosen, pass });
   };
   return (
     <>
-      <div class="st-felt">
-        <header>
-          TA 的手牌 <small>{grids[0].cells.length} 张</small>
-        </header>
-        <div class="st-deck">
+      <Banner
+        title={
+          race.turn < 4 ? "顺风交棒" : race.turn < 10 ? "逆风锁骰" : "风暴锁定"
+        }
+        step={"航段 " + (Math.floor(race.turn / 2) + 1) + " / 7"}
+        rule={
+          race.turn < 4
+            ? "记分时选一骰传给 TA 作下轮起手"
+            : race.turn < 10
+              ? "接力骰锁到第二摇，再摇才可替换"
+              : "接力骰锁定整手，留意对方缺的牌型"
+        }
+      />
+      <div class="ct-regatta">
+        <div class="ct-line">
+          <b>{race.passed ? "接到 " + race.passed + " 点" : "首手起航"}</b>
+          <span>余 {race.rolls} 摇</span>
+        </div>
+        <div class="ct-rack" key={race.rolls}>
           {grids[0].cells.map((c, i) => (
             <button
-              aria-label={"第 " + (i + 1) + " 张暗牌"}
-              aria-pressed={i === at}
-              disabled={off || !c.on}
-              class={"st-card back" + (lamp.index === i ? " lit" : "")}
-              onClick={() => draw(i)}
+              class="ct-flat"
+              data-hold={i}
+              disabled={!c.on || off}
+              aria-pressed={!!c.hl}
+              onClick={() => act("hold", { i })}
             >
-              {lamp.index === i ? (lamp.ghost ? "👻" : "✓") : i + 1}
+              <Die n={race.dice[i]} />
+              <small>{i === 0 && race.held ? "锁" : c.hl ? "留" : "摇"}</small>
             </button>
           ))}
         </div>
-        <header>你的手牌</header>
-        <Deck cards={grids[1]} />
       </div>
-      {v.turn === seat && (
-        <div class="st-controls">
-          {lamp.available && (
+      {active && (
+        <div class="ct-pass">
+          <span>传给 TA</span>
+          {race.dice.map((n, i) => (
             <button
-              disabled={at < 0 || off}
-              onClick={() => act("lamp", { i: at })}
+              data-pass={i}
+              disabled={off}
+              aria-pressed={pass === i}
+              onClick={() => send(i)}
             >
-              探灯 ×1
+              {n}
             </button>
-          )}
+          ))}
           <button
-            class="st-confirm"
-            disabled={at < 0 || off}
-            onClick={() => draw(at)}
-          >
-            {at < 0 ? "点一张暗牌" : "抽第 " + (at + 1) + " 张"}
-          </button>
-        </div>
-      )}
-      <p>
-        {lamp.available
-          ? "探灯每局一次。选一张先照一照，换牌或继续抽。"
-          : lamp.index !== undefined
-            ? "第 " +
-              (lamp.index + 1) +
-              " 张" +
-              (lamp.ghost ? "是鬼牌，可以换一张！" : "安全，可以放心抽。")
-            : "同款动物自动配对。最后拿着鬼牌的人输。"}
-      </p>
-    </>
-  );
-}
-function Fish({ v, grids, act, off }: Table) {
-  const pair = v.blocks.find((b) => b.b === "pair"),
-    ask = v.blocks.find((b) => b.b === "choices");
-  const cards = grids[0].cells.map((c) => c.t!);
-  return (
-    <>
-      <div class="st-ribbon">
-        {pair?.left}　·　{pair?.right}
-      </div>
-      <div class="st-fish">
-        {[...new Set(cards)].map((t) => {
-          const n = cards.filter((f) => f === t).length;
-          const choice = ask?.items.find((c) => c.t === t);
-          return (
-            <button
-              class="st-card"
-              disabled={off || !choice}
-              onClick={() => choice && act("ask", { v: choice.v })}
-              aria-label={"要" + t + "，还缺 " + (4 - n) + " 张"}
-            >
-              <b>{t}</b>
-              <i>{"●".repeat(n) + "○".repeat(4 - n)}</i>
-              <span>缺 {4 - n} 张</span>
-            </button>
-          );
-        })}
-      </div>
-      <p>点水果开口要牌。拿到它就继续问，集齐四张装满一篮。</p>
-    </>
-  );
-}
-const dotLayouts = [
-  [4],
-  [0, 8],
-  [0, 4, 8],
-  [0, 2, 6, 8],
-  [0, 2, 4, 6, 8],
-  [0, 2, 3, 5, 6, 8],
-];
-function Die({ n }: { n: number }) {
-  return (
-    <span
-      aria-label={n + " 点"}
-      class={"st-die" + (n === 1 || n === 4 ? " red" : "")}
-    >
-      {dotLayouts[n - 1]?.map((i) => (
-        <i style={{ gridArea: Math.floor(i / 3) + 1 + "/" + ((i % 3) + 1) }} />
-      ))}
-    </span>
-  );
-}
-const categories = [
-  "五颗相加",
-  "至少三颗相同，五颗相加",
-  "至少四颗相同，五颗相加",
-  "三颗相同再加一对",
-  "连续四个点数",
-  "连续五个点数",
-  "五颗全部相同",
-];
-function Yacht({ grids, v, seat, off, act }: Table) {
-  const sheet = (v as MiniView & { tally: Tally }).tally;
-  const rolls = v.blocks.find((b) => b.b === "buttons")?.items[0];
-  const [chosen, set] = useState(-1);
-  const dice = grids[0].cells;
-  const held = dice.filter((c) => c.hl).length;
-  const score = (n: number) => {
-    if (n !== chosen) return set(n);
-    set(-1);
-    void act("score", { v: n });
-  };
-  return (
-    <>
-      <div class="st-felt">
-        <div class="st-roll">
-          {dice.map((c, i) => {
-            const n = "⚀⚁⚂⚃⚄⚅".indexOf(c.t!) + 1;
-            return (
-              <button
-                class="st-card"
-                aria-label={
-                  (c.hl ? "放开" : "保留") +
-                  "第 " +
-                  (i + 1) +
-                  " 颗，" +
-                  n +
-                  " 点"
-                }
-                disabled={off || !c.on}
-                aria-pressed={!!c.hl}
-                onClick={() => act("hold", { i })}
-              >
-                <Die n={n} />
-                <small>{c.hl ? "留" : "摇"}</small>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {v.turn === seat && (
-        <div class="st-controls">
-          <span>留 {held} 颗</span>
-          <button
-            disabled={off || !rolls?.on || held === 5}
+            data-action="roll"
+            disabled={off || !race.rolls || grids[0].cells.every((c) => c.hl)}
             onClick={() => {
               set(-1);
               void act("roll");
             }}
           >
-            {rolls?.t}
+            再摇
           </button>
         </div>
       )}
-      <div class="st-scores">
+      <div class="ct-slip">
         <div>
-          <b>牌型</b>
-          <b>你</b>
-          <b>TA</b>
-          <b>本手</b>
+          <span>牌型</span>
+          <span>你</span>
+          <span>TA</span>
+          <span>本手</span>
         </div>
         {sheet.labels.map((t, i) => (
           <button
-            class="st-score"
-            aria-pressed={i === chosen}
-            disabled={off || v.turn !== seat || sheet.mine[i] !== null}
-            onClick={() => score(i)}
+            data-category={i}
+            disabled={off || !active || sheet.mine[i] !== null}
+            aria-pressed={chosen === i}
+            onClick={() => (chosen === i ? score() : set(i))}
           >
-            <span>{t}</span>
-            <span>{sheet.mine[i] ?? "—"}</span>
-            <span>{sheet.theirs[i] ?? "—"}</span>
+            <b>{t}</b>
+            <span>{sheet.mine[i] ?? "－"}</span>
+            <span>{sheet.theirs[i] ?? "－"}</span>
             <b>+{sheet.available[i]}</b>
           </button>
         ))}
       </div>
-      {v.turn === seat && (
-        <div class="st-controls">
-          <span>{chosen < 0 ? "点一行看规则" : categories[chosen]}</span>
-          <button
-            class="st-confirm"
-            disabled={chosen < 0 || off}
-            onClick={() => score(chosen)}
-          >
-            {chosen < 0 ? "确认记分" : "记 " + sheet.available[chosen] + " 分"}
-          </button>
-        </div>
+      {active && (
+        <button
+          data-action="score"
+          class="ct-go"
+          disabled={chosen < 0 || off}
+          onClick={score}
+        >
+          {chosen < 0
+            ? "选一格记分"
+            : cats[chosen] +
+              " · 记 " +
+              sheet.available[chosen] +
+              " 分 · 传 " +
+              race.dice[pass] +
+              " 点"}
+        </button>
       )}
     </>
   );
 }
-function Shut({ grids, v, act, off, seat }: Table) {
-  const box = (v as MiniView & { chest: Chest }).chest;
-  const active = v.turn === seat,
-    left = box.need - box.chosen.reduce((a, b) => a + b, 0);
-  const pair = v.blocks.find((b) => b.b === "pair");
+type Box = {
+  dice: number[];
+  need: number;
+  chosen: number[];
+  fits: number[];
+  locks: number[];
+  limit: number;
+  tries: number;
+  foe: number[];
+  finished: boolean;
+};
+function Shut({ v, seat, act, grids, off }: Table) {
+  const box = view<Box>(v, "chest"),
+    active = seat === v.turn,
+    remaining = box.need - box.chosen.reduce((a, b) => a + b, 0);
+  const [pins, lock] = useState<number[]>([]);
+  const chosen = pins.filter((n) => box.chosen.includes(n));
+  const toggle = (n: number) =>
+    lock(
+      chosen.includes(n)
+        ? chosen.filter((t) => t !== n)
+        : [...chosen, n].slice(-box.limit),
+    );
+  const shut = () => {
+    void act("shut", chosen.length ? { pins: chosen } : {});
+    lock([]);
+  };
   return (
     <>
-      <div class="st-felt">
-        <div class="st-roll">
+      <Banner
+        title={
+          box.dice.length === 1
+            ? "单骰清箱"
+            : box.limit === 1
+              ? "黄铜单锁"
+              : "双锁机关"
+        }
+        step={"已关 " + box.tries + " 手"}
+        rule="关牌后可锁住对方同号木牌，不能封死"
+      />
+      <div class="ct-other" aria-label="对方箱子">
+        <b>TA</b>
+        {Array.from({ length: 9 }, (_, i) => (
+          <i class={box.foe.includes(i + 1) ? "open" : ""}>{i + 1}</i>
+        ))}
+      </div>
+      <div class="ct-chest">
+        <div class="ct-throw">
           {box.dice.map((n) => (
             <Die n={n} />
           ))}
-          <b>＝ {box.need}</b>
+          <b>= {box.need}</b>
         </div>
-      </div>
-      <div class="st-wood">
-        {grids[0].cells.map((c, i) => (
-          <button
-            class={
-              "st-card" +
-              (box.fits.includes(i+1) ? " fits" : "") +
-              (c.dim ? " closed" : "")
-            }
-            onClick={() => act("tile", { i })}
-            aria-pressed={!!c.hl}
-            aria-label={"第 " + (i + 1) + " 块" + (c.dim ? "已关" : "")}
-            disabled={!c.on || off}
-          >
-            {c.t || "✓"}
-          </button>
-        ))}
-      </div>
-      {active && (
-        <div class="st-controls">
-          <span>
-            {left === 0
-              ? "正好！"
-              : !box.fits.length
-                ? "这组凑不齐，点已选牌退回"
-                : "还差 " + left + " · 绿点能凑齐"}
-          </span>
-          <button
-            class="st-confirm"
-            disabled={off || left !== 0}
-            onClick={() => act("shut")}
-          >
-            关上木牌
-          </button>
-        </div>
-      )}
-      <p>
-        TA 还开着　{pair?.left}　·　{pair?.right}
-      </p>
-    </>
-  );
-}
-function Follow({ grids, v, id, act, off }: Table) {
-  const sevens = id === "m-sevens";
-  const hand = grids.at(-1)!;
-  const pair = v.blocks.find((b) => b.b === "pair");
-  const suitChoice = v.blocks.find((b) => b.b === "choices");
-  const actions = v.blocks.find((b) => b.b === "buttons");
-  const [sort, change] = useState(false);
-  const [at, set] = useState(-1);
-  const chosen = hand.cells[at]?.on ? hand.cells[at].t : "";
-  const play = (i: number) => {
-    if (i !== at) return set(i);
-    set(-1);
-    void act("play", { i });
-  };
-  const cards = hand.cells
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) =>
-      sort
-        ? Number(!!b.c.on) - Number(!!a.c.on)
-        : suit.indexOf(a.c.t![0]) - suit.indexOf(b.c.t![0]),
-    );
-  const valid = cards.filter(({ c }) => c.on);
-  return (
-    <>
-      {sevens ? (
-        <div class="st-tracks">
+        <div class="ct-tiles">
           {grids[0].cells.map((c, i) => {
-            const title =
-              suit[Math.floor(i / 9)] + (!(i % 9) ? "A" : String((i % 9) + 1));
-            const index = hand.cells.findIndex((x) => x.t === title && x.on);
+            const locked = active && box.locks.includes(i + 1);
             return (
               <button
+                data-tile={i + 1}
+                disabled={off || !c.on}
                 class={
-                  "st-track" +
-                  dim(title) +
-                  (c.t ? " placed" : "") +
-                  (index >= 0 ? " open" : "")
+                  (c.dim ? "closed " : "") +
+                  (box.fits.includes(i + 1) ? "fits" : "")
                 }
-                disabled={off || index < 0}
-                aria-label={title + (c.t ? " 已出" : "")}
-                aria-pressed={title === chosen}
-                onClick={() => play(index)}
+                aria-label={"木牌 " + (i + 1) + (locked ? " 暂时上锁" : "")}
+                aria-pressed={!!c.hl}
+                onClick={() => act("tile", { i })}
               >
-                {i % 9 === 4 || c.t || index >= 0 ? title : "·"}
+                {locked ? (
+                  <>
+                    <Trunk what="lock" />
+                    <small>{i + 1}</small>
+                  </>
+                ) : c.dim ? (
+                  "✓"
+                ) : (
+                  i + 1
+                )}
               </button>
             );
           })}
         </div>
-      ) : (
-        <div class="st-felt st-controls">
-          <span class="st-card">
-            <PlayingCard text={pair?.left || ""} />
-          </span>
-          <div>
-            {pair?.title}
-            <p>{pair?.right}</p>
+      </div>
+      {active && (
+        <>
+          <div class="ct-pin">
+            <span>
+              {box.finished
+                ? "对方已停"
+                : remaining === 0
+                  ? "选要上锁的号码"
+                  : "还差 " + remaining + " · 绿点可凑齐"}
+            </span>
+            {!box.finished &&
+              box.chosen.map((n) => (
+                <button
+                  data-pin={n}
+                  disabled={off}
+                  aria-pressed={chosen.includes(n)}
+                  onClick={() => toggle(n)}
+                >
+                  {n}
+                </button>
+              ))}
           </div>
-        </div>
-      )}
-      {suitChoice && (
-        <div class="st-controls">
-          {suitChoice.items.map((c) => (
-            <button
-              class={"st-suit" + dim(c.t)}
-              disabled={off}
-              onClick={() => act("suit", { v: c.v })}
-            >
-              {c.t}{" "}
-              <small>
-                手上 {cards.filter((x) => x.c.t![0] === c.t).length}
-              </small>
-            </button>
-          ))}
-        </div>
-      )}
-      <div class="st-controls">
-        <span>
-          你有 {cards.length} 张
-          {valid.length ? " · 能出 " + valid.length + " 张" : ""}
-        </span>
-        <button aria-pressed={sort} onClick={() => change(!sort)}>
-          {sort ? "按花色排" : "可出优先"}
-        </button>
-      </div>
-      <div class="st-deck">
-        {cards.map(({ c, i }) => (
           <button
-            class="st-card"
-            key={i}
-            aria-label={"出 " + c.t}
-            disabled={!c.on || off}
-            onClick={() => play(i)}
-            aria-pressed={i === at}
+            class="ct-go"
+            data-action="shut"
+            disabled={off || remaining !== 0}
+            onClick={shut}
           >
-            <PlayingCard text={c.t!} />
+            关上木牌{chosen.length ? " · 锁 " + chosen.join("、") : ""}
           </button>
-        ))}
-      </div>
-      {valid.length > 0 ? (
-        <div class="st-controls">
-          <span>
-            {sevens
-              ? "从 5 向两边接"
-              : chosen?.slice(1) === "8"
-                ? "百搭牌 · 可换花色"
-                : "同花色或同点数"}
-          </span>
-          <button
-            class="st-confirm"
-            disabled={!chosen || off}
-            onClick={() => play(at)}
-          >
-            {chosen ? "打出 " + chosen : "先选牌"}
-          </button>
-        </div>
-      ) : (
-        actions?.items
-          .filter((x) => x.on)
-          .map((x) => (
-            <button
-              class="st-confirm"
-              disabled={off}
-              onClick={() => act(x.cmd)}
-            >
-              {x.t}
-            </button>
-          ))
+          {!box.finished && (
+            <p>
+              最多选 {box.limit}{" "}
+              个，不选则优先锁大号。妨碍凑数的最后一条路时，锁会自动弹开。
+            </p>
+          )}
+        </>
       )}
     </>
   );
 }
+type Rail = {
+  length: number;
+  previous: string;
+  routes: Record<number, number[][]>;
+};
+type Storm = { debt: number; suit: number; plays: number; cost: number };
+function Follow({ v, act, off, id, grids, seat }: Table) {
+  const rail = id === "m-sevens",
+    active = seat === v.turn;
+  const train = view<Rail>(v, "railway"),
+    storm = view<Storm>(v, "storm");
+  const [at, set] = useState(-1),
+    [extra, attach] = useState<number[]>([]),
+    [sort, order] = useState(false);
+  const hand = grids.at(-1)!.cells;
+  const pair = v.blocks.find((b) => b.b === "pair"),
+    choices = v.blocks.find((b) => b.b === "choices"),
+    actions = v.blocks.find((b) => b.b === "buttons");
+  const selected = hand[at]?.on ? [at, ...extra] : [];
+  const alternatives = train?.routes[at] ?? [];
+  const cards = hand
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) =>
+      sort
+        ? Number(!!b.c.on) - Number(!!a.c.on)
+        : suits.indexOf(a.c.t![0]) - suits.indexOf(b.c.t![0]),
+    );
+  const play = () => {
+    if (selected.length) {
+      set(-1);
+      attach([]);
+      void act("play", { i: at, ...(rail ? { relay: extra } : {}) });
+    }
+  };
+  const choose = (i: number) => {
+    if (at === i) return play();
+    set(i);
+    attach([]);
+  };
+  const legal = hand.some((c) => c.on);
+  return (
+    <>
+      {rail ? (
+        <>
+          <Banner
+            title={
+              train.length < 10
+                ? "同线接力"
+                : train.length < 20
+                  ? "跨线换轨"
+                  : "三节快车"
+            }
+            step={train.previous ? "上手 " + train.previous : "始发站"}
+            rule={
+              train.length < 10
+                ? "跟上手同花色，可再接一张同花邻牌"
+                : train.length < 20
+                  ? "跟上手同花或同点，均可连出两张"
+                  : "跟上手花色或点数，最多接三张"
+            }
+          />
+          <div class="ct-map">
+            {grids[0].cells.map((c, i) => {
+              const label =
+                suits[Math.floor(i / 9)] + (i % 9 === 0 ? "A" : (i % 9) + 1);
+              const index = hand.findIndex((x) => x.t === label),
+                live = index >= 0 && hand[index]?.on;
+              return (
+                <button
+                  class={
+                    (c.t ? "laid " : "") +
+                    (isRed(label) ? "red " : "") +
+                    (i % 9 === 4 ? "depot " : "") +
+                    (live ? "live" : "")
+                  }
+                  aria-label={label}
+                  disabled={off || !live}
+                  aria-pressed={selected.includes(index)}
+                  data-track={i}
+                  onClick={() => choose(index)}
+                >
+                  <span>{label[0]}</span>
+                  {label[1]}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      ) : (
+        <>
+          <Banner
+            title={
+              storm.debt
+                ? "闪电来袭"
+                : storm.cost === 1
+                  ? "微电流"
+                  : storm.cost === 2
+                    ? "雷雨层"
+                    : "风暴眼"
+            }
+            step={"2 累加 " + storm.cost + " 张"}
+            rule={
+              storm.debt
+                ? "用 2 反击或出 8 抵消，否则接罚"
+                : "同花或同点可出，2 传闪电，8 可换花"
+            }
+          />
+          <div class="ct-storm">
+            <svg
+              aria-hidden="true"
+              class="ct-bolt"
+              viewBox="0 0 324 146"
+              preserveAspectRatio="none"
+            >
+              <path
+                d="M100 -3L68 41L98 28L78 76L101 52L48 139M211 0L220 25L209 21L234 51L222 48L285 133"
+                stroke="#eab9ff"
+                stroke-width="4"
+                stroke-linejoin="round"
+                fill="none"
+              />
+            </svg>
+            <span class="ct-stack">
+              <Card face="back" />
+              <small>{pair?.right}</small>
+            </span>
+            <div>
+              <span class={"ct-suit" + (storm.suit % 2 ? " red" : "")}>
+                {suits[storm.suit]}
+              </span>
+              <b>{storm.debt ? "待摸 " + storm.debt + " 张" : "当前花色"}</b>
+            </div>
+            <span class="ct-top">
+              <Card face={pair?.left ?? ""} />
+            </span>
+          </div>
+        </>
+      )}
+      {choices && (
+        <div class="ct-buttons">
+          {choices.items.map((c) => (
+            <button
+              data-suit={c.v}
+              class={isRed(c.t) ? "red" : ""}
+              disabled={off}
+              onClick={() => act("suit", { v: c.v })}
+            >
+              <b>{c.t}</b> × {hand.filter((h) => h.t?.[0] === c.t).length}
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="ct-line">
+        <span>
+          手牌 {hand.length} 张
+          {active ? " · 可出 " + hand.filter((c) => c.on).length + " 张" : ""}
+        </span>
+        <button onClick={() => order(!sort)}>
+          {sort ? "按花色" : "可出优先"}
+        </button>
+      </div>
+      <div class={"ct-hand" + (rail ? " train" : "")}>
+        {cards.map(({ c, i }) => (
+          <button
+            key={i}
+            class="ct-flat"
+            data-play={i}
+            aria-label={"出 " + c.t}
+            aria-pressed={selected.includes(i)}
+            disabled={!c.on || off}
+            onClick={() => choose(i)}
+          >
+            <Card face={c.t!} mini={rail} />
+          </button>
+        ))}
+      </div>
+      {alternatives.length > 0 && (
+        <div class="ct-add">
+          <span>连挂</span>
+          {alternatives.map((route) => (
+            <button
+              data-relay={route.join(",")}
+              aria-pressed={route.join() === extra.join()}
+              disabled={off}
+              onClick={() => attach(route.join() === extra.join() ? [] : route)}
+            >
+              {route.map((i) => hand[i].t).join(" → ")}
+            </button>
+          ))}
+        </div>
+      )}
+      {active && (
+        <div class="ct-buttons">
+          {legal && (
+            <button
+              data-action="play"
+              class="ct-go"
+              disabled={!selected.length || off}
+              onClick={play}
+            >
+              {selected.length
+                ? "打出 " + selected.map((i) => hand[i].t).join(" ")
+                : "点手牌预览"}
+            </button>
+          )}
+          {actions?.items
+            .filter((x) => x.on)
+            .map((x) => (
+              <button
+                data-action={x.cmd}
+                disabled={off}
+                onClick={() => act(x.cmd)}
+              >
+                {x.t}
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  );
+}
+type Dive = {
+  decoy: number;
+  found: number;
+  narrow: boolean;
+  charges: number;
+  scan: number[];
+  count: number;
+  busted: number;
+};
+function Treasure({ v, act, grids, off, seat }: Table) {
+  const layout = view<number[][] | undefined>(v, "layout"),
+    d = view<Dive>(v, "treasureTrip");
+  const [ship, select] = useState(0),
+    [down, rotate] = useState(false),
+    [home, toggle] = useState(false),
+    [sonar, ping] = useState(false),
+    [at, mark] = useState(-1);
+  const ready = grids.length === 2,
+    attack = ready && !home,
+    can = attack && v.turn === seat,
+    grid = attack ? grids[0] : grids.at(-1)!;
+
+  const position = (i: number) =>
+    layout?.[ship]?.map((_, k) => i + k * (down ? 6 : 1)) ?? [];
+  const fits = (i: number) =>
+    ship < 0
+      ? !layout?.flat().includes(i)
+      : position(i).every(
+          (j) =>
+            j < 36 &&
+            (down || Math.floor(j / 6) === Math.floor(i / 6)) &&
+            !layout?.some((l, k) => k !== ship && l.includes(j)),
+        );
+  const scope = (i: number) => {
+    const x = Math.abs((i % 6) - (at % 6)),
+      y = Math.abs(Math.floor(i / 6) - Math.floor(at / 6));
+    return d.narrow ? x + y <= 1 : Math.max(x, y) <= 1;
+  };
+  const choose = (i: number) => {
+    if (at !== i) {
+      mark(i);
+      return;
+    }
+    if (layout) void act(ship < 0 ? "decoy" : "arrange", { i, ship, down });
+    else if (can) void act(sonar ? "sonar" : "dig", { i });
+    mark(-1);
+    ping(false);
+  };
+  const note = v.blocks.find((b) => b.b === "text");
+  const aim =
+    at < 0 ? "" : String.fromCharCode(65 + (at % 6)) + (Math.floor(at / 6) + 1);
+  return (
+    <>
+      <Banner
+        title={!ready ? "暗礁布防" : d.narrow ? "深海精搜" : "声呐搜索"}
+        step={
+          ready
+            ? "已获 " + d.found + " / 4 箱"
+            : d.decoy >= 0
+              ? "已放假信标"
+              : "可放假信标"
+        }
+        rule={
+          !ready
+            ? "把假信标藏到空格，可混淆对手声呐"
+            : d.narrow
+              ? "深海改扫十字区，假信标也算信号"
+              : "扫九宫格，信号包含未挖箱格和假信标"
+        }
+      />
+      {layout && (
+        <div class="ct-fleet">
+          {layout.map((l, i) => (
+            <button
+              aria-pressed={ship === i}
+              data-chest={i}
+              onClick={() => {
+                select(i);
+                mark(-1);
+              }}
+            >
+              <Trunk what="chest" />
+              {i + 1} 号 · {l.length}
+            </button>
+          ))}
+          <button
+            aria-pressed={ship < 0}
+            data-chest="decoy"
+            onClick={() => {
+              select(-1);
+              mark(-1);
+            }}
+          >
+            <Trunk what="beacon" />
+            假信标
+          </button>
+        </div>
+      )}
+      {ready && (
+        <div class="ct-buttons">
+          {["探对方海域", "看我的海域"].map((title, i) => (
+            <button
+              data-sea={i}
+              onClick={() => {
+                toggle(!!i);
+                mark(-1);
+                ping(false);
+              }}
+              aria-pressed={home === !!i}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="ct-ocean">
+        <svg class="ct-reef" aria-hidden="true" viewBox="0 0 360 360">
+          <path
+            d="M40 0L10 270L96 0M127 0L61 322L178 0M253 0L210 235L278 0"
+            fill="#c6f5fc"
+            opacity=".28"
+          />
+          <path d="M0 351Q85 296 152 331T360 326V360H0" fill="#e3cb99" />
+          {[12, 56, 284, 317].map((x, k) => (
+            <g
+              transform={
+                "translate(" +
+                x +
+                " " +
+                (k === 0 || k === 3 ? 338 : 346) +
+                ") scale(" +
+                (k % 2 ? 0.65 : 1) +
+                ")"
+              }
+            >
+              <path
+                d="M15 0Q3 -29 11 -55T6 -91M11 -52L30 -68L28 -89M18 -58L18 -76M12 -30L35 -49"
+                stroke={k % 2 ? "#ed7e74" : "#7ed4af"}
+                fill="none"
+                stroke-width="7"
+                stroke-linecap="round"
+              />
+            </g>
+          ))}
+          {Array.from({ length: 18 }, (_, i) => (
+            <circle
+              cx={((i * 79) % 334) + 7}
+              cy={((i * 59) % 329) + 13}
+              r={(i % 5) + 2}
+              stroke="#e2ffff"
+              stroke-width="1.4"
+              fill="none"
+            />
+          ))}
+        </svg>
+        {grid.cells.map((c, i) => {
+          const box = layout?.findIndex((l) => l.includes(i)) ?? -1;
+          const hit = c.k === "c",
+            empty = c.t === "·",
+            signal = attack ? i === d.busted : i === d.decoy,
+            uncovered = c.k === "w";
+          const preview =
+            at >= 0 &&
+            (layout && ship >= 0
+              ? position(at).includes(i)
+              : sonar
+                ? scope(i)
+                : at === i);
+          const icon = signal
+            ? "beacon"
+            : hit
+              ? c.t === "💎"
+                ? "gem"
+                : "spark"
+              : uncovered
+                ? "chest"
+                : null;
+          const coord =
+            String.fromCharCode(65 + (i % 6)) + (Math.floor(i / 6) + 1);
+          return (
+            <button
+              data-zone={i}
+              class={[
+                box === ship && ship >= 0 ? "selected" : "",
+                empty ? "miss" : "",
+                attack && d.scan.includes(i) ? "scanned" : "",
+                preview ? "preview" : "",
+              ].join(" ")}
+              aria-label={
+                coord +
+                " " +
+                (signal
+                  ? "假信标"
+                  : uncovered
+                    ? "宝箱"
+                    : hit
+                      ? "挖中"
+                      : empty
+                        ? "挖空"
+                        : "海水")
+              }
+              disabled={off || !(layout ? fits(i) : can && c.on)}
+              onClick={() => choose(i)}
+            >
+              {icon ? <Trunk what={icon} /> : <i>{empty ? "×" : "·"}</i>}
+              {box >= 0 && <small>{box + 1}</small>}
+            </button>
+          );
+        })}
+      </div>
+      {layout ? (
+        <>
+          <div class="ct-buttons">
+            <button
+              data-action="rotate"
+              disabled={ship < 0 || layout[ship].length === 1 || off}
+              onClick={() => {
+                rotate(!down);
+                mark(-1);
+              }}
+            >
+              {down ? "竖放" : "横放"} · 转向
+            </button>
+            <button
+              data-action="arrange"
+              class="ct-go"
+              disabled={off || at < 0}
+              onClick={() => choose(at)}
+            >
+              {at < 0
+                ? "点海域预览"
+                : ship < 0 && at === d.decoy
+                  ? "收回信标"
+                  : "放在 " + aim}
+            </button>
+          </div>
+          <div class="ct-buttons">
+            <button
+              data-action="shuffle"
+              disabled={off}
+              onClick={() => {
+                mark(-1);
+                void act("shuffle");
+              }}
+            >
+              随机重排
+            </button>
+            <button
+              data-action="ready"
+              disabled={off || at >= 0}
+              onClick={() => act("ready")}
+            >
+              准备好了
+            </button>
+            {at >= 0 && <button onClick={() => mark(-1)}>取消</button>}
+          </div>
+        </>
+      ) : can ? (
+        <div class="ct-buttons">
+          <button
+            data-action="sonar"
+            aria-pressed={sonar}
+            disabled={d.charges < 3 || off}
+            onClick={() => ping(!sonar)}
+          >
+            声呐 {d.charges}/3
+          </button>
+          <button
+            data-action="dig"
+            class="ct-go"
+            disabled={at < 0 || off}
+            onClick={() => choose(at)}
+          >
+            {sonar ? "扫描" : "开挖"} {aim}
+          </button>
+        </div>
+      ) : null}
+      {attack && d.scan.length > 0 && (
+        <p class="ct-caption">亮区剩 {d.count} 处信号 · 每挖空一次充一格</p>
+      )}
+      {ready && note?.b === "text" && <p>{note.text}</p>}
+    </>
+  );
+}
+const components: Record<string, typeof TwentyOne> = {
+  treasure: Treasure,
+  blackjack: TwentyOne,
+  oldmaid: Ghost,
+  gofish: Fish,
+  yacht: Yacht,
+  shutbox: Shut,
+  sevens: Follow,
+  crazy8: Follow,
+};
 export function StrategyCards(p: Table) {
-  const Component =
-    (
-      {
-        "m-blackjack": TwentyOne,
-        "m-oldmaid": Ghost,
-        "m-yacht": Yacht,
-        "m-shutbox": Shut,
-        "m-gofish": Fish,
-      } as Record<string, typeof TwentyOne>
-    )[p.id] || Follow;
-  return <Component {...p} />;
+  const name = p.id.slice(2),
+    Component = components[name],
+    log = p.v.blocks.find((b) => b.b === "log");
+  return (
+    <div class={"ct ct-" + name} data-cardgame={name}>
+      <div class="ct-emblem">
+        <Emblem game={name} />
+      </div>
+      <Component {...p} />
+      {!!log?.lines.length && (
+        <div class="ct-caption" aria-live="polite">
+          {log.lines.slice(0, 2).map((t) => (
+            <p>{t}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

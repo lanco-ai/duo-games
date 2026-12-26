@@ -52,7 +52,40 @@ function park(g: G, W: number, time: number) {
       90,
       0.95,
     );
+  // Hand-painted balloon with a suspended wicker basket above the valley.
+  g.save();
+  g.translate(79 + Math.sin(time / 4200) * 25, 193 + Math.sin(time / 1500) * 9);
+  g.strokeStyle = "#814457";
+  g.lineWidth = 2;
+  g.fillStyle = "#fe7272";
+  g.beginPath();
+  g.moveTo(-11, 43);
+  g.bezierCurveTo(-91, -19, -18, -75, 27, -39);
+  g.bezierCurveTo(61, -9, 37, 19, 12, 43);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = "#fff0aa";
+  g.beginPath();
+  g.moveTo(-6, 42);
+  g.bezierCurveTo(-51, -33, 1, -85, 17, -24);
+  g.bezierCurveTo(24, 0, 16, 18, 6, 42);
+  g.fill();
+  g.stroke();
+  g.beginPath();
+  g.moveTo(-11, 43);
+  g.lineTo(-7, 60);
+  g.lineTo(7, 60);
+  g.lineTo(12, 43);
+  g.stroke();
+  g.fillStyle = "#da8840";
+  g.fillRect(-11, 56, 22, 12);
+  g.strokeRect(-11, 56, 22, 12);
+  heart(g, 4, -6, 11, "#ff6476", INK);
+  g.restore();
   hills(g, W, 500, 70);
+  for (let i = 0; i < 6; i++)
+    tree(g, 29 + i * 59, 485 + Math.sin(i) * 19, 0.64);
   tree(g, 40, 560, 1.1);
   tree(g, 320, 556, 0.9);
   ground(g, W, "#6FCB45", "#A8703F");
@@ -224,41 +257,37 @@ export function drawBounceScene(
     stage
   ](g, W, time);
 }
-/** Top HUD: big combo and the milestone track toward 10 / 25 / 50. */
+/** Leave the centre clear for the opening serve. */
 export function drawBounceHud(
   g: G,
-  W: number,
+  _w: number,
   combo: number,
   best: number,
   bump: number,
 ) {
-  const night = combo >= 30;
-  g.textAlign = "center";
-  g.font = `${44 + bump * 14}px "DuoDisplay", sans-serif`;
-  g.lineWidth = 6;
-  g.strokeStyle = night ? "#1B1A3F" : "#FFFFFF";
-  g.strokeText(String(combo), W / 2, 62);
-  g.fillStyle = combo >= 10 ? "#FF4D6A" : "#5B3A26";
-  g.fillText(String(combo), W / 2, 62);
-  g.font = '13px "DuoDisplay", sans-serif';
-  g.fillStyle = night ? "#FFFFFF" : "#6B4F3A";
-  g.fillText("连击", W / 2, 80);
-  // Milestone track.
-  const x0 = 40,
-    x1 = W - 40,
-    y = 98,
-    goal = 50,
-    k = Math.min(1, Math.max(combo, 0) / goal);
-  g.fillStyle = "rgba(255,255,255,.55)";
+  g.save();
+  g.translate(74, 35);
+  g.scale(1 + bump * 0.08, 1 + bump * 0.08);
+  g.fillStyle = "#332649d9";
   g.beginPath();
-  g.roundRect(x0, y - 4, x1 - x0, 8, 4);
+  g.roundRect(-61, -21, 122, 48, 15);
   g.fill();
-  g.fillStyle = "#FF8FB1";
-  g.beginPath();
-  g.roundRect(x0, y - 4, (x1 - x0) * k, 8, 4);
-  g.fill();
-  for (const m of [10, 25, 50]) {
-    const mx = x0 + ((x1 - x0) * m) / goal;
-    star(g, mx, y, 9, best >= m ? "#FFD23F" : "#FFFFFF", INK);
-  }
+  g.fillStyle = "#fff2d3";
+  g.font = 'bold 16px "DuoDisplay",sans-serif';
+  g.textAlign = "left";
+  g.fillText(combo + " 连击", -48, 1);
+  for (let i = 0; i < 3; i++)
+    star(
+      g,
+      8 + i * 19,
+      -5,
+      8,
+      best >= [10, 25, 50][i] ? "#ffd84a" : "#fff7e3",
+      INK,
+    );
+  g.fillStyle = "#786587";
+  g.fillRect(-47, 11, 94, 5);
+  g.fillStyle = "#88edc6";
+  g.fillRect(-47, 11, 94 * Math.min(1, combo / 50), 5);
+  g.restore();
 }

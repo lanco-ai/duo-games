@@ -25,11 +25,14 @@ const LOOKALIKE: [string, string][] = [
   ["未", "末"], ["己", "已"], ["戊", "戌"], ["日", "曰"], ["人", "入"], ["土", "士"], ["天", "夭"],
   ["大", "太"], ["王", "玉"], ["田", "由"], ["木", "本"], ["刀", "力"], ["鸟", "乌"], ["贝", "见"],
   ["千", "干"], ["午", "牛"], ["白", "自"], ["今", "令"], ["免", "兔"], ["拔", "拨"], ["辩", "辨"],
-  ["候", "侯"], ["析", "折"], ["壁", "璧"], ["密", "蜜"], ["汨", "汩"], ["崇", "祟"], ["孑", "子"],
+  ["候", "侯"], ["析", "折"], ["壁", "璧"], ["密", "蜜"], ["青", "清"], ["崇", "祟"], ["孑", "子"],
 ];
 const HZ_WIN = 5,
   HZ_ROUNDS = 9;
 interface HZ extends MiniState {
+  extras:number[];
+  found:[number[],number[]];
+  miss:[number,number];
   round: number;
   pair: number;
   odd: number;
@@ -43,13 +46,15 @@ function hzDeal(s: HZ) {
   s.pair = Math.floor(rand(s) * LOOKALIKE.length);
   s.odd = Math.floor(rand(s) * hzWidth(s.round)**2);
   s.flip = rand(s) < 0.5;
+  s.found=[[],[]];s.miss=[-1,-1];
+  s.extras=shuffle(s,Array.from({length:hzWidth(s.round)**2},(_,i)=>i).filter(i=>i!==s.odd)).slice(0,s.round<3?0:s.round<6?1:2);
   s.locked = [false, false];
 }
 const hzOver = (s: HZ) => Math.max(...s.score) >= HZ_WIN || s.round > HZ_ROUNDS;
 export const hanzi: MiniDef<HZ> = {
   id: "m-hanzi",
   init(seed) {
-    const s: HZ = { r: seed, round: 1, pair: 0, odd: 0, flip: false, locked: [false, false], score: [0, 0], last: "" };
+    const s: HZ = {extras:[],found:[[],[]],miss:[-1,-1], r: seed, round: 1, pair: 0, odd: 0, flip: false, locked: [false, false], score: [0, 0], last: "" };
     hzDeal(s);
     return s;
   },
@@ -58,7 +63,8 @@ export const hanzi: MiniDef<HZ> = {
       live = !over && !s.locked[seat],
       [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
     return {
-      status: over ? "比完了" : s.locked[seat] ? "点错了，这一轮等 TA" : "满屏一样的字里藏着一个不一样的，快点它",
+      ink:{need:s.extras.length+1,found:s.found[seat],rival:s.found[other(seat)].length,miss:s.miss[other(seat)]},
+      status: over ? "比完了" : s.locked[seat] ? "误盖了印，这一轮等 TA" : s.locked[other(seat)]?"TA 盖错了 · 慢慢找齐就得分":`找齐 ${s.extras.length+1} 个异字 · 误盖就让出本轮`,
       turn: null,
       score: s.score,
       scoreLabel: `先找到 ${HZ_WIN} 个`,
@@ -69,7 +75,7 @@ export const hanzi: MiniDef<HZ> = {
           cols: hzWidth(s.round),
           cmd: "tap",
           shape: "square",
-          cells: Array.from({ length: hzWidth(s.round)**2 }, (_, i): Cell => ({ t: i === s.odd ? b : a, ...(live ? { on: 1 as const } : {}) })),
+          cells: Array.from({ length: hzWidth(s.round)**2 }, (_, i): Cell => ({ t: i === s.odd || s.extras.includes(i) ? b : a, ...(live&&!s.found[seat].includes(i) ? { on: 1 as const } : {}) })),
         },
         ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
       ],
@@ -80,11 +86,14 @@ export const hanzi: MiniDef<HZ> = {
     if (s.locked[seat]) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, hzWidth(s.round)**2),
       [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
-    if (i === s.odd) {
+    if (i === s.odd||s.extras.includes(i)) {
+      if(s.found[seat].includes(i))bad();
+      s.found[seat].push(i);
+      if(s.found[seat].length<=s.extras.length)return;
       s.score[seat]++;
       s.last = `上一轮 ${who(seat)} 先找到了：满屏「${a}」里的「${b}」`;
     } else {
-      s.locked[seat] = true;
+      s.miss[seat]=i; s.locked[seat] = true;
       if (!s.locked[other(seat)]) return;
       s.last = `上一轮两人都点错了，藏着的是「${b}」`;
     }
@@ -94,7 +103,8 @@ export const hanzi: MiniDef<HZ> = {
   end: (s) => (hzOver(s) ? winner("汉字找茬", lead(s.score), s.score) : null),
   bot(s, seat) {
     if (hzOver(s) || s.locked[seat]) return null;
-    return ["tap", { i: rand(s) < 0.75 ? s.odd : Math.floor(rand(s) * hzWidth(s.round)**2) }];
+    const remaining=[s.odd,...s.extras].filter(i=>!s.found[seat].includes(i));
+    return ["tap",{i:rand(s)<.86?remaining[0]:pick(s,Array.from({length:hzWidth(s.round)**2},(_,i)=>i).filter(i=>!s.found[seat].includes(i)))}];
   },
 };
 
@@ -120,6 +130,11 @@ const PIECES: [string, number[][]][] = [
   ["九宫", [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]],
 ];
 interface BB extends MiniState {
+  cargoRound:number;
+  stars:number[];
+  loan:number;
+  carry:number;
+  pass:number;
   board: (Seat | null)[];
   offer: number[];
   sel: number;
@@ -136,13 +151,20 @@ const bbFits = (s: BB, piece: number, at: number) => {
 const bbSpots = (s: BB, piece: number) => s.board.map((_, i) => (bbFits(s, piece, i) ? i : -1)).filter((i) => i >= 0);
 function bbDeal(s: BB) {
   s.offer = [0, 1, 2].map(() => Math.floor(rand(s) * PIECES.length));
+  if(s.loan>=0)s.offer[2]=s.loan;
   s.sel = -1;
+  s.carry=-1;
+  // Bonus cells only move after both pilots have had a turn.
+  if(s.cargoRound%2===1||!s.stars.length){
+    const free=s.board.flatMap((v,i)=>v===null&&i>=8&&i<56?[i]:[]);
+    s.stars=shuffle(s,free).slice(0,s.cargoRound<7?3:s.cargoRound<15?2:1);
+  }
   if (!s.offer.some((k) => bbSpots(s, k).length)) s.stuck = s.turn;
 }
 export const blockduo: MiniDef<BB> = {
   id: "m-blockduo",
   init(seed) {
-    const s: BB = { r: seed, board: Array(BN * BN).fill(null), offer: [], sel: -1, turn: (seed % 2) as Seat, score: [0, 0], stuck: null, log: [] };
+    const s: BB = {cargoRound:1,stars:[],loan:-1,carry:-1,pass:0,r:seed, board: Array(BN * BN).fill(null), offer: [], sel: -1, turn: (seed % 2) as Seat, score: [0, 0], stuck: null, log: [] };
     bbDeal(s);
     return s;
   },
@@ -185,6 +207,7 @@ export const blockduo: MiniDef<BB> = {
     }
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
+      cargo:{round:s.cargoRound,stars:s.stars,loan:s.loan>=0,shapes:s.offer.map(k=>PIECES[k][1]),carry:s.carry},
       status: over ? (s.stuck === seat ? "你的三块都放不下了" : "TA 的三块都放不下了") : mine ? "轮到你放" : "等 TA 放…",
       turn: over ? null : s.turn,
       score: s.score,
@@ -195,10 +218,16 @@ export const blockduo: MiniDef<BB> = {
   act(s, seat, cmd, p) {
     if (s.stuck !== null) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if(cmd==="pass"){
+      const v=idx(p?.v,3);
+      if(v===s.sel)bad();
+      s.carry=v===s.carry?-1:v;
+      return;
+    }
     if (cmd === "pick") {
       const n = idx(p?.v, 3);
       if (!bbSpots(s, s.offer[n]).length) bad();
-      s.sel = n;
+      if(s.carry===n)s.carry=-1; s.sel = n;
       return;
     }
     if (cmd !== "place" || s.sel < 0) bad();
@@ -207,22 +236,29 @@ export const blockduo: MiniDef<BB> = {
     if (!bbFits(s, k, at)) bad();
     const r0 = Math.floor(at / BN),
       c0 = at % BN;
-    for (const [r, c] of PIECES[k][1]) s.board[(r0 + r) * BN + c0 + c] = seat;
+    const filled=PIECES[k][1].map(([r,c])=>(r0+r)*BN+c0+c);
+    for(const i of filled)s.board[i]=seat;
+    const gems=s.stars.filter(i=>filled.includes(i)).length;
+    s.stars=s.stars.filter(i=>!filled.includes(i));
+    const linked=s.sel===2&&s.loan>=0;
+    if(linked){s.score[other(seat)]+=2;s.pass++}
+    s.loan=s.carry<0?-1:s.offer[s.carry];
     const rows = [...Array(BN).keys()].filter((r) => [...Array(BN).keys()].every((c) => s.board[r * BN + c] !== null)),
       cols = [...Array(BN).keys()].filter((c) => [...Array(BN).keys()].every((r) => s.board[r * BN + c] !== null));
     for (const r of rows) for (let c = 0; c < BN; c++) s.board[r * BN + c] = null;
     for (const c of cols) for (let r = 0; r < BN; r++) s.board[r * BN + c] = null;
     const lines = rows.length + cols.length,
-      got = PIECES[k][1].length + lines * 10 * lines;
+      got = PIECES[k][1].length + lines * 10 * lines+gems*(s.cargoRound<7?2:s.cargoRound<15?4:8)+(linked?3:0);
     s.score[seat] += got;
-    s.log.push(`${who(seat)}放了${PIECES[k][0]}${lines ? `，消了 ${lines} 行` : ""}，得 ${got} 分`);
+    s.cargoRound++;
+    s.log.push(`${linked?"接力 +3 / +2 · ":""}${gems?"采到 "+gems+" 星 · ":""}${who(seat)}放了${PIECES[k][0]}${lines ? `，消了 ${lines} 行` : ""}，得 ${got} 分`);
     s.turn = other(seat);
     bbDeal(s);
   },
   end: (s) =>
     s.stuck === null
       ? null
-      : winner("方块消消", lead(s.score), s.score, [`${who(s.stuck)}最后放不下了`]),
+      : winner("方块消消", lead(s.score), s.score, [`${who(s.stuck)}最后放不下了`,`双方接力 ${s.pass} 次`]),
   bot(s, seat) {
     if (s.stuck !== null || s.turn !== seat) return null;
     if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbSpots(s, k).length > 0) }];
@@ -235,6 +271,9 @@ const AN = 6;
 const ARW = ["⬆️", "➡️", "⬇️", "⬅️"];
 const STEP = [-AN, 1, AN, -1];
 interface AR extends MiniState {
+  wave:number;
+  waiting:[number,number];
+  chains:number;
   scan:[number,number];
   probe:[number,number];
   arrow: ({ d: number; s: Seat } | null)[];
@@ -259,20 +298,26 @@ const arFree = (s: AR, i: number) => {
   const a = s.arrow[i];
   return !!a && arPath(i, a.d).every((j) => !s.arrow[j]);
 };
+function arWave(s:AR){
+    s.wave++;
+    s.scan=s.wave===3?[1,1]:[2,2];s.probe=[-1,-1];s.waiting=[-1,-1];
+    // Each new arrow points along a clear line to the edge, so removing
+    // them newest first always works: the board can always be cleared.
+    for (const i of shuffle(s, [...s.arrow.keys()])) {
+      if (s.total - s.gone >= [0,14,19,24][s.wave]) break;
+      const ds = shuffle(s, [0, 1, 2, 3]).filter((d) => arPath(i, d).every((j) => !s.arrow[j]));
+      if (!ds.length) continue;
+      if(s.wave>1)ds.sort((a,b)=>arPath(i,b).length-arPath(i,a).length);
+      s.arrow[i] = { d: ds[0], s: (s.total % 2) as Seat };
+      s.total++;
+    }
+}
 const arOver = (s: AR) => s.gone >= s.total || s.hits >= AR_HITS;
 export const arrows: MiniDef<AR> = {
   id: "m-arrows",
   init(seed) {
-    const s: AR = { r: seed, scan:[2,2],probe:[-1,-1], arrow: Array(AN * AN).fill(null), hits: 0, gone: 0, total: 0, last: "" };
-    // Each new arrow points along a clear line to the edge, so removing
-    // them newest first always works: the board can always be cleared.
-    for (const i of shuffle(s, [...s.arrow.keys()])) {
-      if (s.total >= 22) break;
-      const ds = shuffle(s, [0, 1, 2, 3]).filter((d) => arPath(i, d).every((j) => !s.arrow[j]));
-      if (!ds.length) continue;
-      s.arrow[i] = { d: ds[0], s: (s.total % 2) as Seat };
-      s.total++;
-    }
+    const s: AR = {wave:0,waiting:[-1,-1],chains:0, r: seed, scan:[2,2],probe:[-1,-1], arrow: Array(AN * AN).fill(null), hits: 0, gone: 0, total: 0, last: "" };
+    arWave(s);
     return s;
   },
   view(s, seat) {
@@ -282,10 +327,12 @@ export const arrows: MiniDef<AR> = {
         ? s.gone >= s.total
           ? "箭头全都飞出去了！"
           : "撞了太多次"
-        : "让所有箭飞出边界，先移走挡路的箭",
+        : "点自己的箭 · 被挡时可联飞待命",
       turn: null,
+      round:s.wave,
+      flock:{wave:s.wave,waiting:s.waiting,chains:s.chains,remaining:s.total-s.gone},
       scan:s.scan[seat],probe:s.probe[seat],
-      scoreLabel: `飞走 ${s.gone} / ${s.total} · 撞了 ${s.hits} / ${AR_HITS} 次`,
+      scoreLabel: `飞走 ${s.gone} 支 · 撞 ${s.hits} / ${AR_HITS}`,
       blocks: [
         {
           b: "grid",
@@ -301,7 +348,7 @@ export const arrows: MiniDef<AR> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (arOver(s) || (cmd !== "pull"&&cmd!=="scan")) bad();
+    if (arOver(s) || !["pull","scan","link"].includes(cmd)) bad();
     const i = idx(p?.i, AN * AN),
       a = s.arrow[i];
     if (!a || a.s !== seat) bad();
@@ -311,11 +358,26 @@ export const arrows: MiniDef<AR> = {
       s.probe[seat]=i;
       return;
     }
+    if(cmd==="link"){
+      if(arFree(s,i))bad();
+      s.waiting[seat]=s.waiting[seat]===i?-1:i;
+      return;
+    }
     s.probe[seat]=-1;
     if (arFree(s, i)) {
       s.arrow[i] = null;
       s.gone++;
+      if(s.waiting[seat]===i)s.waiting[seat]=-1;
       s.last = `${who(seat)}拔走了一个`;
+      // A queued dart takes off only after its owner has explicitly armed it.
+      let pilot=other(seat);
+      while(s.waiting[pilot]>=0&&arFree(s,s.waiting[pilot])){
+        s.arrow[s.waiting[pilot]]=null;
+        s.waiting[pilot]=s.probe[pilot]=-1;
+        s.gone++;s.chains++;
+        s.last="双人连飞！";pilot=other(pilot);
+      }
+      if(s.gone===s.total&&s.wave<3)arWave(s);
     } else {
       s.hits++;
       s.last = `${who(seat)}的箭头撞上了，还能撞 ${AR_HITS - s.hits} 次`;
@@ -323,7 +385,7 @@ export const arrows: MiniDef<AR> = {
   },
   end: (s) =>
     arOver(s)
-      ? together("拔箭头", s.gone >= s.total ? "全部清空" : `清掉 ${s.gone} / ${s.total}`, [`撞了 ${s.hits} 次`], {
+      ? together("拔箭头", s.gone >= s.total ? "全部清空" : `清掉 ${s.gone} / ${s.total}`, [`第 ${s.wave} 关 · 连飞 ${s.chains} 次 · 撞了 ${s.hits} 次`], {
           done: s.gone >= s.total ? 1 : 0,
         })
       : null,
@@ -474,6 +536,8 @@ const SPECTRA: [string, string][] = [
 ];
 const WV_ROUNDS = 6;
 interface WV extends MiniState {
+  echo:string|null;
+  chances:number;
   round: number;
   spec: number[];
   target: number;
@@ -487,13 +551,13 @@ const wvPoints = (d: number) => (d <= 5 ? 4 : d <= 12 ? 3 : d <= 22 ? 2 : d <= 3
 function wvSetup(s: WV) {
   s.target = Math.floor(rand(s) * 101);
   s.clue = null;
-  s.guess = null;
+  s.guess = null; s.echo=null;
 }
 const wvOver = (s: WV) => s.round > WV_ROUNDS;
 export const wavelength: MiniDef<WV> = {
   id: "m-wavelength",
   init(seed) {
-    const s: WV = { r: seed, round: 1, spec: [], target: 0, clue: null, guess: null, points: 0, log: [] };
+    const s: WV = {echo:null,chances:2,r: seed, round: 1, spec: [], target: 0, clue: null, guess: null, points: 0, log: [] };
     s.spec = shuffle(s, [...SPECTRA.keys()]).slice(0, WV_ROUNDS);
     wvSetup(s);
     return s;
@@ -517,20 +581,24 @@ export const wavelength: MiniDef<WV> = {
       { b: "pair", title: "这一轮的刻度", names: ["0", "100"], left: l, right: r },
       ...(me ? [{ b: "grid" as const, cols: 11, cmd: "none", title: `目标在 ${s.target}`, cells: bar }] : []),
     ];
-    if (me && s.clue === null) blocks.push({ b: "input", cmd: "clue", hint: "说一样东西，让 TA 猜它在哪", max: 12 });
+    const needsEcho=s.guess!==null&&s.echo===null;
+    const limit=s.round<=2?12:s.round<=4?6:3;
+    if (me && s.clue === null) blocks.push({ b: "input", cmd: "clue", hint: "举一个例子，限"+limit+"字", max: limit });
+    if(me&&needsEcho) blocks.push({b:"input",cmd:"echo",hint:"再举个不同的例子",max:limit});
     if (s.clue !== null) blocks.push({ b: "text", text: `「${s.clue}」`, size: "big" });
-    if (!me && s.clue !== null)
+    if (!me && s.clue !== null&&!needsEcho)
       blocks.push({ b: "input", cmd: "guess", hint: `0（${l}）到 100（${r}）`, max: 3, num: true });
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
-      status: me
+      radio:{trial:s.guess,echo:s.echo,chances:s.chances,band:Math.ceil(s.round/2),limit},
+      status: needsEcho?(me?"TA 试调到 "+s.guess+"，请再举一例":"等待 TA 的第二个例子"):me
         ? s.clue === null
           ? `你看得到目标。想一样东西，它在「${l}—${r}」上的位置正好在 ${s.target} 左右`
           : "等 TA 猜位置"
         : s.clue === null
           ? "等 TA 出题"
           : `这个东西在「${l}」到「${r}」之间的哪里？`,
-      turn: s.clue === null ? giver : other(giver),
+      turn: s.clue === null||needsEcho ? giver : other(giver),
       round: s.round,
       score: [s.points, s.points],
       scoreLabel: "一起的分数",
@@ -540,19 +608,32 @@ export const wavelength: MiniDef<WV> = {
   act(s, seat, cmd, p) {
     if (wvOver(s)) bad();
     const giver = wvGiver(s);
+    const limit=s.round<=2?12:s.round<=4?6:3;
+    if(cmd==="echo"){
+      if(seat!==giver||s.guess===null||s.echo!==null)bad();
+      const clue=words(p?.text,limit);
+      if(!bare(clue)||/[0-9]/.test(clue)||bare(clue)===bare(s.clue!))bad();
+      s.echo=clue;return;
+    }
     if (cmd === "clue") {
       if (seat !== giver) bad("NOT_YOUR_TURN");
       if (s.clue !== null) bad();
-      const clue = words(p?.text, 12);
-      if (!bare(clue) || /^[0-9]+$/.test(bare(clue))) bad();
+      const clue = words(p?.text, limit);
+      if (!bare(clue) || /[0-9]/.test(clue)) bad();
       s.clue = clue;
       return;
     }
-    if (cmd !== "guess") bad();
+    if ((cmd !== "guess"&&cmd!=="tune")||(s.guess!==null&&s.echo===null)) bad();
     if (seat === giver) bad("NOT_YOUR_TURN");
     if (s.clue === null) bad();
-    const g = Number(bare(words(p?.text, 4)));
+    const digits=words(p?.text,3);
+    if(!/^\d+$/.test(digits))bad();
+    const g=Number(digits);
     if (!Number.isInteger(g) || g < 0 || g > 100) bad();
+    if(cmd==="tune"){
+      if(!s.chances||s.guess!==null)bad();
+      s.chances--;s.guess=g;return;
+    }
     const got = wvPoints(Math.abs(g - s.target));
     s.points += got;
     s.log.push(`「${s.clue}」：猜 ${g}，目标 ${s.target}，得 ${got} 分`);
@@ -564,7 +645,8 @@ export const wavelength: MiniDef<WV> = {
   bot(s, seat) {
     if (wvOver(s)) return null;
     const giver = wvGiver(s);
-    if (s.clue === null) return seat === giver ? ["clue", { text: `像 ${s.target} 那样` }] : null;
+    if (s.clue === null) return seat === giver ? ["clue", { text:s.target>50?"热汤":"雪糕" }] : null;
+    if(s.guess!==null&&s.echo===null)return seat===giver?["echo",{text:"月亮"}]:null;
     return seat === giver ? null : ["guess", { text: String(Math.max(0, Math.min(100, s.target + Math.floor(rand(s) * 31) - 15))) }];
   },
 };

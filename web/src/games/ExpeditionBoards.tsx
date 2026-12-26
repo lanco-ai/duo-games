@@ -1,0 +1,697 @@
+import { useRef, useState } from "preact/hooks";
+import type { JSX } from "preact";
+import type { Expedition } from "../../../shared/mini/expedition";
+import type { Cell } from "../../../shared/mini/kit";
+import type { Grid, Game } from "./StrategyTables";
+import { Icon, Crown, Jewel, Vista, ranks, names } from "./ExpeditionArt";
+import "./expedition.css";
+
+type Props = Game & { grids: Grid[]; scene: Expedition };
+type Event = JSX.TargetedPointerEvent<HTMLButtonElement>;
+type Reading = { removed: number[]; gain: number; liberties: number };
+const space = (i: number, w: number) =>
+  String.fromCharCode(65 + (i % w)) + (1 + Math.floor(i / w));
+const fieldName = (c: Cell, name: string) => {
+  if (!c.k)
+    return c.t === "🏠"
+      ? "兽穴"
+      : c.t === "🕳️"
+        ? "陷阱"
+        : c.dim
+          ? "海面"
+          : "空位";
+  if (name === "darkchess")
+    return c.k === "c" ? "暗子" : (c.k === "a" ? "红" : "黑") + c.t;
+  if (name === "isolation") return c.k === "a" ? "企鹅" : "北极熊";
+  if (name === "breakthrough") return c.k === "a" ? "兔队" : "熊队";
+  return (
+    (c.k === "a" ? "粉方" : "蓝方") +
+    (name === "jungle" ? names[ranks.indexOf(c.t!)] : c.t ? "王" : "子")
+  );
+};
+function line(cells: Cell[], at: number, owner: string) {
+  return [
+    [0, 1],
+    [1, 0],
+    [1, 1],
+    [1, -1],
+  ]
+    .map(([dr, dc]) => {
+      const run = [at];
+      for (const sign of [-1, 1]) {
+        let r = Math.floor(at / 11),
+          c = at % 11;
+        while (true) {
+          r += sign * dr;
+          c += sign * dc;
+          if (
+            r < 0 ||
+            r > 10 ||
+            c < 0 ||
+            c > 10 ||
+            cells[r * 11 + c].k !== owner
+          )
+            break;
+          run.push(r * 11 + c);
+        }
+      }
+      return run;
+    })
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+export function ExpeditionBoards(props: Props) {
+  const { id, scene, v } = props,
+    name = id.slice(2);
+  const rule = v.blocks.find((b) => b.b === "text");
+  return (
+    <div
+      class={"ex-game ex-" + name}
+      data-stage={scene.stage}
+      data-expedition={name}
+    >
+      <div class="ex-head">
+        <Vista name={name} />
+        <div class="ex-state">
+          <b>{scene.title}</b>
+          <span aria-label={"阶段 " + (scene.stage + 1)}>
+            {[0, 1, 2].map((n) => (
+              <i class={n <= scene.stage ? "done" : ""} />
+            ))}
+          </span>
+        </div>
+        <div>{scene.rule}</div>
+      </div>
+      <div class="ex-event" aria-live="polite">
+        {scene.event}
+      </div>
+      {name === "quarto" ? (
+        <Hall {...props} key={scene.hand} />
+      ) : (
+        <Arena {...props} name={name} />
+      )}
+      <details>
+        <summary>展开基本规则</summary>
+        <p>{rule?.b === "text" ? rule.text : ""}</p>
+      </details>
+    </div>
+  );
+}
+
+function Arena({
+  name,
+  grids,
+  scene,
+  v,
+  seat,
+  off,
+  act,
+}: Props & { name: string }) {
+  const { cols: w, cells, cmd } = grids[0],
+    mine = seat ? "b" : "a",
+    active = v.turn === seat;
+  const [at, set] = useState(-1),
+    [held, setHeld] = useState(-1),
+    [hover, setHover] = useState(-1);
+  const drag = useRef<{
+    pointer: number;
+    start: number;
+    x: number;
+    y: number;
+    travel: boolean;
+  } | null>(null);
+  const skip = useRef(false);
+  const routes = scene.routes,
+    from = held < 0 ? (scene.source ?? -1) : held,
+    moves = routes?.[from] ?? [];
+  const linking = scene.links?.[at] ?? [];
+  const choose = (i: number) => {
+    if (off || !cells[i].on) return;
+    if ((!routes || cells[i].k === "c") && i !== at) {
+      set(i);
+      return;
+    }
+    set(-1);
+    void act(cmd, { i });
+  };
+  const board = useRef<HTMLDivElement>(null);
+  const locate = (e: Event) => {
+    const el = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest<HTMLElement>("[data-index]");
+    return el && board.current?.contains(el) ? Number(el.dataset.index) : -1;
+  };
+  const start = (e: Event, i: number) => {
+    if (!e.isPrimary || e.button !== 0 || !routes?.[i]?.length || off) return;
+    skip.current = false;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = {
+      pointer: e.pointerId,
+      start: i,
+      x: e.clientX,
+      y: e.clientY,
+      travel: false,
+    };
+  };
+  const move = (e: Event) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointer) return;
+    if (!d.travel && Math.hypot(d.x - e.clientX, d.y - e.clientY) < 7) return;
+    d.travel = true;
+    const rect = board.current!.getBoundingClientRect();
+    board.current!.style.setProperty(
+      "--finger-x",
+      e.clientX - rect.left + "px",
+    );
+    board.current!.style.setProperty("--finger-y", e.clientY - rect.top + "px");
+    const i = locate(e);
+    setHeld(d.start);
+    setHover(routes?.[d.start]?.includes(i) ? i : -1);
+  };
+  const end = (e: Event, cancel = false) => {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.pointer) return;
+    drag.current = null;
+    setHeld(-1);
+    setHover(-1);
+    if (!d.travel || cancel) return;
+    skip.current = true;
+    window.setTimeout(() => (skip.current = false), 360);
+    const i = locate(e);
+    if (!off && routes?.[d.start]?.includes(i)) {
+      set(-1);
+      void act(cmd, { from: d.start, i });
+    }
+  };
+  const capture = name === "capturego",
+    six = name === "connect6",
+    ice = name === "isolation",
+    dark = name === "darkchess";
+  const forecast = v as typeof v & {
+    reading?: Record<number, Reading>;
+    floes?: Record<number, [number, number]>;
+  };
+  const verdict = forecast.reading?.[at],
+    freedom = forecast.floes?.[at];
+  const row = six && at >= 0 ? line(cells, at, mine) : [],
+    block = six && at >= 0 ? line(cells, at, seat ? "a" : "b").length - 1 : 0;
+  const highlighted =
+    verdict?.removed ??
+    (six
+      ? row
+      : dark
+        ? linking
+        : name === "checkers"
+          ? moves
+              .filter((i) => Math.abs(i - from) >= 14)
+              .map((i) => (i + from) / 2)
+          : []);
+  const captures = moves.filter((i) => cells[i].k);
+  const label = at < 0 ? "" : space(at, w) + " · ";
+  let note =
+    from < 0
+      ? "拖动亮边棋子，或点选后走子"
+      : moves.length +
+        " 个落点" +
+        (captures.length ? "，可吃 " + captures.length + " 枚" : "");
+  if (!active) note = "等待对方行动";
+  else if (capture)
+    note = verdict
+      ? label +
+        "吃 " +
+        verdict.removed.length +
+        " 子 / 得 " +
+        verdict.gain +
+        " 分 / 剩 " +
+        verdict.liberties +
+        " 气"
+      : (seat ? "蓝方" : "粉方") + " · 点交叉口试算提子与气";
+  else if (six)
+    note =
+      at < 0
+        ? (seat ? "蓝方" : "粉方") + " · 选点后可微调"
+        : label +
+          row.length +
+          " 连" +
+          (block >= 3 ? " · 拦下 " + block + " 子" : "") +
+          (scene.marks.includes(at) ? " · 牵制" : "");
+  else if (ice)
+    note = freedom
+      ? label + "你还可走 " + freedom[0] + " 格，TA 有 " + freedom[1] + " 格"
+      : (seat ? "北极熊" : "企鹅") + " · 选冰块看双方后路";
+  else if (dark)
+    note = linking.length
+      ? "再点一次，点亮 " + linking.length + " 枚"
+      : from < 0
+        ? "试点一枚暗子，或拖动己方明子"
+        : "可吃 " + captures.length + " 枚 · 点原处取消";
+  else if (name === "checkers" && highlighted.length)
+    note = "必跳吃 · 金圈是会被跳过的棋子";
+  else if (
+    name === "breakthrough" &&
+    moves.some((i) => Math.abs(i - from) === 12)
+  )
+    note = "双箭头落点能直冲两格";
+  else if (name === "breakthrough" && from < 0) {
+    const front = (k: string) =>
+      Math.min(
+        ...cells.map((c, i) =>
+          c.k !== k ? 6 : k === "a" ? Math.floor(i / 6) : 5 - Math.floor(i / 6),
+        ),
+      );
+    note =
+      (seat ? "熊队 ↓" : "兔队 ↑") +
+      " · 距底线你 " +
+      front(mine) +
+      " 排，TA " +
+      front(seat ? "a" : "b") +
+      " 排";
+  } else if (name === "jungle" && from < 0)
+    note = (seat ? "蓝方 ↓" : "粉方 ↑") + " · 拖动动物，大吃小，鼠吃象";
+  const canTry = !routes || (dark && at >= 0);
+  const adjust = (offset: number) => {
+    if (at < 0) return -1;
+    let i = at;
+    do {
+      const j = i + offset;
+      if (
+        !cells[j] ||
+        (Math.abs(offset) === 1 && Math.floor(j / w) !== Math.floor(i / w))
+      )
+        return -1;
+      i = j;
+    } while (!cells[i].on);
+    return i;
+  };
+  return (
+    <>
+      <div
+        class="ex-board"
+        ref={board}
+        style={{ "--cols": w }}
+        data-field={name}
+      >
+        {cells.map((c, i) => {
+          const marked = scene.marks.includes(i),
+            extra = scene.secondary?.includes(i),
+            last = scene.last?.includes(i),
+            target = moves.includes(i);
+          const place = i === at && (capture || six),
+            k = place ? mine : c.k;
+          const path = (ice && c.on) || target;
+          const ground =
+            name === "jungle"
+              ? c.bg === "#bfe3f5"
+                ? "water"
+                : c.t === "🏠"
+                  ? "den"
+                  : c.t === "🕳️"
+                    ? "trap"
+                    : "grass"
+              : name === "checkers"
+                ? (Math.floor(i / w) + (i % w)) % 2
+                  ? "black"
+                  : "ivory"
+                : ice
+                  ? c.dim
+                    ? "water"
+                    : "floe"
+                  : "";
+          const edge =
+            name === "breakthrough"
+              ? i < w
+                ? "north"
+                : i >= 30
+                  ? "south"
+                  : ""
+              : "";
+          const norm = name === "jungle" && c.k ? ranks.indexOf(c.t!) + 1 : 0;
+          const draggable = !!routes?.[i]?.length;
+          const who = fieldName(c, name);
+          return (
+            <button
+              key={i}
+              class={[
+                "ex-cell",
+                ground,
+                edge,
+                marked ? "mark" : "",
+                extra ? "ray" : "",
+                last ? "trail" : "",
+                draggable ? "drag" : "",
+                target && c.k ? "attack" : "",
+                highlighted.includes(i) ? "hot" : "",
+                from === i ? "origin" : "",
+                i === at || hover === i ? "picked" : "",
+              ].join(" ")}
+              aria-label={
+                space(i, w) +
+                " " +
+                who +
+                (marked ? " 特殊格" : "") +
+                (c.on ? " 可选" : "")
+              }
+              disabled={off || !c.on}
+              data-index={i}
+              onPointerDown={(e) => {
+                skip.current = false;
+                start(e, i);
+              }}
+              onPointerMove={move}
+              onPointerUp={(e) => end(e)}
+              onPointerCancel={(e) => end(e, true)}
+              onLostPointerCapture={(e) => end(e, true)}
+              onClick={() => {
+                if (!skip.current) choose(i);
+              }}
+            >
+              {ground === "floe" && (
+                <svg class="ex-iceblock" viewBox="0 0 50 50" aria-hidden="true">
+                  <path
+                    d="M3 14L13 6L39 7L47 15V39L39 47H10L3 40Z"
+                    fill="#67c6df"
+                    stroke="#22799e"
+                  />
+                  <path
+                    d="M3 11L13 3L39 4L47 12V32L39 40H10L3 33Z"
+                    fill={marked ? "#ffe1ba" : "#e3fbff"}
+                    stroke="#fff"
+                    stroke-width="2"
+                  />
+                  {marked ? (
+                    <path
+                      d="M20 3L30 17L20 19L27 29L17 41M27 29L40 31"
+                      fill="none"
+                      stroke="#ad4929"
+                      stroke-width="2.6"
+                    />
+                  ) : (
+                    <path
+                      d="M10 15L18 8M17 15L25 8"
+                      stroke="#b3e0f6"
+                      stroke-width="3"
+                      stroke-linecap="round"
+                    />
+                  )}
+                </svg>
+              )}
+              {ground === "den" && (
+                <svg viewBox="0 0 40 40" class="ex-icon">
+                  <path
+                    d="M2 33L10 12L20 5L31 10L39 33Z"
+                    fill="#9e6642"
+                    stroke="#5e3821"
+                    stroke-width="2"
+                  />
+                  <path d="M11 33V22Q20 6 29 22V33Z" fill="#492d27" />
+                </svg>
+              )}
+              {ground === "trap" && <span class="ex-trap" />}
+              {marked && name === "jungle" && (
+                <span class="ex-altar">{extra ? 2 : "◆"}</span>
+              )}
+              {marked && name === "checkers" && (
+                <span class="ex-crest">
+                  <Crown />
+                </span>
+              )}
+              {marked && name === "breakthrough" && (
+                <svg viewBox="0 0 50 50" class="ex-boost" aria-hidden="true">
+                  <path
+                    d="M12 17L25 5L38 17M12 26L25 14L38 26M12 32L25 44L38 32"
+                    fill="none"
+                    stroke="#fff4a1"
+                    stroke-width="4"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              )}
+              {marked && (capture || six) && !k && (
+                <span class="ex-star">{capture ? "" : "✦"}</span>
+              )}
+              {k && (
+                <span
+                  class={
+                    "ex-piece " +
+                    k +
+                    (place ? " trial" : "") +
+                    (last || (dark && marked) ? " just" : "")
+                  }
+                >
+                  <Icon name={name} cell={c} />
+                </span>
+              )}
+              {norm > 0 && <small class={"ex-rank " + c.k}>{norm}</small>}
+              {path && !c.k && (
+                <span
+                  class={
+                    "ex-point" +
+                    (name === "breakthrough" && Math.abs(i - from) === 12
+                      ? seat
+                        ? " dash down"
+                        : " dash"
+                      : "")
+                  }
+                />
+              )}
+            </button>
+          );
+        })}
+        {held >= 0 && (
+          <div aria-hidden="true" class="ex-finger">
+            <span class={"ex-piece " + cells[held].k}>
+              <Icon name={name} cell={cells[held]} />
+            </span>
+          </div>
+        )}
+      </div>
+      <div class="ex-note" aria-live="polite">
+        {note}
+      </div>
+      {active && canTry && (
+        <div class="ex-tools">
+          {six || capture ? (
+            [-1, -w, w, 1].map((d, j) => (
+              <button
+                aria-label={["向左", "向上", "向下", "向右"][j] + "微调"}
+                disabled={off || adjust(d) < 0}
+                onClick={() => set(adjust(d))}
+              >
+                {["←", "↑", "↓", "→"][j]}
+              </button>
+            ))
+          ) : (
+            <button disabled={off || at < 0} onClick={() => set(-1)}>
+              取消
+            </button>
+          )}
+          <button
+            class="ex-confirm"
+            disabled={off || at < 0}
+            onClick={() => choose(at)}
+          >
+            {ice ? "跳过去" : dark ? "确认翻开" : "确认落子"}
+          </button>
+        </div>
+      )}
+      {dark && scene.covered && (
+        <div class="ex-lamps">
+          <b>暗子推算盘</b>
+          {scene.covered.map((pieces, c) => (
+            <div class={c ? "black" : "red"}>
+              {pieces.map((count, i) => (
+                <span class={count === 0 ? "spent" : ""}>
+                  {(c ? "将士象车马砲卒" : "帅仕相俥傌炮兵")[i]}
+                  <small>{count}</small>
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+const jewelName = (n: number) =>
+  (n & 1 ? "蓝" : "粉") +
+  (n & 2 ? "方" : "圆") +
+  (n & 4 ? "空心" : "实心") +
+  (n & 8 ? "有星" : "无星");
+function jewelNumber(c: Cell) {
+  if (!c.t) return -1;
+  return (
+    (c.k === "b" ? 1 : 0) +
+    (/[□■]/.test(c.t) ? 2 : 0) +
+    (/[□○]/.test(c.t) ? 4 : 0) +
+    (c.t.includes("⭐") ? 8 : 0)
+  );
+}
+// Public board only. Preview the lines completed by the proposed gift;
+// a seal removes that reply for this turn.
+function winningGifts(cells: Cell[], n: number, locked: number[]) {
+  if (n < 0) return [];
+  const board = cells.map(jewelNumber);
+  return board.flatMap((v, i) => {
+    if (v >= 0 || locked.includes(i)) return [];
+    const row = i - (i % 4),
+      col = i % 4;
+    const lines = [
+      [row, row + 1, row + 2, row + 3],
+      [col, col + 4, col + 8, col + 12],
+      [0, 5, 10, 15],
+      [3, 6, 9, 12],
+    ];
+    return lines.some(
+      (line) =>
+        line.includes(i) &&
+        line.every((j) => j === i || board[j] >= 0) &&
+        line.reduce(
+          (different, j) => different | (j === i ? 0 : board[j] ^ n),
+          0,
+        ) !== 15,
+    )
+      ? [i]
+      : [];
+  });
+}
+function Hall({ scene, grids, v, act, seat, off }: Props) {
+  const [at, set] = useState(-1),
+    [seal, lock] = useState(-1);
+  const hand = scene.hand!,
+    giving = hand < 0,
+    active = v.turn === seat;
+  const { seals } = scene;
+  const locked = seals?.[seal] ?? scene.marks;
+  const selected = giving ? at : hand;
+  const wins = winningGifts(grids[0].cells, selected, locked);
+  const choose = (i: number) => {
+    if (!active || off) return;
+    if (i !== at) {
+      set(i);
+      return;
+    }
+    set(-1);
+    void act(giving ? "give" : "place", {
+      i,
+      ...(giving && seal >= 0 ? { seal } : {}),
+    });
+  };
+  return (
+    <>
+      <div class="ex-board ex-bench" style={{ "--cols": 4 }}>
+        {grids[0].cells.map((c, i) => {
+          const n = jewelNumber(c),
+            trial = !giving && at === i,
+            blocked = locked.includes(i);
+          return (
+            <button
+              class={
+                "ex-cell " +
+                (trial ? "picked " : "") +
+                (scene.last?.includes(i) ? "trail " : "") +
+                (wins.includes(i) ? "hot " : "") +
+                (blocked ? "sealed" : "")
+              }
+              disabled={off || !active || (!c.on && !seals?.[i])}
+              onClick={() =>
+                giving ? lock(locked.includes(i) ? -1 : i) : choose(i)
+              }
+              aria-label={
+                space(i, 4) +
+                (n < 0
+                  ? blocked
+                    ? "已封印"
+                    : giving && seals?.[i]
+                      ? "封印此处"
+                      : "空格"
+                  : jewelName(n))
+              }
+              data-index={i}
+            >
+              {n >= 0 ? (
+                <Jewel n={n} />
+              ) : trial ? (
+                <Jewel n={hand} />
+              ) : blocked ? (
+                <svg class="ex-lock" viewBox="0 0 32 32">
+                  <path
+                    d="M8 15V10A8 8 0 0 1 24 10V15"
+                    stroke="#ffdd86"
+                    stroke-width="3"
+                    fill="none"
+                  />
+                  <rect
+                    x="4"
+                    y="13"
+                    width="24"
+                    height="16"
+                    rx="4"
+                    fill="#ffdd86"
+                  />
+                  <path d="M16 18V23" stroke="#8b4e40" stroke-width="3" />
+                </svg>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      <div class="ex-hand">
+        {selected >= 0 && <Jewel n={selected} />}
+        <span>
+          {selected < 0
+            ? active
+              ? "从下方挑一颗送给 TA"
+              : "等待 TA 送子"
+            : jewelName(selected) +
+              (giving
+                ? seal >= 0
+                  ? " · 封 " + locked.length + " 格"
+                  : ""
+                : at >= 0
+                  ? " · " + space(at, 4)
+                  : "")}
+        </span>
+      </div>
+      {wins.length > 0 && (
+        <div class="ex-note" aria-live="polite">
+          金圈是{(giving ? active : !active) ? "对方" : "你"}能一手获胜的位置
+        </div>
+      )}
+      {giving && (
+        <div class="ex-board ex-bank" style={{ "--cols": 8 }}>
+          {grids[1].cells.map((c, i) => (
+            <button
+              class={"ex-cell " + (at === i ? "picked" : "")}
+              aria-label={c.dim ? "已送出" : jewelName(i)}
+              data-gift={i}
+              disabled={!c.on || off}
+              onClick={() => choose(i)}
+            >
+              {!c.dim && <Jewel n={i} />}
+            </button>
+          ))}
+        </div>
+      )}
+      {active && (
+        <div class="ex-tools">
+          <button
+            disabled={off || (at < 0 && seal < 0)}
+            onClick={() => {
+              set(-1);
+              lock(-1);
+            }}
+          >
+            重新选
+          </button>
+          <button
+            class="ex-confirm"
+            disabled={off || at < 0}
+            onClick={() => choose(at)}
+          >
+            {giving ? (seal >= 0 ? "封印并交给 TA" : "给 TA") : "确认放置"}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}

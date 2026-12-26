@@ -1,0 +1,73 @@
+.way-light {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #133643;
+  color: #ffdd84;
+  padding: 5px 12px;
+  border-radius: 16px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+}
+.way-light svg {
+  width: 64px;
+  flex-shrink: 0;
+}
+.way-light small {
+  display: block;
+  color: #c6f6f0;
+  font-size: 12px;
+}
+.eyes-stage > .muted {
+  background: #215166;
+  color: #fff8e1;
+  border-radius: 12px;
+  padding: 4px;
+  font-size: 12px;
+  margin: 0;
+}
+.eyes-stage .maze-board {
+  border: 4px double #f5d58c;
+  box-shadow: 0 3px 0 3px #25586c;
+}
+.eyes-stage .maze-board .maze-cell.fog {
+  background:
+    radial-gradient(circle at 33% 40%, #88b3ad88 1%, transparent 8%),
+    radial-gradient(circle at 50% 70%, #77999950, transparent 50%),
+    linear-gradient(135deg, #214860, #1a384c);
+  border: 1px solid #34566a;
+}
+.eyes-stage .maze-board .maze-cell.fog:nth-child(3n) {
+  background:
+    radial-gradient(ellipse at 66% 20%, #84ced355, transparent 50%), #1b4258;
+}
+.eyes-stage .maze-board .maze-cell.wall {
+  background-image: linear-gradient(150deg, #ffffff40, #0002);
+  border-radius: 5px;
+  box-shadow: inset 0 -5px 0 #173f5550;
+}
+.eyes-stage .maze-board .maze-cell.beacon {
+  background: #ffdb83 !important;
+  box-shadow: 0 0 15px #ffad45;
+  z-index: 1;
+}
+.eyes-stage .maze-board .maze-cell.reached {
+  background: #ffc16f !important;
+}
+.goal-lamp {
+  position: absolute;
+  width: 88%;
+  height: 88%;
+  inset: 6%;
+  pointer-events: none;
+}
+.maze-cell.beacon {
+  position: relative;
+}
+.eyes-stage .dpad .move {
+  background: #ffedc4;
+  color: #224058;
+  border: 2px solid #2d5464;
+  box-shadow: 0 4px #183b51;
+}

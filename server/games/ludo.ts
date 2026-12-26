@@ -2,7 +2,11 @@ import { BaseEngine } from "./base";
 import { mulberry32 } from "../../shared/rng";
 import { text, integer, normalize } from "../../shared/text";
 import { ludoContent } from "../../shared/content/ludo";
-import { ludoBoard, ludoZones } from "../../shared/games/couple-ludo/board";
+import {
+  ludoBoard,
+  ludoZones,
+  relayPaths,
+} from "../../shared/games/couple-ludo/board";
 import type { Seat } from "../../shared/protocol";
 import type { GameOptions, EngineContext } from "../../shared/games/types";
 type Task = {
@@ -29,6 +33,15 @@ export class CoupleLudo extends BaseEngine {
   memories: { seat: Seat; text: string; zone: string }[] = [];
   used = new Set<string>();
   routeRoll: number[] = [];
+  stamps: [number[], number[]] = [[], []];
+  canRelay() {
+    return (
+      this.positions.every((v) => v < 35) &&
+      !this.stamps[this.turn].includes(
+        ludoBoard[this.positions[this.turn]].zone,
+      )
+    );
+  }
   constructor(
     run: string,
     o: GameOptions,
@@ -56,6 +69,8 @@ export class CoupleLudo extends BaseEngine {
       lastWords: this.lastWords,
       memories: this.memories,
       routeRoll: this.routeRoll,
+      stamps: this.stamps,
+      canRelay: this.canRelay(),
       victory: this.options.victory || "coop",
     };
   }
@@ -64,6 +79,32 @@ export class CoupleLudo extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, _now: number) {
     if (this.result) throw Error("INVALID");
+    if (cmd === "split" || cmd === "passRelay") {
+      if (this.phase !== "relay" || p?.moves !== this.moves)
+        throw Error("STALE");
+      if (cmd === "passRelay") {
+        this.phase = "choose";
+        return true;
+      }
+      if (seat === this.turn) throw Error("NOT_YOUR_TURN");
+      if (!this.canRelay()) throw Error("INVALID");
+      const index = integer(p?.index, 0, 1);
+      const route = relayPaths(this.positions, this.dice, this.bank, this.turn)[
+        index
+      ];
+      this.stamps[this.turn].push(ludoBoard[this.positions[this.turn]].zone);
+      this.positions[this.turn] = route.lead;
+      this.positions[seat] = route.companion;
+      this.bank[this.turn] = 0;
+      this.arrive(
+        "双人接力，领队抵达 " +
+          route.lead +
+          " 格，旅伴抵达 " +
+          route.companion +
+          " 格",
+      );
+      return true;
+    }
     if (cmd === "rate") {
       if (this.phase !== "rate" || seat === this.turn)
         throw Error("NOT_YOUR_TURN");
@@ -114,9 +155,21 @@ export class CoupleLudo extends BaseEngine {
     if (cmd === "roll") {
       if (this.phase !== "roll") throw Error("INVALID");
       this.dice = [this.roll(), this.roll()];
+      this.event = "";
+      this.routeRoll = [];
       this.moves++;
       this.phase = "choose";
       this.lastWords = null;
+      return true;
+    }
+    if (cmd === "inviteRelay") {
+      if (
+        this.phase !== "choose" ||
+        p?.moves !== this.moves ||
+        !this.canRelay()
+      )
+        throw Error("INVALID");
+      this.phase = "relay";
       return true;
     }
     if (cmd === "gift") {
@@ -182,10 +235,10 @@ export class CoupleLudo extends BaseEngine {
     }
     throw Error("INVALID");
   }
-  arrive() {
+  arrive(message?: string) {
     if (this.checkFinish()) return;
     const cell = ludoBoard[this.positions[this.turn]];
-    this.event = ludoZones[cell.zone];
+    this.event = message || ludoZones[cell.zone];
     this.answer = "";
     this.checks = [false, false];
     this.words = [null, null];
@@ -249,7 +302,8 @@ export class CoupleLudo extends BaseEngine {
         "最好的终点，是两个人一起到。",
       ],
       {
-        moves: this.moves, memories: this.memories.length,
+        moves: this.moves,
+        memories: this.memories.length,
         stars,
         winner: this.options.victory === "versus" ? winner : -1,
       },

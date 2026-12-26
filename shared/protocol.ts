@@ -7,7 +7,7 @@ import {
 } from "./games/types";
 export type Seat = 0 | 1;
 // Physics changes require matching client and server simulations.
-export const VERSION = 6;
+export const VERSION = 7;
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const AVATARS = ["🐰", "🐻", "🐱", "🐶", "🦊", "🐧"];
 export const COLORS = [
@@ -88,6 +88,7 @@ export interface GameResult {
   endedAt?: number;
 }
 export interface TalkView {
+  relay?: { cue: number; links: number; complete: boolean };
   idx: number;
   turn: Seat;
   phase: "draw" | "shown";
@@ -146,6 +147,7 @@ export type Action =
     }
   | { type: "settings"; settings: Settings }
   | { type: "profile"; profile: Profile }
+  | { type: "echo"; idx: number; cue: number }
   | { type: "draw" }
   | { type: "next" | "skip"; idx: number }
   | { type: "fav"; cardId: string; on: boolean }

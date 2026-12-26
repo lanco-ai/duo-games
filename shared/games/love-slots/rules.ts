@@ -18,9 +18,19 @@ export const SPEED = 170;
 export const STOP1 = 1100;
 export const STOP2 = 1800;
 export const AUTO_STOP = 9000;
-export function stripAt(offset: number, elapsed: number) {
+export function reelStage(pull: number, max: number) {
+  return Math.min(2, Math.floor((pull * 3) / max));
+}
+export function pace(stage: number) {
+  return stage === 2 ? 135 : SPEED;
+}
+export function stripAt(offset: number, elapsed: number, stage = 0) {
   return strip[
-    (offset + Math.floor(Math.max(0, elapsed) / SPEED)) % strip.length
+    (offset +
+      strip.length +
+      (stage ? -1 : 1) *
+        (Math.floor(Math.max(0, elapsed) / pace(stage)) % strip.length)) %
+      strip.length
   ];
 }
 export type Target = "puller" | "partner" | "both";

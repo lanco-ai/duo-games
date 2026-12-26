@@ -10,6 +10,7 @@ import {
 } from "./common";
 import { api } from "../api";
 import { outlinePoints, type DrawTool } from "./ClassicTools";
+import "./studio.css";
 import { paint, type Stroke } from "./drawing";
 import { Critter } from "../art/ui";
 import { canvasPoint } from "./canvas-point";
@@ -44,6 +45,7 @@ export default function Draw(p: GameProps) {
     latest = useLatest(p),
     [color, setColor] = useState(palette[0]),
     [size, setSize] = useState(10),
+    [lines, count] = useState(0),
     [guess, setGuess] = useState(""),
     [clear, setClear] = useState(false),
     [loading, setLoading] = useState(true),
@@ -52,6 +54,11 @@ export default function Draw(p: GameProps) {
   function apply(e: any) {
     if (e.round !== latest.current.view.data.round) return;
     if (e.op === "start") {
+      if (
+        p.seat !== d.drawer &&
+        !strokes.current.some((s) => s.id === e.stroke.id)
+      )
+        count((n) => n + 1);
       if (!strokes.current.some((s) => s.id === e.stroke.id))
         strokes.current.push(e.stroke);
     } else if (e.op === "points") {
@@ -82,6 +89,7 @@ export default function Draw(p: GameProps) {
     setLoading(true);
     setClear(false);
     setError("");
+    count(0);
     setGuess("");
     chooseTool("pen");
     shape.current = null;
@@ -97,6 +105,7 @@ export default function Draw(p: GameProps) {
     )
       .then((data) => {
         if (cancelled) return;
+        count(data.strokesUsed ?? data.strokes.length);
         strokes.current = data.strokes;
         for (const e of events.current)
           if (e.revision > data.revision) apply(e);
@@ -187,6 +196,7 @@ export default function Draw(p: GameProps) {
       const s = preview.stroke;
       s.times = Array(s.points.length / 2).fill(p.transport.now());
       strokes.current.push(s);
+      count((n) => n + 1);
       stream({ op: "start", id: s.id, color: s.color, size: s.size });
       stream({ op: "points", id: s.id, offset: 0, points: s.points });
       stream({ op: "end", id: s.id });
@@ -206,16 +216,74 @@ export default function Draw(p: GameProps) {
         </span>
         <b>{d.score} 分</b>
       </div>
+      <div class="ink-trial">
+        <b>
+          {["草稿", "速写", "极简"][d.chapter]} ·{" "}
+          {Math.max(lines, d.strokesUsed)}/{d.quota} 笔
+        </b>
+        {d.phase === "drawing" && !mine && !d.aid && !d.guesses.length ? (
+          <>
+            <button
+              disabled={
+                p.disabled || lines > d.quota || p.now + 5000 >= d.deadline
+              }
+              onClick={() => send("aid", { round: d.round, choice: "bet" })}
+            >
+              减 5 秒搏 +{3 + d.chapter}
+            </button>
+            <button
+              disabled={p.disabled}
+              onClick={() => send("aid", { round: d.round, choice: "hint" })}
+            >
+              放弃奖励看提示
+            </button>
+          </>
+        ) : (
+          <span>
+            {d.phase === "reveal"
+              ? "限笔奖励 +" + d.inkBonus
+              : d.aid === "hint"
+                ? "已用提示"
+                : lines > d.quota
+                  ? "继续画，仍有基础分"
+                  : d.aid === "bet"
+                    ? "冲刺成功额外 +" + (d.chapter + 3) + " 分"
+                    : "限笔内猜中额外 +1 分"}
+          </span>
+        )}
+      </div>
       {d.phase === "choosing" ? (
         <div class="word-choices">
-          <Critter
-            avatar={p.room.profiles[d.drawer as 0 | 1]?.avatar}
-            color={p.room.profiles[d.drawer as 0 | 1]?.color || "#FF6B6B"}
-            mood={mine ? "joy" : "normal"}
-            pose={mine ? "up" : "stand"}
-            size={84}
-            class="hop"
-          />
+          <div class="studio-sketch">
+            <svg viewBox="0 0 316 110" aria-hidden="true">
+              <path
+                d="M13 98Q67 45 97 59T191 48T302 63"
+                stroke="#75b6c5"
+                stroke-width="17"
+                fill="none"
+              />
+              <g
+                transform="translate(177 9) rotate(6 58 49)"
+                stroke="#452952"
+                stroke-width="3"
+                stroke-linejoin="round"
+              >
+                <path d="M52 44L18 101M62 44L96 101" stroke-width="9" />
+                <path d="M9 7H110V83H9Z" fill="#fff9dd" />
+                <path d="M17 72L45 36L55 52L69 30L102 73Z" fill="#46b498" />
+                <circle cx="34" cy="26" r="10" fill="#ffbc4d" />
+                <path d="M106 68L120 14L132 18L113 70L105 78Z" fill="#f37559" />
+              </g>
+            </svg>
+            <Critter
+              avatar={p.room.profiles[d.drawer as 0 | 1]?.avatar}
+              color={p.room.profiles[d.drawer as 0 | 1]?.color || "#FF6B6B"}
+              mood={mine ? "joy" : "normal"}
+              pose={mine ? "up" : "stand"}
+              size={84}
+              class="hop"
+            />
+          </div>
           <h2>{mine ? "选一个词，画给 TA 猜" : "TA 正在挑一个词…"}</h2>
           <p class="muted">
             {Math.max(0, Math.ceil((d.deadline - p.now) / 1000))} 秒后自动选词
@@ -291,6 +359,7 @@ export default function Draw(p: GameProps) {
                 return;
               }
               strokes.current.push(stroke);
+              count((n) => n + 1);
               active.current = { id, points: [], offset: 0 };
               stream({ op: "start", id, color, size });
               add(e);

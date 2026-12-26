@@ -173,3 +173,39 @@
 .couple-new-stage .spot-phrases button {
   flex: 1 1 28%;
 }
+
+.field-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #153e48;
+  color: #ffefc1;
+  padding: 6px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.field-link button {
+  font-weight: bold;
+  font-size: 13px;
+  background: #ffe2a0;
+  color: #5f3326;
+  border: 0;
+  border-radius: 9px;
+  padding: 8px;
+}
+.field-link button[aria-pressed="true"] {
+  background: #ff9c7e;
+}
+.field-link button:disabled {
+  opacity: 1;
+}
+.spot-pair.side {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.spot-pair.side .spot-label {
+  font-size: 10px;
+  top: 0;
+  left: 0;
+  padding: 1px 3px;
+  pointer-events: none;
+}

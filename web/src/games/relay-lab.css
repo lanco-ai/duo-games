@@ -1,0 +1,157 @@
+.patchwork,
+.switchboard {
+  width: 100%;
+  margin: auto;
+  padding: 10px;
+  border-radius: 17px;
+  font-size: 14px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+}
+.patchwork {
+  background: repeating-linear-gradient(90deg, #fff1cc 0 2px, #f9e8bb 2px 4px);
+  border: 4px double #935636;
+}
+:is(.patchwork, .switchboard) :is(header, nav, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+:is(.patchwork, .switchboard) button {
+  font: inherit;
+  font-weight: bold;
+  padding: 0;
+  min-width: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  box-shadow: none;
+  opacity: 1;
+}
+:is(.patchwork, .switchboard) :is(nav, footer) button,
+.switchboard .isolate {
+  flex: 1;
+  color: #fff;
+  background: #30475a;
+  border-radius: 9px;
+  min-height: 42px;
+}
+:is(.patchwork, .switchboard) :is(footer, nav) button[aria-pressed="true"] {
+  background: #a44730;
+  box-shadow: inset 0 0 0 2px #ffcc65;
+}
+.tapestry {
+  display: grid;
+  gap: 2px;
+  background: #c6a277;
+  padding: 4px;
+  border-radius: 8px;
+  align-items: stretch;
+}
+.tapestry > * {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
+.tapestry .stitch {
+  aspect-ratio: 1;
+  align-self: center;
+  background:
+    radial-gradient(#ab8d6d 1px, transparent 1.5px) 0 0/8px 8px,
+    #fff8de;
+  color: #994132;
+  font-size: 23px;
+}
+.tapestry .stitch svg {
+  width: 88%;
+  filter: drop-shadow(0 2px 1px #64280355);
+}
+.tapestry .c1 {
+  background: #fbd0b7;
+  color: #c03e38;
+}
+.tapestry .c2 {
+  background: #c1e9e3;
+  color: #176079;
+}
+.tapestry .hem {
+  background: #81593f;
+  color: white;
+  line-height: 1.08;
+  min-height: 40px;
+  font-size: 12px;
+}
+.tapestry .hem.done {
+  background: #216452;
+}
+.tapestry .hem.own {
+  box-shadow: inset 0 0 0 2px #ffd865;
+}
+.switchboard {
+  background: linear-gradient(145deg, #414e63, #112435);
+  color: #edf6fe;
+  border: 4px ridge #657586;
+}
+.switchboard header {
+  background: #0d1921;
+  color: #85eddd;
+  padding: 10px 6px;
+  border-radius: 6px;
+  font: bold 13px monospace;
+}
+.switchboard header b,
+.switchboard .harness i {
+  color: #ffd264;
+}
+.harness {
+  padding: 5px;
+  background: repeating-linear-gradient(0deg, #152134 0 5px, #202e43 5px 7px);
+  border: 3px inset #52647a;
+}
+.harness button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 60px 1fr 24px;
+  align-items: center;
+  padding: 3px;
+}
+.harness svg {
+  width: 100%;
+  min-height: 48px;
+}
+.harness button[aria-pressed="true"] {
+  border-radius: 6px;
+  background: #55473d;
+  outline: 2px solid #fac25b;
+}
+.switchboard .isolate {
+  background: #f6bb55;
+  color: #261e21;
+}
+.switchboard .isolate:disabled {
+  background: #546678;
+  color: #fff;
+}
+.decode {
+  display: grid;
+  text-align: left;
+  background: #f9e7be;
+  color: #563b2c;
+  padding: 10px;
+  border-radius: 8px;
+}
+.decode button {
+  min-height: 42px;
+  text-align: left;
+  border-bottom: 1px dashed #916b41;
+}
+.decode button[aria-pressed="true"] {
+  background: #f1c866;
+}
+.switchboard small,
+.patchwork small {
+  line-height: 1.5;
+}

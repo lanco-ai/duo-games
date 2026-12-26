@@ -87,6 +87,9 @@ export const connect4: MiniDef<C4> = {
 
 // ---------- 九宫井字棋 (ultimate tic-tac-toe) ----------
 interface UT extends MiniState {
+  mirrors: [boolean, boolean];
+  last: number;
+  reflected: boolean;
   cells: number[];
   small: number[]; // -1 open, 0/1 won, 2 full
   forced: number;
@@ -94,25 +97,22 @@ interface UT extends MiniState {
   winner: number; // -1 none, 0/1, 2 draw
 }
 const T3 = lines(3, 3, 3);
-const boardOf = (g: number) =>
-  Math.floor(Math.floor(g / 9) / 3) * 3 + Math.floor((g % 9) / 3);
+const boardOf = (g: number) => Math.floor(Math.floor(g / 9) / 3) * 3 + Math.floor((g % 9) / 3);
 const posOf = (g: number) => (Math.floor(g / 9) % 3) * 3 + ((g % 9) % 3);
 const gridOf = (b: number, c: number) =>
   (Math.floor(b / 3) * 3 + Math.floor(c / 3)) * 9 + (b % 3) * 3 + (c % 3);
 function utLegal(s: UT, g: number) {
   const b = boardOf(g);
-  return (
-    s.winner < 0 &&
-    s.cells[g] === -1 &&
-    s.small[b] === -1 &&
-    (s.forced < 0 || s.forced === b)
-  );
+  return s.winner < 0 && s.cells[g] === -1 && s.small[b] === -1 && (s.forced < 0 || s.forced === b);
 }
 export const ultimate: MiniDef<UT> = {
   id: "m-ultimate",
   init: (seed) => ({
     r: seed,
     cells: Array(81).fill(-1),
+    mirrors: [true, true],
+    last: -1,
+    reflected: false,
     small: Array(9).fill(-1),
     forced: -1,
     turn: (seed % 2) as Seat,
@@ -124,15 +124,12 @@ export const ultimate: MiniDef<UT> = {
       status:
         s.winner >= 0
           ? "这一盘结束了"
-          : turnText(seat, s.turn) +
-            (s.forced >= 0 ? `，要下在第 ${s.forced + 1} 个小格` : "，哪个小格都行"),
+          : turnText(seat, s.turn) + (s.forced >= 0 ? `，要下在第 ${s.forced + 1} 个小格` : "，哪个小格都行"),
       turn: s.winner >= 0 ? null : s.turn,
-      score: [0, 1].map((p) => s.small.filter((v) => v === p).length) as [
-        number,
-        number,
-      ],
+      score: [0, 1].map((p) => s.small.filter((v) => v === p).length) as [number, number],
       scoreLabel: "赢下的小格",
       regions: s.small,
+      orbit: { last: s.last, reflected: s.reflected, forced: s.forced, mirrors: s.mirrors },
       blocks: [
         {
           b: "grid",
@@ -165,6 +162,12 @@ export const ultimate: MiniDef<UT> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const g = idx(p?.i, 81);
     if (!utLegal(s, g)) bad();
+    const target = posOf(g);
+    const reflect = p?.reflect === true;
+    if (reflect && (!s.mirrors[seat] || target === 4 || s.small[8 - target] !== -1)) bad();
+    s.last = g;
+    s.reflected = reflect;
+    if (reflect) s.mirrors[seat] = false;
     s.cells[g] = seat;
     const b = boardOf(g),
       mine = (c: number) => s.cells[gridOf(b, c)];
@@ -176,7 +179,8 @@ export const ultimate: MiniDef<UT> = {
         c = s.small.filter((v) => v === 1).length;
       s.winner = a === c ? 2 : a > c ? 0 : 1;
     }
-    const next = posOf(g);
+    if (s.small[b] >= 0 && [3, 6].includes(s.small.filter((v) => v >= 0).length)) s.mirrors = [true, true];
+    const next = reflect ? 8 - target : target;
     s.forced = s.small[next] === -1 ? next : -1;
     s.turn = other(seat);
   },
@@ -186,27 +190,41 @@ export const ultimate: MiniDef<UT> = {
       : winner(
           "九宫井字棋",
           s.winner === 2 ? null : (s.winner as Seat),
-          [0, 1].map((p) => s.small.filter((v) => v === p).length) as [
-            number,
-            number,
-          ],
+          [0, 1].map((p) => s.small.filter((v) => v === p).length) as [number, number],
         ),
   bot: (s, seat) => {
     if (s.winner >= 0 || s.turn !== seat) return null;
     const legal = s.cells.map((_, g) => g).filter((g) => utLegal(s, g));
-    return legal.length ? ["play", { i: pick(s, legal) }] : null;
+    const pair = (b: number, k: Seat, c = -1) =>
+      T3.some((line) => line.includes(c) && line.every((j) => j === c || s.cells[gridOf(b, j)] === k));
+    const risk = (b: number) =>
+      s.small[b] !== -1 ||
+      Array.from({ length: 9 }, (_, i) => i).some(
+        (i) => s.cells[gridOf(b, i)] === -1 && pair(b, other(seat), i),
+      );
+    const i =
+      legal.find((g) => pair(boardOf(g), seat, posOf(g))) ??
+      legal.find((g) => pair(boardOf(g), other(seat), posOf(g))) ??
+      legal.find((g) => !risk(posOf(g))) ??
+      pick(s, legal);
+    const dest = posOf(i);
+    return ["play", { i, reflect: s.mirrors[seat] && risk(dest) && !risk(8 - dest) }];
   },
 };
 
 // ---------- 黑白棋 ----------
 interface RV extends MiniState {
+  shield: number;
+  charge: [boolean, boolean];
+  last: number;
+  change: number[];
   board: number[];
   turn: Seat;
   over: boolean;
   passed: string;
 }
 const DIRS = [-9, -8, -7, -1, 1, 7, 8, 9];
-function flips(board: number[], at: number, seat: Seat) {
+function flips(board: number[], at: number, seat: Seat, shield = -1) {
   if (board[at] !== -1) return [];
   const out: number[] = [];
   for (const d of DIRS) {
@@ -224,31 +242,45 @@ function flips(board: number[], at: number, seat: Seat) {
         break;
       }
       if (board[i] === seat) break;
+      if (i === shield) {
+        run.length = 0;
+        break;
+      }
       run.push(i);
     }
     out.push(...run);
   }
   return out;
 }
-const rvMoves = (b: number[], seat: Seat) =>
-  b.map((_, i) => i).filter((i) => flips(b, i, seat).length > 0);
-const rvScore = (b: number[]) =>
-  [0, 1].map((p) => b.filter((v) => v === p).length) as [number, number];
+const rvMoves = (b: number[], seat: Seat, shield = -1) =>
+  b.map((_, i) => i).filter((i) => flips(b, i, seat, shield).length > 0);
+const rvScore = (b: number[]) => [0, 1].map((p) => b.filter((v) => v === p).length) as [number, number];
 export const reversi: MiniDef<RV> = {
   id: "m-reversi",
   init(seed) {
     const board = Array(64).fill(-1);
     board[27] = board[36] = 1;
     board[28] = board[35] = 0;
-    return { r: seed, board, turn: 0, over: false, passed: "" };
+    return {
+      r: seed,
+      board,
+      turn: 0,
+      over: false,
+      passed: "",
+      shield: -1,
+      charge: [true, true],
+      last: -1,
+      change: [],
+    };
   },
   view(s, seat) {
-    const moves = !s.over && s.turn === seat ? s.board.map((_, i) => flips(s.board, i, seat)) : [];
+    const moves = !s.over && s.turn === seat ? s.board.map((_, i) => flips(s.board, i, seat, s.shield)) : [];
     return {
       status: s.over ? "双方都无法落子" : turnText(seat, s.turn),
       turn: s.over ? null : s.turn,
       score: rvScore(s.board),
       flips: moves,
+      lagoon: { shield: s.shield, charge: s.charge, last: s.last, change: s.change, pass: s.passed },
       scoreLabel: "棋子",
       blocks: [
         ...(s.passed ? [{ b: "text" as const, text: s.passed, size: "small" as const }] : []),
@@ -270,15 +302,29 @@ export const reversi: MiniDef<RV> = {
     if (cmd !== "play" || s.over) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const at = idx(p?.i, 64),
-      f = flips(s.board, at, seat);
-    if (!f.length) bad();
+      f = flips(s.board, at, seat, s.shield);
+    const shield = p?.shield === true;
+    if (!f.length || (shield && !s.charge[seat])) bad();
+    s.last = at;
+    s.change = f;
+    s.shield = -1;
+    if (shield) s.charge[seat] = false;
     s.board[at] = seat;
     for (const i of f) s.board[i] = seat;
     s.passed = "";
     const next = other(seat);
-    if (rvMoves(s.board, next).length) s.turn = next;
-    else if (rvMoves(s.board, seat).length)
-      s.passed = `玩家 ${next + 1} 没有地方可下，跳过一手`;
+    if ([24, 46].includes(s.board.filter((v) => v >= 0).length)) s.charge = [true, true];
+    if (rvMoves(s.board, next).length) {
+      s.turn = next;
+      // A shell protects a single reply. It must never force a pass.
+      if (shield) {
+        if (rvMoves(s.board, next, at).length) s.shield = at;
+        else {
+          s.charge[seat] = true;
+          s.passed = "仅剩破盾着法，退还护盾";
+        }
+      }
+    } else if (rvMoves(s.board, seat).length) s.passed = `玩家 ${next + 1} 没有地方可下，跳过一手`;
     else s.over = true;
   },
   end(s) {
@@ -286,16 +332,23 @@ export const reversi: MiniDef<RV> = {
     const [a, b] = rvScore(s.board);
     return winner("黑白棋", a === b ? null : a > b ? 0 : 1, [a, b]);
   },
-  bot: (s, seat) =>
-    s.over || s.turn !== seat
-      ? null
-      : ["play", { i: pick(s, rvMoves(s.board, seat)) }],
+  bot(s, seat) {
+    if (s.over || s.turn !== seat) return null;
+    const options = rvMoves(s.board, seat, s.shield);
+    const value = (i: number) =>
+      flips(s.board, i, seat, s.shield).length +
+      ([0, 7, 56, 63].includes(i) ? 90 : [9, 14, 49, 54].includes(i) ? -10 : 0);
+    const i = options.sort((a, b) => value(b) - value(a))[0];
+    return ["play", { i, shield: s.charge[seat] && (value(i) >= 3 || rand(s) < 0.14) }];
+  },
 };
 
 // ---------- 点格棋 ----------
 const N = 4,
   W = 2 * N + 1;
 interface DB extends MiniState {
+  bonus: number[];
+  chain: number;
   owner: number[]; // per grid cell: -1 / seat for drawn edges and boxes
   turn: Seat;
   last: number;
@@ -303,26 +356,44 @@ interface DB extends MiniState {
 const isEdge = (i: number) => (Math.floor(i / W) + (i % W)) % 2 === 1;
 const isBox = (i: number) => Math.floor(i / W) % 2 === 1 && (i % W) % 2 === 1;
 const boxScore = (s: DB) =>
-  [0, 1].map(
-    (p) => s.owner.filter((v, i) => isBox(i) && v === p).length,
-  ) as [number, number];
-const dbDone = (s: DB) =>
-  s.owner.every((v, i) => !isBox(i) || v !== -1);
+  [0, 1].map((p) => s.owner.reduce((n, v, i) => n + (isBox(i) && v === p ? 1 + s.bonus[i] : 0), 0)) as [
+    number,
+    number,
+  ];
+const dbDone = (s: DB) => s.owner.every((v, i) => !isBox(i) || v !== -1);
+function scatter(s: DB, stage: number) {
+  const free = s.owner.map((v, i) => i).filter((i) => isBox(i) && s.owner[i] < 0);
+  const spots = shuffle(s, free).sort((a, b) => s.bonus[a] - s.bonus[b]);
+  for (const i of spots.slice(0, 2)) s.bonus[i] += stage;
+}
+function adjoining(i: number) {
+  const d = Math.floor(i / W) % 2 ? 1 : W;
+  return [i - d, i + d].filter(
+    (b) => b >= 0 && b < W * W && isBox(b) && (d !== 1 || Math.floor(b / W) === Math.floor(i / W)),
+  );
+}
 export const boxes: MiniDef<DB> = {
   id: "m-boxes",
-  init: (seed) => ({
-    r: seed,
-    owner: Array(W * W).fill(-1),
-    turn: (seed % 2) as Seat,
-    last: -1,
-  }),
+  init(seed) {
+    const s: DB = {
+      r: seed,
+      owner: Array(W * W).fill(-1),
+      bonus: Array(W * W).fill(0),
+      chain: 0,
+      turn: (seed % 2) as Seat,
+      last: -1,
+    };
+    scatter(s, 1);
+    return s;
+  },
   view(s, seat) {
     const can = !dbDone(s) && s.turn === seat;
     return {
       status: dbDone(s) ? "格子都围好了" : turnText(seat, s.turn),
       turn: dbDone(s) ? null : s.turn,
       score: boxScore(s),
-      scoreLabel: "围到的格子",
+      scoreLabel: "收获",
+      orchard: { bonus: s.bonus, chain: s.chain },
       blocks: [
         {
           b: "grid",
@@ -353,21 +424,22 @@ export const boxes: MiniDef<DB> = {
     if (!isEdge(i) || s.owner[i] !== -1) bad();
     s.owner[i] = seat;
     s.last = i;
-    const r = Math.floor(i / W);
-    const near =
-      r % 2 === 0
-        ? [i - W, i + W]
-        : [i - 1, i + 1];
-    let closed = false;
-    for (const b of near) {
-      if (b < 0 || b >= W * W || !isBox(b) || s.owner[b] !== -1) continue;
-      if (r % 2 === 1 && Math.floor(b / W) !== r) continue;
+    let total = s.owner.filter((v, i) => isBox(i) && v >= 0).length;
+    const before = total;
+    for (const b of adjoining(i)) {
       if ([b - W, b + W, b - 1, b + 1].every((e) => s.owner[e] !== -1)) {
         s.owner[b] = seat;
-        closed = true;
+        total++;
       }
     }
-    if (!closed) s.turn = other(seat);
+    if (total === before) {
+      s.turn = other(seat);
+      s.chain = 0;
+    } else {
+      s.chain += total - before;
+      if (before < 5 && total >= 5) scatter(s, 2);
+      if (before < 11 && total >= 11) scatter(s, 3);
+    }
   },
   end(s) {
     if (!dbDone(s)) return null;
@@ -376,10 +448,12 @@ export const boxes: MiniDef<DB> = {
   },
   bot(s, seat) {
     if (dbDone(s) || s.turn !== seat) return null;
-    const free = s.owner
-      .map((v, i) => (isEdge(i) && v === -1 ? i : -1))
-      .filter((i) => i >= 0);
-    return ["line", { i: pick(s, free) }];
+    const free = s.owner.map((v, i) => (isEdge(i) && v === -1 ? i : -1)).filter((i) => i >= 0);
+    const value = (i: number) =>
+      adjoining(i).reduce((n, b) => {
+        const sides = [b - W, b + W, b - 1, b + 1].filter((e) => s.owner[e] >= 0).length;
+        return n + (sides === 3 ? 12 : sides === 2 ? -1 : 0) * (1 + s.bonus[b]);
+      }, 0);
+    return ["line", { i: shuffle(s, free).sort((a, b) => value(b) - value(a))[0] }];
   },
 };
-

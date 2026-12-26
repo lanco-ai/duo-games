@@ -1,0 +1,288 @@
+.wk .radio-box {
+  background: linear-gradient(120deg, #9f603e, #63321e);
+  border: 3px solid #552b22;
+  box-shadow:
+    inset 0 0 0 3px #bc8761,
+    0 3px #301d1d;
+  border-radius: 28px 28px 16px 16px;
+  padding: 14px 16px;
+  color: #ffeed1;
+}
+.radio-box[data-band="2"] {
+  background: linear-gradient(#336267, #184346);
+}
+.radio-box[data-band="3"] {
+  background: linear-gradient(#745072, #372347);
+}
+.radio-box svg {
+  width: 100%;
+  display: block;
+  max-height: 185px;
+}
+.radio-line,
+.radio-adjust,
+.ink-title,
+.ink-race,
+.ink-race div,
+.cargo-title,
+.fl-level {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 14px;
+}
+.radio-line > span {
+  font-size: 13px;
+  color: #ffe0ab;
+}
+.radio-clue {
+  margin-top: 10px;
+  background: #1d252f;
+  border-radius: 12px;
+  border: 2px solid #c7a367;
+  color: #fff1c5;
+  font-size: 19px;
+  letter-spacing: 1px;
+  min-height: 42px;
+  padding: 7px;
+  overflow-wrap: anywhere;
+}
+.radio-adjust {
+  padding-top: 8px;
+}
+.radio-adjust input {
+  flex: 1;
+  min-width: 50px;
+  height: 38px;
+  accent-color: #f4cc7c;
+  cursor: pointer;
+}
+.radio-adjust button {
+  width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+}
+.ink-scroll {
+  padding: 11px 8px;
+  background: radial-gradient(ellipse at bottom, #e7d2ae, #fff5d6 70%);
+  color: #58302a;
+  border: solid #764430;
+  border-width: 7px 1px;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 -3px #ac713d,
+    inset 0 3px #ac713d;
+}
+.ink-title b {
+  font:
+    900 24px "KaiTi",
+    "STKaiti",
+    serif;
+  letter-spacing: 5px;
+}
+.ink-title button {
+  font-size: 12px;
+  padding: 7px;
+  background: #f8e4b8;
+  border-radius: 6px;
+}
+.ink-race {
+  margin: 7px 0;
+}
+.ink-race i {
+  color: #915648;
+  border: 1px dashed;
+  border-radius: 4px;
+  font: 600 16px serif;
+  padding: 4px;
+}
+.ink-race i.stamped {
+  background: #b13121;
+  color: #fff9dd;
+  border-style: solid;
+  transform: rotate(-8deg);
+}
+.ink-scroll .wk-board {
+  border: 3px double #80482f;
+  padding: 2px;
+  border-radius: 4px;
+  gap: 1px;
+  background: #b29974;
+}
+.wk .ink-scroll .wk-board .wk-cell {
+  border-radius: 0;
+  color: #292421;
+  background: #fff7df;
+  font:
+    600 clamp(21px, 7vw, 34px) / 1 "Kaiti",
+    "STKaiti",
+    serif;
+  box-shadow: none;
+  position: relative;
+}
+.wk .ink-scroll .wk-board .wk-cell.guide {
+  background-image:
+    linear-gradient(90deg, transparent 49%, #b0564336 50% 51%, transparent 52%),
+    linear-gradient(transparent 49%, #b0564336 50% 51%, transparent 52%);
+}
+.wk .ink-scroll .wk-board .wk-cell.stamp {
+  opacity: 1;
+  color: #af3226;
+  background-color: #ffdfc5;
+  outline: 3px double;
+  outline-offset: -5px;
+}
+.wk .ink-scroll .wk-board .wk-cell.miss {
+  color: #766453;
+  background: #d2d4c4;
+  text-decoration: line-through;
+}
+.ink-scroll[data-print="2"] {
+  border-color: #254f47;
+}
+.ink-scroll[data-print="3"] {
+  border-color: #a13328;
+}
+.cargo-field .wk-board {
+  background: #162842;
+  border: 3px solid #23465d;
+  gap: 3px;
+}
+.cargo-field[data-space="1"] .wk-board {
+  background: #412b56;
+}
+.cargo-field[data-space="2"] .wk-board {
+  background: #6c3141;
+}
+.wk-blockduo .cargo-field .wk-board .wk-cell {
+  position: relative;
+  background: #ffffff1a;
+  box-shadow: inset 0 0 0 1px #a1d1ff22;
+  border-radius: 6px;
+}
+.wk-blockduo .cargo-field .wk-board .a {
+  background: linear-gradient(135deg, #feb89e, #df5268);
+  box-shadow: inset 0 -4px #9f3149;
+}
+.wk-blockduo .cargo-field .wk-board .b {
+  background: linear-gradient(135deg, #aeeeff, #468de9);
+  box-shadow: inset 0 -4px #244e98;
+}
+.wk-blockduo .cargo-field .wk-board .projected {
+  background: #6ef0cd;
+  outline: 2px solid #affbe2;
+  outline-offset: -2px;
+}
+.wk-blockduo .cargo-field .wk-board .burn {
+  background: #ffbd45;
+}
+.cargo-star {
+  position: absolute;
+  inset: 16%;
+  width: 68%;
+  filter: drop-shadow(0 0 3px #ffb7558f);
+}
+.cargo-offer {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.cargo-offer button {
+  width: 100%;
+  font-size: 12px;
+  padding: 3px 1px;
+  min-height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cargo-offer button:first-child {
+  flex-wrap: wrap;
+  min-height: 51px;
+  color: white;
+  background: #233856;
+  border: 2px solid #274157;
+  margin-bottom: 5px;
+}
+.cargo-offer button:first-child[aria-pressed="true"] {
+  outline: 3px solid #ffa84d;
+  outline-offset: -2px;
+}
+.cargo-offer svg {
+  width: 37px;
+  height: 37px;
+}
+.relay-chart {
+  --flight: #0e6484;
+  --fog: #71c8e9;
+}
+.relay-chart[data-wave="2"] {
+  --flight: #97411e;
+  --fog: #f4a665;
+}
+.relay-chart[data-wave="3"] {
+  --flight: #312751;
+  --fog: #769dd3;
+}
+.relay-chart .fl-level {
+  background: var(--flight);
+  padding: 8px 12px;
+  color: white;
+  border-radius: 16px;
+}
+.relay-chart .fl-sky {
+  background: linear-gradient(155deg, var(--fog), var(--flight) 70%);
+  border-color: var(--flight);
+}
+.relay-chart .fl-chart {
+  background:
+    radial-gradient(ellipse 72% 45% at 15% 5%, #fff8de, #fff0 80%),
+    radial-gradient(ellipse at 90% 97%, #ebf5fe, #fff0 60%),
+    linear-gradient(130deg, var(--fog), var(--flight));
+  gap: 3px;
+}
+.fl-game.relay-chart .fl-chart button:not(:has(svg)) {
+  background: #ffffff12;
+  box-shadow: inset 0 0 0 1px #ffffff4d;
+  border-color: transparent;
+}
+.fl-game.relay-chart .fl-chart button[data-armed] {
+  background: #ffdb62;
+  box-shadow: inset 0 0 0 3px #ffd044;
+  outline: 2px dashed #704120;
+  outline-offset: -4px;
+}
+.fl-game.relay-chart .fl-keys:has(.arm) {
+  grid-template-columns: 1fr 1fr 1.55fr;
+}
+.fl-game.relay-chart .fl-keys button.arm {
+  color: #57340e;
+  background: #ffc458;
+}
+
+.fl-game.relay-chart .fl-chart {
+  isolation: isolate;
+  background: linear-gradient(150deg, var(--fog), var(--flight));
+}
+.flight-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  z-index: -1;
+}
+.fl-game.relay-chart .fl-chart button:not(:has(svg)) {
+  box-shadow: inset 0 0 0 1px #ffffff30;
+}
+.fl-game.relay-chart .fl-chart button:not(:has(svg)) i {
+  opacity: 0.25;
+}
+.wk
+  .relay-chart
+  .fl-chart
+  button:has(svg):not(.fl-picked, .fl-hit, .fl-lead, [data-armed]) {
+  border-radius: 50%;
+  background: #fffdf3dc;
+  box-shadow: 0 2px #14385878;
+}

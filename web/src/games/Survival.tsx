@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import { Train } from "./Evening";
 import { useEffect, useState } from "preact/hooks";
 import { useGame, type GameProps } from "./common";
 export default function Survival(p: GameProps) {
@@ -27,6 +28,7 @@ export default function Survival(p: GameProps) {
         </b>
         <span>{Math.max(0, Math.ceil((d.deadline - p.now) / 1000))}s</span>
       </header>
+      <Train n={d.idx} />
       <div class="ct-rounds" aria-label="已揭晓的回合">
         {Array.from({ length: 5 }, (_, i) => {
           const h = d.history[i];
@@ -65,6 +67,33 @@ export default function Survival(p: GameProps) {
         {d.scene} ·{" "}
         {asker ? "你来提问，秘密选择最想听到的话" : "猜猜 TA 心里最想听到什么"}
       </p>
+      <div class="gear-tray">
+        <b>能量 {d.fuel}/4</b>
+        {d.stance === 1 ? (
+          "护盾已开 · 挡一次扣心"
+        ) : d.stance === 2 ? (
+          "冲刺中 · 禁用提示"
+        ) : d.phase === "choose" && !asker && d.own === null ? (
+          <>
+            <button
+              disabled={p.disabled || d.fuel < d.cost}
+              onClick={() => act("gear", { gear: 1 })}
+            >
+              护盾 −{d.cost}
+            </button>
+            <button
+              disabled={p.disabled || d.highlight !== null}
+              onClick={() => act("gear", { gear: 2 })}
+            >
+              无提示冲刺 +{d.idx === 4 ? 15 : 5}分
+            </button>
+          </>
+        ) : d.phase === "choose" ? (
+          "猜的人可选护盾或冲刺"
+        ) : (
+          "已抵达第 " + (d.idx + 1) + " 站"
+        )}
+      </div>
       <div class="answer-options">
         {d.phase === "choose" &&
           d.options.map((option: string, i: number) => (
@@ -124,7 +153,11 @@ export default function Survival(p: GameProps) {
             {d.objects.map((item: any, i: number) => (
               <button
                 disabled={
-                  !asker || d.highlight !== null || !d.hints || p.disabled
+                  !asker ||
+                  d.stance === 2 ||
+                  d.highlight !== null ||
+                  !d.hints ||
+                  p.disabled
                 }
                 class={d.highlight === i ? "chosen" : ""}
                 onClick={() => void act("hint", { item: i })}
@@ -136,9 +169,11 @@ export default function Survival(p: GameProps) {
             ))}
           </div>
           <p>
-            {d.highlight !== null
-              ? `暗示：${d.objects[d.highlight]?.icon} 那个选项`
-              : `提问者可点物品暗示同图标的选项，剩余 ${d.hints} 次`}
+            {d.stance === 2
+              ? "冲刺成功补充一格能量，失误扣一格"
+              : d.highlight !== null
+                ? `暗示：${d.objects[d.highlight]?.icon} 那个选项`
+                : `提问者可点物品暗示同图标的选项，剩余 ${d.hints} 次`}
           </p>
         </>
       )}

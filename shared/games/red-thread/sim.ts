@@ -413,6 +413,35 @@ function respawn(s: Int32Array) {
     s[at(seat, P.STAMINA)] = STAMINA;
   }
 }
+export const WEAVE_FRAMES = 24;
+function lowerHeight(s: Int32Array) {
+  return Math.max(
+    0,
+    Math.floor(
+      (s[STATE.HEIGHT_ORIGIN] - Math.max(s[at(0, P.Y)], s[at(1, P.Y)])) / TILE,
+    ),
+  );
+}
+// All weave progress is part of the rollback snapshot. Use both climbers' actual
+// altitude, not the peak, so falling back to camp can never farm guards.
+function weave(s: Int32Array) {
+  const both = GROUNDED | GRABBING;
+  if (
+    lowerHeight(s) < s[STATE.NEXT_KNOT] ||
+    Math.abs(s[at(0, P.Y)] - s[at(1, P.Y)]) > HALF_H ||
+    (s[at(0, P.FLAGS)] & both) !== both ||
+    (s[at(1, P.FLAGS)] & both) !== both
+  ) {
+    s[STATE.WEAVE] = 0;
+    return;
+  }
+  if (++s[STATE.WEAVE] >= WEAVE_FRAMES) {
+    s[STATE.WEAVE] = 0;
+    s[STATE.GUARD] = 1;
+    s[STATE.NEXT_KNOT] = lowerHeight(s) + 12;
+    s[STATE.KNOTS]++;
+  }
+}
 export function step(
   s: Int32Array,
   inputs: [number, number],
@@ -517,9 +546,14 @@ export function step(
       (plateCells[0] >= 0 ? 1 : 0) | (plateCells[1] >= 0 ? 2 : 0);
   const fail = s[STATE.CHECK_Y] + 12 * TILE;
   if (s[at(0, P.Y)] > fail && s[at(1, P.Y)] > fail) died = true;
+  if (!died) weave(s);
   if (died) {
+    s[STATE.WEAVE] = 0;
     s[STATE.DEATH_DELAY] = 40;
-    s[STATE.DEATHS]++;
+    if (s[STATE.GUARD]) {
+      s[STATE.GUARD] = 0;
+      s[STATE.SAVES]++;
+    } else s[STATE.DEATHS]++;
     s[STATE.GOAL_HOLD] = 0;
   } else if (goalMask === 3 && !l.endless) {
     if (++s[STATE.GOAL_HOLD] >= 30) s[STATE.WON] = 1;
@@ -545,6 +579,12 @@ export function read(s: Int32Array) {
       stamina: s[at(seat, P.STAMINA)],
     })),
     deaths: s[STATE.DEATHS],
+    weave: s[STATE.WEAVE],
+    knots: s[STATE.KNOTS],
+    guard: !!s[STATE.GUARD],
+    nextKnot: s[STATE.NEXT_KNOT],
+    bothHeight: lowerHeight(s),
+    saves: s[STATE.SAVES],
     hearts: s[STATE.HEARTS],
     rescues: s[STATE.RESCUES],
     height: Math.max(

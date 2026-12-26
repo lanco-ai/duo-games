@@ -24,6 +24,8 @@ export interface Puck {
   y: number;
   vx: number;
   vy: number;
+  /** The first return of a newly crossed puck carries extra speed. */
+  returnUntil?: number;
 }
 export interface State {
   tick: number;
@@ -115,11 +117,29 @@ function bounceRect(p: Puck, x0: number, x1: number, y0: number, y1: number) {
     p.vy -= Math.trunc((k * ny) / Q);
   }
 }
-function substep(pucks: Puck[]) {
+export function rink(tick: number) {
+  const stage = tick < 18 * HZ ? 0 : tick < 40 * HZ ? 1 : 2;
+  const duration = (stage === 2 ? 6 : 11) * HZ;
+  const phase =
+    ((tick - (stage === 2 ? 40 : 18) * HZ + duration / 4) % duration) /
+    duration;
+  const offset =
+    stage === 0
+      ? 0
+      : Math.round((1 - 4 * Math.abs(phase - 0.5)) * (stage === 1 ? 42 : 74));
+  const extra = stage === 0 ? 0 : stage === 1 ? 12 : 6;
+  return {
+    stage,
+    left: GAP_LEFT + offset - extra,
+    right: GAP_RIGHT + offset + extra,
+  };
+}
+function substep(pucks: Puck[], gap: ReturnType<typeof rink>, tick: number) {
   const r = RADIUS * Q,
     right = WIDTH * Q - r,
     bottom = HEIGHT * Q - r;
   for (const p of pucks) {
+    const half = sideOf(p);
     p.x += p.vx;
     p.y += p.vy;
     if (p.x < r) {
@@ -138,8 +158,9 @@ function substep(pucks: Puck[]) {
     }
     const y0 = (MID - WALL) * Q,
       y1 = (MID + WALL) * Q;
-    bounceRect(p, -r, GAP_LEFT * Q, y0, y1);
-    bounceRect(p, GAP_RIGHT * Q, WIDTH * Q + r, y0, y1);
+    bounceRect(p, -r, gap.left * Q, y0, y1);
+    bounceRect(p, gap.right * Q, WIDTH * Q + r, y0, y1);
+    if (sideOf(p) !== half) p.returnUntil = tick + HZ * 3;
   }
   for (let i = 0; i < pucks.length; i++)
     for (let j = i + 1; j < pucks.length; j++) {
@@ -185,13 +206,25 @@ export function step(s: State, shots: Shot[]) {
   // first; a puck that is no longer on the shooter's side stays put, the
   // same way on the server and on both screens.
   for (const shot of shots)
-    if (shot.tick === s.tick && grabbable(s.pucks[shot.id], shot.seat))
-      launch(s.pucks[shot.id], shot.dx, shot.dy);
-  for (let i = 0; i < SUB; i++) substep(s.pucks);
+    if (shot.tick === s.tick && grabbable(s.pucks[shot.id], shot.seat)) {
+      const puck = s.pucks[shot.id];
+      launch(puck, shot.dx, shot.dy);
+      if ((puck.returnUntil ?? 0) > s.tick) {
+        puck.vx = Math.trunc((puck.vx * 6) / 5);
+        puck.vy = Math.trunc((puck.vy * 6) / 5);
+        puck.returnUntil = 0;
+      }
+    }
+  const gap = rink(s.tick);
+  for (let i = 0; i < SUB; i++) substep(s.pucks, gap, s.tick);
   for (const p of s.pucks) {
     p.vx = slow(p.vx);
     p.vy = slow(p.vy);
-    if (Math.abs(p.vx) + Math.abs(p.vy) < 16) p.vx = p.vy = 0;
+    if (Math.abs(p.vx) + Math.abs(p.vy) < 16) {
+      p.vx = p.vy = 0;
+      // The strip next to the gate is outside both touch zones.
+      if (!grabbable(p, sideOf(p))) p.vy = sideOf(p) === 0 ? 32 : -32;
+    }
   }
   s.tick++;
 }

@@ -24,6 +24,16 @@ export const inks = [
 ];
 export class DrawGuess extends BaseEngine {
   round = 0;
+  aid: "bet" | "hint" | null = null;
+  strokesUsed = 0;
+  inkBonus = 0;
+  get chapter() {
+    return Math.floor((this.round * 3) / Number(this.options.rounds));
+  }
+  get quota() {
+    return [12, 9, 6][this.chapter];
+  }
+
   drawer: Seat = 0;
   phase: "choosing" | "drawing" | "reveal" = "choosing";
   deadline: number;
@@ -115,6 +125,11 @@ export class DrawGuess extends BaseEngine {
       phase: this.phase,
       deadline: this.deadline,
       started: this.started,
+      chapter: this.chapter,
+      quota: this.quota,
+      aid: this.aid,
+      inkBonus: this.inkBonus,
+      strokesUsed: this.strokesUsed,
       choices:
         seat === this.drawer && this.phase === "choosing"
           ? this.choice.map(({ w, lvl }) => ({ w, lvl }))
@@ -123,13 +138,13 @@ export class DrawGuess extends BaseEngine {
       letters:
         this.answer &&
         this.phase === "drawing" &&
-        remaining <= Number(this.options.seconds) * 500
+        (this.aid === "hint" || remaining <= Number(this.options.seconds) * 500)
           ? [...this.answer.w].length
           : null,
       category:
         this.answer &&
         this.phase === "drawing" &&
-        remaining <= Number(this.options.seconds) * 250
+        (this.aid === "hint" || remaining <= Number(this.options.seconds) * 250)
           ? this.answer.cat
           : null,
       guesses: this.guesses.slice(-12),
@@ -158,6 +173,15 @@ export class DrawGuess extends BaseEngine {
     this.chain = correct ? this.chain + 1 : 0;
     this.bestChain = Math.max(this.bestChain, this.chain);
     if (this.chain >= 2) this.roundPoints += 1;
+    if (
+      correct &&
+      this.strokesUsed > 0 &&
+      this.strokesUsed <= this.quota &&
+      this.aid !== "hint"
+    ) {
+      this.inkBonus = this.aid === "bet" ? this.chapter + 3 : 1;
+      this.roundPoints += this.inkBonus;
+    }
     this.score += this.roundPoints;
     if (correct && (!this.fastest || this.roundTime < this.fastest.time))
       this.fastest = { word: this.answer!.w, time: this.roundTime };
@@ -176,6 +200,24 @@ export class DrawGuess extends BaseEngine {
       if (this.phase !== "choosing" || seat !== this.drawer)
         throw new Error("INVALID");
       this.choose(integer(p.index, 0, 2), now);
+      return true;
+    }
+    if (cmd === "aid") {
+      if (
+        this.phase !== "drawing" ||
+        seat === this.drawer ||
+        now >= this.deadline ||
+        this.aid ||
+        this.guesses.length ||
+        !["hint", "bet"].includes(p.choice)
+      )
+        throw Error("INVALID");
+      if (p.choice === "bet") {
+        if (this.strokesUsed > this.quota || now + 5000 >= this.deadline)
+          throw Error("INVALID");
+        this.deadline -= 5000;
+      }
+      this.aid = p.choice;
       return true;
     }
     if (cmd === "guess") {
@@ -243,6 +285,7 @@ export class DrawGuess extends BaseEngine {
         times: [],
       };
       this.strokes.push(stroke);
+      this.strokesUsed++;
       event = { op: "start", stroke };
       this.bytes += 160;
     } else {
@@ -291,6 +334,7 @@ export class DrawGuess extends BaseEngine {
       round: this.round,
       revision: this.revision,
       strokes: this.strokes,
+      strokesUsed: this.strokesUsed,
     };
   }
   tick(now: number) {
@@ -321,7 +365,12 @@ export class DrawGuess extends BaseEngine {
               ? `最快猜中：「${this.fastest.word}」${this.fastest.time.toFixed(1)} 秒`
               : "画得开心，就是两个人的好作品。",
           ],
-          { chain: this.bestChain, score: this.score, rounds: this.round + 1, fastest: this.fastest?.time ?? 0 },
+          {
+            chain: this.bestChain,
+            score: this.score,
+            rounds: this.round + 1,
+            fastest: this.fastest?.time ?? 0,
+          },
         );
       } else {
         this.round++;
@@ -333,6 +382,9 @@ export class DrawGuess extends BaseEngine {
         this.guesses = [];
         this.bytes = 0;
         this.roundPoints = 0;
+        this.aid = null;
+        this.inkBonus = 0;
+        this.strokesUsed = 0;
         this.revision++;
         this.choices();
       }

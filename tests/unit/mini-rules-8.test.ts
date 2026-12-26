@@ -51,10 +51,24 @@ describe("mini games, batch 8 rules", () => {
   it("a nonogram is solved by any filling that matches the clues", () => {
     const s = nonogram.init(5);
     expect(() => nonogram.act(s, 0, "fill", { i: 3 }, 0)).toThrow(); // a clue square
-    s.pic.forEach((v, k) => {
-      if (v) nonogram.act(s, k % 2 ? 0 : 1, "fill", { i: (Math.floor(k / 5) + 1) * 6 + (k % 5) + 1 }, 0);
-    });
-    expect(nonogram.end(s)).not.toBeNull();
+    for(const n of [5,6,7]){expect(s.pic.length).toBe(n*n);s.pic.forEach((v, k) => {
+      if (v) nonogram.act(s, k % 2 ? 0 : 1, "fill", { i: (Math.floor(k / n) + 1) * (n+1) + (k % n) + 1 }, 0);
+    });}
+    expect(nonogram.end(s)?.stats.erased).toBe(0);
+  });
+  it("shares exclusions, rejects stale edits, and alternates defusers with final agreement",()=>{
+    const n=nonogram.init(6);
+    nonogram.act(n,0,"cross",{i:7},0);
+    expect(nonogram.view(n,1).weave?.ink[0]).toBe(-1);
+    expect(()=>nonogram.act(n,1,"fill",{i:7,prev:0},0)).toThrow();
+    const b=bomb.init(5);
+    for(const m of [0,1,2]){
+      const i=bombAnswer(b.wires),op=m===1?1:0;
+      if(m===2)expect(()=>bomb.act(b,0,"cut",{i},0)).toThrow();
+      bomb.act(b,op?0:1,"advise",{i,module:m},0);
+      bomb.act(b,op,"cut",{i,module:m},0);
+    }
+    expect(bomb.end(b)?.stats.defused).toBe(3);
   });
   it("the bomb manual picks one wire, and three wrong cuts explode", () => {
     expect(bombAnswer([0, 2, 1])).toBe(1); // first yellow

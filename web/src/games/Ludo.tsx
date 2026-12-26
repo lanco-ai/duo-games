@@ -5,9 +5,11 @@ import { Critter } from "../art/ui";
 import { critterSVG, kindOf } from "../art/critter";
 import { sfx } from "./sfx";
 import "./ludo.css";
+import { Panorama, StopIcon } from "./LudoTown";
 import {
   ludoBoard,
-  cellIcons,
+  relayCap,
+  relayPaths,
   cellInfo,
   pathPoint,
   zoneScenes,
@@ -115,7 +117,26 @@ export default function Ludo(p: GameProps) {
     };
     return to + " 格 · " + effect[kind];
   };
+  const zoneIndex = ludoBoard[d.positions[d.turn]].zone;
+  const routes = relayPaths(d.positions, d.dice, d.bank, d.turn);
+  const partner = 1 - d.turn;
+  const relay = d.phase === "relay";
+  const choosing = relay ? partner : d.turn;
+  const canSplit = p.local || partner === p.seat;
+  const [splitPlan, pickSplit] = useState(0);
   const zoneTop = (z: number) => pathPoint(z * 7).y - 42;
+  // Keep the chapter title clear of the player avatars.
+  const labelStart = (zone: number) => {
+    const xs = d.positions
+      .filter((n: number) => n < 35 && ludoBoard[n].zone === zone)
+      .map((n: number) => pathPoint(n).x);
+    const preferred = zone % 2 ? [244, 119, 27] : [12, 116, 221];
+    return (
+      preferred.find((x) =>
+        xs.every((p: number) => p < x - 27 || p > x + 125),
+      ) ?? preferred[1]
+    );
+  };
   const who = (seat: number) =>
     seat === p.seat && !p.local ? "你" : nickname(p, seat);
   const taskKind =
@@ -132,7 +153,7 @@ export default function Ludo(p: GameProps) {
               : "";
   return (
     <section
-      class="couple-new-stage ludo-stage"
+      class="couple-new-stage ludo-stage lr-town"
       data-testid="ludo-stage"
       data-phase={d.phase}
       data-turn={d.turn}
@@ -151,7 +172,7 @@ export default function Ludo(p: GameProps) {
           const profile = p.room.profiles[seat as 0 | 1],
             zone = ludoBoard[d.positions[seat]].zone;
           return (
-            <div class={"ludo-player" + (d.turn === seat ? " active" : "")}>
+            <div class={"ludo-player" + (choosing === seat ? " active" : "")}>
               <Critter
                 avatar={profile?.avatar}
                 color={profile?.color || (seat ? "#4D9DFF" : "#FF6B6B")}
@@ -168,15 +189,20 @@ export default function Ludo(p: GameProps) {
                   <small class="gift">🎁 TA 送的 +{d.bank[seat]} 步</small>
                 )}
               </div>
-              {d.turn === seat && <em>轮到{who(seat)}</em>}
+              {choosing === seat && (
+                <em>{relay ? "分骰子" : "轮到" + who(seat)}</em>
+              )}
             </div>
           );
         })}
       </header>
       <div class="ludo-meta">
-        <span>{d.victory === "versus" ? "⚔️ 较量模式" : "🤝 合作模式"}</span>
-        <span>第 {d.moves} 回合</span>
-        <span>💌 回忆 {d.memories.length}</span>
+        <span>
+          {d.victory === "versus" ? "较量" : "合作"} · 第{" "}
+          {d.phase === "roll" ? d.moves + 1 : d.moves} 回合
+        </span>
+        <span>回忆 {d.memories.length}</span>
+        <span>接力 {d.stamps[0].length + d.stamps[1].length} 次</span>
       </div>
       <div class="ludo-board-wrap">
         <svg
@@ -210,45 +236,41 @@ export default function Ludo(p: GameProps) {
                 height="84"
                 fill={`url(#zone-sky-${i})`}
               />
-              {/* Labels sit in the top corner the road never turns through;
-                  scenery sits in the free bottom corner. */}
+              <Panorama zone={i} y={zoneTop(i)} />
               <text
-                x={i % 2 ? LUDO_W - 12 : 12}
+                x={labelStart(i)}
                 y={zoneTop(i) + 16}
-                text-anchor={i % 2 ? "end" : "start"}
+                text-anchor="start"
                 class="zone-label"
               >
                 {z.name} · {z.sub}
+                {d.stamps[d.turn].includes(i) ? " ✓" : ""}
               </text>
-              {z.deco.map((icon, k) => (
-                <text
-                  x={i % 2 ? 22 + k * 22 : LUDO_W - 22 - k * 22}
-                  y={zoneTop(i) + 80}
-                  font-size="15"
-                  text-anchor="middle"
-                  opacity=".85"
-                >
-                  {icon}
-                </text>
-              ))}
             </g>
           ))}
           <path d={ROAD} class="ludo-road-edge" />
           <path d={ROAD} class="ludo-road" />
-          <path
-            d={`M${pathPoint(34).x},${pathPoint(34).y} C${pathPoint(34).x + 30},${pathPoint(34).y - 30} 240,34 180,34`}
-            class="ludo-road"
-          />
-          <text x="180" y="22" text-anchor="middle" font-size="18">
-            ⛪
+          <text x="18" y="34" font-size="15" font-weight="bold" fill="#ffe7b8">
+            承诺之旅
           </text>
+          <path
+            fill="#ffdf9e"
+            d="M118 8Q102 32 133 31Q119 43 106 32Q91 15 118 8Z"
+          />
           {ludoBoard.map((c, i) => {
             const at = pathPoint(i),
               finish = c.kind === "finish",
-              target = preview.includes(i);
+              target = relay
+                ? routes[splitPlan]?.lead === i
+                : preview.includes(i),
+              partnerHere = relay && routes[splitPlan]?.companion === i;
             return (
               <g
-                class={"ludo-tile" + (target ? " target" : "")}
+                class={
+                  "ludo-tile" +
+                  (target ? " target" : "") +
+                  (partnerHere ? " partner-target" : "")
+                }
                 transform={`translate(${at.x} ${at.y})`}
               >
                 {finish ? (
@@ -268,11 +290,17 @@ export default function Ludo(p: GameProps) {
                     class="tile-shape"
                   />
                 )}
-                <text y="6" text-anchor="middle" font-size={finish ? 20 : 15}>
-                  {cellIcons[c.kind]}
-                </text>
+                <StopIcon kind={c.kind} />
+                {partnerHere && (
+                  <path
+                    d="M-13 -20H13L0 -12Z"
+                    fill="#86fff4"
+                    stroke="#06584c"
+                    stroke-width="2"
+                  />
+                )}
                 {!finish && (
-                  <text y="-19" x="13" class="tile-no">
+                  <text y="12" x="16" text-anchor="middle" class="tile-no">
                     {i}
                   </text>
                 )}
@@ -318,19 +346,16 @@ export default function Ludo(p: GameProps) {
         </svg>
         {chapter && <div class="ludo-chapter">{chapter}</div>}
       </div>
-      {(d.phase === "roll" || d.phase === "choose") && (
+      {d.phase === "roll" && (
         <div class="ct-ludo">
           <div class="ct-tools" aria-label="预演骰子落点">
-            {(d.phase === "roll"
-              ? [1, 2, 3, 4, 5, 6]
-              : [...new Set<number>(d.dice)]
-            ).map((n) => (
+            {[1, 2, 3, 4, 5, 6].map((n) => (
               <button
                 aria-label={"预览 " + n + " 点落点"}
                 aria-pressed={plan === n}
                 onClick={() => setPlan(plan === n ? null : n)}
               >
-                {String.fromCharCode(0x267f + n)}
+                <Die n={n} />
               </button>
             ))}
           </div>
@@ -339,7 +364,7 @@ export default function Ludo(p: GameProps) {
           </small>
         </div>
       )}
-      {d.event && (
+      {d.event && d.event.length > 2 && (
         <p class="ludo-event" aria-live="polite">
           {d.event}
         </p>
@@ -355,18 +380,72 @@ export default function Ludo(p: GameProps) {
             </p>
             <button
               class="primary ludo-roll-button"
+              aria-label="🎲 投掷两颗骰子"
               disabled={!can || p.disabled}
               onClick={() => void act("roll")}
             >
-              🎲 投掷两颗骰子
+              投掷两颗骰子
             </button>
+          </div>
+        )}
+        {relay && (
+          <div class="lr-split">
+            <p>
+              {canSplit
+                ? "你来分骰子，旅伴最多走 " + relayCap[zoneIndex] + " 格"
+                : "等待 " + who(partner) + " 分骰子"}
+            </p>
+            <div class="lr-options">
+              {routes.map(({ lead, companion }, i) => (
+                <button
+                  data-split={i}
+                  aria-pressed={i === splitPlan}
+                  disabled={p.disabled || !canSplit}
+                  onClick={() => pickSplit(i)}
+                >
+                  <Die n={d.dice[i]} />
+                  <b>
+                    领队到 {lead} 格 · {cellInfo[ludoBoard[lead].kind].name}
+                  </b>
+                  <span>旅伴到 {companion} 格</span>
+                </button>
+              ))}
+            </div>
+            <div class="lr-split-actions">
+              <button
+                disabled={p.disabled}
+                onClick={() =>
+                  void act("passRelay", { moves: d.moves }, p.seat)
+                }
+              >
+                返回选骰
+              </button>
+              {canSplit && (
+                <button
+                  class="primary lr-commit"
+                  disabled={p.disabled}
+                  onClick={() =>
+                    void act(
+                      "split",
+                      { moves: d.moves, index: splitPlan },
+                      partner,
+                    )
+                  }
+                >
+                  确认分配
+                </button>
+              )}
+            </div>
+            <small>只触发领队格的事件。旅伴不使用存步。</small>
           </div>
         )}
         {d.phase === "choose" && (
           <div class="ludo-choose">
             <p>
               {can
-                ? "选一颗骰子走，或者把大的那颗送给 TA"
+                ? plan === null
+                  ? "选一颗骰子走，或者把大的那颗送给 TA"
+                  : forecast(plan)
                 : `${nickname(p, d.turn)} 正在挑骰子…`}
             </p>
             <div class="ludo-dice-row">
@@ -378,13 +457,14 @@ export default function Ludo(p: GameProps) {
                     class="ludo-die-card"
                     aria-label={`选 ${n} 点`}
                     disabled={!can || p.disabled}
+                    onPointerEnter={() => setPlan(n)}
+                    onPointerLeave={() => setPlan(null)}
                     onClick={() => void act("choose", { index })}
                   >
                     <Die n={n} rolling={rolling} />
                     <span>选 {n} 点</span>
                     <small>
-                      → 第 {to} 格 {cellIcons[cell.kind]}{" "}
-                      {cellInfo[cell.kind].name}
+                      → 第 {to} 格 {cellInfo[cell.kind].name}
                     </small>
                   </button>
                 );
@@ -395,7 +475,9 @@ export default function Ludo(p: GameProps) {
                 disabled={!can || p.disabled}
                 onClick={() => void act("gift")}
               >
-                <span class="gift-icon">🎁</span>
+                <svg viewBox="-16 -16 32 32" class="lr-present">
+                  <StopIcon kind="memory" />
+                </svg>
                 <span>让一步</span>
                 <small>
                   送出 +
@@ -412,6 +494,22 @@ export default function Ludo(p: GameProps) {
                 </small>
               </button>
             </div>
+            {d.canRelay && can && (
+              <button
+                class="lr-invite"
+                disabled={p.disabled}
+                onClick={() => {
+                  pickSplit(0);
+                  void act("inviteRelay", { moves: d.moves });
+                }}
+              >
+                邀请接力 · 让 TA 分两颗骰子
+                <small>
+                  {zoneScenes[zoneIndex].name}区每人一次，旅伴最多走{" "}
+                  {relayCap[zoneIndex]} 格
+                </small>
+              </button>
+            )}
           </div>
         )}
         {taskKind && (
@@ -578,7 +676,14 @@ export default function Ludo(p: GameProps) {
       <ul class="ludo-legend" aria-label="格子说明">
         {["truth", "challenge", "memory", "fork", "redline"].map((k) => (
           <li>
-            <i style={{ background: cellInfo[k].color }}>{cellIcons[k]}</i>
+            <svg
+              width="20"
+              height="20"
+              viewBox="-16 -16 32 32"
+              style={{ background: cellInfo[k].color }}
+            >
+              <StopIcon kind={k} />
+            </svg>
             {cellInfo[k].name}
           </li>
         ))}

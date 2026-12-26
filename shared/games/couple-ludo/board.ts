@@ -108,3 +108,22 @@ export const cellInfo: Record<string, { name: string; color: string }> = {
   redline: { name: "红线", color: "#ff8f8f" },
   finish: { name: "承诺", color: "#ffe066" },
 };
+
+// The lead player visits the chosen tile. The companion advances without
+// drawing an event, with the distance capped by the departure zone.
+export const relayCap = [2, 3, 4, 5, 6];
+export function relayPaths(
+  positions: number[],
+  dice: number[],
+  bank: number[],
+  turn: number,
+) {
+  const zone = ludoBoard[positions[turn]].zone;
+  return dice.map((die, index) => ({
+    lead: Math.min(35, positions[turn] + die + bank[turn]),
+    companion: Math.min(
+      35,
+      positions[1 - turn] + Math.min(relayCap[zone], dice[1 - index]),
+    ),
+  }));
+}

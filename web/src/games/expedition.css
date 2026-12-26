@@ -1,0 +1,879 @@
+/* All expedition boards share a hand-sized playing surface, each with its own terrain. */
+.ex-game {
+  --ink: #154d42;
+  --sky: #94d2a6;
+  --panel: #e2efdf;
+  width: min(100%, 466px);
+  margin: auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ex-darkchess {
+  --ink: #5c2426;
+  --sky: #2a233d;
+  --panel: #f5e5ce;
+}
+.ex-checkers {
+  --ink: #412138;
+  --sky: #c6705d;
+  --panel: #f4e0d7;
+}
+.ex-capturego {
+  --ink: #234e51;
+  --sky: #f3c386;
+  --panel: #e2edea;
+}
+.ex-connect6 {
+  --ink: #1f2961;
+  --sky: #553f8f;
+  --panel: #e0e8fd;
+}
+.ex-breakthrough {
+  --ink: #214c3a;
+  --sky: #6fbed5;
+  --panel: #d8edd4;
+}
+.ex-isolation {
+  --ink: #184466;
+  --sky: #5bbfd5;
+  --panel: #daeff6;
+}
+.ex-quarto {
+  --ink: #462858;
+  --sky: #8b5795;
+  --panel: #efe2f1;
+}
+.ex-game .ex-head {
+  isolation: isolate;
+  position: relative;
+  border-radius: 14px 14px 0 0;
+  padding: 8px 12px 9px;
+  overflow: hidden;
+  color: #fffdf2;
+  background: linear-gradient(102deg, var(--ink) 35%, var(--sky));
+  font-size: clamp(11px, 3.7cqw, 15px);
+  font-weight: 650;
+  box-shadow: inset 0 0 0 2px #23202018;
+}
+.ex-head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, var(--ink) 42%, transparent 82%),
+    linear-gradient(10deg, var(--ink) 20%, transparent 62%);
+}
+.ex-state,
+.ex-state span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.ex-state {
+  margin-bottom: 3px;
+}
+.ex-state b {
+  color: #fff8d7;
+  font-size: clamp(16px, 5.3cqw, 22px);
+  letter-spacing: 0.06em;
+}
+.ex-state span {
+  gap: 5px;
+}
+.ex-state i {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  border: 1px solid #ffd889;
+  border-radius: 2px;
+}
+.ex-state i.done {
+  background: #ffcf70;
+  box-shadow: 0 0 5px #ffcf70;
+}
+.ex-vista {
+  height: 100%;
+  width: 42%;
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: -2;
+}
+.ex-event,
+.ex-note {
+  padding: 5px 6px;
+  text-align: center;
+  color: var(--ink);
+  font-size: clamp(11px, 3.8cqw, 15px);
+  line-height: 1.4;
+  background: var(--panel);
+  font-weight: 650;
+}
+.ex-event {
+  margin-top: -8px;
+  border-radius: 0 0 10px 10px;
+}
+.ex-note {
+  border-radius: 10px;
+}
+.ex-game details {
+  font-size: 13px;
+  color: #664938;
+  line-height: 1.6;
+}
+.ex-game details summary {
+  cursor: pointer;
+  text-align: center;
+  color: var(--ink);
+}
+.ex-game details p {
+  margin: 4px 0;
+}
+.ex-game .ex-tools {
+  display: flex;
+  gap: 5px;
+}
+.ex-game .ex-tools button {
+  min-width: 0;
+  padding: 8px 5px;
+  flex: 1;
+  min-height: 42px;
+  font-size: 15px;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid #48322540;
+  border-bottom-width: 3px;
+}
+.ex-game .ex-tools button.ex-confirm {
+  background: var(--ink);
+  color: white;
+  flex: 2.5;
+  letter-spacing: 0.03em;
+}
+.ex-game .ex-tools button:disabled {
+  opacity: 0.52;
+}
+.ex-game button:focus-visible {
+  outline: 3px solid #ffba25;
+  outline-offset: -3px;
+  z-index: 4;
+}
+.ex-game .ex-board {
+  --gap: 2px;
+  margin: 0 auto 4px;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap);
+  isolation: isolate;
+  padding: 6px;
+  border: 3px solid var(--ink);
+  width: 100%;
+  min-width: 0;
+  background: var(--ink);
+  border-radius: 14px;
+  box-shadow:
+    0 4px 0 var(--ink),
+    inset 0 0 0 1px #ffffff46;
+}
+.ex-game .ex-board button.ex-cell {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  isolation: isolate;
+  border: 0;
+  padding: 0;
+  border-radius: 5px;
+  line-height: 1;
+  opacity: 1;
+  background-color: transparent;
+  color: var(--ink);
+  font-size: clamp(15px, 6cqw, 28px);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ex-board .ex-cell * {
+  pointer-events: none;
+}
+.ex-game .ex-board button.ex-cell.drag {
+  touch-action: none;
+  cursor: grab;
+}
+.ex-game .ex-board button.ex-cell:disabled {
+  cursor: default;
+}
+.ex-cell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ex-cell .ex-piece {
+  width: 90%;
+  height: 90%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  position: absolute;
+  background: linear-gradient(#ffd5c3, #f8726f);
+  border: 1.5px solid #92263d;
+  box-shadow:
+    inset 0 -2px 1px #862b3540,
+    0 2px 1px #3d302756;
+  z-index: 1;
+}
+.ex-cell .ex-piece.b {
+  background: linear-gradient(#def7ff, #64b9fa);
+  border-color: #234c7a;
+}
+.ex-piece.just {
+  animation: ex-land 0.3s ease-out;
+}
+.ex-cell .ex-piece.trial {
+  opacity: 0.74;
+}
+.ex-cell.drag .ex-piece {
+  box-shadow:
+    0 0 0 1.7px #fff9e9,
+    0 2px 2px #31253599,
+    inset 0 -3px 1px #59384536;
+}
+.ex-cell.trail:after,
+.ex-cell.hot:after,
+.ex-cell.origin:after,
+.ex-cell.picked:after,
+.ex-cell.attack:after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border: 2px dashed #fff4ad;
+  border-radius: 6px;
+  z-index: 4;
+  pointer-events: none;
+}
+.ex-cell.trail:after {
+  inset: 1px;
+  border: 2px solid #ffc041;
+}
+.ex-cell.hot:after {
+  border: 3px solid #ffb726;
+  box-shadow: 0 0 0 1px #9f5a0f;
+}
+.ex-cell.origin:after,
+.ex-cell.picked:after {
+  border: 3px solid #fcf9bb;
+  box-shadow: 0 0 0 2px #e86a13;
+  z-index: 5;
+}
+.ex-cell.attack:after {
+  border: 3px dashed #f04223;
+  inset: -1px;
+}
+.ex-cell.origin .ex-piece {
+  transform: translateY(-9%);
+  z-index: 5;
+}
+.ex-board .ex-point {
+  position: absolute;
+  width: 30%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #107869;
+  box-shadow: 0 0 0 2px #fff9cc;
+  z-index: 2;
+}
+.ex-cell.picked .ex-point {
+  background: #e46b22;
+}
+.ex-cell .ex-icon {
+  position: absolute;
+  width: 87%;
+  height: 87%;
+}
+
+/* River gardens */
+.ex-jungle .ex-board {
+  width: min(100%, max(256px, 42svh));
+  background: #538055;
+  --gap: 1px;
+}
+.ex-jungle .ex-board .ex-cell.grass,
+.ex-jungle .ex-board .ex-cell.trap,
+.ex-jungle .ex-board .ex-cell.den {
+  background:
+    radial-gradient(ellipse at 15% 17%, #c4ec8b 0 6%, transparent 7%),
+    radial-gradient(ellipse at 26% 25%, #8ab966 0 4%, transparent 5%),
+    linear-gradient(130deg, #c4e983, #a4cd6c);
+  box-shadow: inset 0 -2px 0 #60924a;
+}
+.ex-jungle .ex-board .ex-cell.water,
+.ex-isolation .ex-board .ex-cell.water {
+  background:
+    radial-gradient(
+        ellipse at 70% 30%,
+        transparent 0 14%,
+        #97ebfd 16% 18%,
+        transparent 20%
+      )
+      0 70%/60% 45%,
+    linear-gradient(145deg, #45bcd5, #328fc5);
+}
+.ex-jungle .ex-board .ex-cell.den {
+  background: #ffe3a1;
+}
+.ex-trap {
+  position: absolute;
+  width: 70%;
+  height: 48%;
+  background: #664b2b;
+  border-radius: 50%;
+  box-shadow:
+    0 2px 0 #d19a4d,
+    inset 0 3px #412d17;
+  outline: 2px dashed #fff4cb;
+}
+.ex-board .ex-rank {
+  position: absolute;
+  bottom: -0.05em;
+  right: -0.04em;
+  z-index: 3;
+  color: white;
+  background: #a62038;
+  box-shadow: 0 0 0 1px #f9f5df;
+  border-radius: 4px;
+  min-width: 1.15em;
+  line-height: 1.2;
+  font-weight: 800;
+  font-size: clamp(9px, 3.1cqw, 14px);
+}
+.ex-board .ex-rank.b {
+  background: #16457c;
+}
+.ex-jungle .ex-board .ex-cell.mark {
+  background: linear-gradient(130deg, #ffdc78, #df992c);
+  box-shadow: inset 0 0 0 2px #945019;
+}
+.ex-altar {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 68%;
+  height: 68%;
+  border: 2px solid #a35412;
+  box-shadow:
+    0 0 0 1px #fff29c,
+    inset 0 0 4px #7d3309;
+  color: #87360c;
+  text-shadow: 0 1px #fff6d3;
+  font-size: clamp(15px, 5.6cqw, 25px);
+}
+/* Lacquer and ivory */
+.ex-darkchess .ex-board {
+  background: repeating-linear-gradient(
+    4deg,
+    #6e3122,
+    #7c4229 4px,
+    #6e3122 8px
+  );
+  --gap: 2px;
+  padding-block: 10px;
+}
+.ex-darkchess .ex-board button.ex-cell {
+  border-radius: 50%;
+  background: #442128;
+  box-shadow:
+    0 1px #bd8952,
+    inset 0 4px 4px #29161e;
+}
+.ex-darkchess .ex-piece {
+  width: 94%;
+  height: 94%;
+  box-shadow:
+    inset 0 0 0 2px #f2c879,
+    0 2px 0 #592910;
+  background: #fff1c1;
+  color: #a6202b;
+  border: 1px solid #803e20;
+  font-family: "KaiTi", "SimSun", serif;
+  font-size: clamp(16px, 6.3cqw, 27px);
+}
+.ex-darkchess .ex-piece.z {
+  color: #261f2b;
+}
+.ex-darkchess .ex-piece.c {
+  background: #dfa358;
+}
+.ex-darkchess .mark .ex-piece {
+  outline: 2px solid #fff1a3;
+}
+.ex-darkchess .ex-cell.drag .ex-piece {
+  outline: 2px solid white;
+}
+.ex-checkers .ex-board {
+  --gap: 0;
+  background: linear-gradient(115deg, #b98248, #efca7a, #aa6735);
+  box-shadow:
+    0 4px 0 #653324,
+    inset 0 0 0 2px #f3d5aa;
+}
+.ex-checkers .ex-board button.ex-cell {
+  border-radius: 0;
+}
+.ex-checkers .ex-board button.ex-cell.ivory {
+  background: linear-gradient(145deg, #ffedcf, #ebc599);
+}
+.ex-checkers .ex-board button.ex-cell.black {
+  background: linear-gradient(145deg, #563648, #332538);
+}
+.ex-checkers .ex-cell .ex-piece {
+  width: 79%;
+  height: 79%;
+  background: linear-gradient(135deg, #ffbda4, #dd5263 72%);
+  box-shadow:
+    0 3px 0 #a7393e,
+    inset 0 0 0 2px #ffa994;
+  outline: 1px solid #5e232d;
+}
+.ex-checkers .ex-piece.b {
+  background: linear-gradient(135deg, #b4efff, #6aa9df 72%);
+  box-shadow:
+    0 3px 0 #275388,
+    inset 0 0 0 2px #b1d7f3;
+  outline-color: #273752;
+}
+.ex-checkers .drag .ex-piece {
+  outline: 2px solid #fffde8;
+}
+.ex-crest {
+  position: absolute;
+  width: 70%;
+  filter: drop-shadow(0 0 5px #ffb12f);
+}
+.ex-cell.mark .ex-piece + .ex-point,
+.ex-checkers .ex-cell.mark .ex-point {
+  top: 4%;
+  right: 4%;
+  width: 21%;
+}
+/* Intersections on bamboo and a constellation map */
+.ex-capturego .ex-board,
+.ex-connect6 .ex-board {
+  --gap: 0;
+  --line: #83573191;
+  background: repeating-linear-gradient(
+    2deg,
+    #f8d89e 0,
+    #ffebb5 6px,
+    #fadb9b 12px
+  );
+  border-color: #8b5428;
+  box-shadow:
+    0 4px #73412a,
+    inset 0 0 0 2px #b87b43;
+}
+.ex-connect6 .ex-board {
+  --line: #9db0ef54;
+  background:
+    radial-gradient(ellipse at 80% 18%, #594689, transparent 46%),
+    radial-gradient(ellipse at 40% 70%, #2a5479, transparent 56%), #18264c;
+  border-color: #142040;
+  box-shadow:
+    0 4px #10172e,
+    inset 0 0 0 1px #cba6ff;
+}
+.ex-capturego .ex-board button.ex-cell,
+.ex-connect6 .ex-board button.ex-cell {
+  border-radius: 0;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent calc(50% - 0.6px),
+      var(--line) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent calc(50% - 0.6px),
+      var(--line) calc(50% - 0.6px) calc(50% + 0.6px),
+      transparent calc(50% + 0.6px)
+    );
+}
+.ex-connect6 .ex-board button.ex-cell.ray {
+  background-color: #65ecff51;
+  box-shadow: inset 0 0 0 1px #baf8ff90;
+}
+.ex-connect6 .ex-star {
+  color: #ffe393;
+  text-shadow: 0 0 10px #ffcc59;
+  position: absolute;
+  font-size: clamp(18px, 6.3cqw, 27px);
+}
+.ex-connect6 .ex-piece,
+.ex-capturego .ex-piece {
+  border: 0;
+  background: radial-gradient(
+    circle at 30% 25%,
+    #ffebe5,
+    #ff748f 40%,
+    #aa203b 88%
+  );
+  box-shadow:
+    inset 0 0 0 1px #a02845,
+    0 2px 3px #0806377d;
+}
+.ex-connect6 .ex-piece.b,
+.ex-capturego .ex-piece.b {
+  background: radial-gradient(
+    circle at 30% 25%,
+    #fcffff,
+    #86daff 40%,
+    #1857ae 88%
+  );
+  box-shadow:
+    inset 0 0 0 1px #194f82,
+    0 2px 3px #0806377d;
+}
+.ex-capturego .ex-star {
+  width: 37%;
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 34% 23%, #fffbe9, #ffbb20 55%, #b26105);
+  border: 1px solid #743a07;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px #fff1a8,
+    0 0 0 4px #b96d18;
+}
+.ex-capturego .mark .ex-piece:before {
+  content: "";
+  position: absolute;
+  width: 39%;
+  height: 39%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 23%, #fffbe9, #ffbb20 55%, #ae6301);
+  box-shadow: 0 0 0 1px #743a07;
+}
+.ex-capturego .ex-cell.trail:after {
+  border-color: #a52a23;
+}
+.ex-connect6 .ex-cell.hot:after,
+.ex-capturego .ex-cell.hot:after {
+  border-radius: 50%;
+}
+.ex-connect6 .ex-cell.trail:after {
+  border-radius: 50%;
+  border-width: 1px;
+}
+.ex-capturego .ex-cell.hot .ex-piece {
+  opacity: 0.52;
+}
+/* Rally */
+.ex-breakthrough .ex-board {
+  background: #427f5a;
+  --gap: 2px;
+}
+.ex-breakthrough .ex-board button.ex-cell {
+  background: linear-gradient(150deg, #b9e888, #7bbf64);
+  box-shadow: inset 0 -3px #4b934c;
+}
+.ex-breakthrough .ex-board button.ex-cell.north {
+  background: #a7def8;
+  box-shadow: inset 0 3px #4692c6;
+}
+.ex-breakthrough .ex-board button.ex-cell.south {
+  background: #ffbcb4;
+  box-shadow: inset 0 -3px #c0695b;
+}
+.ex-breakthrough .ex-board button.ex-cell.mark {
+  background: #218070;
+  box-shadow: inset 0 0 0 2px #ffdd7b;
+}
+.ex-breakthrough .ex-cell .ex-piece {
+  width: 80%;
+  height: 80%;
+}
+.ex-boost {
+  position: absolute;
+  inset: 0;
+}
+.ex-breakthrough .ex-point.dash {
+  width: 50%;
+  background: #ff9228;
+  box-shadow: 0 0 0 2px #ffc983;
+}
+.ex-breakthrough .ex-point.dash:before {
+  content: "»";
+  display: block;
+  color: #713014;
+  font-weight: 800;
+  font-size: clamp(14px, 5.6cqw, 24px);
+}
+/* Fractured pack ice */
+.ex-isolation .ex-board {
+  background: linear-gradient(#407ca0, #1a476a);
+  --gap: 0;
+}
+.ex-isolation .ex-board .ex-cell.water {
+  opacity: 0.55;
+  background-color: transparent;
+}
+.ex-isolation .ex-iceblock {
+  position: absolute;
+  inset: 0;
+}
+.ex-isolation .ex-piece {
+  width: 73%;
+  height: 73%;
+  transform: translateY(-8%);
+}
+.ex-isolation .ex-point {
+  width: 20%;
+  background: #278fa8;
+  box-shadow: 0 0 0 2px #b6edff;
+}
+.ex-isolation .mark .ex-point {
+  background: #f36c2e;
+  left: 14%;
+  top: 26%;
+  box-shadow: 0 0 0 2px #ffedc3;
+}
+.ex-isolation .ex-cell.picked:after {
+  background: #ffcc5033;
+}
+/* Faceted gems */
+.ex-game .ex-bench,
+.ex-game .ex-bank {
+  background: radial-gradient(ellipse at 55% 30%, #8e6191, #3d2b51);
+  --gap: 3px;
+  border: 2px solid #442a55;
+  box-shadow:
+    0 3px #3c2748,
+    inset 0 0 0 1px #f4c080;
+}
+.ex-game .ex-bench {
+  width: min(100%, max(214px, 30svh));
+  --gap: 4px;
+}
+.ex-quarto .ex-board button.ex-cell {
+  background: #2d1e38;
+  box-shadow:
+    inset 0 3px 4px #130e1d,
+    0 1px #c1a2bc;
+}
+.ex-quarto .ex-bench button.ex-cell:enabled {
+  background: radial-gradient(circle, #94689d 0 9%, transparent 10%), #4a315c;
+}
+.ex-quarto .ex-bench button.ex-cell.sealed {
+  background: #7d463c;
+}
+.ex-quarto .ex-cell .ex-lock {
+  width: 60%;
+  height: 60%;
+}
+.ex-jewel {
+  height: 79%;
+  aspect-ratio: 1;
+  position: absolute;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(150deg, #ffecdc, #ff89b4 35%, #d94176 87%);
+  box-shadow:
+    0 2px 0 #982653,
+    inset 0 0 0 2px #ffbacc;
+}
+.ex-jewel.blue {
+  background: linear-gradient(150deg, #d9f9ff, #51ceff 35%, #2263cd);
+  box-shadow:
+    0 2px 0 #1458a0,
+    inset 0 0 0 2px #8de7ff;
+}
+.ex-jewel.cut {
+  border-radius: 17%;
+}
+.ex-jewel.round {
+  border-radius: 50%;
+}
+.ex-jewel.open:before {
+  content: "";
+  position: absolute;
+  background: #2a1832;
+  width: 60%;
+  height: 60%;
+  border-radius: inherit;
+  box-shadow: inset 0 2px 0 #190821;
+}
+.ex-jewel svg {
+  position: absolute;
+  z-index: 1;
+  width: 58%;
+  height: 58%;
+  right: -8%;
+  bottom: -4%;
+  filter: drop-shadow(0 1px 1px #6b4212);
+}
+.ex-hand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 4px 8px;
+  min-height: 41px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.ex-hand .ex-jewel {
+  height: 28px;
+  position: relative;
+}
+@keyframes ex-land {
+  from {
+    transform: translateY(-8px) scale(0.86);
+  }
+  to {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-game .ex-piece {
+    animation: none;
+  }
+}
+@media (max-height: 760px) {
+  .ex-game {
+    gap: 5px;
+  }
+  .ex-head .ex-state {
+    margin: 0;
+  }
+  .ex-game .ex-head {
+    padding: 5px 10px;
+  }
+  .ex-event {
+    margin-top: -5px;
+  }
+  .ex-game .ex-bench {
+    width: min(100%, 204px);
+  }
+}
+
+.ex-game .ex-board {
+  position: relative;
+}
+.ex-crest:has(+ .ex-piece) {
+  width: 44%;
+  top: 0;
+  right: 0;
+  z-index: 4;
+}
+.ex-finger {
+  position: absolute;
+  left: var(--finger-x);
+  top: var(--finger-y);
+  width: calc(110% / var(--cols));
+  aspect-ratio: 1;
+  pointer-events: none;
+  transform: translate(-50%, -65%);
+  z-index: 8;
+  filter: drop-shadow(0 4px 4px #22121d60);
+}
+.ex-finger .ex-piece {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  background: #fbe0bc;
+  border-radius: 50%;
+  color: #b61d31;
+  font-size: 22px;
+}
+.ex-finger .ex-piece.b,
+.ex-finger .ex-piece.z {
+  background: #a0dcff;
+  color: #13233a;
+}
+.ex-finger * {
+  pointer-events: none;
+}
+.ex-board:has(.ex-finger) .ex-cell.origin .ex-piece {
+  opacity: 0.38;
+}
+.ex-lamps {
+  padding: 8px 12px;
+  background: #f6e6cc;
+  border-radius: 10px;
+  display: grid;
+  gap: 7px;
+}
+.ex-lamps b {
+  color: #713824;
+  font-size: 13px;
+}
+.ex-lamps > div {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.ex-lamps span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 36px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #2e1e2a;
+  background: #fff7dd;
+  box-shadow: inset 0 0 0 1.5px currentColor;
+  font-size: clamp(15px, 5.5cqw, 22px);
+  font-weight: 800;
+}
+.ex-lamps .red span {
+  color: #aa2837;
+}
+.ex-lamps small {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  background: #5c3127;
+  border-radius: 4px;
+  padding: 0 3px;
+  color: white;
+  font-size: 11px;
+}
+.ex-lamps .spent {
+  opacity: 0.34;
+}
+
+.ex-breakthrough .ex-point.dash:before {
+  transform: rotate(-90deg);
+}
+.ex-breakthrough .ex-point.dash.down:before {
+  transform: rotate(90deg);
+}
+.ex-jungle .ex-cell.mark .ex-altar:has(+ .ex-piece) {
+  top: 0;
+  left: 0;
+  width: 36%;
+  height: 36%;
+  font-size: 11px;
+  background: #ffdd76;
+  z-index: 4;
+  border-width: 1px;
+}
+.ex-cell.hot:after {
+  border-color: #ffa813;
+}
+.ex-checkers .ex-cell.hot:after {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #bf4626;
+}

@@ -16,6 +16,7 @@ import {
   drawBounceScene,
   stageFor,
 } from "./bounce-scenes";
+import "./hoops.css";
 import { sfx } from "./sfx";
 interface Burst {
   x: number;
@@ -41,6 +42,7 @@ export default function Bounce(p: GameProps) {
     bursts = useRef<Burst[]>([]),
     lastN = useRef(d.hit.n),
     lastLives = useRef(d.lives),
+    hoops = useRef(d.hoops),
     spin = useRef(0),
     trail = useRef<{ x: number; y: number }[]>([]),
     stage = useRef(stageFor(d.best)),
@@ -148,6 +150,15 @@ export default function Bounce(p: GameProps) {
           f.current = {
             ...v,
             hit: next,
+            passing: sim.throughHoop(
+              next,
+              sim.hoopFor(
+                v.hit,
+                v.combo,
+                v.seed,
+                paddleWidth(v.startAt + (crossing / 60) * 1000),
+              ),
+            ),
             owner: 1 - p.seat,
             combo: v.combo + 1,
           };
@@ -258,6 +269,64 @@ export default function Bounce(p: GameProps) {
       g.fill();
       g.restore();
     });
+    const contact = sim.paddleTick(fl.hit),
+      width = paddleWidth(v.startAt + (contact / 60) * 1000),
+      landing = sim.ballAt(fl.hit, contact).x / 256;
+    const hoop = sim.hoopFor(fl.hit, fl.combo, fl.seed, width);
+    if (fl.hoops > hoops.current)
+      bursts.current.push({
+        text: "穿环接稳 +" + Math.min(fl.link, 3) * 8,
+        x: 180,
+        y: 300,
+        color: "#ffef80",
+        at: time,
+      });
+    if (fl.hoops !== undefined) hoops.current = fl.hoops;
+    if (tick < contact) {
+      const next = sim.makeHit(
+        fl.hit,
+        contact,
+        positions[active],
+        fl.combo + 1,
+        fl.seed,
+        width,
+      );
+      const lined = !!next && sim.throughHoop(next, hoop);
+      g.save();
+      g.strokeStyle = "#59315b";
+      g.lineWidth = 11;
+      g.beginPath();
+      g.arc(hoop.x, hoop.y, hoop.r, 0, 2 * Math.PI);
+      g.stroke();
+      g.lineWidth = 7;
+      g.strokeStyle = lined ? "#5effc4" : "#ffcf32";
+      g.stroke();
+      g.strokeStyle = "#fff5ae";
+      g.setLineDash([6, 7]);
+      g.lineWidth = 3;
+      g.stroke();
+      g.setLineDash([]);
+      if (next && active === p.seat) {
+        for (let step = 1; step <= hoop.peak; step += 3) {
+          const pt = sim.simulate(next, step);
+          g.fillStyle = lined ? "#205a4b" : "#6d314f";
+          g.strokeStyle = "#ffffe5";
+          g.lineWidth = 1;
+          g.beginPath();
+          g.arc(pt.x / 256, pt.y / 256, 3, 0, 2 * Math.PI);
+          g.fill();
+          g.stroke();
+        }
+      }
+      g.strokeStyle = next ? "#2c7351" : "#c2375b";
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(landing - 6, 541);
+      g.lineTo(landing, 550);
+      g.lineTo(landing + 6, 541);
+      g.stroke();
+      g.restore();
+    }
     if (v.star) star(g, v.star.x, v.star.y, 18);
     const b = sim.ballAt(f.current.hit, tick),
       target = { x: b.x / 256, y: b.y / 256 };
@@ -407,7 +476,7 @@ export default function Bounce(p: GameProps) {
     );
   }
   return (
-    <section class="action-game bounce-game">
+    <section class="action-game bounce-game hoops">
       <div class="game-mini-stats bounce-top">
         <span class="heart-pill" aria-label="剩余爱心">
           {"♥".repeat(flight.lives)}
@@ -442,12 +511,18 @@ export default function Bounce(p: GameProps) {
           onPointerMove={move}
         />
       </div>
-      <p class="game-status">
-        {flight.owner === p.seat
-          ? "左右拖动接球，落点变绿就能接住"
-          : "看 TA 接住，然后轮到你 ♥"}
-      </p>
-      <p class="keyboard-help">拖动画面 / 鼠标移动 / ← →，同一人不能连续接球</p>
+      <div class="hoops-cue">
+        <b>
+          ◎ {flight.hoops} 环 · {flight.combo} 连击
+        </b>
+        <span>
+          {flight.passing
+            ? "接稳这球 +" + Math.min(flight.link + 1, 3) * 8
+            : flight.owner === p.seat
+              ? "拖动托板 · 瞄到绿环"
+              : "搭档瞄准中 · 准备接球"}
+        </span>
+      </div>
     </section>
   );
 }

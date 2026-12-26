@@ -92,31 +92,6 @@
 .jump-glow {
   filter: drop-shadow(0 0 8px #ffd23f);
 }
-.jump-intro {
-  position: absolute;
-  inset: 6px 12% auto;
-  padding: 6px 10px;
-  pointer-events: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
-  background: rgba(255, 255, 255, 0.92);
-  border: 2px solid var(--pencil);
-  color: #523c47;
-  text-align: center;
-  animation: pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.jump-intro b {
-  font-family: var(--display);
-  font-size: 22px;
-  color: #e8436d;
-}
-.jump-intro span {
-  font-size: 13px;
-}
 .jump-hint,
 .jump-feedback,
 .jump-ice {
@@ -191,4 +166,72 @@
   top: -4px;
   height: 20px;
   transform: translateX(-50%);
+}
+.jump-stage .jump-nav {
+  display: grid;
+  gap: 5px;
+  text-align: center;
+  margin-top: 3px;
+}
+.jump-stage .jump-nav small {
+  font-size: 12px;
+  font-weight: 750;
+}
+.jump-stage .jump-nav > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.jump-stage .jump-nav .jump-trail {
+  font-size: 13px;
+  min-height: 42px;
+  padding: 4px 6px;
+  color: #12483d;
+  background: #d8f4e2;
+  border-radius: 11px;
+  border: 1.5px solid #28796b;
+  box-shadow: 0 2px #28796b;
+}
+.jump-stage .jump-nav .jump-trail + .jump-trail {
+  color: #623313;
+  background: #ffe9a7;
+  border-color: #b66830;
+  box-shadow: 0 2px #b66830;
+}
+.jump-stage .jump-nav .jump-trail[disabled] {
+  opacity: 0.66;
+  box-shadow: none;
+}
+.jump-stage .jump-nav .jump-trail[aria-pressed="true"] {
+  opacity: 1;
+  border-width: 3px;
+}
+.jump-stage .jump-feedback {
+  font-size: 13px;
+}
+.jump-stage .jump-hint {
+  font-size: 14px;
+}
+.jump-stage .jump-measure i:after {
+  content: "";
+  position: absolute;
+  left: 42%;
+  width: 16%;
+  height: 100%;
+  background: #ffe14c;
+}
+@media (max-height: 740px) {
+  .jump-stage {
+    gap: 5px;
+  }
+  .jump-stage .jump-pad {
+    min-height: 50px;
+  }
+  .jump-stage .jump-view {
+    width: min(100%, 43svh);
+    align-self: center;
+  }
+  .jump-stage .jump-title b {
+    font-size: 16px;
+  }
 }

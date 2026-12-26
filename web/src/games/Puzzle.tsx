@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import { PieceTray } from "./PieceTray";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { tileBand } from "./ClassicTools";
 import { outline } from "../../../shared/games/puzzle-us/shape";
@@ -252,12 +253,12 @@ export default function Puzzle(p: GameProps) {
     const c = canvas.current,
       ctx = c?.getContext("2d");
     if (!ctx || !c) return;
-    ctx.fillStyle = "#D9A066";
+    ctx.fillStyle = "#204955";
     ctx.fillRect(0, 0, 720, 500);
     for (let i = 0; i < 9; i++) {
-      ctx.fillStyle = i % 2 ? "#D29659" : "#DDA66E";
+      ctx.fillStyle = i % 2 ? "#285161" : "#2b5664";
       ctx.fillRect(0, i * 58, 720, 56);
-      ctx.fillStyle = "#B87A3F";
+      ctx.fillStyle = "#153b40";
       ctx.fillRect(0, i * 58 + 56, 720, 2);
       ctx.strokeStyle = "rgba(140,85,40,.18)";
       ctx.lineWidth = 1.2;
@@ -278,7 +279,7 @@ export default function Puzzle(p: GameProps) {
     ctx.fillRect(-6, -6, d.width + 12, d.height + 12);
     ctx.strokeRect(-6, -6, d.width + 12, d.height + 12);
     if (image) {
-      ctx.globalAlpha = 0.13;
+      ctx.globalAlpha = d.links >= 3 ? 0.47 : 0.23;
       ctx.drawImage(image, 0, 0, d.width, d.height);
       ctx.globalAlpha = 1;
     }
@@ -390,6 +391,16 @@ export default function Puzzle(p: GameProps) {
           {Math.ceil((d.cols * d.rows) / 3)} 块得金章
         </span>
       </div>
+      {image && (
+        <PieceTray
+          d={d}
+          img={image}
+          seat={p.seat}
+          send={send}
+          off={p.disabled}
+          now={p.now}
+        />
+      )}
       <div class="puzzle-tools">
         <button class="secondary small" onClick={() => setPreview(!preview)}>
           {preview ? "收起原图" : "看原图"}

@@ -8,6 +8,7 @@ import {
   weights,
   strip,
   stripAt,
+  reelStage,
   judge,
   title,
   reactions,
@@ -33,6 +34,12 @@ export class LoveSlots extends BaseEngine {
   jackpots = 0;
   sweet = 0;
   skipped = 0;
+  marked: string | null = null;
+  bonus = 0;
+  hits = 0;
+  get stage() {
+    return reelStage(this.pull, this.maxPulls);
+  }
   stepSeen = 0;
   reacts: number[] = [];
   random: () => number;
@@ -66,6 +73,10 @@ export class LoveSlots extends BaseEngine {
       bet: this.bet,
       spinAt: this.spinAt,
       offset: this.offset,
+      stage: this.stage,
+      marked: this.marked,
+      bonus: this.bonus,
+      hits: this.hits,
       strip,
       // Auto reels are only revealed once they have visibly stopped.
       reels: spinning
@@ -97,10 +108,12 @@ export class LoveSlots extends BaseEngine {
     return true;
   }
   stop(at: number, auto = false) {
-    this.stopped = stripAt(this.offset, at - this.spinAt);
+    this.stopped = stripAt(this.offset, at - this.spinAt, this.stage);
+    this.bonus = !auto && this.marked === this.stopped ? 2 + this.stage : 0;
+    if (this.bonus) this.hits++;
     const reels = [...this.reels.slice(0, 2), this.stopped],
       o = judge(reels, Math.floor(this.random() * 1000)),
-      delta = this.bet * o.mult - o.penalty;
+      delta = this.bet * o.mult - o.penalty + this.bonus;
     this.coins = Math.max(0, this.coins + delta);
     if (o.jackpot) this.jackpots++;
     if (o.wish) this.wishes[this.turn]++;
@@ -123,6 +136,7 @@ export class LoveSlots extends BaseEngine {
         title(this.coins),
         this.coins + " 枚爱心币",
         [
+          `两人接力点亮了 ${this.hits} 盏心愿灯`,
           `一共拉了 ${this.pull} 次，命中注定 ${this.jackpots} 次`,
           `完成甜蜜任务 ${this.sweet} 个，耍赖 ${this.skipped} 次`,
           ...[0, 1]
@@ -132,6 +146,7 @@ export class LoveSlots extends BaseEngine {
         {
           coins: this.coins,
           pulls: this.pull,
+          hits: this.hits,
           jackpots: this.jackpots,
           sweet: this.sweet,
         },
@@ -141,6 +156,8 @@ export class LoveSlots extends BaseEngine {
     this.turn = (1 - this.turn) as Seat;
     this.phase = "bet";
     this.outcome = null;
+    this.marked = null;
+    this.bonus = 0;
     this.reels = [];
     this.stopped = null;
     this.bet = Math.min(this.bet, this.coins);
@@ -163,6 +180,9 @@ export class LoveSlots extends BaseEngine {
       if (seat !== this.turn) throw new Error("NOT_YOUR_TURN");
       const bet = integer(p.bet, 1, 3);
       if (bet > this.coins) throw new Error("INVALID");
+      if (p.marked != null && !strip.includes(p.marked))
+        throw new Error("INVALID");
+      this.marked = p.marked ?? null;
       this.bet = bet;
       this.coins -= bet;
       this.reels = [this.roll(), this.roll()];

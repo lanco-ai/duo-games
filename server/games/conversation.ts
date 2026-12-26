@@ -17,6 +17,10 @@ export class MindMeld extends BaseEngine {
   agrees: [boolean, boolean] = [false, false];
   deadline = 0;
   extended = false;
+  beacons = [2, 2];
+  clue = 0;
+  axis = -1;
+
   constructor(
     run: string,
     o: GameOptions,
@@ -30,6 +34,9 @@ export class MindMeld extends BaseEngine {
   view(seat: Seat) {
     return {
       round: this.history.length,
+      axis: this.axis,
+      beacons: this.beacons,
+      clue: this.clue,
       topic: this.options.topic || "自由联想",
       history: this.history,
       ...committedView(this.pending, seat),
@@ -39,6 +46,31 @@ export class MindMeld extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw new Error("INVALID");
+    if (cmd === "axis" || cmd === "beam") {
+      if (
+        p?.round !== this.history.length ||
+        this.history.length >= 10 ||
+        this.pending.revealAt ||
+        this.pending.answers[seat] !== null ||
+        (this.deadline && now > this.deadline + 400)
+      )
+        throw Error("STALE");
+      if (cmd === "axis") {
+        if (
+          seat !== this.history.length % 2 ||
+          this.axis !== -1 ||
+          this.pending.answers.some((a) => a !== null)
+        )
+          throw Error("INVALID");
+        this.axis = integer(p.i, 0, 2);
+      } else {
+        const word = this.pending.answers[1 - seat];
+        if (!word || !this.beacons[seat] || this.clue) throw Error("INVALID");
+        this.beacons[seat]--;
+        this.clue = [...normalize(word)].length;
+      }
+      return true;
+    }
     if (cmd === "submit") {
       if (
         this.history.length >= 10 ||
@@ -120,6 +152,8 @@ export class MindMeld extends BaseEngine {
     if (this.pending.revealAt && now >= this.pending.revealAt) {
       const pair = this.pending.answers as [string, string];
       this.history.push(pair);
+      this.clue = 0;
+      this.axis = -1;
       this.pending = commitment();
       this.agrees = [false, false];
       this.extended = false;
@@ -189,6 +223,13 @@ export function score(q: Question, a: Answer, b: Answer) {
 }
 export class KnowMe extends BaseEngine {
   order: Question[];
+  tokens = [2, 2];
+  stakes = [false, false];
+  stars = 0;
+  lastGain = 0;
+  get tier() {
+    return Math.floor((this.idx * 3) / this.order.length) + 1;
+  }
   idx = 0;
   pending: Commitment<Answer> = commitment();
   phase: "answer" | "grade" | "revealed" = "answer";
@@ -239,6 +280,12 @@ export class KnowMe extends BaseEngine {
       idx: this.idx,
       total: this.order.length,
       hero: this.idx % 2,
+      tier: this.tier,
+      stars: this.stars,
+      lastGain: this.lastGain,
+      tokens: this.tokens[seat],
+      stake: this.stakes[seat],
+      bets: this.phase === "revealed" ? this.stakes : null,
       question: this.order[this.idx],
       phase: this.phase,
       ...visible,
@@ -257,7 +304,12 @@ export class KnowMe extends BaseEngine {
         (this.options.mode === "blind" && now >= this.deadline)
       )
         throw new Error("INVALID");
+      if (p.star === true && !this.tokens[seat]) throw Error("INVALID");
       commit(this.pending, seat, p.answer, now);
+      if (p.star === true) {
+        this.stakes[seat] = true;
+        this.tokens[seat]--;
+      }
       if (this.options.mode === "blind" && this.pending.revealAt)
         this.pending.revealAt = this.deadline;
       return true;
@@ -294,10 +346,14 @@ export class KnowMe extends BaseEngine {
         this.done(
           "你们的默契指数",
           percent + "%",
-          surprises.length
-            ? surprises.map((x) => x.question.text + " · " + x.score + "/10")
-            : ["每一道都猜中了，今天也很懂彼此。"],
+          [
+            "共同点亮了 " + this.stars + " 颗星",
+            ...(surprises.length
+              ? surprises.map((x) => x.question.text + " · " + x.score + "/10")
+              : ["每一道都猜中了，今天也很懂彼此。"]),
+          ],
           {
+            stars: this.stars,
             points: this.points,
             total: this.order.length,
             percent,
@@ -312,6 +368,8 @@ export class KnowMe extends BaseEngine {
         );
       } else {
         this.idx++;
+        this.stakes = [false, false];
+        this.lastGain = 0;
         this.phase = "answer";
         this.pending = commitment();
         if (this.options.mode === "blind") this.deadline = now + 5000;
@@ -321,6 +379,12 @@ export class KnowMe extends BaseEngine {
     throw new Error("INVALID");
   }
   record(points: number) {
+    const count = this.stakes.filter(Boolean).length;
+    this.lastGain =
+      points === 10
+        ? this.tier * (1 + count * count)
+        : -Math.min(this.stars, count);
+    this.stars += this.lastGain;
     this.points += points;
     this.history.push({
       question: this.order[this.idx],

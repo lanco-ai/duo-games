@@ -251,10 +251,44 @@ function Scenery({ level, time }: { level: number; time: number }) {
             fill="#a6e07a"
           />
           <path d="M0 240 Q120 200 240 235 T500 230 V320 H0Z" fill="#79cc50" />
-          {[60, 150, 330, 420].map((x, i) => (
-            <text x={x} y={232 + (i % 2) * 6} font-size="14">
-              {i % 2 ? "🌼" : "🌷"}
-            </text>
+          <g
+            transform="translate(390 122)"
+            stroke="#725040"
+            stroke-linejoin="round"
+            stroke-width="3"
+          >
+            <path d="M-20 -4L-33 89H34L21 -4Z" fill="#fff1c6" />
+            <path d="M-32 4Q0 -64 32 4Z" fill="#f36555" />
+            <path d="M-9 88V67A9 9 0 1 1 9 67V88" fill="#96604a" />
+            <rect x="-8" y="26" width="16" height="14" rx="3" fill="#92d5dc" />
+            <g transform={"rotate(" + time * 0.025 + ")"}>
+              {[0, 90, 180, 270].map((a) => (
+                <path
+                  transform={"rotate(" + a + ")"}
+                  d="M0 0L5 -62L20 -60L15 -30H4Z"
+                  fill="#fff3db"
+                />
+              ))}
+            </g>
+            <circle r="7" fill="#ffb046" />
+          </g>
+          {Array.from({ length: 14 }, (_, i) => (
+            <g
+              transform={
+                "translate(" + i * 38 + " " + (221 + Math.sin(i) * 12) + ")"
+              }
+            >
+              <path d="M0 9V0L-6 -3" stroke="#488451" stroke-width="2" />
+              {[0, 72, 144, 216, 288].map((a) => (
+                <circle
+                  transform={"rotate(" + a + ")"}
+                  cy="-4"
+                  r="3"
+                  fill={i % 2 ? "#fff5de" : "#ffadbe"}
+                />
+              ))}
+              <circle r="2.8" fill="#edac44" />
+            </g>
           ))}
         </>
       )}
@@ -268,9 +302,16 @@ function Scenery({ level, time }: { level: number; time: number }) {
             d="M90 110 l-18 22 h36Z M260 90 l-22 26 h44Z M440 120 l-16 20 h32Z"
             fill="#fff"
           />
-          <text x="400" y="215" font-size="26">
-            🏠
-          </text>
+          <g stroke="#69444a" stroke-width="3">
+            <path d="M342 155L389 114L431 155V204H342Z" fill="#c78256" />
+            <path
+              d="M333 150L389 104L443 150L434 159L389 120L339 160Z"
+              fill="#fffefa"
+            />
+            <path d="M377 203V172H396V203" fill="#844c44" />
+            <rect x="354" y="166" width="16" height="18" fill="#ffd373" />
+            <rect x="402" y="166" width="16" height="18" fill="#ffd373" />
+          </g>
           {Array.from({ length: 24 }, (_, i) => (
             <circle
               cx={(i * 47 + time * 0.01 * ((i % 3) + 1)) % 500}
@@ -312,9 +353,23 @@ function Scenery({ level, time }: { level: number; time: number }) {
             stroke-width="8"
             opacity=".5"
           />
-          <text x="370" y="120" font-size="40">
-            🏰
-          </text>
+          <g stroke="#71495b" stroke-width="3">
+            {[0, 1, 2].map((i) => (
+              <g
+                transform={
+                  "translate(" +
+                  (346 + i * 33) +
+                  " " +
+                  (i === 1 ? 72 : 100) +
+                  ")"
+                }
+              >
+                <rect width="33" height="72" fill="#ffe8b3" />
+                <path d="M-6 0L16 -39L39 0Z" fill="#fa789f" />
+                <path d="M12 27V16a5 5 0 0 1 10 0V27Z" fill="#835795" />
+              </g>
+            ))}
+          </g>
           {[0, 1, 2].map((i) => (
             <ellipse
               cx={((i * 190 + time * 0.012) % 620) - 60}
@@ -344,12 +399,17 @@ function Scenery({ level, time }: { level: number; time: number }) {
               opacity={0.4 + 0.6 * Math.abs(Math.sin(time / 600 + i))}
             />
           ))}
-          <text x="410" y="60" font-size="20">
-            🐦‍⬛
-          </text>
-          <text x="440" y="80" font-size="16">
-            🐦‍⬛
-          </text>
+          <g stroke="#ffe993" stroke-width="2.5" fill="#ffffcf">
+            <path d="M342 82L386 39L429 100L454 68" fill="none" />
+            {[
+              [342, 82],
+              [386, 39],
+              [429, 100],
+              [454, 68],
+            ].map(([x, y]) => (
+              <circle cx={x} cy={y} r="5" />
+            ))}
+          </g>
         </>
       )}
       <rect y="262" width="500" height="58" fill={s.below} opacity=".9" />
@@ -448,8 +508,19 @@ export default function Jump(p: GameProps) {
     });
   const level = d.level as number,
     scene = scenes[level],
-    total = d.total ?? Math.max(10, d.step + 3),
-    intro = clock.current - d.startAt < 1800 && d.step === 0 && !d.last,
+    total = d.total ?? 10,
+    guide =
+      d.navigator === p.seat
+        ? send
+        : p.local?.seat === d.navigator
+          ? (cmd: string, payload: any) =>
+              p.local!.send({
+                type: "game",
+                run: p.view.run,
+                command: cmd,
+                payload,
+              })
+          : null,
     result =
       d.last &&
       clock.current - d.last.at < 1500 &&
@@ -479,7 +550,11 @@ export default function Jump(p: GameProps) {
       </header>
       <div class="jump-track" aria-label={`第 ${d.step}/${d.total ?? "∞"} 跳`}>
         {Array.from({ length: total }, (_, i) => (
-          <i class={i < d.step ? "done" : i === d.step ? "now" : ""} />
+          <i
+            class={
+              i < d.step % total ? "done" : i === d.step % total ? "now" : ""
+            }
+          />
         ))}
         <b>
           {d.levelName} {d.step}/{d.total ?? "∞"}
@@ -508,6 +583,73 @@ export default function Jump(p: GameProps) {
               fill={scene.top}
             />
           </g>
+          {platforms
+            .slice(0, d.mode === "sync" ? 2 : 1)
+            .map((t: any, i: number) => {
+              const s = d.mode === "sync" ? i : relaySeat,
+                selected = holding[s] && !flight,
+                jump = selected
+                  ? Math.min(
+                      420,
+                      Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE,
+                    )
+                  : t.x;
+              return (
+                <g>
+                  <path
+                    d={
+                      "M70 225 Q" +
+                      (70 + jump / 2) +
+                      " " +
+                      (t.y - 189) +
+                      " " +
+                      (70 + jump) +
+                      " " +
+                      t.y
+                    }
+                    fill="none"
+                    stroke={
+                      selected ? "#bf3351" : level === 3 ? "#fff9da" : "#395f78"
+                    }
+                    stroke-width={selected ? 5 : 3}
+                    stroke-dasharray={selected ? "9 6" : "4 9"}
+                    opacity={selected ? 1 : 0.58}
+                  />
+                  {selected && (
+                    <circle
+                      cx={70 + jump}
+                      cy={t.y - 5}
+                      r={8}
+                      fill={
+                        Math.abs(t.x - jump) < t.width / 2
+                          ? "#1d8766"
+                          : "#bd3749"
+                      }
+                      stroke="#fffbe8"
+                      stroke-width="3"
+                    />
+                  )}
+                  {d.trail === "gold" && !flight && (
+                    <g
+                      transform={
+                        "translate(" + (70 + t.x) + " " + (t.y - 24) + ")"
+                      }
+                    >
+                      <circle
+                        r="14"
+                        fill="#ffe066"
+                        stroke="#bf6835"
+                        stroke-width="3"
+                      />
+                      <path
+                        d="M0 -10L3 -3L10 -2L5 3L6 10L0 6L-6 10L-5 3L-10 -2L-3 -3Z"
+                        fill="#d77a24"
+                      />
+                    </g>
+                  )}
+                </g>
+              );
+            })}
           {platforms
             .slice(0, d.mode === "sync" ? 2 : 1)
             .map((t: any, i: number) => (
@@ -599,7 +741,9 @@ export default function Jump(p: GameProps) {
                   : result.center
                     ? "✨ 正中靶心！"
                     : result.landed
-                      ? "稳稳落地"
+                      ? d.last.trail === "gold"
+                        ? "稳稳落地 · 金章 +1"
+                        : "稳稳落地"
                       : "扑通！掉进" + scene.belowName}
               </text>
             </g>
@@ -631,15 +775,37 @@ export default function Jump(p: GameProps) {
             </g>
           )}
         </svg>
-        {intro && (
-          <div class="jump-intro">
-            <small>第 {level + 1} 段旅程</small>
-            <b>
-              {d.levelName} · {scene.title}
-            </b>
-            <span>{scene.tip}</span>
-          </div>
-        )}
+      </div>
+      <div class="jump-nav">
+        <small>
+          {d.trail
+            ? d.trail === "wide"
+              ? "已加宽 · 距离缩短"
+              : "金章路线 · 落地额外 +3 分"
+            : guide
+              ? "蓄力前可为搭档改道"
+              : "TA 可在蓄力前改道"}{" "}
+          · 金章 {d.medals}
+        </small>
+        <div>
+          {["wide", "gold"].map((choice, i) => (
+            <button
+              class="jump-trail"
+              aria-pressed={d.trail === choice}
+              disabled={
+                !guide ||
+                p.disabled ||
+                d.charging.some(Boolean) ||
+                d.released.some(Boolean) ||
+                !!d.trail ||
+                (!i && !d.planks)
+              }
+              onClick={() => guide?.("trail", { attempt: d.attempt, choice })}
+            >
+              {i === 0 ? "加宽板 ×" + d.planks : "挑战金章 +3"}
+            </button>
+          ))}
+        </div>
       </div>
       <p class="jump-hint">
         {d.mode === "sync"
@@ -652,7 +818,9 @@ export default function Jump(p: GameProps) {
           ? d.last.perfect
             ? "💖 心有灵犀！"
             : d.last.landed
-              ? "稳稳落地"
+              ? d.last.trail === "gold"
+                ? "稳稳落地 · 金章 +1"
+                : "稳稳落地"
               : (result && landingAdvice(result, p.seat)) ||
                 "再试一次，我们还有机会"
           : "蓄力到绿带，瞄准中间松手"}

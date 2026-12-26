@@ -1,17 +1,49 @@
 import { useEffect, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
-import { forbiddenMove } from "../../../shared/games/gomoku/rules";
+import { forbiddenMove, shiftTarget } from "../../../shared/games/gomoku/rules";
 import { Critter } from "../art/ui";
 import { stoneRun } from "./play-assist";
 import "./play-assist.css";
+import "./gomoku-lake.css";
+const coord = (i: number) =>
+  String.fromCharCode(65 + (i % 15)) + (Math.floor(i / 15) + 1);
+function Mountain() {
+  return (
+    <svg viewBox="0 0 128 48" aria-hidden="true">
+      <circle cx="82" cy="20" r="15" fill="#ef8c63" />
+      <path
+        fill="#b4b89b"
+        d="M0 31L26 12L40 23L52 13L81 34L107 10L128 33V43H0Z"
+      />
+      <path
+        fill="#598178"
+        d="M0 42L22 31L29 37L53 20L64 26L79 39L96 28L119 23L128 41Z"
+      />
+      <path fill="#245e5a" d="M0 40Q41 35 84 41L95 39L116 28L128 34V48H0Z" />
+      <path
+        fill="none"
+        stroke="#fff2cd"
+        d="M0 44H66M68 46H84M12 46H33M72 42H103"
+      />
+      <path
+        d="M17 15Q23 9 29 15Q31 9 40 8M53 6Q58 4 61 7Q64 4 69 4"
+        stroke="#304a48"
+        fill="none"
+        stroke-width="1.4"
+      />
+    </svg>
+  );
+}
 export default function Gomoku(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
+    [source, shift] = useState<number | null>(null),
     [preview, setPreview] = useState<number | null>(null),
     [pending, setPending] = useState<number | null>(null),
     [resign, setResign] = useState(false),
     [warning, setWarning] = useState("");
   useEffect(() => {
+    shift(null);
     setPreview(null);
     setPending(null);
     setWarning("");
@@ -21,8 +53,44 @@ export default function Gomoku(p: GameProps) {
   const stoneColor = (seat: number) =>
     seat === d.blackSeat ? "black" : "white";
   const stoneName = (seat: number) => (seat === d.blackSeat ? "黑棋" : "白棋");
-  const run = preview === null ? [] : stoneRun(d.board, preview, p.seat);
+  const canShift =
+    d.shift?.[p.seat] && d.turn === p.seat && !d.pending && !p.disabled;
+  const board: number[] =
+    source === null
+      ? d.board
+      : d.board.map((x: number, i: number) => (i === source ? -1 : x));
+  const run = preview === null ? [] : stoneRun(board, preview, p.seat);
+  const onAxis = (i: number) => source === null || shiftTarget(source, i);
+  const tip =
+    warning ||
+    (source !== null
+      ? "移星 " +
+        coord(source) +
+        " → " +
+        (preview === null ? "点相邻亮点" : coord(preview))
+      : d.move < 6
+        ? "满 6 手后可移星，移动一格算一手"
+        : canShift
+          ? "点自己的棋子可移星，点空位正常落子"
+          : d.last?.from !== undefined
+            ? "刚移星 " +
+              coord(d.last.from) +
+              " → " +
+              coord(d.last.y * 15 + d.last.x)
+            : d.move < 20
+              ? "第 20 手后重置移星"
+              : d.move < 36
+                ? "第 36 手后重置移星"
+                : "终局 · 五子连线获胜");
+  const recent = (d.recent || []) as { x: number; y: number; seat: number }[];
   async function place(i: number, confirmed = false) {
+    if (canShift && d.board[i] === p.seat && pending === null) {
+      shift(source === i ? null : i);
+      setPreview(null);
+      setWarning("");
+      return;
+    }
+    if (!onAxis(i)) return;
     if (
       d.turn !== p.seat ||
       p.disabled ||
@@ -32,7 +100,7 @@ export default function Gomoku(p: GameProps) {
     )
       return;
     if (d.forbidden && p.seat === d.blackSeat) {
-      const reason = forbiddenMove(d.board, i, p.seat);
+      const reason = forbiddenMove(board, i, p.seat);
       if (reason) {
         setPreview(null);
         setWarning(
@@ -44,7 +112,7 @@ export default function Gomoku(p: GameProps) {
       }
     }
     setWarning("");
-    if (touch && preview !== i && !confirmed) {
+    if ((touch || source !== null) && preview !== i && !confirmed) {
       setPreview(i);
       return;
     }
@@ -52,6 +120,7 @@ export default function Gomoku(p: GameProps) {
     try {
       await send("place", {
         move: d.move,
+        ...(source === null ? {} : { from: source }),
         revision: d.revision,
         x: i % 15,
         y: Math.floor(i / 15),
@@ -61,7 +130,10 @@ export default function Gomoku(p: GameProps) {
     }
   }
   return (
-    <section class="extra-stage gomoku-stage" data-testid="gomoku-stage">
+    <section
+      class="extra-stage gomoku-stage gl-lake"
+      data-testid="gomoku-stage"
+    >
       <div class="gomoku-players">
         {[0, 1].map((seat) => {
           const prof = p.room.profiles[seat as 0 | 1];
@@ -71,7 +143,7 @@ export default function Gomoku(p: GameProps) {
                 avatar={prof?.avatar}
                 color={prof?.color || "#FF6B6B"}
                 mood={d.turn === seat ? "joy" : "normal"}
-                size={52}
+                size={37}
                 class={d.turn === seat ? "hop" : ""}
               />
               <span class="gomoku-side">
@@ -82,29 +154,27 @@ export default function Gomoku(p: GameProps) {
                 {stoneName(seat)}
               </span>
               <b>{seat === p.seat ? "你" : nickname(p, seat)}</b>
+              <em class={d.shift?.[seat] ? "charged" : ""} title="移星">
+                ✦
+              </em>
             </div>
           );
         })}
       </div>
-      <div class="stage-score">
+      <div class="gl-bar">
+        <Mountain />
+        <strong>
+          {["初遇", "移星", "渡江", "归峰"][d.stage || 0]} · {d.move + 1} 手
+        </strong>
         <span>
-          {d.turn === p.seat
-            ? "轮到你落子"
-            : "等 " + nickname(p, d.turn) + " 落子"}
+          {d.turn === p.seat ? "轮到你" : "等 TA 落子"}
+          {d.deadline > 0
+            ? " · " +
+              Math.max(0, Math.ceil((d.deadline - p.now) / 1000)) +
+              " 秒"
+            : ""}
         </span>
-        <b>第 {d.move + 1} 手</b>
       </div>
-      {d.forbidden && (
-        <p class="muted">
-          {nickname(p, d.blackSeat)}执黑 · 三三 / 四四禁手（连五优先）
-        </p>
-      )}
-      {warning && <p role="status">{warning}</p>}
-      {d.deadline > 0 && (
-        <p class="muted">
-          本步剩余 {Math.max(0, Math.ceil((d.deadline - p.now) / 1000))} 秒
-        </p>
-      )}
       <div class="gomoku-board" role="grid" aria-label="十五乘十五棋盘">
         {d.board.map((stone: number, i: number) => (
           <button
@@ -112,10 +182,19 @@ export default function Gomoku(p: GameProps) {
             data-cell={i}
             aria-label={`${(i % 15) + 1}列${Math.floor(i / 15) + 1}行${stone >= 0 ? " " + stoneName(stone) : ""}`}
             disabled={
-              p.disabled || d.turn !== p.seat || stone !== -1 || !!d.pending
+              p.disabled ||
+              d.turn !== p.seat ||
+              !!d.pending ||
+              (stone === -1 ? !onAxis(i) : stone !== p.seat || !canShift)
             }
             onClick={() => void place(i)}
             class={
+              (source === i
+                ? "gl-source "
+                : source !== null && onAxis(i) && stone === -1
+                  ? "gl-option "
+                  : "") +
+              (d.last?.from === i ? "gl-origin " : "") +
               (d.line.includes(i) ? "winning " : "") +
               (run.includes(i) && i !== preview ? "focus-stone " : "") +
               (preview === i || pending === i ? "preview" : "")
@@ -135,11 +214,34 @@ export default function Gomoku(p: GameProps) {
           </button>
         ))}
       </div>
-      <p class="muted">
-        {touch ? "点交叉点预览，再点同一点或按确认落子。" : "点击交叉点落子。"}{" "}
-        {d.wager && "小约定：" + d.wager}
-      </p>
-      {touch && preview !== null && (
+      <div class="gl-caption" role="status">
+        {tip}
+      </div>
+      {preview === null && source === null && (
+        <div class="gl-history">
+          {recent.length === 0 ? (
+            <span>
+              {touch ? "点交叉点预览，再点一次落子" : "点击交叉点落子"}
+            </span>
+          ) : (
+            <>
+              <span>近手</span>
+              {recent.map((m) => (
+                <b>
+                  <i class={"gomoku-stone " + stoneColor(m.seat)} />
+                  {coord(m.y * 15 + m.x)}
+                </b>
+              ))}
+            </>
+          )}
+        </div>
+      )}
+      {source !== null && preview === null && (
+        <button class="secondary" onClick={() => shift(null)}>
+          取消移星
+        </button>
+      )}
+      {(touch || source !== null) && preview !== null && (
         <>
           <div class="stone-nudge" aria-label="微调落点">
             <span>
@@ -156,6 +258,7 @@ export default function Gomoku(p: GameProps) {
                     pending !== null ||
                     !!d.pending ||
                     d.turn !== p.seat ||
+                    !onAxis(i) ||
                     d.board[i] !== -1 ||
                     Math.abs((i % 15) - (preview % 15)) > 1
                   }
@@ -177,9 +280,15 @@ export default function Gomoku(p: GameProps) {
               }
               onClick={() => void place(preview, true)}
             >
-              确认落子
+              {source === null ? "确认落子" : "确认移星"}
             </button>
-            <button class="secondary" onClick={() => setPreview(null)}>
+            <button
+              class="secondary"
+              onClick={() => {
+                setPreview(null);
+                shift(null);
+              }}
+            >
               取消预览
             </button>
           </div>
@@ -229,6 +338,12 @@ export default function Gomoku(p: GameProps) {
           >
             认输
           </button>
+        </div>
+      )}
+      {(d.forbidden || d.wager) && (
+        <div class="gl-contract">
+          {d.forbidden && <span>黑棋禁三三、四四，连五优先</span>}
+          {d.wager && <span>小约定 · {d.wager}</span>}
         </div>
       )}
       {resign && (

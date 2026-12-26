@@ -162,12 +162,86 @@ function HideView(p: GameProps) {
           {d.phase === "hide"
             ? hiding
               ? "先选藏身点，再选两个干扰"
-              : "TA 正在布置房间，闭上眼睛数到 30…"
+              : "猜 TA 藏哪，先放一个秘密感应器"
             : d.phase === "seek"
               ? "还可搜查 " + (6 - d.searches.length) + " 次"
               : "本轮已结束"}
         </small>
       </div>
+      {d.phase !== "round-end" && (
+        <div class="sensor-strip">
+          <div class="scope">
+            <svg viewBox="0 0 50 50">
+              <circle cx="25" cy="25" r="22" />
+              <circle cx="25" cy="25" r="13" />
+              <path d="M25 0v50M0 25h50" />
+              <path fill="#67f7bc77" d="M25 25L16 5Q36 -2 46 21Z" />
+              <circle
+                cx="34"
+                cy="14"
+                r="3"
+                fill={d.alarm ? "#ffcc45" : "#83f7dc"}
+              />
+            </svg>
+          </div>
+          {!hiding ? (
+            <div>
+              {d.phase === "hide" ? (
+                <>
+                  <small>选择监听房间 · 藏好前可换</small>
+                  <nav>
+                    {d.rooms.map((r: any, i: number) => (
+                      <button
+                        aria-pressed={d.watch === i}
+                        disabled={p.disabled}
+                        onClick={() => act("watch", { room: i })}
+                      >
+                        {r.name}
+                      </button>
+                    ))}
+                  </nav>
+                </>
+              ) : (
+                <b>
+                  {d.watch < 0
+                    ? "本轮未设感应器"
+                    : d.rooms[d.watch].name +
+                      (d.alarm ? " · 曾有人藏入" : " · 尚未触发")}
+                </b>
+              )}
+            </div>
+          ) : (
+            <div>
+              {d.phase === "seek" && d.tunnels?.length > 0 && d.movesLeft ? (
+                <>
+                  <small>密道 · 消耗一次换位，原房间会响</small>
+                  <nav>
+                    {d.tunnels.map((i: number) => (
+                      <button
+                        disabled={p.disabled}
+                        onClick={() => act("vent", { room: i })}
+                      >
+                        {d.rooms[i].name}
+                      </button>
+                    ))}
+                  </nav>
+                </>
+              ) : (
+                <b>
+                  {
+                    [
+                      "初探 · 避开监听",
+                      "换岗 · 双重干扰",
+                      "密道 · 可去邻室",
+                      "终局 · 全屋通行",
+                    ][d.round]
+                  }
+                </b>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {seeking && (
         <div class="ct-tools">
           <button
@@ -238,6 +312,7 @@ function HideView(p: GameProps) {
             <section
               class={
                 "house-room" +
+                (!hiding && d.watch === i ? " watched" : "") +
                 (sound ? " creak" : "") +
                 (tool ? " tooled" : "") +
                 (aim ? " pickable" : "")
@@ -252,6 +327,53 @@ function HideView(p: GameProps) {
               }}
               onClick={aim ? () => pickRoom(i) : undefined}
             >
+              <svg
+                class="room-plan"
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M0 0H100V100H0Z"
+                  fill="none"
+                  stroke="#512e29"
+                  stroke-width="5"
+                />
+                <path
+                  d="M6 7H94V92H6Z"
+                  fill="none"
+                  stroke="#fff7e5"
+                  stroke-width="1.3"
+                  stroke-dasharray="3 2"
+                />
+                <path
+                  d={
+                    [
+                      "M14 62H78V78H14ZM31 28H54V48H31Z",
+                      "M12 12H65V67H12ZM13 28H64",
+                      "M9 11V67H25V26H73V11ZM52 53H86V86H52Z",
+                      "M17 27H85V71H17ZM24 34H78V64H24Z",
+                    ][i]
+                  }
+                  stroke="#684339"
+                  stroke-width="2"
+                  fill="#fff4cb"
+                  opacity=".36"
+                />
+                {placing &&
+                  d.spots[d.ownHide]?.room === i &&
+                  d.spots[d.ownHide].neighbors.map((k: number) => (
+                    <line
+                      x1={scene.spots[d.ownHide].x}
+                      y1={scene.spots[d.ownHide].y}
+                      x2={scene.spots[k].x}
+                      y2={scene.spots[k].y}
+                      stroke="#116455"
+                      stroke-width="2"
+                      stroke-dasharray="3 2"
+                    />
+                  ))}
+              </svg>
               <h3>{room.name}</h3>
               <span class="room-deco" aria-hidden="true">
                 {r.deco.join(" ")}
@@ -421,7 +543,7 @@ function HideView(p: GameProps) {
       )}
       {d.phase === "hide" && !hiding && (
         <div class="hide-panel waiting">
-          <span class="peek">🙈</span>
+          <small>感应器只记下有人藏入，不会追踪离开。</small>
           <p>
             {nickname(p, d.hider)} 在偷偷找地方，还有 {left} 秒
           </p>

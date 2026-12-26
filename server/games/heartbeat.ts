@@ -29,6 +29,7 @@ export class Heartbeat extends BaseEngine {
   synced = new Set<number>();
   deltas: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
   relays = new Set<string>();
+  stars = new Set<number>();
   constructor(
     run: string,
     o: GameOptions,
@@ -47,6 +48,7 @@ export class Heartbeat extends BaseEngine {
       track: this.options.track,
       difficulty: this.song.difficulty,
       relays: [...this.relays],
+      stars: [...this.stars],
       startAt: this.startAt,
       duration: this.song.duration,
       own: [...this.grades[seat]],
@@ -108,6 +110,8 @@ export class Heartbeat extends BaseEngine {
         )
       ) {
         this.synced.add(id);
+        const gate = this.song.notes[id].crossing;
+        if (gate) this.stars.add(gate);
         this.ctx.emit("sync", { note: id });
       }
     }
@@ -127,15 +131,22 @@ export class Heartbeat extends BaseEngine {
         Math.max(1, burst.length)) *
         100,
     );
+    const total =
+      scores[0] +
+      scores[1] +
+      this.synced.size * 3 +
+      this.stars.size * 10 +
+      this.relays.size * 4;
     this.done(
       "我们的心跳同步率",
       percent + "%",
       [
-        `总分 ${scores[0] + scores[1] + this.synced.size * 3} · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
+        `总分 ${total} · 交叉星 ${this.stars.size}/4 · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
         `玩家 1 准确率 ${accuracy([...this.grades[0].values()], this.song.notes.filter((n) => n.seats.includes(0)).length)}% · 玩家 2 准确率 ${accuracy([...this.grades[1].values()], this.song.notes.filter((n) => n.seats.includes(1)).length)}%`,
       ],
       {
-        score: scores[0] + scores[1] + this.synced.size * 3,
+        score: total,
+        stars: this.stars.size,
         sync: percent,
         burstSync,
         relays: this.relays.size,
