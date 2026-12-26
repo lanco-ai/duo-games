@@ -249,7 +249,7 @@ export class CoupleLudo extends BaseEngine {
         "最好的终点，是两个人一起到。",
       ],
       {
-        moves: this.moves,
+        moves: this.moves, memories: this.memories.length,
         stars,
         winner: this.options.victory === "versus" ? winner : -1,
       },

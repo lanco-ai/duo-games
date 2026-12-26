@@ -1,6 +1,10 @@
 import { useRef, useState } from "preact/hooks";
 import { useFrame } from "../common";
-import { ST_BASE, stOffset, type Slab } from "../../../../shared/mini/games/arena";
+import {
+  ST_BASE,
+  stOffset,
+  type Slab,
+} from "../../../../shared/mini/games/arena";
 import { fit, LINE, label, type ArenaProps } from "./util";
 
 // 叠叠高: the tower drawn at an angle, like a stack of cake layers.
@@ -27,17 +31,18 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
   if (lastN.current !== n) {
     const a = slabs[slabs.length - 1],
       b = slabs[slabs.length - 2];
-    if (a && b && a.w >= b.w && a.d >= b.d && n > 1) flash.current = { n, at: performance.now() };
+    if (a && b && a.w >= b.w && a.d >= b.d && n > 1)
+      flash.current = { n, at: performance.now() };
     lastN.current = n;
   }
   const canDrop = d.mine && d.live && !off && dropped.current?.n !== n;
 
-  function drop() {
+  function drop(steady = false) {
     if (!canDrop) return;
     const t = now() - d.since;
-    dropped.current = { n, off: stOffset(n, t) };
+    dropped.current = { n, off: stOffset(n, t) * (steady ? 0.45 : 1) };
     redraw((x) => x + 1);
-    void send("drop", { t }).then((ok) => {
+    void send("drop", { t, steady }).then((ok) => {
       if (!ok && dropped.current?.n === n) {
         dropped.current = null;
         redraw((x) => x + 1);
@@ -82,9 +87,18 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.strokeStyle = LINE;
-      face([P(x1, z0, top), P(x1, z1, top), P(x1, z1, bot), P(x1, z0, bot)], `hsl(${hue} 55% 62%)`);
-      face([P(x0, z1, top), P(x1, z1, top), P(x1, z1, bot), P(x0, z1, bot)], `hsl(${hue} 60% 70%)`);
-      face([P(x0, z0, top), P(x1, z0, top), P(x1, z1, top), P(x0, z1, top)], `hsl(${hue} 75% 82%)`);
+      face(
+        [P(x1, z0, top), P(x1, z1, top), P(x1, z1, bot), P(x1, z0, bot)],
+        `hsl(${hue} 55% 62%)`,
+      );
+      face(
+        [P(x0, z1, top), P(x1, z1, top), P(x1, z1, bot), P(x0, z1, bot)],
+        `hsl(${hue} 60% 70%)`,
+      );
+      face(
+        [P(x0, z0, top), P(x1, z0, top), P(x1, z1, top), P(x0, z1, top)],
+        `hsl(${hue} 75% 82%)`,
+      );
       ctx.globalAlpha = 1;
     };
     const first = n - slabs.length;
@@ -97,13 +111,18 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
     const top = slabs[slabs.length - 1];
     if (top && d.live && !d.over) {
       const ax = n % 2,
-        o = dropped.current?.n === n ? dropped.current.off : stOffset(n, now() - d.since);
-      const moving = ax === 0 ? { ...top, x: top.x + o } : { ...top, z: top.z + o };
+        o =
+          dropped.current?.n === n
+            ? dropped.current.off
+            : stOffset(n, now() - d.since);
+      const moving =
+        ax === 0 ? { ...top, x: top.x + o } : { ...top, z: top.z + o };
       box(moving, n, SLAB, 0.95);
     }
     label(ctx, `${n - 1} 层`, 16, 28, 20, "left");
     const f = flash.current;
-    if (f && performance.now() - f.at < 900) label(ctx, "完美！", W / 2, 70, 30);
+    if (f && performance.now() - f.at < 900)
+      label(ctx, "完美！", W / 2, 70, 30);
   });
 
   return (
@@ -117,8 +136,17 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
         }}
         aria-label="叠叠高的塔"
       />
+      <div class="stack-metre">
+        <b>{n < 5 ? "地基" : n < 10 ? "高楼" : "云端"}</b>
+        <span>
+          底座 {Math.round(slabs.at(-1)!.w)} × {Math.round(slabs.at(-1)!.d)}
+        </span>
+      </div>
       <div class="mini-buttons">
-        <button disabled={!canDrop} onClick={drop}>
+        <button disabled={!canDrop || !d.assist} onClick={() => drop(true)}>
+          {d.assist ? "稳住再落 ×1" : "已用稳落"}
+        </button>
+        <button disabled={!canDrop} onClick={() => drop()}>
           放下
         </button>
       </div>

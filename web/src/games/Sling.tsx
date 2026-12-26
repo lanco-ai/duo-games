@@ -1,3 +1,4 @@
+import { aimPath, aimPull } from "./sling-aim";
 import { useRef, useState } from "preact/hooks";
 import * as sim from "../../../shared/games/puck-sling/sim";
 import { useFrame, useGame, nickname, type GameProps } from "./common";
@@ -63,7 +64,7 @@ export default function Sling(p: GameProps) {
     return flip ? { x: W - x, y: H - y } : { x, y };
   };
   function down(e: PointerEvent) {
-    if (p.disabled || data.current.paused) return;
+    if (p.disabled || data.current.paused || drag.current) return;
     const at = toBoard(e),
       s = stateAt(tickNow());
     let best = -1,
@@ -85,16 +86,20 @@ export default function Sling(p: GameProps) {
     if (!d || d.pointer !== e.pointerId) return;
     Object.assign(d, toBoard(e));
   }
+  function cancel(e: PointerEvent) {
+    if (drag.current?.pointer === e.pointerId) drag.current = null;
+  }
   function up(e: PointerEvent) {
     const d = drag.current;
     if (!d || d.pointer !== e.pointerId) return;
     drag.current = null;
+    if (p.disabled || data.current.paused) return;
     const tick = tickNow(),
       s = stateAt(tick),
       q = s.pucks[d.id];
     if (!sim.grabbable(q, mySeat) || tick - lastShot.current < sim.COOLDOWN)
       return;
-    const pull = sim.clampPull(mySeat, d.x - q.x / sim.Q, d.y - q.y / sim.Q);
+    const pull = aimPull(mySeat, d.x - q.x / sim.Q, d.y - q.y / sim.Q);
     if (!pull) return;
     const v = data.current,
       shot: sim.Shot = { tick, seat: mySeat, id: d.id, ...pull };
@@ -137,7 +142,11 @@ export default function Sling(p: GameProps) {
     const dr = drag.current;
     if (dr) {
       const q = shown.current[dr.id],
-        pull = sim.clampPull(mySeat, dr.x - q.x, dr.y - q.y),
+        puck = s.pucks[dr.id],
+        pull =
+          sim.grabbable(puck, mySeat) && tick - lastShot.current >= sim.COOLDOWN
+            ? aimPull(mySeat, dr.x - puck.x / sim.Q, dr.y - puck.y / sim.Q)
+            : null,
         px = q.x + (pull?.dx ?? dr.x - q.x),
         py = q.y + (pull?.dy ?? dr.y - q.y);
       g.strokeStyle = pull ? "#E8573C" : "rgba(120,80,50,.6)";
@@ -155,9 +164,22 @@ export default function Sling(p: GameProps) {
         g.lineWidth = 3;
         g.beginPath();
         g.moveTo(q.x, q.y);
-        g.lineTo(q.x - pull.dx * 2.2, q.y - pull.dy * 2.2);
+        const points = aimPath(s, {
+          tick: s.tick,
+          seat: mySeat,
+          id: dr.id,
+          ...pull,
+        });
+        const end = points.at(-1)!;
+        g.strokeStyle = end.crossed ? "#107865" : "#714630";
+        for (const point of points) g.lineTo(point.x, point.y);
         g.stroke();
         g.setLineDash([]);
+        g.beginPath();
+        g.arc(end.x, end.y, 6, 0, Math.PI * 2);
+        g.fillStyle = end.crossed ? "#46dbb8" : "#fff1ce";
+        g.fill();
+        g.stroke();
         g.fillStyle =
           power > 0.8 ? "#FF5A5F" : power > 0.45 ? "#FFB21E" : "#7BD389";
         g.beginPath();
@@ -205,10 +227,11 @@ export default function Sling(p: GameProps) {
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
-          onPointerCancel={() => (drag.current = null)}
+          onPointerCancel={cancel}
+          onLostPointerCapture={cancel}
         />
       </div>
-      <p class="game-status">按住冰球往后拉，松手弹过中间的小门</p>
+      <p class="game-status">按住冰球往后拉，虚线预演反弹，绿色预估能过门</p>
     </section>
   );
 }

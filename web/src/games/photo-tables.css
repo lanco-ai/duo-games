@@ -1,0 +1,236 @@
+.wild-set {
+  display: grid;
+  gap: 9px;
+  --side: clamp(68px, 13vh, 116px);
+  --cols: 2;
+}
+.wild-n6 {
+  --cols: 3;
+  --side: clamp(65px, 13vh, 106px);
+}
+.wild-n9 {
+  --cols: 3;
+  --side: clamp(48px, 8.6vh, 87px);
+}
+@supports (height: 1svh) {
+  .wild-set {
+    --side: clamp(62px, calc((100svh - 344px) / 4), 116px);
+  }
+  .wild-n9 {
+    --side: clamp(43px, calc((100svh - 344px) / 6), 90px);
+  }
+}
+.wild-pile {
+  width: min(100%, calc(var(--side) * var(--cols) + 30px));
+  margin: auto;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 2px #ffffff35,
+    0 3px 0 #523b2d;
+  background: #314d55;
+  padding: 2px 8px 8px;
+  color: #fffae9;
+}
+.wild-pile > span {
+  display: block;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 20px;
+  letter-spacing: 0.14em;
+}
+.wild-answer {
+  background: #a24d2a;
+}
+.wild-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  gap: 5px;
+}
+.wild-grid > div,
+.wild-grid button {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #ffefcf;
+  min-height: 0;
+  margin: 0;
+  aspect-ratio: 1;
+  width: 100%;
+  box-shadow: 0 1px 3px #0005;
+}
+.wild-grid img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wild-grid button {
+  border: 2px solid #ffefcf;
+}
+.wild-grid button:disabled {
+  opacity: 1;
+}
+.wild-grid .wild-miss:after {
+  content: "×";
+  position: absolute;
+  inset: 0;
+  background: #8f171a96;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 32px;
+}
+.wild-grid button:active {
+  transform: scale(0.93);
+}
+.travel-desk {
+  padding: 0 6px 6px;
+  background: #254945;
+  border-radius: 17px;
+  box-shadow: 0 3px 0 #1b302f;
+  position: relative;
+}
+.travel-caption,
+.travel-caption b {
+  display: flex;
+  align-items: center;
+  color: #fff7dc;
+  gap: 4px;
+  font-size: 14px;
+}
+.travel-caption {
+  padding: 3px 2px 3px 5px;
+  justify-content: space-between;
+}
+.travel-caption button {
+  border: 0;
+  border-radius: 10px;
+  background: #fff2c3;
+  min-height: 34px;
+  font-size: 13px;
+  padding: 5px 10px;
+}
+.travel-picker {
+  position: absolute;
+  z-index: 3;
+  top: 40px;
+  inset-inline: 3px;
+  padding: 7px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  background: #fff5da;
+  border-radius: 13px;
+  box-shadow: 0 6px 22px #081d1a8c;
+}
+.travel-picker button {
+  font-size: 12px;
+  padding: 3px 3px 6px;
+  border-radius: 9px;
+}
+.travel-picker small {
+  grid-column: 1/-1;
+}
+.travel-picker img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.wk-island {
+  position: relative;
+  touch-action: none;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  width: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    #17312e,
+    #17312e 4px,
+    #193633 4px,
+    #193633 9px
+  );
+  box-shadow: inset 0 3px 16px #0007;
+}
+.wk-island button {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: calc(100% / 3);
+  height: calc(100% / 3);
+  transition: transform 0.19s ease-out;
+  padding: 0;
+  display: flex;
+  align-items: start;
+  border-radius: 7px;
+  background-image: var(--photo);
+  background-size: 300% 300%;
+  background-origin: border-box;
+  border: 1px solid #142f2b;
+  box-shadow:
+    inset 0 -4px #0002,
+    inset 0 1px #fff9;
+  cursor: default;
+}
+.wk-island button.move {
+  box-shadow: inset 0 0 0 2px #ffd86c;
+  cursor: pointer;
+}
+.wk-island button.move:active {
+  filter: brightness(1.16);
+}
+.wk-island span {
+  display: grid;
+  place-items: center;
+  background: #18211ebe;
+  color: #fff;
+  font-size: 14px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  margin: 5px;
+  box-shadow: 0 0 0 1px #fff9;
+  pointer-events: none;
+}
+.wk-island span.sorted {
+  background: #01674a;
+}
+.wk-island i {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffedaaec;
+  box-shadow: 0 1px 3px #0007;
+  pointer-events: none;
+}
+.wk-island i:after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  height: 6px;
+  width: 6px;
+  transform: rotate(45deg);
+  border: solid #473114;
+  border-width: 2px 2px 0 0;
+}
+.travel-full {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.wk-slider .wk-row button {
+  flex: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wk-island button {
+    transition: none;
+  }
+}

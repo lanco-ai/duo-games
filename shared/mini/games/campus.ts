@@ -64,7 +64,7 @@ export const campus: MiniDef<CP> = {
         {
           b: "arena",
           kind: "campus",
-          cmds: ["move"],
+          cmds: ["move","guide"],
           data: {
             me: seat,
             pos: s.pos,
@@ -80,15 +80,22 @@ export const campus: MiniDef<CP> = {
     };
   },
   act(s, seat, cmd, p, now) {
-    if (cpOver(s) || cmd !== "move") bad();
+    if (cpOver(s) || (cmd !== "move" && cmd!=="guide")) bad();
     if (s.start !== null && now >= s.start + CAMPUS_TIME) {
       s.over = true;
+      return;
+    }
+    if(cmd==="guide"){
+      const i=s.list.indexOf(p?.id);
+      if (i<0||s.done.includes(s.list[i])) bad();
+      const [id]=s.list.splice(i,1);
+      s.list.unshift(id);
       return;
     }
     const x = Number(p?.x),
       z = Number(p?.z),
       a = Number(p?.a) || 0;
-    if (!Number.isFinite(x) || !Number.isFinite(z) || blocked(x, z, 0.6)) bad();
+    if (!Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(a) || blocked(x, z, 0.6)) bad();
     // Hold each walker to walking speed, with room for a late message.
     const prev = s.pos[seat],
       since = s.seen[seat],

@@ -321,7 +321,7 @@ export class DrawGuess extends BaseEngine {
               ? `最快猜中：「${this.fastest.word}」${this.fastest.time.toFixed(1)} 秒`
               : "画得开心，就是两个人的好作品。",
           ],
-          { chain: this.bestChain, score: this.score, rounds: this.round + 1 },
+          { chain: this.bestChain, score: this.score, rounds: this.round + 1, fastest: this.fastest?.time ?? 0 },
         );
       } else {
         this.round++;

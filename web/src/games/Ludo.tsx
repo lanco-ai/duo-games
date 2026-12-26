@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { Critter } from "../art/ui";
@@ -55,6 +56,7 @@ export default function Ludo(p: GameProps) {
     [wordSeat, setWordSeat] = useState(0),
     [rolling, setRolling] = useState(false),
     [chapter, setChapter] = useState(""),
+    [plan, setPlan] = useState<number | null>(null),
     lastZone = useRef<number[]>(
       d.positions.map((x: number) => ludoBoard[x].zone),
     );
@@ -82,6 +84,7 @@ export default function Ludo(p: GameProps) {
       lastZone.current[seat] = zone;
     });
   }, [d.positions[0], d.positions[1]]);
+  useEffect(() => setPlan(null), [d.turn, d.moves, d.phase]);
   const actor = p.local ? d.turn : p.seat,
     can = p.seat === d.turn || !!p.local;
   const act = (cmd: string, payload: any = {}, seat = actor) =>
@@ -90,7 +93,28 @@ export default function Ludo(p: GameProps) {
       : p.local!.send({ type: "game", run: p.view.run, command: cmd, payload });
   const land = (die: number) =>
     Math.min(35, d.positions[d.turn] + die + d.bank[d.turn]);
-  const preview = d.phase === "choose" && can ? d.dice.map(land) : [];
+  const preview =
+    plan !== null
+      ? [land(plan)]
+      : d.phase === "choose" && can
+        ? d.dice.map(land)
+        : [];
+  const forecast = (n: number) => {
+    const to = land(n),
+      kind = ludoBoard[to].kind;
+    const effect: Record<string, string> = {
+      finish: "抵达终点",
+      truth: "回答后按评分再走 1 到 3 格",
+      challenge: "配合完成可一起走 2 格",
+      memory: "写下回忆，留在这一格",
+      redline:
+        Math.abs(to - d.positions[1 - d.turn]) > 10
+          ? "落后的一方再走 3 格"
+          : "相距未超过 10 格，不会触发",
+      fork: "稳走 1 格或搏一次前进 4 格",
+    };
+    return to + " 格 · " + effect[kind];
+  };
   const zoneTop = (z: number) => pathPoint(z * 7).y - 42;
   const who = (seat: number) =>
     seat === p.seat && !p.local ? "你" : nickname(p, seat);
@@ -294,6 +318,27 @@ export default function Ludo(p: GameProps) {
         </svg>
         {chapter && <div class="ludo-chapter">{chapter}</div>}
       </div>
+      {(d.phase === "roll" || d.phase === "choose") && (
+        <div class="ct-ludo">
+          <div class="ct-tools" aria-label="预演骰子落点">
+            {(d.phase === "roll"
+              ? [1, 2, 3, 4, 5, 6]
+              : [...new Set<number>(d.dice)]
+            ).map((n) => (
+              <button
+                aria-label={"预览 " + n + " 点落点"}
+                aria-pressed={plan === n}
+                onClick={() => setPlan(plan === n ? null : n)}
+              >
+                {String.fromCharCode(0x267f + n)}
+              </button>
+            ))}
+          </div>
+          <small>
+            {plan === null ? "点小骰子看落点 · 不会走棋" : forecast(plan)}
+          </small>
+        </div>
+      )}
       {d.event && (
         <p class="ludo-event" aria-live="polite">
           {d.event}
@@ -353,7 +398,17 @@ export default function Ludo(p: GameProps) {
                 <span class="gift-icon">🎁</span>
                 <span>让一步</span>
                 <small>
-                  大的那颗给 TA，+{Math.max(d.dice[0], d.dice[1])} 步
+                  送出 +
+                  {Math.min(
+                    24 - d.bank[1 - d.turn],
+                    Math.max(d.dice[0], d.dice[1]),
+                  )}{" "}
+                  步，TA 共存{" "}
+                  {Math.min(
+                    24,
+                    d.bank[1 - d.turn] + Math.max(d.dice[0], d.dice[1]),
+                  )}{" "}
+                  步
                 </small>
               </button>
             </div>
@@ -496,7 +551,10 @@ export default function Ludo(p: GameProps) {
                   onClick={() => void act("route", { route: "short" })}
                 >
                   <b>⚡ 近路</b>
-                  <small>再投两颗，总和 ≥7 前进 4 格，否则后退 2 格</small>
+                  <small>
+                    再投两颗，和 ≥7 到 {Math.min(35, d.positions[d.turn] + 4)}{" "}
+                    格，否则退到 {Math.max(0, d.positions[d.turn] - 2)} 格
+                  </small>
                 </button>
                 <button
                   class="fork-sign long"
@@ -505,7 +563,9 @@ export default function Ludo(p: GameProps) {
                   onClick={() => void act("route", { route: "long" })}
                 >
                   <b>🌿 远路</b>
-                  <small>慢慢走，稳稳前进 1 格</small>
+                  <small>
+                    稳稳前进 1 格，到 {Math.min(35, d.positions[d.turn] + 1)} 格
+                  </small>
                 </button>
               </div>
             )}

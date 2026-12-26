@@ -1,3 +1,4 @@
+import {landscapes} from "../album";
 // Batch 3: puzzles the two of you solve together (and one race).
 import type { Seat } from "../../protocol";
 import {
@@ -74,7 +75,10 @@ export const sweeper: MiniDef<SWS> = {
             const isMine = s.mines.includes(i);
             if (s.open.includes(i)) {
               const n = swCount(s, i);
-              return { k: "w", t: n ? String(n) : "" };
+              const ns=nbr8(i,SW,SW);
+              const sweep=can&&!s.flagMode[seat]&&n>0&&ns.filter(j=>s.flags.includes(j)).length===n&&
+                 ns.some(j=>!s.open.includes(j)&&!s.flags.includes(j));
+              return { k: "w", t: n ? String(n) : "", ...(sweep?{on:1 as const}:{}) };
             }
             if (over && isMine) return { t: i === s.boom ? "💥" : "💣", k: i === s.boom ? "a" : undefined };
             return {
@@ -101,7 +105,15 @@ export const sweeper: MiniDef<SWS> = {
     if (cmd !== "dig") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, SW * SW);
-    if (s.open.includes(i)) bad();
+    const sweep=s.open.includes(i);
+    let stack=[i];
+    if(sweep) {
+      const ns=nbr8(i,SW,SW), need=swCount(s,i);
+      stack=ns.filter(j=>!s.open.includes(j)&&!s.flags.includes(j));
+      if(s.flagMode[seat]||!stack.length||!need||ns.filter(j=>s.flags.includes(j)).length!==need) bad();
+      const danger=stack.find(j=>s.mines.includes(j));
+      if(danger!==undefined) {s.boom=danger; return}
+    }
     if (s.flagMode[seat]) {
       s.flags = s.flags.includes(i) ? s.flags.filter((x) => x !== i) : [...s.flags, i];
       return;
@@ -115,7 +127,6 @@ export const sweeper: MiniDef<SWS> = {
       s.boom = i;
       return;
     }
-    const stack = [i];
     while (stack.length) {
       const x = stack.pop()!;
       if (s.open.includes(x) || s.mines.includes(x)) continue;
@@ -156,7 +167,13 @@ export const lights: MiniDef<LO> = {
   init(seed) {
     const s: LO = { r: seed, on: Array(LS * LS).fill(false), turn: (seed % 2) as Seat, moves: 0, limit: 0 };
     const presses = new Set<number>();
-    while (presses.size < 5) presses.add(Math.floor(rand(s) * LS * LS));
+    // Construct the puzzle by playing a valid alternating solution backwards.
+    // A random set of switches could belong almost entirely to the same seat.
+    const order = shuffle(s,Array.from({length:LS*LS},(_,i)=>i));
+    for(let step=0;step<5;step++) {
+      const who = step%2 ? other(s.turn) : s.turn;
+      presses.add(order.find(i=>owns(who,i)&&!presses.has(i))!);
+    }
     for (const i of presses) press(s.on, i);
     if (s.on.every((x) => !x)) press(s.on, 12);
     s.limit = presses.size * 3 + 6;
@@ -800,8 +817,8 @@ export const hanoi: MiniDef<HN> = {
 };
 
 // ---------- 双人拼图滑块 (8-puzzle) ----------
-const PIC = ["🌅", "🌊", "⛵", "🏝️", "🐚", "🦀", "🌴", "☀️"];
 interface SL extends MiniState {
+  scene: number;
   tiles: number[]; // 0 = blank
   turn: Seat;
   moves: number;
@@ -811,7 +828,7 @@ const SL_LIMIT = 80;
 export const slider: MiniDef<SL> = {
   id: "m-slider",
   init(seed) {
-    const s: SL = { r: seed, tiles: [1, 2, 3, 4, 5, 6, 7, 8, 0], turn: (seed % 2) as Seat, moves: 0 };
+    const s: SL = { scene: seed % Object.keys(landscapes).length, r: seed, tiles: [1, 2, 3, 4, 5, 6, 7, 8, 0], turn: (seed % 2) as Seat, moves: 0 };
     let blank = 8,
       prev = -1;
     for (let k = 0; k < 30; k++) {
@@ -829,6 +846,7 @@ export const slider: MiniDef<SL> = {
       can = !over && s.turn === seat,
       blank = s.tiles.indexOf(0);
     return {
+      scene: s.scene,
       status: slWon(s) ? "拼好了" : over ? "步数用完了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
@@ -838,7 +856,7 @@ export const slider: MiniDef<SL> = {
           cols: 3,
           cmd: "slide",
           cells: s.tiles.map((t, i): Cell => ({
-            ...(t ? { t: `${PIC[t - 1]}${t}`, k: "w" as const } : {}),
+            ...(t ? { t: String(t), k: "w" as const } : {}),
             ...(can && t && nbr4(i, 3, 3).includes(blank) ? { on: 1 as const } : {}),
           })),
         },
@@ -847,8 +865,13 @@ export const slider: MiniDef<SL> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "slide" || slWon(s) || s.moves >= SL_LIMIT) bad();
+    if (slWon(s) || s.moves >= SL_LIMIT) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if (cmd === "scene") {
+      s.scene = idx(p?.i, Object.keys(landscapes).length);
+      return;
+    }
+    if (cmd !== "slide") bad();
     const i = idx(p?.i, 9),
       blank = s.tiles.indexOf(0);
     if (!nbr4(i, 3, 3).includes(blank)) bad();
@@ -857,7 +880,7 @@ export const slider: MiniDef<SL> = {
     s.turn = other(seat);
   },
   end: (s) =>
-    slWon(s) || s.moves >= SL_LIMIT ? coopEnd("双人滑块", slWon(s), `一共走了 ${s.moves} 步`, { moves: s.moves }) : null,
+    slWon(s) || s.moves >= SL_LIMIT ? coopEnd("双人滑块", slWon(s), `一共走了 ${s.moves} 步`, { moves: s.moves, scene: s.scene }) : null,
   bot(s, seat) {
     if (slWon(s) || s.moves >= SL_LIMIT || s.turn !== seat) return null;
     const blank = s.tiles.indexOf(0);

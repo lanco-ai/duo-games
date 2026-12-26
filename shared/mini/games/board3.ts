@@ -217,6 +217,7 @@ export const darkchess: MiniDef<DC> = {
       turn: over ? null : s.turn,
       score: [0, 1].map((q) => s.board.filter((p) => p && s.color[q] !== null && p.c === s.color[q]).length) as [number, number],
       scoreLabel: "剩下的子",
+      faction: mine,
       blocks: [
         {
           b: "grid",
@@ -344,7 +345,8 @@ export const checkers: MiniDef<CK> = {
       legal = can ? ckLegal(s, seat) : new Map(),
       targets = s.sel >= 0 ? legal.get(s.sel) || [] : [];
     return {
-      status: over ? "这一盘结束了" : can ? (s.chain >= 0 ? "还能接着跳，继续" : "有子能吃就必须吃") : "等 TA 走",
+      status: over ? "这一盘结束了" : can ? (s.chain >= 0 ? "还能接着跳，继续" :
+        [...legal].some(([from, to]) => Math.abs(from - to[0]) >= 14) ? "有子能吃，必须跳吃" : "斜走一步，到底线升王") : "等 TA 走",
       turn: over ? null : s.turn,
       score: [0, 1].map((q) => s.board.filter((p) => p?.s === q).length) as [number, number],
       scoreLabel: "棋子",
@@ -475,6 +477,11 @@ export const capturego: MiniDef<GO> = {
       turn: over ? null : s.turn,
       score: s.caps,
       scoreLabel: `吃掉的子，先到 ${GOAL}`,
+      reading: Object.fromEntries(legal.map((i) => {
+        const result = goPlay(s.board, i, seat)!;
+        const removed = s.board.flatMap((v, j) => v >= 0 && result.b[j] < 0 ? [j] : []);
+        return [i, { removed, liberties: group(result.b, i).libs }];
+      })),
       blocks: [
         {
           b: "grid",
@@ -693,6 +700,11 @@ export const isolation: MiniDef<IS> = {
       turn: over ? null : s.turn,
       score: [isReach(s, 0).length, isReach(s, 1).length],
       scoreLabel: "能跳到的浮冰",
+      floes: Object.fromEntries(reach.map((i) => {
+        const trial = { ...s, pos: [...s.pos] as [number, number], sunk: [...s.sunk, s.pos[seat]] };
+        trial.pos[seat] = i;
+        return [i, [isReach(trial, seat).length, isReach(trial, other(seat)).length]];
+      })),
       blocks: [
         {
           b: "grid",

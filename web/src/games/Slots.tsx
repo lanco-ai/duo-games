@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Seat } from "../../../shared/protocol";
 import {
@@ -142,9 +143,42 @@ export default function Slots(p: GameProps) {
             </div>
           ))}
         </div>
-        <p class="slot-strip" aria-label="第三个转轮的顺序">
-          第三轮顺序：{strip.join(" → ")} → …
-        </p>
+        {spinning ? (
+          <div class="ct-reel" aria-label="第三个转轮的顺序">
+            <div>
+              {strip.map((s) => (
+                <span
+                  class={
+                    (s === third ? "here " : "") +
+                    (d.reels.slice(0, 2).includes(s) ? "target" : "")
+                  }
+                >
+                  {s}
+                </span>
+              ))}
+            </div>
+            <progress
+              max={AUTO_STOP - STOP2}
+              value={Math.max(
+                0,
+                Math.min(AUTO_STOP - STOP2, AUTO_STOP - elapsed),
+              )}
+            />
+            <b>
+              {elapsed < STOP2
+                ? "等前两轮停稳"
+                : elapsed >= AUTO_STOP
+                  ? "正在停轮"
+                  : "描边格与前两轮相同 · 剩 " +
+                    Math.ceil((AUTO_STOP - elapsed) / 1000) +
+                    " 秒"}
+            </b>
+          </div>
+        ) : (
+          <p class="slot-strip" aria-label="第三个转轮的顺序">
+            第三轮顺序：{strip.join(" → ")} → …
+          </p>
+        )}
         <div class="slot-floats" aria-hidden="true">
           {floats.map((f) => (
             <span key={f.id} style={{ left: f.x + "%" }}>
@@ -172,6 +206,9 @@ export default function Slots(p: GameProps) {
                 </button>
               ))}
             </div>
+            <small>
+              拉杆后余 {Math.max(0, d.coins - bet)} 枚 · 完成任务 {d.sweet} 次
+            </small>
             <button
               class="primary slot-lever"
               disabled={p.disabled || bet > d.coins}
@@ -200,7 +237,12 @@ export default function Slots(p: GameProps) {
                   : "看准时机！想帮 TA 凑三连，还是…故意的？"}
             </p>
             <button
-              class="primary slot-stop"
+              class={
+                "primary slot-stop" +
+                (d.reels[0] && d.reels[1] && d.reels.slice(0, 2).includes(third)
+                  ? " ct-align"
+                  : "")
+              }
               disabled={p.disabled || elapsed < STOP2 || elapsed >= AUTO_STOP}
               onClick={() => {
                 sfx.stop();

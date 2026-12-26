@@ -146,14 +146,22 @@ export class Builder {
   }
 }
 
+// The chase camera sits 19 world units behind the walker. Cut away only
+// foreground scenery between the lens and the walker, keeping the ground,
+// roads and the walker's whole head visible even beneath the gate beam.
 const VS = `attribute vec3 p;attribute vec3 n;attribute vec3 c;
-uniform mat4 vp;uniform mat4 m;uniform vec3 eye;uniform vec3 sun;
-varying vec3 vc;varying float f;
+uniform mat4 vp;uniform mat4 m;uniform vec3 sun;
+varying vec3 vc;varying vec2 cut;
 void main(){vec4 w=m*vec4(p,1.);gl_Position=vp*w;
+cut=vec2(gl_Position.w,w.y);
 vec3 nn=normalize(mat3(m)*n);float l=max(dot(nn,sun),0.);
-vc=c*(.58+.5*l);f=clamp((distance(w.xyz,eye)-110.)/150.,0.,.85);}`;
-const FS = `precision mediump float;varying vec3 vc;varying float f;uniform vec3 sky;
-void main(){gl_FragColor=vec4(mix(vc,sky,f),1.);}`;
+vc=c*(.64+.46*l);}`;
+const FS = `precision mediump float;varying vec3 vc;uniform vec3 sky;
+varying vec2 cut;
+void main(){
+if(cut.x<17.0 && cut.y>0.26)discard;
+float fog=clamp((cut.x-90.)/150.,0.,.9);
+gl_FragColor=vec4(mix(vc,sky,fog),1.);}`;
 
 export interface Mesh {
   buf: WebGLBuffer;
@@ -178,7 +186,7 @@ export function renderer(canvas: HTMLCanvasElement) {
   const at = (k: string) => gl.getAttribLocation(prog, k),
     un = (k: string) => gl.getUniformLocation(prog, k);
   const A = [at("p"), at("n"), at("c")],
-    U = { vp: un("vp"), m: un("m"), eye: un("eye"), sun: un("sun"), sky: un("sky") };
+    U = { vp: un("vp"), m: un("m"), sun: un("sun"), sky: un("sky") };
   A.forEach((a) => gl.enableVertexAttribArray(a));
   gl.enable(gl.DEPTH_TEST);
   const SKY = [0.84, 0.92, 0.98];
@@ -194,12 +202,11 @@ export function renderer(canvas: HTMLCanvasElement) {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(b.v), gl.STATIC_DRAW);
       return { buf, count: b.v.length / 9 };
     },
-    frame(w: number, h: number, vp: Mat, eye: number[]) {
+    frame(w: number, h: number, vp: Mat) {
       gl.viewport(0, 0, w, h);
       gl.clearColor(SKY[0], SKY[1], SKY[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(U.vp, false, vp);
-      gl.uniform3f(U.eye, eye[0], eye[1], eye[2]);
     },
     draw(m: Mesh, model: Mat) {
       gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);

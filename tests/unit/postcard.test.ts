@@ -63,6 +63,8 @@ for (const g of games)
         }
         expect(r.view.phase).toBe("result");
         expect(store.get(host.code)?.stamps?.[g.id]).toBe(3);
+        expect(store.get(host.code)?.journeys?.[g.id]).toEqual([1, 1, 0]);
+        expect(m.snapshot(r).journeys?.[g.id]).toEqual([1, 1, 0]);
         expect(r.view.series?.wins.slice().sort()).toEqual([0, 1]);
         for (const seat of [0, 1] as const)
           m.act(r, seat, "rematch-" + seat, { type: "rematch" });

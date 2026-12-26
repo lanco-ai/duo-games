@@ -22,12 +22,23 @@ const waiting = (mine: unknown, theirs: unknown) =>
 const lead = (score: [number, number]) =>
   score[0] === score[1] ? null : score[0] > score[1] ? (0 as Seat) : (1 as Seat);
 
+export type MindTable =
+  | { kind: "rps"; shield: boolean[]; hands: number[][] }
+  | { kind: "flowers"; prize: number; pot: number; next?: number; canPeek: boolean; remaining: number[] }
+  | { kind: "auction"; name: string; value: number; purse: number[]; bid: number | null; lots: string[] }
+  | { kind: "bulls"; own: string | null }
+  | { kind: "morra"; fingers: number | null; total: number | null }
+  | { kind: "candy"; streak: number; both: number }
+  | { kind: "samewave"; hits: number; streak: number; best: number }
+  | { kind: "pig"; pot: number; rolls: number[]; safe: boolean; last: string };
+
 // ---------- 心动猜拳 ----------
 const HANDS = ["✊ 石头", "✌️ 剪刀", "🖐️ 布"];
 interface RPS extends MiniState {
   round: number;
   picks: (number | null)[];
   score: [number, number];
+  hands: number[][];
   shield: [boolean, boolean];
   log: string[];
 }
@@ -39,12 +50,14 @@ export const rps: MiniDef<RPS> = {
     round: 0,
     picks: [null, null],
     score: [0, 0],
+    hands: [],
     shield: [true, true],
     log: [],
   }),
   view(s, seat) {
     const over = Math.max(...s.score) >= 3;
     return {
+      social: { kind: "rps", shield: s.shield, hands: s.hands.slice(-6) } satisfies MindTable,
       status: over ? "先拿到 3 分的人赢了" : waiting(s.picks[seat], s.picks[other(seat)]) || "出招吧",
       turn: null,
       round: s.round,
@@ -91,6 +104,7 @@ export const rps: MiniDef<RPS> = {
         line += `玩家 ${w + 1} 得分`;
       }
     }
+    s.hands.push([a, b]);
     s.log.push(line);
     s.picks = [null, null];
     s.round++;
@@ -105,6 +119,7 @@ export const rps: MiniDef<RPS> = {
 interface GS extends MiniState {
   round: number;
   prizes: number[];
+  peek: [number, number];
   pot: number;
   hands: [number[], number[]];
   picks: (number | null)[];
@@ -118,6 +133,7 @@ export const flowers: MiniDef<GS> = {
       r: seed,
       round: 0,
       prizes: [],
+      peek: [-1, -1],
       pot: 0,
       hands: [[1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 5, 6, 7, 8, 9]],
       picks: [null, null],
@@ -131,6 +147,11 @@ export const flowers: MiniDef<GS> = {
     const over = s.round >= 9,
       prize = s.prizes[s.round];
     return {
+      social: { kind: "flowers", prize: prize ?? 0, pot: s.pot,
+        next: s.peek[seat] === s.round ? s.prizes[s.round+1] : undefined,
+        canPeek: s.round < 8 && s.peek[seat] < 0 && s.picks[seat] === null,
+        remaining: s.hands[other(seat)],
+      } satisfies MindTable,
       status: over ? "九朵花都分完了" : waiting(s.picks[seat], s.picks[other(seat)]) || "出一张牌抢这朵花",
       turn: null,
       round: s.round,
@@ -163,6 +184,11 @@ export const flowers: MiniDef<GS> = {
     };
   },
   act(s, seat, cmd, p) {
+    if (cmd === "peek") {
+      if (s.round >= 8 || s.peek[seat] >= 0 || s.picks[seat] !== null) bad();
+      s.peek[seat] = s.round;
+      return;
+    }
     if (cmd !== "bid" || s.round >= 9 || s.picks[seat] !== null) bad();
     const v = Number(p?.v);
     if (!s.hands[seat].includes(v)) bad();
@@ -225,6 +251,7 @@ export const auction: MiniDef<AU> = {
       lot = s.lots[s.round],
       steps = [0, 5, 10, 15, 20, 30, 40, 50, 70, 100].filter((x) => x <= s.purse[seat]);
     return {
+      social: { kind: "auction", name: lot?.name ?? "", value: lot?.value ?? 0, purse: s.purse, bid: s.picks[seat], lots: s.won[seat] } satisfies MindTable,
       status: over ? "拍卖结束" : waiting(s.picks[seat], s.picks[other(seat)]) || "出个价吧",
       turn: null,
       round: s.round,
@@ -337,6 +364,7 @@ export const bulls: MiniDef<BC> = {
     }
     blocks.push({ b: "text", text: "A 是数字和位置都对，B 是数字对但位置不对", size: "small" });
     return {
+      social: { kind: "bulls", own: s.secret[seat] } satisfies MindTable,
       status: setup
         ? s.secret[seat] === null
           ? "先写下你的秘密数字"
@@ -401,6 +429,7 @@ export const morra: MiniDef<MO> = {
     const over = Math.max(...s.score) >= 3,
       locked = s.hand[seat] !== null && s.guess[seat] !== null;
     return {
+      social: { kind: "morra", fingers: s.hand[seat], total: s.guess[seat] } satisfies MindTable,
       status: over
         ? "先到 3 分的人赢了"
         : locked
@@ -424,7 +453,7 @@ export const morra: MiniDef<MO> = {
           items: [...Array(11).keys()].map((v) => ({
             t: String(v),
             v,
-            on: !over && s.guess[seat] === null && (s.hand[seat] === null || v >= s.hand[seat]!),
+            on: !over && s.guess[seat] === null && (s.hand[seat] !== null && v >= s.hand[seat]! && v <= s.hand[seat]! + 5),
             hl: s.guess[seat] === v,
           })),
         },
@@ -439,13 +468,14 @@ export const morra: MiniDef<MO> = {
       if (s.hand[seat] !== null) bad();
       s.hand[seat] = idx(p?.v, 6);
     } else if (cmd === "guess") {
-      if (s.guess[seat] !== null) bad();
-      s.guess[seat] = idx(p?.v, 11);
+      const v = idx(p?.v, 11), hand = s.hand[seat];
+      if (s.guess[seat] !== null || hand === null || v < hand || v > hand + 5) bad();
+      s.guess[seat] = v;
     } else bad();
     if ([...s.hand, ...s.guess].some((x) => x === null)) return;
     const total = s.hand[0]! + s.hand[1]!,
       hit = s.guess.map((g) => g === total);
-    let line = `${s.hand[0]} + ${s.hand[1]} = ${total}：`;
+    let line = `${s.hand[0]} + ${s.hand[1]} = ${total}，两人猜 ${s.guess[0]} 和 ${s.guess[1]}：`;
     if (hit[0] !== hit[1]) {
       const w: Seat = hit[0] ? 0 : 1;
       s.score[w]++;
@@ -563,17 +593,20 @@ interface TR extends MiniState {
   score: [number, number];
   log: string[];
   rounds: number;
+  streak: number;
+  both: number;
 }
 export const candy: MiniDef<TR> = {
   id: "m-candy",
   init(seed) {
-    const s: TR = { r: seed, round: 0, picks: [null, null], score: [0, 0], log: [], rounds: 6 };
+    const s: TR = { r: seed, round: 0, picks: [null, null], score: [0, 0], log: [], rounds: 6, streak: 0, both: 0 };
     s.rounds = 6 + Math.floor(rand(s) * 4);
     return s;
   },
   view(s, seat) {
     const over = s.round >= s.rounds;
     return {
+      social: { kind: "candy", both: s.both, streak: s.streak } satisfies MindTable,
       status: over ? "糖果分完了" : waiting(s.picks[seat], s.picks[other(seat)]) || "这一轮，分享还是自己留着？",
       turn: null,
       round: s.round,
@@ -600,6 +633,8 @@ export const candy: MiniDef<TR> = {
     if (s.picks.some((x) => x === null)) return;
     const [a, b] = s.picks as number[],
       gain = a && b ? [3, 3] : !a && !b ? [1, 1] : a ? [0, 5] : [5, 0];
+    if (a && b) s.both++;
+    s.streak = a && b ? s.streak + 1 : 0;
     s.score = [s.score[0] + gain[0], s.score[1] + gain[1]];
     const name = (x: number) => (x ? "分享" : "留着");
     s.log.push(`玩家 1 ${name(a)}、玩家 2 ${name(b)}：+${gain[0]} / +${gain[1]}`);
@@ -642,25 +677,35 @@ const SYNC: [string, string[]][] = [
   ["生日蛋糕选", ["奶油", "巧克力", "水果", "冰淇淋"]],
   ["两个人的歌更像", ["情歌", "摇滚", "民谣", "儿歌"]],
   ["假期最想", ["宅家", "出远门", "见朋友", "补觉"]],
+  ["两人只能带一件东西去露营", ["星图", "吉他", "双人毯", "相机"]],
+  ["给我们的组合选个超能力", ["读心", "瞬移", "时光倒流", "暂停时间"]],
+  ["想把哪一天做成明信片", ["第一次见面", "上次旅行", "平凡周末", "今天"]],
+  ["为我们的故事选一个结局", ["环游世界", "小镇定居", "开间小店", "继续连载"]],
+  ["如果今晚停电了", ["数星星", "讲鬼故事", "睡觉", "点蜡烛吃饭"]],
+  ["把下个月的一个周六留给", ["学新技能", "放空", "散步", "去郊外"]],
 ];
 interface SY extends MiniState {
   round: number;
   order: number[];
   picks: (number | null)[];
   hits: number;
+  streak: number;
+  best: number;
   log: string[];
 }
 export const samewave: MiniDef<SY> = {
   id: "m-samewave",
   init(seed) {
-    const s: SY = { r: seed, round: 0, order: [], picks: [null, null], hits: 0, log: [] };
-    s.order = shuffle(s, [...SYNC.keys()]).slice(0, 8);
+    const s: SY = { r: seed, round: 0, order: [], picks: [null, null], hits: 0, streak: 0, best: 0, log: [] };
+    s.order = [...shuffle(s, [...Array(24).keys()]).slice(0, 6),
+      ...shuffle(s, [...SYNC.keys()].slice(24)).slice(0, 2)];
     return s;
   },
   view(s, seat) {
     const over = s.round >= s.order.length,
       q = SYNC[s.order[s.round]];
     return {
+      social: { kind: "samewave", hits: s.hits, streak: s.streak, best: s.best } satisfies MindTable,
       status: over ? "八题做完了" : waiting(s.picks[seat], s.picks[other(seat)]) || "选一个，看看能不能和 TA 选一样",
       turn: null,
       round: s.round,
@@ -687,6 +732,8 @@ export const samewave: MiniDef<SY> = {
     const q = SYNC[s.order[s.round]],
       [a, b] = s.picks as number[];
     if (a === b) s.hits++;
+    s.streak = a === b ? s.streak + 1 : 0;
+    s.best = Math.max(s.best, s.streak);
     s.log.push(a === b ? `${q[0]}：都选了「${q[1][a]}」` : `${q[0]}：「${q[1][a]}」和「${q[1][b]}」`);
     s.picks = [null, null];
     s.round++;
@@ -695,7 +742,8 @@ export const samewave: MiniDef<SY> = {
     s.round >= s.order.length
       ? together("心有同频", `${s.hits}/8 同频`, [
           s.hits >= 6 ? "你们简直是同一个脑袋" : s.hits >= 3 ? "有默契，也有惊喜" : "不一样才有得聊",
-        ], { hits: s.hits })
+          `最长连续同频 ${s.best} 次`,
+        ], { hits: s.hits, best: s.best })
       : null,
   bot: (s, seat) =>
     s.round >= s.order.length || s.picks[seat] !== null ? null : ["pick", { v: Math.floor(rand(s) * 4) }],
@@ -707,16 +755,18 @@ interface PG extends MiniState {
   bank: [number, number];
   pot: number;
   rolls: number[];
+  safe: [boolean, boolean];
   last: string;
 }
 const PIG_GOAL = 50;
 export const pig: MiniDef<PG> = {
   id: "m-pig",
-  init: (seed) => ({ r: seed, turn: (seed % 2) as Seat, bank: [0, 0], pot: 0, rolls: [], last: "" }),
+  init: (seed) => ({ r: seed, turn: (seed % 2) as Seat, bank: [0, 0], pot: 0, rolls: [], safe: [true, true], last: "" }),
   view(s, seat) {
     const over = Math.max(...s.bank) >= PIG_GOAL,
       can = !over && s.turn === seat;
     return {
+      social: { kind: "pig", pot: s.pot, rolls: s.rolls, safe: s.safe[seat], last: s.last } satisfies MindTable,
       status: over ? `有人先到 ${PIG_GOAL} 分了` : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       score: s.bank,
@@ -738,10 +788,19 @@ export const pig: MiniDef<PG> = {
   act(s, seat, cmd) {
     if (Math.max(...s.bank) >= PIG_GOAL) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    if (cmd === "roll") {
+    if (cmd === "roll" || cmd === "safe") {
+      const safe = cmd === "safe";
+      if (safe) {
+        if (!s.safe[seat] || s.pot < 3) bad();
+        s.safe[seat] = false;
+        s.pot -= 2;
+      }
       const d = 1 + Math.floor(rand(s) * 6);
       if (d === 1) {
-        s.last = `玩家 ${seat + 1} 掷出 1，这回合的 ${s.pot} 分没了`;
+        if (safe) {
+          s.bank[seat] += s.pot;
+          s.last = `玩家 ${seat + 1} 掷出 1，护符保住了 ${s.pot} 分`;
+        } else s.last = `玩家 ${seat + 1} 掷出 1，这回合的 ${s.pot} 分没了`;
         s.pot = 0;
         s.rolls = [];
         s.turn = other(seat);

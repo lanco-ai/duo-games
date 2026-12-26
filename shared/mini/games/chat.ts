@@ -23,6 +23,16 @@ const waitLine = (mine: unknown, theirs: unknown) =>
   mine !== null && theirs === null ? "等 TA 选好" : null;
 const chars = (t: string) => [...t];
 
+export type ChatTable =
+  | { kind: "predict"; options: string[]; mine: [number, number] | null; chapter: string }
+  | { kind: "never"; both: number; mine: number | null }
+  | { kind: "compliment"; n: number; topic: string; redraw: boolean }
+  | { kind: "wordchain"; words: string[]; reverse: boolean }
+  | { kind: "story"; keys: string[]; n: number }
+  | { kind: "twentyq"; part: number; asked: number; wrong: number }
+  | { kind: "madlibs"; done: number; filled: number }
+  | { kind: "emojiguess"; n: number; tries: number; hint: string };
+
 // ---------- 二选一预测 ----------
 const WYR: [string, string][] = [
   ["早起看日出", "熬夜看星星"],
@@ -45,6 +55,14 @@ const WYR: [string, string][] = [
   ["牵手散步", "并肩骑车"],
   ["吃甜的", "吃辣的"],
   ["拍很多照片", "只用眼睛记住"],
+  ["收到一整本回忆录", "收到一张未来车票"],
+  ["两人互换一天工作", "一起去学一门新手艺"],
+  ["重新过第一次约会", "看看十年后的今天"],
+  ["把开心的日子重复一次", "给难过的自己写信"],
+  ["做一周彼此的摄影师", "一起录一段播客"],
+  ["一起开间深夜小店", "搬进山间木屋"],
+  ["有一扇任意门", "有一部旧时光电话"],
+  ["一起给未来留暗号", "为过去画张地图"],
 ];
 interface PR extends MiniState {
   round: number;
@@ -58,7 +76,12 @@ export const predict: MiniDef<PR> = {
   id: "m-predict",
   init(seed) {
     const s: PR = { r: seed, round: 0, order: [], picks: [null, null], score: [0, 0], log: [] };
-    s.order = shuffle(s, [...WYR.keys()]).slice(0, PR_N);
+    const draw = (ids: number[], n: number) => shuffle(s, ids).slice(0, n);
+    s.order = [
+      ...draw([0,1,2,3,4,5,8,9,10,13,14,18], 3),
+      ...draw([6,7,11,12,15,16,17,19], 3),
+      ...draw([20,21,22,23,24,25,26,27], 2),
+    ];
     return s;
   },
   view(s, seat) {
@@ -66,6 +89,7 @@ export const predict: MiniDef<PR> = {
       q = WYR[s.order[s.round]],
       mine = s.picks[seat];
     return {
+      social: { kind: "predict", options: q ?? [], mine, chapter: s.round < 3 ? "日常口味" : s.round < 6 ? "相处小事" : "如果可以" } satisfies ChatTable,
       status: over ? "八题都猜完了" : waitLine(mine, s.picks[other(seat)]) || "先选你自己的，再猜 TA 会选哪个",
       turn: null,
       round: s.round,
@@ -101,7 +125,7 @@ export const predict: MiniDef<PR> = {
       q = WYR[s.order[s.round]];
     if (a[1] === b[0]) s.score[0]++;
     if (b[1] === a[0]) s.score[1]++;
-    s.log.push(`${q[0]}/${q[1]}：玩家 1 选${q[a[0]]}${a[1] === b[0] ? "，被猜中" : ""}；玩家 2 选${q[b[0]]}${b[1] === a[0] ? "，被猜中" : ""}`);
+    s.log.push(`${q[0]}/${q[1]}：玩家 1 选${q[a[0]]}${b[1] === a[0] ? "，被猜中" : ""}；玩家 2 选${q[b[0]]}${a[1] === b[0] ? "，被猜中" : ""}`);
     s.picks = [null, null];
     s.round++;
   },
@@ -131,11 +155,19 @@ const NEVER = [
   "我从来没有养过宠物",
   "我从来没有在海边看过日落",
   "我从来没有把 TA 的备注改过好几次",
+  "我从来没有坐错过末班车",
+  "我从来没有在陌生的城市迷路",
+  "我从来没有买过同一件衣服的两个颜色",
+  "我从来没有把歌词唱错好多年",
+  "我从来没有把喜欢的一幕倒回去看三次",
+  "我从来没有为了给 TA 惊喜而假装忘记",
+  "我从来没有为陌生人撑过伞",
+  "我从来没有记得 TA 爱吃的所有口味",
 ];
 interface NV extends MiniState {
   round: number;
   order: number[];
-  picks: [boolean | null, boolean | null];
+  picks: [number | null, number | null];
   both: number;
   log: string[];
 }
@@ -150,6 +182,7 @@ export const never: MiniDef<NV> = {
   view(s, seat) {
     const over = s.round >= NV_N;
     return {
+      social: { kind: "never", both: s.both, mine: s.picks[seat] } satisfies ChatTable,
       status: over ? "十句都说完了" : waitLine(s.picks[seat], s.picks[other(seat)]) || "老实说，你做过吗？",
       turn: null,
       round: s.round,
@@ -163,6 +196,7 @@ export const never: MiniDef<NV> = {
                 items: [
                   { t: "我做过 🙋", cmd: "say", p: { v: 1 }, on: s.picks[seat] === null },
                   { t: "真没有 🙅", cmd: "say", p: { v: 0 }, on: s.picks[seat] === null },
+                  { t: "不想说", cmd: "say", p: { v: 2 }, on: s.picks[seat] === null },
                 ],
               },
             ]),
@@ -172,12 +206,12 @@ export const never: MiniDef<NV> = {
   },
   act(s, seat, cmd, p) {
     if (cmd !== "say" || s.round >= NV_N || s.picks[seat] !== null) bad();
-    s.picks[seat] = idx(p?.v, 2) === 1;
+    s.picks[seat] = idx(p?.v, 3);
     if (s.picks[0] === null || s.picks[1] === null) return;
     const [a, b] = s.picks,
       line = NEVER[s.order[s.round]].replace("我从来没有", "");
-    if (a && b) s.both++;
-    s.log.push(`${line}：${a && b ? "你们都做过" : a ? "只有玩家 1 做过" : b ? "只有玩家 2 做过" : "你们都没有"}`);
+    if (a === 1 && b === 1) s.both++;
+    s.log.push(a === 2 || b === 2 ? "这题跳过，双方答案都没有公开" : `${line}：${a && b ? "你们都做过" : a ? "只有玩家 1 做过" : b ? "只有玩家 2 做过" : "你们都没有"}`);
     s.picks = [null, null];
     s.round++;
   },
@@ -192,6 +226,7 @@ export const never: MiniDef<NV> = {
 const PRAISE = ["笑起来", "做饭", "穿搭", "声音", "脾气", "眼睛", "手", "认真的时候", "睡相", "说晚安", "照顾人", "生气的时候", "唱歌", "记性", "品味", "幽默"];
 interface CP extends MiniState {
   topics: number[];
+  redraw: [boolean, boolean];
   turn: Seat;
   line: string | null;
   hearts: [number, number];
@@ -202,8 +237,8 @@ const CP_N = 6;
 export const compliment: MiniDef<CP> = {
   id: "m-compliment",
   init(seed) {
-    const s: CP = { r: seed, topics: [], turn: (seed % 2) as Seat, line: null, hearts: [0, 0], done: 0, log: [] };
-    s.topics = shuffle(s, [...PRAISE.keys()]).slice(0, CP_N);
+    const s: CP = { r: seed, topics: [], redraw: [true, true], turn: (seed % 2) as Seat, line: null, hearts: [0, 0], done: 0, log: [] };
+    s.topics = shuffle(s, [...PRAISE.keys()]).slice(0, CP_N + 2);
     return s;
   },
   view(s, seat) {
@@ -211,6 +246,7 @@ export const compliment: MiniDef<CP> = {
       topic = PRAISE[s.topics[s.done]],
       writer = s.turn === seat;
     return {
+      social: { kind: "compliment", n: s.done, topic: topic ?? "", redraw: !over && writer && s.line === null && s.redraw[seat] } satisfies ChatTable,
       status: over
         ? "夸完了"
         : s.line === null
@@ -242,6 +278,12 @@ export const compliment: MiniDef<CP> = {
   },
   act(s, seat, cmd, p) {
     if (s.done >= CP_N) bad();
+    if (cmd === "redraw") {
+      if (seat !== s.turn || s.line !== null || !s.redraw[seat]) bad();
+      s.topics[s.done] = s.topics[CP_N + seat];
+      s.redraw[seat] = false;
+      return;
+    }
     if (cmd === "say") {
       if (seat !== s.turn) bad("NOT_YOUR_TURN");
       if (s.line !== null) bad();
@@ -273,6 +315,7 @@ export const compliment: MiniDef<CP> = {
 const STARTS = ["开心", "月亮", "春天", "咖啡", "电影", "旅行", "星星", "蛋糕", "大海", "音乐"];
 interface WC extends MiniState {
   chain: string[];
+  reversed: [number, number];
   by: number[]; // who said each word, -1 for the starting word
   turn: Seat;
   loser: Seat | null;
@@ -287,7 +330,7 @@ const wcOver = (s: WC) => s.loser !== null || s.chain.length > WC_MAX;
 export const wordchain: MiniDef<WC> = {
   id: "m-wordchain",
   init(seed) {
-    const s: WC = { r: seed, chain: [], by: [-1], turn: (seed % 2) as Seat, loser: null, vetoes: [WC_VETOES, WC_VETOES], acc: 0 };
+    const s: WC = { r: seed, chain: [], reversed: [-1, -1], by: [-1], turn: (seed % 2) as Seat, loser: null, vetoes: [WC_VETOES, WC_VETOES], acc: 0 };
     s.chain = [pick(s, STARTS)];
     return s;
   },
@@ -296,6 +339,7 @@ export const wordchain: MiniDef<WC> = {
       can = !over && s.turn === seat,
       canVeto = can && s.chain.length - 1 > s.acc && s.vetoes[seat] > 0;
     return {
+      social: { kind: "wordchain", words: s.chain, reverse: can && s.reversed[seat] < 0 } satisfies ChatTable,
       status: over
         ? "接龙结束"
         : can
@@ -330,6 +374,7 @@ export const wordchain: MiniDef<WC> = {
       // author has to try another.
       if (s.chain.length - 1 <= s.acc || s.vetoes[seat] <= 0) bad();
       s.vetoes[seat]--;
+      if (s.reversed[other(seat)] === s.chain.length - 1) s.reversed[other(seat)] = -1;
       s.chain.pop();
       s.by.pop();
       s.turn = other(seat);
@@ -342,7 +387,11 @@ export const wordchain: MiniDef<WC> = {
     if (cmd !== "say") bad();
     // Input methods often add 。or ！; drop those, and accept only Chinese.
     const t = bare(words(p?.text, 10));
-    if (!/^[一-鿿]{2,6}$/.test(t) || chars(t)[0] !== wcLast(s) || s.chain.includes(t)) bad();
+    const reverse = p?.reverse === true;
+    if (reverse && s.reversed[seat] >= 0) bad();
+    const start = reverse ? s.chain.at(-1)![0] : wcLast(s);
+    if (!/^[一-鿿]{2,6}$/.test(t) || chars(t)[0] !== start || s.chain.includes(t)) bad();
+    if (reverse) s.reversed[seat] = s.chain.length;
     s.acc = s.chain.length - 1;
     s.chain.push(t);
     s.by.push(seat);
@@ -359,9 +408,12 @@ export const wordchain: MiniDef<WC> = {
     if (wcOver(s) || seat !== s.turn) return null;
     const roll = rand(s);
     if (roll < 0.03) return ["give", {}];
-    if (roll < 0.08 && s.chain.length > 1 && s.vetoes[seat] > 0) return ["veto", {}];
+    if (roll < 0.08 && s.chain.length - 1 > s.acc && s.vetoes[seat] > 0) return ["veto", {}];
     const tail = ["天", "心", "光", "花", "风", "雨", "子", "家", "乐", "人"];
-    return ["say", { text: wcLast(s) + pick(s, tail) + String.fromCharCode(0x4e00 + Math.floor(rand(s) * 200)) }];
+    const prefix = wcLast(s) + pick(s, tail);
+    let suffix = 0x4e00 + Math.floor(rand(s) * 200);
+    while (s.chain.includes(prefix + String.fromCharCode(suffix))) suffix++;
+    return ["say", { text: prefix + String.fromCharCode(suffix) }];
   },
 };
 
@@ -483,19 +535,20 @@ export const story: MiniDef<ST> = {
   id: "m-story",
   init(seed) {
     const s: ST = { r: seed, words: [], lines: [], turn: (seed % 2) as Seat };
-    s.words = shuffle(s, [...KEYWORDS.keys()]).slice(0, ST_N);
+    s.words = shuffle(s, [...KEYWORDS.keys()]).slice(0, 2 * ST_N);
     return s;
   },
   view(s, seat) {
     const over = s.lines.length >= ST_N,
       can = !over && s.turn === seat,
-      key = KEYWORDS[s.words[s.lines.length]];
+      keys = over ? [] : [KEYWORDS[s.words[s.lines.length]], KEYWORDS[s.words[s.lines.length + ST_N]]];
     return {
-      status: over ? "故事写完了" : can ? `写下一句，里面要有「${key}」` : `TA 正在用「${key}」写下一句`,
+      social: { kind: "story", keys, n: s.lines.length } satisfies ChatTable,
+      status: over ? "故事写完了" : can ? "挑一个词写进下一句" : "TA 正在续写故事",
       turn: over ? null : s.turn,
       blocks: [
         { b: "log", title: over ? "你们的故事" : `故事（${s.lines.length}/${ST_N} 句）`, lines: s.lines },
-        ...(can ? [{ b: "input" as const, cmd: "write", hint: `带「${key}」的一句话`, max: 40 }] : []),
+        ...(can ? [{ b: "input" as const, cmd: "write", hint: "至少用上一个词", max: 40 }] : []),
       ],
     };
   },
@@ -503,7 +556,7 @@ export const story: MiniDef<ST> = {
     if (cmd !== "write" || s.lines.length >= ST_N) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const t = words(p?.text, 40);
-    if (!t.includes(KEYWORDS[s.words[s.lines.length]])) bad();
+    if (![0, ST_N].some(k => t.includes(KEYWORDS[s.words[s.lines.length + k]]))) bad();
     s.lines.push(t);
     s.turn = other(seat);
   },
@@ -567,7 +620,7 @@ export const twentyq: MiniDef<TQ> = {
     } else {
       blocks.push(grid("guess", (k) => me && s.q === null && !s.wrong.includes(k)));
       if (s.q !== null)
-        blocks.push({ b: "text", text: `TA 问：${s.q}`, size: "big" });
+        blocks.push({ b: "text", text: `${me ? "你" : "TA"}问：${s.q}`, size: "big" });
       if (me && s.q === null && s.asked < TQ_MAX) blocks.push({ b: "input", cmd: "ask", hint: "问一个能用是或不是回答的问题", max: 30 });
       if (!me && s.q !== null)
         blocks.push({
@@ -581,6 +634,7 @@ export const twentyq: MiniDef<TQ> = {
     }
     blocks.push({ b: "log", lines: s.log.slice(-5).reverse() });
     return {
+      social: { kind: "twentyq", part: s.part, asked: s.asked, wrong: s.wrong.length } satisfies ChatTable,
       status:
         secret === null
           ? me
@@ -661,6 +715,10 @@ const TEMPLATES: { text: string; asks: string[] }[] = [
   { text: "第一次见到你，我的心跳得像{0}，脑子里全是{1}，嘴里只会说「{2}」。", asks: ["一种乐器", "一种食物", "一句口头禅"] },
   { text: "等我们老了，就搬去{0}，养{1}，每天下午{2}。", asks: ["一个地方", "一种宠物", "一件事"] },
   { text: "我爱你，比{0}还多，比{1}还久，比{2}还甜。", asks: ["一个很大的东西", "一段时间", "一种零食"] },
+  { text: "我们的旅行守则是，先去{0}，带上{1}，迷路时就{2}。", asks: ["一个地方", "一种食物", "一个动作"] },
+  { text: "如果能把今天装进{0}，我会等到{1}，再和你一起{2}。", asks: ["一种东西", "一段时间", "一件事"] },
+  { text: "我在{0}开了一间店，专卖{1}，暗号是「{2}」。", asks: ["一个地方", "一种零食", "一句口头禅"] },
+  { text: "假如明早我们变成了{0}，就去{1}，比赛谁先学会{2}。", asks: ["一种动物", "一个地方", "一个动作"] },
 ];
 interface ML extends MiniState {
   order: number[];
@@ -682,6 +740,7 @@ export const madlibs: MiniDef<ML> = {
       t = TEMPLATES[s.order[s.done]],
       can = !over && mlAsker(s) === seat;
     return {
+      social: { kind: "madlibs", done: s.done, filled: s.answers.length } satisfies ChatTable,
       status: over ? "情话都写好了" : can ? `填一个：${t.asks[s.answers.length]}（先别想句子是什么）` : "TA 在填空",
       turn: over ? null : mlAsker(s),
       blocks: [
@@ -707,7 +766,7 @@ export const madlibs: MiniDef<ML> = {
 };
 
 // ---------- 表情猜句 ----------
-const EMOJI_Q = ["一见钟情", "画蛇添足", "守株待兔", "对牛弹琴", "泰坦尼克号", "小红帽", "白雪公主", "西游记", "冰雪奇缘", "狮子王", "海底总动员", "望梅止渴", "井底之蛙", "猴年马月", "鸡飞狗跳", "七上八下"];
+const EMOJI_Q = ["一见钟情", "画蛇添足", "守株待兔", "对牛弹琴", "泰坦尼克号", "小红帽", "白雪公主", "西游记", "冰雪奇缘", "狮子王", "海底总动员", "望梅止渴", "井底之蛙", "猴年马月", "鸡飞狗跳", "七上八下", "一石二鸟", "鸦雀无声", "指鹿为马", "杯弓蛇影", "水滴石穿", "虎头蛇尾", "鱼跃龙门", "一箭双雕"];
 interface EM extends MiniState {
   order: number[];
   done: number;
@@ -721,7 +780,7 @@ const EM_N = 6,
 const emTeller = (s: EM) => (s.done % 2) as Seat;
 // Keycap emoji such as 7️⃣ are pictures; letters in any width or script are not.
 const hasWords = (t: string) =>
-  /[一-鿿A-Za-z0-9Ａ-Ｚａ-ｚ\u3040-\u30ff\u3100-\u312f]/.test(t.replace(/[0-9#*]\ufe0f?\u20e3/g, ""));
+  /[\p{Letter}\p{Number}]/u.test(t.replace(/[0-9#*]\ufe0f?\u20e3/g, ""));
 export const emojiguess: MiniDef<EM> = {
   id: "m-emojiguess",
   init(seed) {
@@ -735,6 +794,9 @@ export const emojiguess: MiniDef<EM> = {
       me = seat === teller,
       answer = EMOJI_Q[s.order[s.done]];
     return {
+      social: { kind: "emojiguess", n: s.done, tries: s.tries,
+        hint: !over && s.tries ? answer.length + " 个字" + (s.tries > 1 ? (s.order[s.done] >= 4 && s.order[s.done] <= 10 ? " · 影视或故事" : " · 成语") : "") : "",
+      } satisfies ChatTable,
       status: over
         ? "六题都猜完了"
         : me

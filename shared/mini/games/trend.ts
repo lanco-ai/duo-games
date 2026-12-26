@@ -38,9 +38,10 @@ interface HZ extends MiniState {
   score: [number, number];
   last: string;
 }
+const hzWidth = (round:number) => round<=2 ? 5 : round<=5 ? 6 : 7;
 function hzDeal(s: HZ) {
   s.pair = Math.floor(rand(s) * LOOKALIKE.length);
-  s.odd = Math.floor(rand(s) * 36);
+  s.odd = Math.floor(rand(s) * hzWidth(s.round)**2);
   s.flip = rand(s) < 0.5;
   s.locked = [false, false];
 }
@@ -65,10 +66,10 @@ export const hanzi: MiniDef<HZ> = {
       blocks: [
         {
           b: "grid",
-          cols: 6,
+          cols: hzWidth(s.round),
           cmd: "tap",
           shape: "square",
-          cells: Array.from({ length: 36 }, (_, i): Cell => ({ t: i === s.odd ? b : a, ...(live ? { on: 1 as const } : {}) })),
+          cells: Array.from({ length: hzWidth(s.round)**2 }, (_, i): Cell => ({ t: i === s.odd ? b : a, ...(live ? { on: 1 as const } : {}) })),
         },
         ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
       ],
@@ -77,7 +78,7 @@ export const hanzi: MiniDef<HZ> = {
   act(s, seat, cmd, p) {
     if (hzOver(s) || cmd !== "tap") bad();
     if (s.locked[seat]) bad("NOT_YOUR_TURN");
-    const i = idx(p?.i, 36),
+    const i = idx(p?.i, hzWidth(s.round)**2),
       [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
     if (i === s.odd) {
       s.score[seat]++;
@@ -93,7 +94,7 @@ export const hanzi: MiniDef<HZ> = {
   end: (s) => (hzOver(s) ? winner("汉字找茬", lead(s.score), s.score) : null),
   bot(s, seat) {
     if (hzOver(s) || s.locked[seat]) return null;
-    return ["tap", { i: rand(s) < 0.75 ? s.odd : Math.floor(rand(s) * 36) }];
+    return ["tap", { i: rand(s) < 0.75 ? s.odd : Math.floor(rand(s) * hzWidth(s.round)**2) }];
   },
 };
 
@@ -234,6 +235,8 @@ const AN = 6;
 const ARW = ["⬆️", "➡️", "⬇️", "⬅️"];
 const STEP = [-AN, 1, AN, -1];
 interface AR extends MiniState {
+  scan:[number,number];
+  probe:[number,number];
   arrow: ({ d: number; s: Seat } | null)[];
   hits: number;
   gone: number;
@@ -260,7 +263,7 @@ const arOver = (s: AR) => s.gone >= s.total || s.hits >= AR_HITS;
 export const arrows: MiniDef<AR> = {
   id: "m-arrows",
   init(seed) {
-    const s: AR = { r: seed, arrow: Array(AN * AN).fill(null), hits: 0, gone: 0, total: 0, last: "" };
+    const s: AR = { r: seed, scan:[2,2],probe:[-1,-1], arrow: Array(AN * AN).fill(null), hits: 0, gone: 0, total: 0, last: "" };
     // Each new arrow points along a clear line to the edge, so removing
     // them newest first always works: the board can always be cleared.
     for (const i of shuffle(s, [...s.arrow.keys()])) {
@@ -279,9 +282,9 @@ export const arrows: MiniDef<AR> = {
         ? s.gone >= s.total
           ? "箭头全都飞出去了！"
           : "撞了太多次"
-        : "你只能点自己颜色的箭头。前面有东西挡着就会撞上",
+        : "让所有箭飞出边界，先移走挡路的箭",
       turn: null,
-      score: [s.gone, s.gone],
+      scan:s.scan[seat],probe:s.probe[seat],
       scoreLabel: `飞走 ${s.gone} / ${s.total} · 撞了 ${s.hits} / ${AR_HITS} 次`,
       blocks: [
         {
@@ -298,10 +301,17 @@ export const arrows: MiniDef<AR> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (arOver(s) || cmd !== "pull") bad();
+    if (arOver(s) || (cmd !== "pull"&&cmd!=="scan")) bad();
     const i = idx(p?.i, AN * AN),
       a = s.arrow[i];
     if (!a || a.s !== seat) bad();
+    if(cmd==="scan"){
+      if(!s.scan[seat]||i===s.probe[seat])bad();
+      s.scan[seat]--;
+      s.probe[seat]=i;
+      return;
+    }
+    s.probe[seat]=-1;
     if (arFree(s, i)) {
       s.arrow[i] = null;
       s.gone++;

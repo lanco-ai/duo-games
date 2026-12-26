@@ -287,6 +287,7 @@
   -webkit-user-select: none;
 }
 .campus-view > canvas:first-child {
+  touch-action: none;
   display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -322,12 +323,13 @@
   border: 2px solid var(--pencil);
   border-radius: 12px;
 }
-.campus-map {
+.arena .campus-map {
   position: absolute;
   right: 8px;
   top: 8px;
-  width: 150px;
-  height: 102px;
+  width: min(36%, 150px);
+  aspect-ratio: 150/102;
+  height: auto;
   border: 2px solid var(--pencil);
   border-radius: 10px;
   pointer-events: none;
@@ -376,3 +378,19 @@
   padding: 0 4px;
   border-radius: 6px;
 }
+
+.stack-metre{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;color:#5b3b2d;font-size:14px}
+.arena-tiles .tile.ready{outline:3px solid #ffec3f;outline-offset:-4px;background:#cdffd8;box-shadow:0 0 7px #e9c132}
+.arena-tiles button.tile-hint{color:#25584b;background:#cee6c7;font-size:13px;padding:6px 12px}
+.arena-tiles button.tile-hint[aria-pressed=true]{color:#fff;background:#25675a}
+.wk-sweeper .wk-board .open:enabled{border:2px solid #17756c;box-shadow:0 0 4px #d4ffe2!important}
+
+.arena-campus .campus-view.cp-flat{background:#def0be}
+.campus-view.cp-flat>canvas:first-child{aspect-ratio:150/102}
+.campus-view.cp-flat .campus-tag{display:none!important}
+.campus-view.cp-flat .campus-map{width:100%;height:100%;top:0;right:0;border:0}
+.campus-view.cp-flat .campus-clock,.campus-view.cp-flat .campus-knob{z-index:3}
+.cp-trip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;gap:4px;font-size:12px;font-weight:700}
+.arena-campus .cp-trip button{font-size:12px;padding:8px;background:#236558;color:#fffef0;border-color:#164233}
+.arena-campus .campus-list button{padding:6px 4px;border:0;background:none;text-align:left;color:#5a4026}
+.arena-campus .campus-list li.next button{opacity:1}

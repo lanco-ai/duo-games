@@ -133,6 +133,38 @@ const STORE = [6, 13];
 // grid 8 x 2: top row store1 + pits 12..7, bottom row pits 0..5 + store0
 const KL_MAP = [13, 12, 11, 10, 9, 8, 7, -1, -1, 0, 1, 2, 3, 4, 5, 6];
 const pitsOf = (seat: Seat) => (seat === 0 ? [0, 1, 2, 3, 4, 5] : [7, 8, 9, 10, 11, 12]);
+// Preview and commit intentionally use the same sow, steal and end-game sweep.
+function sow(s: KL, seat: Seat, pit: number) {
+  let n = s.pits[pit],
+    at = pit;
+  s.pits[pit] = 0;
+  while (n) {
+    at = (at + 1) % 14;
+    if (at === STORE[other(seat)]) continue;
+    s.pits[at]++;
+    n--;
+  }
+  s.note = "";
+  const mine = pitsOf(seat);
+  if (mine.includes(at) && s.pits[at] === 1 && s.pits[12 - at] > 0) {
+    s.pits[STORE[seat]] += s.pits[12 - at] + 1;
+    s.note = `玩家 ${seat + 1} 吃掉了对面 ${s.pits[12 - at]} 颗种子`;
+    s.pits[12 - at] = 0;
+    s.pits[at] = 0;
+  }
+  const empty = (q: Seat) => pitsOf(q).every((i) => s.pits[i] === 0);
+  if (empty(0) || empty(1)) {
+    for (const q of [0, 1] as Seat[])
+      for (const i of pitsOf(q)) {
+        s.pits[STORE[q]] += s.pits[i];
+        s.pits[i] = 0;
+      }
+    s.over = true;
+    return;
+  }
+  if (at === STORE[seat]) s.note = `玩家 ${seat + 1} 落进自己仓里，再走一次`;
+  else s.turn = other(seat);
+}
 export const kalah: MiniDef<KL> = {
   id: "m-kalah",
   init: (seed) => ({
@@ -149,6 +181,17 @@ export const kalah: MiniDef<KL> = {
       turn: s.over ? null : s.turn,
       score: [s.pits[6], s.pits[13]],
       scoreLabel: "仓里的种子",
+      sowing: can ? KL_MAP.map((pit) => {
+        if (!pitsOf(seat).includes(pit) || !s.pits[pit]) return null;
+        const trial = { ...s, pits: [...s.pits] };
+        sow(trial, seat, pit);
+        return {
+          counts: KL_MAP.map((p) => trial.pits[p] ?? 0),
+          gain: trial.pits[STORE[seat]] - s.pits[STORE[seat]],
+          again: !trial.over && trial.turn === seat,
+          final: trial.over,
+        };
+      }) : [],
       blocks: [
         ...(s.note ? [{ b: "text" as const, text: s.note, size: "small" as const }] : []),
         {
@@ -181,35 +224,7 @@ export const kalah: MiniDef<KL> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const pit = KL_MAP[idx(p?.i, 16)];
     if (!pitsOf(seat).includes(pit) || !s.pits[pit]) bad();
-    let n = s.pits[pit],
-      at = pit;
-    s.pits[pit] = 0;
-    while (n) {
-      at = (at + 1) % 14;
-      if (at === STORE[other(seat)]) continue;
-      s.pits[at]++;
-      n--;
-    }
-    s.note = "";
-    const mine = pitsOf(seat);
-    if (mine.includes(at) && s.pits[at] === 1 && s.pits[12 - at] > 0) {
-      s.pits[STORE[seat]] += s.pits[12 - at] + 1;
-      s.note = `玩家 ${seat + 1} 吃掉了对面 ${s.pits[12 - at]} 颗种子`;
-      s.pits[12 - at] = 0;
-      s.pits[at] = 0;
-    }
-    const empty = (q: Seat) => pitsOf(q).every((i) => s.pits[i] === 0);
-    if (empty(0) || empty(1)) {
-      for (const q of [0, 1] as Seat[])
-        for (const i of pitsOf(q)) {
-          s.pits[STORE[q]] += s.pits[i];
-          s.pits[i] = 0;
-        }
-      s.over = true;
-      return;
-    }
-    if (at === STORE[seat]) s.note = `玩家 ${seat + 1} 落进自己仓里，再走一次`;
-    else s.turn = other(seat);
+    sow(s, seat, pit);
   },
   end(s) {
     if (!s.over) return null;
@@ -305,6 +320,8 @@ export const treasure: MiniDef<BS> = {
       turn: setup || won !== undefined ? null : s.turn,
       score: [0, 1].map((p) => s.ships[other(p as Seat)].filter((sh) => sunk(sh, s.shots[p])).length) as [number, number],
       scoreLabel: "挖到的宝箱",
+      // Only the owner gets their original layout, and only during setup.
+      layout: setup && !s.ready[seat] ? s.ships[seat].map((ship) => ship.slice()) : undefined,
       blocks: [
         ...(setup && !s.ready[seat]
           ? [
@@ -348,6 +365,16 @@ export const treasure: MiniDef<BS> = {
   },
   act(s, seat, cmd, p) {
     const setup = !s.ready.every(Boolean);
+    if (cmd === "arrange") {
+      if (!setup || s.ready[seat] || typeof p?.down !== "boolean" ||
+          !Number.isInteger(p.ship) || !Number.isInteger(p.i)) bad();
+      const fleet = s.ships[seat], ship = idx(p.ship, fleet.length), i = idx(p.i, SEA * SEA);
+      const next = fleet[ship].map((_, k) => i + k * (p.down ? SEA : 1));
+      if (next.some((j) => j >= SEA * SEA || (!p.down && Math.floor(j / SEA) !== Math.floor(i / SEA)) ||
+          fleet.some((cells, n) => n !== ship && cells.includes(j)))) bad();
+      fleet[ship] = next;
+      return;
+    }
     if (cmd === "shuffle") {
       if (!setup || s.ready[seat]) bad();
       s.ships[seat] = layout(s);

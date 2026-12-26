@@ -408,3 +408,8 @@
     transition: none !important;
   }
 }
+
+.ref-garden button span.ref-prick{display:grid;place-items:center;line-height:1;color:#6e2c39;background:#ff9e73;border-radius:50%;font-size:32px;width:72%;height:72%;box-shadow:inset 0 -3px #b86152}
+.reflex .ref-rule{align-self:center;justify-self:center;color:#fffbee;background:#374363;padding:5px 14px;border-radius:12px;font-size:14px;font-weight:850}
+.ref-clock-review{background:linear-gradient(to right,#c4e5fe,#fff3bd 48%,#408c78 49%,#408c78 51%,#fff3bd 52%,#ffc1ae);font-size:13px;font-weight:800;position:relative;border-radius:18px;font-weight:bold;padding:6px 0 16px;text-shadow:0 1px white}
+.ref-clock-review i{position:absolute;bottom:2px;background:#ff9768;border:2px solid #562f27;border-radius:50%;width:14px;height:14px;translate:-50%}

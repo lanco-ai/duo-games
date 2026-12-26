@@ -43,11 +43,11 @@ export default function Bounce(p: GameProps) {
     lastLives = useRef(d.lives),
     spin = useRef(0),
     trail = useRef<{ x: number; y: number }[]>([]),
-    stage = useRef(stageFor(d.combo)),
+    stage = useRef(stageFor(d.best)),
     stageAt = useRef(-1e9),
     fade = useRef<{ from: number; at: number } | null>(null),
     comboBump = useRef(0),
-    [stageName, setStageName] = useState(bounceStages[stageFor(d.combo)].name);
+    [stageName, setStageName] = useState(bounceStages[stageFor(d.best)].name);
   useEffect(() => {
     f.current = d;
     setFlight(d);
@@ -175,15 +175,13 @@ export default function Bounce(p: GameProps) {
     const W = sim.WIDTH,
       H = sim.HEIGHT,
       g = fitCanvas(c, W, H),
-      now = stageFor(f.current.combo);
-    if (now !== stage.current) {
-      // Scenes only advance with the combo; a miss keeps the current one.
-      if (now > stage.current) {
-        fade.current = { from: stage.current, at: time };
-        stageAt.current = time;
-        setStageName(bounceStages[now].name);
-        sfx.win();
-      }
+      now = stageFor(f.current.best);
+    // A miss resets the combo, but keeps the unlocked scenery.
+    if (now > stage.current) {
+      fade.current = { from: stage.current, at: time };
+      stageAt.current = time;
+      setStageName(bounceStages[now].name);
+      sfx.win();
       stage.current = now;
     }
     const wind = f.current.hit.wind || 0;
@@ -205,7 +203,7 @@ export default function Bounce(p: GameProps) {
           x: positions[1 - fl.owner],
           y: sim.PADDLE_Y - 14,
           at: time,
-          text: fl.combo + " 连击！"+(fl.combo%5===0?" +5 分":""),
+          text: fl.combo + " 连击！" + (fl.combo % 5 === 0 ? " +5 分" : ""),
           color: "#FFD23F",
         });
       if (fl.hit.n > lastN.current && fl.combo > 0) {
@@ -263,6 +261,39 @@ export default function Bounce(p: GameProps) {
     if (v.star) star(g, v.star.x, v.star.y, 18);
     const b = sim.ballAt(f.current.hit, tick),
       target = { x: b.x / 256, y: b.y / 256 };
+    // Show the last third of a second on the receiving player's screen.
+    // Sampling ballAt keeps the hint aligned with wall bounces and wind.
+    if (active === p.seat && b.vy > 0 && !p.disabled) {
+      const hit = f.current.hit,
+        at = sim.paddleTick(hit);
+      if (at > tick && at - tick <= 20) {
+        const landing = sim.ballAt(hit, at).x / 256;
+        const ready = sim.canHit(
+          hit,
+          at,
+          local.current,
+          paddleWidth(v.startAt + (at * 1000) / 60),
+        );
+        g.save();
+        g.strokeStyle = ready ? "#126a5d" : "#803d2d";
+        g.lineWidth = 3;
+        g.setLineDash([3, 6]);
+        g.beginPath();
+        g.moveTo(target.x, target.y);
+        for (let step = tick + 1; step <= at; step++) {
+          const pt = sim.ballAt(hit, step);
+          g.lineTo(pt.x / 256, pt.y / 256);
+        }
+        g.stroke();
+        g.setLineDash([]);
+        g.beginPath();
+        g.ellipse(landing, sim.PADDLE_Y, 12, 5, 0, 0, Math.PI * 2);
+        g.fillStyle = ready ? "#78f0c1" : "#ffd482";
+        g.fill();
+        g.stroke();
+        g.restore();
+      }
+    }
     if (
       active !== p.seat &&
       target.y > 558 &&
@@ -394,7 +425,7 @@ export default function Bounce(p: GameProps) {
       </div>
       <ol class="bounce-route" aria-label="四段场景">
         {bounceStages.map((s, i) => (
-          <li class={flight.combo >= s.from ? "reached" : ""}>
+          <li class={flight.best >= s.from ? "reached" : ""}>
             <b>{s.from}+</b>
             {s.name}
           </li>
@@ -413,7 +444,7 @@ export default function Bounce(p: GameProps) {
       </div>
       <p class="game-status">
         {flight.owner === p.seat
-          ? "轮到你，左右拖动接住爱心"
+          ? "左右拖动接球，落点变绿就能接住"
           : "看 TA 接住，然后轮到你 ♥"}
       </p>
       <p class="keyboard-help">拖动画面 / 鼠标移动 / ← →，同一人不能连续接球</p>

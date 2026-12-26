@@ -85,3 +85,44 @@ export function trailProgress(
     stops.find((g) => !marks[g.id]) ?? stops.find((g) => marks[g.id] !== 3);
   return { done, gold, next };
 }
+
+export type JourneyMode = "new" | "gold" | "gem";
+type Records = import("./quests").Journeys;
+export function missing(
+  id: string,
+  stage: JourneyMode,
+  marks: Record<string, number>,
+  visits: Records,
+) {
+  return stage === "new"
+    ? !marks[id]
+    : stage === "gold"
+      ? marks[id] !== 3
+      : !visits[id]?.[2];
+}
+// Continue near the current stop first. Only switch to another route after
+// all available stops here have the corresponding award.
+export function onward(
+  id: string,
+  marks: Record<string, number>,
+  visits: Records,
+  shared = false,
+) {
+  const route = trails.find((t) => t.stops.some((g) => g.id === id));
+  if (!route) return;
+  const open = (g: GameMeta) => !shared || g.devices === "both";
+  const index = route.stops.findIndex((g) => g.id === id);
+  const near = [
+    ...route.stops.slice(index + 1),
+    ...route.stops.slice(0, index),
+  ].filter(open);
+  const others = trails
+    .slice(trails.indexOf(route) + 1)
+    .concat(trails.slice(0, trails.indexOf(route)))
+    .flatMap((t) => t.stops.filter(open));
+  const queue = [...near, ...others];
+  for (const mode of ["new", "gold", "gem"] as const) {
+    const next = queue.find((g) => missing(g.id, mode, marks, visits));
+    if (next) return { route, next, mode };
+  }
+}

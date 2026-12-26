@@ -1,4 +1,6 @@
+import "./duet-aids.css";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { tileBand } from "./ClassicTools";
 import { outline } from "../../../shared/games/puzzle-us/shape";
 import { usePicture } from "./image";
 import { useEvents, useFrame, useGame, type GameProps } from "./common";
@@ -33,6 +35,8 @@ export default function Puzzle(p: GameProps) {
     send = useGame(p),
     { image, error } = usePicture(d.image, p.code, p.token),
     [preview, setPreview] = useState(false),
+    [band, setBand] = useState<"all" | "corner" | "edge" | "inside">("all"),
+    [grid, showGrid] = useState(false),
     [message, setMessage] = useState(""),
     [zoom, setZoom] = useState(100),
     target = useRef(new Map<number, { x: number; y: number; at: number }>());
@@ -98,7 +102,7 @@ export default function Puzzle(p: GameProps) {
       }
     }
   }, [d.groups]);
-  useEffect(() => {
+  function fitBoard() {
     const c = canvas.current!;
     const scale = Math.min(
       c.width / (d.width + d.pw * 6),
@@ -110,7 +114,12 @@ export default function Puzzle(p: GameProps) {
       y: (c.height - d.height * scale) / 2,
     };
     setZoom(Math.round(scale * 100));
-  }, [d.width, d.height]);
+  }
+  useEffect(fitBoard, [d.width, d.height, d.pw, d.ph]);
+  const match = (id: number) =>
+    band === "all" || tileBand(id, d.cols, d.rows) === band;
+  const visible = (g: Group) =>
+    g.placed || g.lockedBy !== null || g.pieces.some(match);
   useEvents(p, (e) => {
     if (e.kind === "piece" && e.data.seat !== p.seat) {
       target.current.set(e.data.gid, { ...e.data, at: performance.now() });
@@ -157,7 +166,7 @@ export default function Puzzle(p: GameProps) {
     const w = world(pt),
       ctx = canvas.current!.getContext("2d")!;
     for (const g of [...groups.current].reverse()) {
-      if (g.placed) continue;
+      if (g.placed || !visible(g)) continue;
       const hit = g.pieces.some((i) =>
         ctx.isPointInPath(
           paths[i],
@@ -273,11 +282,24 @@ export default function Puzzle(p: GameProps) {
       ctx.drawImage(image, 0, 0, d.width, d.height);
       ctx.globalAlpha = 1;
     }
+    if (grid) {
+      ctx.save();
+      ctx.lineWidth = 1.4 / pan.current.scale;
+      ctx.strokeStyle = "#71574180";
+      for (let i = 0; i < paths.length; i++) {
+        ctx.save();
+        ctx.translate((i % d.cols) * d.pw, Math.floor(i / d.cols) * d.ph);
+        ctx.stroke(paths[i]);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     const ordered = [
       ...groups.current.filter((g) => g.placed),
       ...groups.current.filter((g) => !g.placed),
     ];
     for (const g of ordered) {
+      if (!visible(g)) continue;
       const t = target.current.get(g.id);
       if (t && !g.placed && drag.current?.gid !== g.id) {
         const a = Math.min(1, Math.max(0.05, (time - t.at) / 120));
@@ -364,7 +386,8 @@ export default function Puzzle(p: GameProps) {
           已拼好 {done} / {d.cols * d.rows}
         </span>
         <span>
-          你 {d.counts[p.seat]} · TA {d.counts[1 - p.seat]} · 各 {Math.ceil(d.cols*d.rows/3)} 块得金章
+          你 {d.counts[p.seat]} · TA {d.counts[1 - p.seat]} · 各{" "}
+          {Math.ceil((d.cols * d.rows) / 3)} 块得金章
         </span>
       </div>
       <div class="puzzle-tools">
@@ -411,6 +434,40 @@ export default function Puzzle(p: GameProps) {
           scaleAt(pan.current.scale * Math.exp(-e.deltaY * 0.002));
         }}
       />
+      <div class="ct-tools ct-filter">
+        {(["all", "corner", "edge", "inside"] as const).map((kind, i) => {
+          const count = (d.groups as Group[]).reduce(
+            (n, g) =>
+              g.placed
+                ? n
+                : n +
+                  g.pieces.filter(
+                    (id) =>
+                      kind === "all" || tileBand(id, d.cols, d.rows) === kind,
+                  ).length,
+            0,
+          );
+          return (
+            <button aria-pressed={kind === band} onClick={() => setBand(kind)}>
+              {["全部", "四角", "边线", "中心"][i]} {count}
+            </button>
+          );
+        })}
+      </div>
+      <div class="ct-tools">
+        <button aria-pressed={grid} onClick={() => showGrid(!grid)}>
+          拼块轮廓
+        </button>
+        <button
+          onClick={() => {
+            fitBoard();
+            setMessage("");
+            setBand("all");
+          }}
+        >
+          回到全景
+        </button>
+      </div>
       {d.focus?.by !== p.seat && d.focus?.at > p.now - 15000 && (
         <button
           class="text-button"
@@ -425,7 +482,9 @@ export default function Puzzle(p: GameProps) {
       <p class="game-status" role="status">
         {error ||
           message ||
-          "拖动拼图块，接近时自动吸附；空白处拖动画面，双指缩放。"}
+          (band === "all"
+            ? "拖动拼图，接近时自动吸附。空白处拖动画面，双指缩放。"
+            : "只筛选本机散件，已放好和手中的拼块会保留。")}
       </p>
     </section>
   );

@@ -1146,3 +1146,29 @@
   font-size: 11px;
   line-height: 18px;
 }
+.tide-future {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-weight: 700;
+  font-size: clamp(11px, 3.2vw, 13px);
+  color: #234d54;
+  border-radius: 12px;
+  padding: 5px;
+  background: #d6efee;
+}
+.tide-future strong {
+  color: #27605d;
+}
+.tide-stage .tide-future button {
+  padding: 5px 10px;
+  color: #224348;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 34px;
+  border: 1px solid #397779;
+  border-radius: 14px;
+  background: white;
+}

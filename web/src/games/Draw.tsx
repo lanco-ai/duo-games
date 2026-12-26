@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
   useGame,
@@ -8,6 +9,7 @@ import {
   type GameProps,
 } from "./common";
 import { api } from "../api";
+import { outlinePoints, type DrawTool } from "./ClassicTools";
 import { paint, type Stroke } from "./drawing";
 import { Critter } from "../art/ui";
 import { canvasPoint } from "./canvas-point";
@@ -30,6 +32,13 @@ export default function Draw(p: GameProps) {
     active = useRef<{ id: string; points: number[]; offset: number } | null>(
       null,
     ),
+    [tool, chooseTool] = useState<DrawTool>("pen"),
+    shape = useRef<{
+      kind: Exclude<DrawTool, "pen">;
+      start: [number, number];
+      stroke: Stroke;
+    } | null>(null),
+    pointer = useRef<number | null>(null),
     events = useRef<any[]>([]),
     ready = useRef(false),
     latest = useLatest(p),
@@ -71,6 +80,12 @@ export default function Draw(p: GameProps) {
     let cancelled = false;
     ready.current = false;
     setLoading(true);
+    setClear(false);
+    setError("");
+    setGuess("");
+    chooseTool("pen");
+    shape.current = null;
+    pointer.current = null;
     active.current = null;
     events.current = [];
     strokes.current = [];
@@ -125,11 +140,13 @@ export default function Draw(p: GameProps) {
     if (c)
       paint(
         c,
-        strokes.current,
+        shape.current && d.phase === "drawing"
+          ? [...strokes.current, shape.current.stroke]
+          : strokes.current,
         p.seat === d.drawer ? Infinity : p.transport.now() - 120,
       );
   });
-  function point(e: PointerEvent) {
+  function point(e: PointerEvent): [number, number] {
     const point = canvasPoint(canvas.current!, e, 1000, 1000);
     return [
       Math.round(Math.max(0, Math.min(1000, point.x))),
@@ -137,9 +154,20 @@ export default function Draw(p: GameProps) {
     ];
   }
   function add(e: PointerEvent) {
+    if (pointer.current !== e.pointerId) return;
+    const preview = shape.current;
+    if (preview) {
+      preview.stroke.points = outlinePoints(
+        preview.kind,
+        preview.start,
+        point(e),
+      );
+      return;
+    }
     const a = active.current;
     if (!a) return;
-    const s = strokes.current.find((s) => s.id === a.id)!;
+    const s = strokes.current.find((s) => s.id === a.id);
+    if (!s) return;
     const [x, y] = point(e),
       len = s.points.length;
     if (len && Math.hypot(x - s.points[len - 2], y - s.points[len - 1]) < 3)
@@ -148,6 +176,26 @@ export default function Draw(p: GameProps) {
     s.times.push(p.transport.now());
     a.points.push(x, y);
     if (a.points.length >= 120) flush();
+  }
+  function finish(e: PointerEvent, cancel = false) {
+    if (pointer.current !== e.pointerId) return;
+    if (!cancel) add(e);
+    pointer.current = null;
+    const preview = shape.current;
+    shape.current = null;
+    if (preview && !cancel && !p.disabled && d.phase === "drawing") {
+      const s = preview.stroke;
+      s.times = Array(s.points.length / 2).fill(p.transport.now());
+      strokes.current.push(s);
+      stream({ op: "start", id: s.id, color: s.color, size: s.size });
+      stream({ op: "points", id: s.id, offset: 0, points: s.points });
+      stream({ op: "end", id: s.id });
+    }
+    if (active.current) {
+      flush();
+      stream({ op: "end", id: active.current.id });
+      active.current = null;
+    }
   }
   const mine = d.drawer === p.seat;
   return (
@@ -216,7 +264,15 @@ export default function Draw(p: GameProps) {
             class="drawing-canvas"
             aria-label="双人画板"
             onPointerDown={(e) => {
-              if (!mine || p.disabled || d.phase !== "drawing" || loading)
+              if (
+                !mine ||
+                p.disabled ||
+                d.phase !== "drawing" ||
+                loading ||
+                !e.isPrimary ||
+                e.button !== 0 ||
+                pointer.current !== null
+              )
                 return;
               e.currentTarget.setPointerCapture(e.pointerId);
               const id = randomId();
@@ -228,26 +284,42 @@ export default function Draw(p: GameProps) {
                 times: [],
                 at: p.transport.now(),
               };
+              pointer.current = e.pointerId;
+              if (tool !== "pen") {
+                shape.current = { kind: tool, start: point(e), stroke };
+                add(e);
+                return;
+              }
               strokes.current.push(stroke);
               active.current = { id, points: [], offset: 0 };
               stream({ op: "start", id, color, size });
               add(e);
             }}
             onPointerMove={(e) => add(e)}
-            onPointerUp={() => {
-              if (active.current) {
-                flush();
-                stream({ op: "end", id: active.current.id });
-                active.current = null;
-              }
-            }}
-            onPointerCancel={() => {
-              flush();
-              active.current = null;
-            }}
+            onPointerUp={(e) => finish(e)}
+            onPointerCancel={(e) => finish(e, true)}
+            onLostPointerCapture={(e) => finish(e, true)}
           />
           {mine && d.phase === "drawing" && (
             <div class="draw-tools">
+              <div class="ct-tools ct-brush" aria-label="画笔工具">
+                {(
+                  [
+                    ["pen", "手绘"],
+                    ["line", "直线"],
+                    ["box", "方框"],
+                    ["oval", "椭圆"],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <button
+                    aria-pressed={tool === kind}
+                    onClick={() => chooseTool(kind)}
+                  >
+                    <i class={"ct-" + kind} aria-hidden="true" />
+                    {label}
+                  </button>
+                ))}
+              </div>
               <div class="ink-palette">
                 {palette.map((c) => (
                   <button
@@ -256,7 +328,10 @@ export default function Draw(p: GameProps) {
                     style={{ background: c }}
                     onClick={() => {
                       setColor(c);
-                      if (c === "#FFFFFF") setSize(22);
+                      if (c === "#FFFFFF") {
+                        setSize(22);
+                        chooseTool("pen");
+                      } else if (color === "#FFFFFF") setSize(10);
                     }}
                     class={color === c ? "active" : ""}
                   />
@@ -273,11 +348,19 @@ export default function Draw(p: GameProps) {
                 ))}
                 <button
                   class="secondary small"
-                  onClick={() => void send("undo", { round: d.round })}
+                  onClick={() => {
+                    if (pointer.current === null)
+                      void send("undo", { round: d.round });
+                  }}
                 >
                   撤销
                 </button>
-                <button class="secondary small" onClick={() => setClear(true)}>
+                <button
+                  class="secondary small"
+                  onClick={() => {
+                    if (pointer.current === null) setClear(true);
+                  }}
+                >
                   清空
                 </button>
               </div>
@@ -287,6 +370,7 @@ export default function Draw(p: GameProps) {
                   <button
                     class="secondary"
                     onClick={() => {
+                      if (pointer.current !== null) return;
                       setClear(false);
                       void send("clear", { round: d.round });
                     }}

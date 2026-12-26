@@ -136,6 +136,7 @@
   justify-content: center;
 }
 .couple-new-stage .jump-pad {
+  touch-action: none;
   flex: 1;
   max-width: 320px;
   min-height: 64px;
@@ -152,4 +153,42 @@
   transform: translateY(5px) scale(0.98);
   box-shadow: 0 1px 0 #b6506c;
   background: linear-gradient(#ffb3c2, #ff6f8e);
+}
+.jump-measures {
+  width: min(100%, 420px);
+  display: grid;
+  gap: 4px;
+}
+.jump-measure {
+  display: grid;
+  grid-template-columns: 4em 1fr 4em;
+  text-align: center;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 750;
+}
+.jump-measure div {
+  background: #dfdbd6;
+  border-radius: 10px;
+  height: 12px;
+  position: relative;
+}
+.jump-measure i,
+.jump-measure b {
+  position: absolute;
+  display: block;
+}
+.jump-measure i {
+  background: #65bb91;
+  border-radius: 10px;
+  inset-block: 0;
+}
+.jump-measure b {
+  background: #4a2e36;
+  border: 2px solid white;
+  border-radius: 6px;
+  width: 8px;
+  top: -4px;
+  height: 20px;
+  transform: translateX(-50%);
 }

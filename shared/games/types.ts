@@ -1,3 +1,4 @@
+import {isLandscape} from "../mini/album";
 import type { GameResult, Seat } from "../protocol";
 import { isMini } from "../mini/meta";
 import type { MiniId } from "../mini/kit";
@@ -63,7 +64,7 @@ export const defaults: Record<BaseExtraId, GameOptions> = {
   "red-thread": { level: "1" },
   "my-eyes": {},
   "heart-bounce": {},
-  "puzzle-us": { pieces: 24, image: "scene:sunset" },
+  "puzzle-us": { pieces: 24, image: "scene:mount-fuji" },
   heartbeat: { track: "meet", difficulty: "easy" },
   survival: { mode: "mixed", chapter: "1" },
   "spot-difference": { scene: 0, mode: "split" },
@@ -136,9 +137,9 @@ export function validOptions(id: string, value: unknown): value is GameOptions {
       return (
         [24, 48, 96, 150].includes(Number(o.pieces)) &&
         typeof o.image === "string" &&
-        /^(scene:(sunset|sakura|stars|cats|city|balloons)|[a-f0-9-]{36})$/.test(
+        (isLandscape(o.image) || /^(scene:(sunset|sakura|stars|cats|city|balloons)|[a-f0-9-]{36})$/.test(
           o.image,
-        )
+        ))
       );
     case "heartbeat":
       return (

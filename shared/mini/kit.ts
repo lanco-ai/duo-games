@@ -92,6 +92,9 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
+  scene?: number;
+  scan?:number;
+  probe?:number;
   snake?: SnakeTable;
   dice?: DiceTable;
   taboo?: WordTable;

@@ -97,6 +97,8 @@ export const blackjack: MiniDef<BJ> = {
       round: s.round,
       score: s.score,
       scoreLabel: `赢的局数（共 ${BJ_ROUNDS} 局）`,
+      // Hypothetical ranks depend only on your hand. No deck order or hole cards.
+      drawValues: s.done[seat] ? [] : RANKS.slice(0, 10).map((_, i) => bjValue([...mine, i])),
       blocks: over
         ? [{ b: "log", lines: s.log.slice().reverse() }]
         : [
@@ -141,6 +143,7 @@ function omDiscard(hand: number[]) {
   return out;
 }
 interface OM extends MiniState {
+  lamp: [number | null, number | null]; // null unused, -1 spent, otherwise index inspected this turn
   hands: [number[], number[]];
   turn: Seat;
   log: string[];
@@ -149,7 +152,7 @@ const omOver = (s: OM) => s.hands[0].length === 0 || s.hands[1].length === 0;
 export const oldmaid: MiniDef<OM> = {
   id: "m-oldmaid",
   init(seed) {
-    const s: OM = { r: seed, hands: [[], []], turn: (seed % 2) as Seat, log: [] };
+    const s: OM = { r: seed, lamp: [null, null], hands: [[], []], turn: (seed % 2) as Seat, log: [] };
     // Deal again on the rare deal where pairing off empties a hand.
     do {
       s.hands = [[], []];
@@ -164,6 +167,8 @@ export const oldmaid: MiniDef<OM> = {
       can = !over && s.turn === seat,
       foe = other(seat);
     return {
+      lamp: s.lamp[seat] === null ? { available: can && s.hands[foe].length >= 3 } :
+          can && s.lamp[seat]! >= 0 ? { index: s.lamp[seat], ghost: s.hands[foe][s.lamp[seat]!] === JOKER } : {},
       status: over ? "牌抽完了" : can ? "从 TA 手里抽一张" : "TA 正在抽你的牌",
       turn: over ? null : s.turn,
       score: [s.hands[0].length, s.hands[1].length],
@@ -177,12 +182,19 @@ export const oldmaid: MiniDef<OM> = {
     };
   },
   act(s, seat, cmd, p) {
+    if (cmd === "lamp") {
+      const hand = s.hands[other(seat)];
+      if (omOver(s) || seat !== s.turn || hand.length < 3 || s.lamp[seat] !== null || !Number.isInteger(p?.i)) bad();
+      s.lamp[seat] = idx(p.i, hand.length);
+      return;
+    }
     if (cmd !== "draw" || omOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const foe = other(seat),
       i = idx(p?.i, s.hands[foe].length),
       [c] = s.hands[foe].splice(i, 1),
       before = s.hands[seat].length;
+    if (s.lamp[seat] !== null) s.lamp[seat] = -1;
     s.hands[seat] = shuffle(s, omDiscard([...s.hands[seat], c]));
     s.hands[foe] = shuffle(s, s.hands[foe]);
     s.log.push(
@@ -348,6 +360,7 @@ export const yacht: MiniDef<YA> = {
       turn: over ? null : s.turn,
       score: [yaTotal(s.cats[0]), yaTotal(s.cats[1])],
       scoreLabel: "总分",
+      tally: { mine: s.cats[seat], theirs: s.cats[other(seat)], available: CATS.map((_, i) => catScore(s.dice, i)), labels: CATS },
       blocks: [
         {
           b: "grid",
@@ -476,6 +489,9 @@ export const shutbox: MiniDef<SB> = {
       turn: over ? null : s.turn,
       score: [sum(s.open[0]), sum(s.open[1])],
       scoreLabel: "没关上的点数（越少越好）",
+      chest: { dice: s.roll, need, chosen: s.sel,
+        fits: can ? s.open[seat].filter((t) => !s.sel.includes(t) &&
+          subsetFor(s.open[seat].filter((n) => n !== t && !s.sel.includes(n)), need - picked - t) !== null) : [] },
       blocks: [
         {
           b: "grid",

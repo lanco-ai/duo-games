@@ -171,6 +171,9 @@ export function Reflex(props: Props) {
   const allowed = buttons?.[0]?.on;
   const until = Math.max(0, (d.until ?? 0) - now);
   const gold = n > 0 && n % 5 === 0;
+  const flower = n >= 2 && n % 2 === 0;
+  const shift =
+    (v.score?.[seat] ?? 0) >= 20 ? 2 : (v.score?.[seat] ?? 0) >= 10 ? 1 : 0;
   const target = () => {
     switch (id) {
       case "m-tug":
@@ -199,16 +202,26 @@ export function Reflex(props: Props) {
                     "第 " +
                     (i + 1) +
                     " 洞" +
-                    (cell.on ? (gold ? " 黄金鼠" : " 地鼠") : "")
+                    (cell.t === "刺"
+                      ? " 刺球"
+                      : cell.on
+                        ? gold
+                          ? " 黄金鼠"
+                          : " 地鼠"
+                        : "")
                   }
                   disabled={off || !cell.on || until <= 0}
                   onClick={() => void act("whack", { i })}
                 >
-                  {cell.on && (
-                    <span key={n} class={gold ? "gold" : ""}>
-                      <Mascot color={gold ? "#ffcd40" : "#d99c70"} />
-                      {gold && <em>+3</em>}
-                    </span>
+                  {cell.on && cell.t === "刺" ? (
+                    <span class="ref-prick">✹</span>
+                  ) : (
+                    cell.on && (
+                      <span key={n} class={gold ? "gold" : ""}>
+                        <Mascot color={gold ? "#ffcd40" : "#d99c70"} />
+                        {gold && <em>+3</em>}
+                      </span>
+                    )
                   )}
                 </button>
               ))}
@@ -216,10 +229,39 @@ export function Reflex(props: Props) {
           </>
         );
       case "m-mathrace":
-        return <Arithmetic key={n} {...props} />;
+        return (
+          <>
+            {d.retry && d.blocked && (
+              <button
+                class="ref-hit"
+                disabled={off}
+                onClick={() => act("retry")}
+              >
+                改答一次 · 全局仅此一次
+              </button>
+            )}
+            <Arithmetic key={n + "-" + !!d.retry} {...props} />
+          </>
+        );
       case "m-stopwatch":
         return (
           <>
+            {d.lastError != null && (
+              <div class="ref-clock-review">
+                上一轮 ·{" "}
+                {d.lastError === 0
+                  ? "正好！"
+                  : (d.lastError > 0 ? "慢了 " : "快了 ") +
+                    (Math.abs(d.lastError) / 1000).toFixed(2) +
+                    " 秒"}
+                <i
+                  style={{
+                    left:
+                      50 + Math.max(-47, Math.min(47, d.lastError / 25)) + "%",
+                  }}
+                />
+              </div>
+            )}
             <div class={"ref-watch" + (ready ? " live" : "")}>
               <small>{Math.min(n + 1, 5)} / 5 回合</small>
               <strong>
@@ -258,11 +300,29 @@ export function Reflex(props: Props) {
               }}
             >
               <span key={d.shown ? "ok" : d.star ? "star" : "idle"}>
-                {d.shown ? "♥" : d.star ? "★" : "···"}
+                {d.shown
+                  ? flower
+                    ? "✿"
+                    : "♥"
+                  : d.star
+                    ? flower
+                      ? "♥"
+                      : "★"
+                    : "···"}
               </span>
-              <b>{d.shown ? "拍！" : d.star ? "别抢跑" : "等爱心"}</b>
+              <b>
+                {d.shown
+                  ? "拍！"
+                  : d.star
+                    ? "别抢跑"
+                    : flower
+                      ? "等花朵"
+                      : "等爱心"}
+              </b>
             </button>
-            <div class="ref-hint">爱心出现时直接拍圆盘，提前拍会送分</div>
+            <div class="ref-hint">
+              {flower ? "花朵" : "爱心"}出现时拍圆盘，提前拍会送分
+            </div>
           </>
         );
       case "m-schulte":
@@ -280,9 +340,24 @@ export function Reflex(props: Props) {
                 </div>
               ))}
             </div>
+            <div class="ref-hint">
+              {shift === 0
+                ? "第 10 和 20 个数字之后棋盘会转向"
+                : shift === 1
+                  ? "第二段 · 顺时针转向"
+                  : "冲刺 · 棋盘已再次转向"}
+            </div>
             <div class="ref-number-board">
               {grid?.cells.map((cell, i) => (
                 <button
+                  style={{
+                    order:
+                      shift === 0
+                        ? i
+                        : shift === 1
+                          ? (i % 5) * 5 + 4 - Math.floor(i / 5)
+                          : 24 - i,
+                  }}
                   disabled={off || !cell.on || now < (d.padWait ?? 0)}
                   onClick={() => void act("find", { i })}
                 >
@@ -302,13 +377,20 @@ export function Reflex(props: Props) {
                   width:
                     Math.max(
                       0,
-                      Math.min(100, ((d.deadline ?? now + 6000) - now) / 60),
+                      Math.min(
+                        100,
+                        (100 *
+                          ((d.deadline ?? now + (d.roundMs ?? 6000)) - now)) /
+                          (d.roundMs ?? 6000),
+                      ),
                     ) + "%",
                 }}
               />
             </div>
             <div class="ref-card">
-              <small>6 秒接力</small>
+              <small>
+                每步 {(d.roundMs ?? 6000) / 1000} 秒 · 30 和 60 加速
+              </small>
               <strong>{text?.text}</strong>
             </div>
             <div class="ref-pick">
@@ -330,7 +412,9 @@ export function Reflex(props: Props) {
               class="ref-card"
               style={{ backgroundColor: grid?.cells[0].bg }}
             >
-              <small>第 {Math.min(n + 1, 10)} / 10 题</small>
+              <small class="ref-rule">
+                {d.readWord ? "读文字" : "看底色"} · {Math.min(n + 1, 10)} / 10
+              </small>
               <strong class="ref-word">{grid?.cells[0].t}</strong>
             </div>
             <div class="ref-pick">
@@ -359,12 +443,15 @@ export function Reflex(props: Props) {
       case "m-simon":
         return (
           <>
+            <b class="ref-rule">
+              {d.reverse ? "倒过来！从最后一盏开始" : "从第一盏开始"}
+            </b>
             <div class="ref-lights">
               {text?.text.split(" ").map((t, i) => (
                 <span key={i} style={{ animationDelay: i * 180 + "ms" }}>
                   {t}
                 </span>
-              )) ?? "按记忆顺序点亮"}
+              )) ?? (d.reverse ? "按记忆倒序点亮" : "按记忆顺序点亮")}
             </div>
             <div class="ref-pads">
               {grid?.cells.map((cell, i) => (

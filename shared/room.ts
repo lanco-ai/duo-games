@@ -50,6 +50,16 @@ export function transition(
     r.result = null;
   };
   switch (a.type) {
+    case "nextStop":
+      // A proposal is tied to one result. Two players choosing simultaneously
+      // must never replace the first invitation or skip the other player's consent.
+      if (r.phase !== "result" || !r.result?.endedAt || r.result.endedAt !== a.endedAt ||
+          r.result.aborted || !r.result.stats.postmark) return fail("STALE");
+      if (a.gameId !== "talk-cards" && !isExtra(a.gameId)) return fail("UNAVAILABLE");
+      reset();
+      r.phase = "proposed";
+      r.proposal = { gameId: a.gameId, by: seat };
+      break;
     case "propose":
       if (a.gameId !== "talk-cards" && !isExtra(a.gameId))
         return fail("UNAVAILABLE");

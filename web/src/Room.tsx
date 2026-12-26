@@ -1,4 +1,5 @@
 import { localStore, sessionStore } from "./storage";
+const Expedition = lazy(()=>import("./ui/Expedition"));
 import { goals } from "../../shared/postcard";
 import "./post.css";
 import { RuleList } from "./ui/rules";
@@ -877,6 +878,7 @@ export function Room({ code }: { code: string }) {
             )}
             <Catalog
               stamps={room.stamps || {}}
+              journeys={room.journeys}
               pick={setSelected}
               pair={pair}
               sameDevice={!!localToken}
@@ -902,7 +904,9 @@ export function Room({ code }: { code: string }) {
             <div class="hud-title">
               <b>{activeGame.name}</b>
               <small title={activeGame.tagline}>
-                {goals[activeGame.id]?.[0] || activeGame.tagline}
+                <Suspense fallback={goals[activeGame.id]?.[0] || activeGame.tagline}>
+                  <Expedition mode="hud" game={activeGame} room={room}/>
+                </Suspense>
               </small>
             </div>
             <button class="hud-net" onClick={() => setPanel("net")}>
@@ -1095,7 +1099,9 @@ export function Room({ code }: { code: string }) {
                     金章 {room.series.stars}
                   </div>
                 )}
-                <small>半途岛 · 两岸种同种作物，再帮对方浇水，收成 +1</small>
+                <Suspense fallback={null}>
+                  <Expedition mode="result" game={activeGame} room={room} shared={!!localToken} disabled={busy || status !== "已连接"} go={id=>void send({type:"nextStop",gameId:id,endedAt:room.result!.endedAt!})}/>
+                </Suspense>
               </div>
             )}
             <div class="result-buttons">
@@ -1215,6 +1221,9 @@ export function Room({ code }: { code: string }) {
               {room.stamps?.[activeGame.id] === 3 ? "已点亮" : "金色印章"}
             </b>
             <div>{goals[activeGame.id]?.[0]}</div>
+            <Suspense fallback={null}>
+              <Expedition mode="intro" game={activeGame} room={room}/>
+            </Suspense>
             {activeGame.id === "draw-guess" && (
               <small>从连续猜中第二题起，每题多 1 分</small>
             )}

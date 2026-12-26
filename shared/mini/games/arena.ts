@@ -22,6 +22,7 @@ export interface Slab {
   by: number;
 }
 interface ST extends MiniState {
+  assists: [boolean,boolean];
   slabs: Slab[];
   turn: Seat;
   since: number | null;
@@ -44,6 +45,7 @@ export const stack: MiniDef<ST> = {
   init(seed) {
     return {
       r: seed,
+      assists: [true,true],
       slabs: [{ x: 0, z: 0, w: ST_BASE, d: ST_BASE, by: -1 }],
       turn: (seed % 2) as Seat,
       since: null,
@@ -75,7 +77,7 @@ export const stack: MiniDef<ST> = {
           kind: "stack",
           cmds: ["drop"],
           data: {
-            n: s.slabs.length,
+            n: s.slabs.length, assist:s.assists[seat],
             slabs: s.slabs.slice(-16),
             turn: s.turn,
             since: s.since,
@@ -99,8 +101,13 @@ export const stack: MiniDef<ST> = {
     const n = s.slabs.length,
       top = s.slabs[n - 1],
       ax = n % 2,
-      off = stOffset(n, t),
+      raw = stOffset(n, t),
+      off=p?.steady===true&&s.assists[seat]?raw*.45:raw,
       size = ax === 0 ? top.w : top.d;
+    if(p?.steady===true){
+      if(!s.assists[seat]) bad();
+      s.assists[seat]=false;
+    }
     let slab: Slab;
     if (Math.abs(off) <= ST_PERFECT) {
       const grow = Math.min(ST_BASE, size + 4);
@@ -288,6 +295,8 @@ export interface Tile {
 /** Tiles are 2 units wide; one on a higher layer that overlaps covers it. */
 export const tlCovers = (a: Tile, b: Tile) => b.z > a.z && Math.abs(b.x - a.x) < 2 && Math.abs(b.y - a.y) < 2;
 interface TL extends MiniState {
+  mix:[boolean,boolean];
+  faces: [number[],number[]];
   tiles: Tile[];
   gone: [boolean[], boolean[]];
   tray: [number[], number[]];
@@ -322,6 +331,8 @@ export const tiles: MiniDef<TL> = {
   init(seed) {
     const s = { r: seed } as TL;
     s.tiles = tlLayout(s);
+    s.faces=[s.tiles.map(t=>t.k),s.tiles.map(t=>t.k)];
+    s.mix=[true,true];
     s.gone = [s.tiles.map(() => false), s.tiles.map(() => false)];
     s.tray = [[], []];
     s.undo = [true, true];
@@ -348,15 +359,17 @@ export const tiles: MiniDef<TL> = {
         {
           b: "arena",
           kind: "tiles",
-          cmds: ["pick", "undo"],
+          cmds: ["pick", "undo","mix"],
           data: {
             tiles: s.tiles.map((t, i) => ({
               ...t,
+              k:s.faces[seat][i],
               gone: s.gone[seat][i],
               free: !over && tlFree(s, seat, i),
             })),
             kinds: TILE_KINDS,
-            tray: s.tray[seat].map((i) => s.tiles[i].k),
+            mix:s.mix[seat],
+            tray: s.tray[seat].map((i) => s.faces[seat][i]),
             size: TRAY,
             undo: !over && s.undo[seat] && s.tray[seat].length > 0,
             over,
@@ -368,6 +381,15 @@ export const tiles: MiniDef<TL> = {
   act(s, seat, cmd, p) {
     if (tlOver(s)) bad();
     const tray = s.tray[seat];
+    if(cmd==="mix"){
+      if(!s.mix[seat])bad();
+      const left=s.faces[seat].filter((_,i)=>!s.gone[seat][i]);
+      if(left.length<2)bad();
+      const shuffled=shuffle(s,left);
+      s.faces[seat]=s.faces[seat].map((k,i)=>s.gone[seat][i]?k:shuffled.pop()!);
+      s.mix[seat]=false;
+      return;
+    }
     if (cmd === "undo") {
       if (!s.undo[seat] || !tray.length) bad();
       s.gone[seat][tray.pop()!] = false;
@@ -379,9 +401,9 @@ export const tiles: MiniDef<TL> = {
     if (!tlFree(s, seat, i) || tray.length >= TRAY) bad();
     s.gone[seat][i] = true;
     tray.push(i);
-    const k = s.tiles[i].k,
-      same = tray.filter((j) => s.tiles[j].k === k);
-    if (same.length >= 3) s.tray[seat] = tray.filter((j) => s.tiles[j].k !== k);
+    const k = s.faces[seat][i],
+      same = tray.filter((j) => s.faces[seat][j] === k);
+    if (same.length >= 3) s.tray[seat] = tray.filter((j) => s.faces[seat][j] !== k);
     else if (tray.length >= TRAY) s.lost = seat;
   },
   end(s) {
@@ -393,9 +415,9 @@ export const tiles: MiniDef<TL> = {
     if (tlOver(s)) return null;
     const free = s.tiles.map((_, i) => i).filter((i) => tlFree(s, seat, i));
     if (!free.length) return null;
-    const inTray = (k: number) => s.tray[seat].filter((j) => s.tiles[j].k === k).length;
-    const best = Math.max(...free.map((i) => inTray(s.tiles[i].k)));
-    return ["pick", { i: pick(s, free.filter((i) => inTray(s.tiles[i].k) === best)) }];
+    const inTray = (k: number) => s.tray[seat].filter((j) => s.faces[seat][j] === k).length;
+    const best = Math.max(...free.map((i) => inTray(s.faces[seat][i])));
+    return ["pick", { i: pick(s, free.filter((i) => inTray(s.faces[seat][i]) === best)) }];
   },
 };
 

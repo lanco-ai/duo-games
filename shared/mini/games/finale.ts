@@ -1,3 +1,4 @@
+import {animals} from "../album";
 // Batch 9: the last nine, a mix of everything.
 import type { Seat } from "../../protocol";
 import {
@@ -30,6 +31,12 @@ const PICS: [string, string][] = [
   ["小树", "0010001110111110010000100"],
   ["月亮", "0111011000100001100001110"],
   ["钻石", "0010001010100010101000100"],
+  ["小船", "0010000110001111111101110"],
+  ["蝴蝶", "1000111011011101101110001"],
+  ["雨伞", "0010001110111110010001100"],
+  ["钥匙", "0111010001011100010000110"],
+  ["相机", "0110011111101011000111111"],
+  ["音符", "0011100101001010111101100"],
 ];
 interface PX extends MiniState {
   pic: number;
@@ -98,7 +105,7 @@ export const pixeltrace: MiniDef<PX> = {
 };
 
 // ---------- 传炸弹 ----------
-const TOPICS = ["水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
+const TOPICS = ["冰箱里的东西","周末活动","三字地名","可以折叠的东西","红色的东西","圆形的物品","海洋生物","随身带的东西","出行工具","水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
 interface HP extends MiniState {
   topic: number;
   said: string[];
@@ -638,7 +645,7 @@ export const coins: MiniDef<FC> = {
 };
 
 // ---------- 一眼找同 ----------
-const SYMS = [..."🍓🍋🍇🍉🍑🥝🍒🍍🥥🌽🥕🍄🌸🌻🌵🍀🌙🌟🌞🌈⛄🔥💧🎈🎁🎀🧸🐶🐱🐰🦊🐻🐼🐸🐧🐢🐙🦋🐝🍦🍩🍪"].filter((c) => c !== "️");
+const SYMS = Object.keys(animals);
 const SPOT_WIN = 5;
 interface SP extends MiniState {
   round: number;
@@ -652,8 +659,9 @@ interface SP extends MiniState {
 function spDeal(s: SP) {
   const pool = shuffle(s, SYMS);
   s.same = pool[0];
-  s.top = shuffle(s, [pool[0], ...pool.slice(1, 6)]);
-  s.bottom = shuffle(s, [pool[0], ...pool.slice(6, 11)]);
+  const n = s.round<=2?4:s.round<=5?6:9;
+  s.top = shuffle(s, [pool[0], ...pool.slice(1, n)]);
+  s.bottom = shuffle(s, [pool[0], ...pool.slice(n, n*2-1)]);
   s.locked = [false, false];
 }
 const spOver = (s: SP) => Math.max(...s.score) >= SPOT_WIN || s.round > 9;
@@ -668,7 +676,7 @@ export const spot: MiniDef<SP> = {
     const over = spOver(s),
       live = !over && !s.locked[seat];
     return {
-      status: over ? "比完了" : s.locked[seat] ? "点错了，这一轮等 TA" : "两张卡只有一个图案相同，在下面那张点出来",
+      status: over ? "比完了" : s.locked[seat] ? "点错了，这一轮等 TA" : "在下方点出两组照片里相同的动物",
       turn: null,
       score: s.score,
       round: s.round,
@@ -781,8 +789,7 @@ export const pipes: MiniDef<PI> = {
     return {
       status: over ? (piDone(s) ? "水流过去了 🌷" : "水管没接上") : "点水管转一下，让水从左边流到右边",
       turn: null,
-      score: [s.taps, s.taps],
-      scoreLabel: `转了几次（最多 ${PI_TAPS}）`,
+      scoreLabel: `已转 ${s.taps} / ${PI_TAPS} 次`,
       blocks: [
         { b: "text", text: "💧 从左边中间那一行流进来，流到最右一列的出口就成功", size: "small" },
         {
@@ -798,7 +805,7 @@ export const pipes: MiniDef<PI> = {
   act(s, _seat, cmd, p) {
     if (piOver(s) || cmd !== "turn") bad();
     const i = idx(p?.i, PN * PN);
-    s.tile[i] = rot(s.tile[i]);
+    s.tile[i] = p?.ccw === true ? rot(rot(rot(s.tile[i]))) : rot(s.tile[i]);
     s.taps++;
   },
   end: (s) => (piOver(s) ? together("接水管", piDone(s) ? `转了 ${s.taps} 次接通` : "没接上", [`一共转了 ${s.taps} 次`], { done: piDone(s) ? 1 : 0 }) : null),

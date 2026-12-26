@@ -24,6 +24,7 @@ export interface StoredRoom {
   favorites: [string[], string[]];
   active: boolean;
   stamps?: Record<string, number>;
+  journeys?: import("../shared/quests").Journeys;
   seenQuestions?: string[];
 }
 export class Store {

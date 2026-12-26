@@ -15,12 +15,14 @@ export function Catalog({
   pair,
   wanted,
   stamps,
+  journeys,
   sameDevice,
 }: {
   pick: (g: GameMeta) => void;
   pair?: number;
   wanted?: string;
   stamps?: Record<string, number>;
+  journeys?: import("../../../shared/quests").Journeys;
   sameDevice?: boolean;
 }) {
   const [filter, setFilter] = useState("全部");
@@ -53,6 +55,7 @@ export function Catalog({
               双人邮册 · {count} / {games.length}
             </b>
             <progress max={games.length} value={count} />
+            <small title="金章和双人宝石">★ {Object.values(stamps).filter(n=>n===3).length}　◆ {Object.values(journeys||{}).filter(x=>x[2]).length}</small>
           </div>
         )}
         <div class="post-line">
@@ -94,6 +97,7 @@ export function Catalog({
           <Suspense fallback={<p>正在展开地图…</p>}>
             <Trails
               marks={stamps || {}}
+              visits={journeys || {}}
               sameDevice={sameDevice || shared}
               pick={(g) => {
                 setMap(false);

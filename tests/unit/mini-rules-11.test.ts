@@ -72,7 +72,7 @@ describe("mini games, batch 11 rules", () => {
     expect(() => tiles.act(s, 0, "pick", { i: covered }, 0)).toThrow();
     // Put three alike on top by hand and pick them.
     const top = s.tiles.map((t, i) => i).filter((i) => s.tiles[i].z === 3);
-    for (const i of top.slice(0, 3)) s.tiles[i].k = 0;
+    for (const i of top.slice(0, 3)) s.faces[0][i] = 0;
     for (const i of top.slice(0, 3)) tiles.act(s, 0, "pick", { i }, 0);
     expect(s.tray[0]).toEqual([]);
     expect(s.gone[1].some(Boolean)).toBe(false); // the other pile is untouched

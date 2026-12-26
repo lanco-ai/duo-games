@@ -66,7 +66,7 @@ share("pig", 30);
 share("capturego", 1);
 share("predict", 3);
 share("emojiguess", 2);
-share("twentyq", 5);
+add("twentyq","双方各用至多 5 点猜中",s=>Math.max(s.score0,s.score1)<=5);
 share("mathrace stroop spot hanzi", 3);
 share("whack", 5);
 share("blockduo", 35);

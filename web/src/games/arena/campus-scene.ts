@@ -48,6 +48,8 @@ export function campusMesh() {
   // Trees: a trunk and two layers of leaves.
   const greens = [0x4f9a45, 0x5cab4c, 0x3f8a3f, 0x69b257];
   trees().forEach(([x, z, k], i) => {
+    if (Math.abs(x) < 13 && z >= 71) return; // Leave both approaches to the gate unobstructed.
+    b.cone(x, 0.01, z, 1.8 * k, 0.01, 0x7aad55, 10, 1.8 * k);
     b.box(x, 0, z, 0.5 * k, 2 * k, 0.5 * k, 0x8a6a4a);
     b.cone(x, 1.6 * k, z, 2 * k, 3 * k, greens[i % 4], 6);
     b.cone(x, 3.2 * k, z, 1.4 * k, 2.4 * k, greens[(i + 1) % 4], 6);
@@ -58,6 +60,7 @@ export function campusMesh() {
 /** A walker facing -z: body, head, hair and two feet. */
 export function walkerMesh(color: number) {
   const b = new Builder();
+  b.cone(0, 0.075, 0, 1.08, 0.01, 0x867a60, 12, 1.08);
   b.box(-0.35, 0, 0, 0.45, 0.8, 0.5, 0x5a4636);
   b.box(0.35, 0, 0, 0.45, 0.8, 0.5, 0x5a4636);
   b.box(0, 0.7, 0, 1.5, 1.7, 1, color);
@@ -72,7 +75,12 @@ export function walkerMesh(color: number) {
 /** A glowing ring on the ground and a gem above it, marking a spot. */
 export function markerMesh(color: number) {
   const b = new Builder();
-  b.cone(0, 0.08, 0, 9, 0.12, color, 20, 9);
-  b.gem(0, 10, 0, 1.4, color);
+  // A hollow ring at ground level keeps paths and both walkers visible.
+  const point = (i: number, r: number) => [r * Math.sin(i * Math.PI / 24), 0.10, r * Math.cos(i * Math.PI / 24)];
+  for (let i = 0; i < 48; i++) {
+    b.quad(point(i, 9), point(i + 1, 9), point(i + 1, 8.25), point(i, 8.25), color);
+    if (i % 3 === 0) b.quad(point(i, 8), point(i + 1, 8), point(i + 1, 7.55), point(i, 7.55), 0xfffee5);
+  }
+  b.gem(0, 6, 0, 1.2, color);
   return b;
 }

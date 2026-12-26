@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
-import { trails, trailProgress } from "../../../shared/trails";
+import { quests, type Journeys } from "../../../shared/quests";
+import { trails, missing, type JourneyMode } from "../../../shared/trails";
 import type { GameMeta } from "../../../shared/catalog";
 import { goals } from "../../../shared/postcard";
 import { localStore } from "../storage";
@@ -8,10 +9,12 @@ import "./trails.css";
 const colors = ["#88c963", "#73c5bd", "#ed9377", "#bba0ec", "#ffc357"];
 export default function Trails({
   marks,
+  visits,
   pick,
   sameDevice,
 }: {
   marks: Record<string, number>;
+  visits: Journeys;
   pick: (g: GameMeta) => void;
   sameDevice?: boolean;
 }) {
@@ -28,11 +31,26 @@ export default function Trails({
     localStore.setItem(key, trails[j].title);
   };
   const route = trails[index];
-  const { done, gold, next } = trailProgress(route.stops, marks);
+  const [stage, setStage] = useState<JourneyMode>("new");
+  const [overview, setOverview] = useState(false);
   const available = route.stops.filter(
     (g) => !sameDevice || g.devices === "both",
   );
-  const first = trailProgress(available, marks).next;
+  const modes = [
+    ["new", "足迹"],
+    ["gold", "金章"],
+    ["gem", "宝石"],
+  ] as const;
+  const earned = (mode: JourneyMode) =>
+    available.filter((g) => !missing(g.id, mode, marks, visits)).length;
+  const first = available.find((g) => missing(g.id, stage, marks, visits));
+  const modeName = modes.find((x) => x[0] === stage)![1];
+  const goal = (g: GameMeta) =>
+    stage === "gem"
+      ? quests[g.id][0]
+      : stage === "gold"
+        ? goals[g.id][0]
+        : g.tagline;
   return (
     <div class="route-sheet">
       <div class="route-book">
@@ -99,49 +117,136 @@ export default function Trails({
         </div>
       </div>
       <div class="route-stats">
-        <b>
-          路线 {index + 1} / {trails.length}
-        </b>
+        <button
+          class="rt-atlas"
+          aria-expanded={overview}
+          onClick={() => setOverview(!overview)}
+        >
+          路线 {index + 1} / {trails.length} · {overview ? "收起" : "总览"}
+        </button>
         <span>
-          已玩 {done}/{route.stops.length}　★ {gold}
+          {sameDevice ? "单机可玩 · " : ""}
+          {modeName} {earned(stage)}/{available.length}
         </span>
       </div>
+      {overview && (
+        <div class="rt-grid">
+          {trails.map((t, i) => {
+            const open = t.stops.filter(
+              (g) => !sameDevice || g.devices === "both",
+            );
+            const n = open.filter(
+              (g) => !missing(g.id, stage, marks, visits),
+            ).length;
+            return (
+              <button
+                key={i}
+                aria-pressed={i === index}
+                onClick={() => {
+                  select(i);
+                  setOverview(false);
+                }}
+              >
+                {t.title}{" "}
+                <small>{open.length ? n + "/" + open.length : "需两台"}</small>
+                <progress value={n} max={open.length || 1} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div class="rt-tabs">
+        {modes.map(([id, name]) => (
+          <button
+            key={id}
+            aria-pressed={stage === id}
+            onClick={() => setStage(id)}
+          >
+            {name} {earned(id)}
+          </button>
+        ))}
+      </div>
+      <div class="rt-breadcrumbs">
+        {available.map((g, i) => (
+          <i
+            title={g.name}
+            class={
+              missing(g.id, stage, marks, visits)
+                ? g === first
+                  ? "now"
+                  : ""
+                : "done"
+            }
+          >
+            {missing(g.id, stage, marks, visits) ? i + 1 : "✓"}
+          </i>
+        ))}
+      </div>
       <p>
-        {!next
-          ? "全线金章！可以换一条路线了"
-          : done === route.stops.length
-            ? "全线已玩，试着把每一站升成金章"
-            : route.description}
+        {!available.length
+          ? "这条路线需要两台设备，请换一条。"
+          : !first
+            ? "这条路线的" + modeName + "都集齐了！"
+            : stage === "new"
+              ? route.description
+              : stage === "gold"
+                ? "达成金章目标，每款游戏都能盖一枚。"
+                : "完成专属任务拿宝石，可以和金章一起拿。"}
       </p>
       {first && (
         <button class="route-next" onClick={() => pick(first)}>
-          {marks[first.id] ? "挑战金章" : "下一站"} · {first.name}　→
+          {stage === "new" ? "下一站" : "挑战" + modeName} · {first.name}　→
         </button>
       )}
       <ol>
         {route.stops.map((g, i) => {
-          const mark = marks[g.id],
-            blocked = sameDevice && g.devices !== "both";
+          const blocked = sameDevice && g.devices !== "both",
+            got = !missing(g.id, stage, marks, visits);
           return (
             <li key={g.id}>
               <button
-                class={mark === 3 ? "gold" : mark ? "played" : ""}
                 disabled={blocked}
+                class={
+                  got
+                    ? stage === "gold"
+                      ? "gold"
+                      : stage === "gem"
+                        ? "gem"
+                        : "played"
+                    : ""
+                }
                 onClick={() => pick(g)}
               >
-                <b>{mark === 3 ? "★" : mark ? "✓" : i + 1}</b>
+                <b>
+                  {got
+                    ? stage === "gem"
+                      ? "◆"
+                      : stage === "gold"
+                        ? "★"
+                        : "✓"
+                    : i + 1}
+                </b>
                 <span>
                   {g.name}
-                  <small>{goals[g.id][0]}</small>
+                  <small>{goal(g)}</small>
                 </span>
-                <em>{blocked ? "需两台" : g.duration}</em>
+                <em>
+                  {blocked ? "需两台" : g.duration}
+                  <small>
+                    {visits[g.id]?.[0]
+                      ? visits[g.id][0] + " 局"
+                      : marks[g.id]
+                        ? "已玩"
+                        : ""}
+                  </small>
+                </em>
               </button>
             </li>
           );
         })}
       </ol>
       <small>
-        任选一站，完成一局盖章，达成小目标得金章。进度跟着房间保存。
+        任选一站，完成一局留下足迹。金章和宝石各自保存，局数从本次升级起统计。
       </small>
     </div>
   );

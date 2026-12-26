@@ -1,3 +1,5 @@
+import {isLandscape} from "../shared/mini/album";
+import { award } from "../shared/quests";
 import { stamp } from "../shared/postcard";
 import { levelProgress } from "../shared/games/progress";
 import { createGame } from "./games/index";
@@ -216,6 +218,7 @@ export class RoomManager {
     const view = {
       ...r.view,
       stamps: r.data.stamps || {},
+      journeys: r.data.journeys || {},
       progress: levelProgress(r.data.seenQuestions || []),
       journal: [...r.view.journal],
       chat: r.view.chat.slice(-10),
@@ -302,7 +305,7 @@ export class RoomManager {
     const id = r.view.proposal!.gameId;
     if (!isExtra(id)) return;
     const options = gameOptions(id, r.view.settings.games?.[id]);
-    let imageRatio = 1.5;
+    let imageRatio = id==="puzzle-us" && isLandscape(String(options.image)) ? 1 : 1.5;
     if (id === "puzzle-us" && !String(options.image).startsWith("scene:"))
       imageRatio = this.store.imageMeta(
         r.data.code,
@@ -448,6 +451,7 @@ export class RoomManager {
       result.stats.postmark = mark;
       result.stats.challenge = Number(star);
       result.stats.newStamp = Number(mark !== old);
+      Object.assign(result.stats, award(r.data.journeys ??= {}, id, result.stats, star));
     }
     this.store.match(r.data.code, r.view.result);
     this.persist(r);
@@ -581,7 +585,7 @@ export class RoomManager {
             r.game = null;
           }
         }
-        if (a.type === "lobby") {
+        if (a.type === "lobby" || a.type === "nextStop") {
           clearTimeout(r.timer);
           r.pausedAt = undefined;
           r.game = null;

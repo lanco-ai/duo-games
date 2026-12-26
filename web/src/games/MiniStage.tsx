@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
 import "./mini.css";
 import "./playtables.css";
+import { lazy, Suspense } from "preact/compat";
 import { Orchard } from "./Orchard";
 import { DiceRoom, WordRoom } from "./TableGames";
 import { PuzzleTables } from "./PuzzleTables";
@@ -25,6 +26,23 @@ function Campus(props: ArenaProps) {
   }, []);
   return C ? <C {...props} /> : <p class="mini-text">正在搭校园…</p>;
 }
+const SocialTables = lazy(() =>
+  import("./SocialTables").then((m) => ({ default: m.SocialTables })),
+);
+const StrategyTables = lazy(() =>
+  import("./StrategyTables").then((m) => ({ default: m.StrategyTables })),
+);
+const Workshop = lazy(() => import("./Workshop"));
+const ids = (names: string) => new Set(names.split(" ").map((k) => "m-" + k));
+const social = ids(
+  "predict never compliment wordchain story twentyq madlibs emojiguess rps flowers auction bulls morra candy samewave pig dateveto packing meld",
+);
+const strategy = ids(
+  "kalah treasure jungle darkchess checkers capturego connect6 breakthrough isolation quarto morris cattrap fadettt blackjack oldmaid gofish yacht shutbox sevens crazy8",
+);
+const workshop = ids(
+  "sweeper lights 24 slider nonogram bomb pixeltrace hotpotato numbomb coins spot pipes hanzi blockduo arrows wavelength",
+);
 const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles, campus: Campus };
 
 // One screen for every mini game: the rules module describes the board,
@@ -276,6 +294,14 @@ function Pane({
       ].includes(id)
     )
       return <Reflex {...props} now={p.now} />;
+    if (social.has(id))
+      return <SocialTables {...props}>{v.blocks.map(block)}</SocialTables>;
+    if (strategy.has(id))
+      return <StrategyTables {...props}>{v.blocks.map(block)}</StrategyTables>;
+    if (workshop.has(id))
+      return (
+        <Workshop {...props} key={id + "-" + v.round} renderBlock={block} />
+      );
     return v.blocks.map(block);
   }
   return (
@@ -314,7 +340,9 @@ function Pane({
           <button onClick={swap}>把手机交给 {ta}</button>
         </div>
       )}
-      {content()}
+      <Suspense fallback={<p class="stage-loading">正在铺好桌面…</p>}>
+        {content()}
+      </Suspense>
     </section>
   );
 }

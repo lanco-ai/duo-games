@@ -243,11 +243,12 @@ export const reversi: MiniDef<RV> = {
     return { r: seed, board, turn: 0, over: false, passed: "" };
   },
   view(s, seat) {
-    const moves = !s.over && s.turn === seat ? s.board.map((_, i) => flips(s.board, i, seat).length) : [];
+    const moves = !s.over && s.turn === seat ? s.board.map((_, i) => flips(s.board, i, seat)) : [];
     return {
       status: s.over ? "双方都无法落子" : turnText(seat, s.turn),
       turn: s.over ? null : s.turn,
       score: rvScore(s.board),
+      flips: moves,
       scoreLabel: "棋子",
       blocks: [
         ...(s.passed ? [{ b: "text" as const, text: s.passed, size: "small" as const }] : []),
@@ -259,7 +260,7 @@ export const reversi: MiniDef<RV> = {
           cells: s.board.map((v, i) => ({
             ...piece(v),
             bg: "#e8f3dc",
-            ...(moves[i] ? { on: 1 as const, hl: 1 as const, t: String(moves[i]) } : {}),
+            ...(moves[i]?.length ? { on: 1 as const, hl: 1 as const, t: String(moves[i].length) } : {}),
           })),
         },
       ],

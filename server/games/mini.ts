@@ -9,6 +9,9 @@ export class MiniEngine extends BaseEngine {
   def: MiniDef;
   state: any;
   moves = 0;
+  private tally = 0;
+  private distinct = new Set<string>();
+  private lastTime = 0;
   constructor(
     id: MiniId,
     run: string,
@@ -34,8 +37,28 @@ export class MiniEngine extends BaseEngine {
       p.r !== this.state.round
     )
       throw new Error("STALE");
-    this.def.act(this.state, seat, cmd, p, now);
-    this.moves++;
+    // Count only actions that the game's own rules have accepted.
+    const s = this.state;
+    const wasTrapper = this.id === "m-cattrap" && seat !== s.cat;
+    const before =
+      this.id === "m-tug"
+        ? s.rope
+        : this.id === "m-stopwatch"
+          ? s.start + s.target * 1000
+          : this.id === "m-cattrap"
+            ? s.score[seat]
+            : 0;
+    this.def.act(s, seat, cmd, p, now);
+    this.lastTime = now;
+    if (
+      (this.id === "m-coins" && cmd === "weigh") ||
+      (this.id === "m-tug" && Math.abs(s.rope - before) === 3) ||
+      (this.id === "m-stopwatch" && Math.abs(now - before) < 200) ||
+      (this.id === "m-cattrap" && wasTrapper && s.score[seat] > before)
+    )
+      this.tally++;
+    if (this.id === "m-madlibs") this.distinct.add(p.text.trim());
+    if (this.id !== "m-slider" || cmd !== "scene") this.moves++;
     this.finish();
     return true;
   }
@@ -58,6 +81,114 @@ export class MiniEngine extends BaseEngine {
   finish() {
     const end = this.def.end(this.state);
     if (end) {
+      // Persist numeric results only. Private hands, layouts and typed answers
+      // stay in this run, never in the shared journey record.
+      const s = this.state,
+        a = end.stats,
+        w = a.winner;
+      switch (this.id) {
+        case "m-reversi":
+          a.corners = Math.max(
+            ...[0, 1].map(
+              (n) => [0, 7, 56, 63].filter((i) => s.board[i] === n).length,
+            ),
+          );
+          break;
+        case "m-treasure":
+          a.shots = s.shots[w]?.length ?? 99;
+          break;
+        case "m-auction":
+          a.lots = Math.min(s.won[0].length, s.won[1].length);
+          break;
+        case "m-bulls":
+          a.guesses = s.guesses[w]?.length ?? 99;
+          break;
+        case "m-candy":
+          a.shared = s.both;
+          break;
+        case "m-samewave":
+          a.streak = s.best;
+          break;
+        case "m-sweeper":
+          a.flagged = s.flags.filter((i: number) => s.mines.includes(i)).length;
+          break;
+        case "m-hanoi":
+          a.minimum = 2 ** s.n - 1;
+          break;
+        case "m-onestroke":
+          a.fresh = Number(s.restart);
+          break;
+        case "m-compliment":
+          a.received = Math.min(...s.hearts);
+          break;
+        case "m-wordchain":
+          a.words = s.chain.length - 1;
+          break;
+        case "m-story":
+          a.shortest = Math.min(
+            ...s.lines.map((l: string) => [...l.trim()].length),
+          );
+          break;
+        case "m-madlibs":
+          a.unique = this.distinct.size;
+          break;
+        case "m-stopwatch":
+          a.precise = this.tally;
+          break;
+        case "m-tug":
+          a.perfect = this.tally;
+          break;
+        case "m-schulte":
+          a.trailing = Math.min(...s.next) - 1;
+          break;
+        case "m-pat7":
+          a.passed = s.n - 1;
+          break;
+        case "m-dateveto":
+          a.pins = s.hearts.filter((x: boolean) => !x).length;
+          break;
+        case "m-mazeduo":
+          a.bumps = s.bumps;
+          break;
+        case "m-nonogram":
+          a.clean = Number(s.moves === s.fill.filter(Boolean).length);
+          break;
+        case "m-bomb":
+          a.strikes = s.strikes;
+          break;
+        case "m-pixeltrace":
+          a.checks = s.checks;
+          break;
+        case "m-hotpotato":
+          a.words = s.said.length;
+          break;
+        case "m-cattrap":
+          a.traps = this.tally;
+          break;
+        case "m-coins":
+          a.weighs = this.tally;
+          break;
+        case "m-arrows":
+          a.collisions = s.hits;
+          break;
+        case "m-melon":
+          a.combo = Math.min(...s.best);
+          break;
+        case "m-stack":
+          a.layers = s.slabs.length - 1;
+          break;
+        case "m-tiles":
+          a.clean = Number(
+            w >= 0 &&
+              s.undo[w] &&
+              !s.tray[w].length &&
+              s.gone[w].every(Boolean),
+          );
+          break;
+        case "m-campus":
+          a.elapsed = Math.max(0, (this.lastTime - s.start) / 1000);
+          break;
+      }
       if (end.stats.moves !== undefined) end.stats.ruleMoves = end.stats.moves;
       if (this.id === "m-schulte")
         end.stats.slips = this.state.slips[0] + this.state.slips[1];

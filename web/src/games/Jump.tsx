@@ -1,7 +1,11 @@
 import { useRef, useState, useEffect } from "preact/hooks";
 import type { GameProps } from "./common";
 import { useGame, nickname } from "./common";
-import { jumpLevels } from "../../../shared/games/couple-jump/levels";
+import { landingAdvice } from "./play-assist";
+import {
+  jumpLevels,
+  JUMP_SCALE,
+} from "../../../shared/games/couple-jump/levels";
 import { critterSVG, kindOf } from "../art/critter";
 import { sfx } from "./sfx";
 import "./jump.css";
@@ -649,9 +653,42 @@ export default function Jump(p: GameProps) {
             ? "💖 心有灵犀！"
             : d.last.landed
               ? "稳稳落地"
-              : "再试一次，我们还有机会"
-          : "不看秒表，靠眼睛和默契"}
+              : (result && landingAdvice(result, p.seat)) ||
+                "再试一次，我们还有机会"
+          : "蓄力到绿带，瞄准中间松手"}
       </p>
+      <div class="jump-measures" aria-label="蓄力预估，绿带是平台">
+        {[p.seat, ...(p.local ? [p.local.seat] : [])].map((s) => {
+          const platform = platforms[d.mode === "sync" ? s : 0];
+          if (!platform || (d.mode === "relay" && relaySeat !== s)) return null;
+          const distance = holding[s]
+            ? Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE
+            : 0;
+          return (
+            <div class="jump-measure">
+              <span>{p.local ? "玩家 " + (s + 1) : "蓄力"}</span>
+              <div>
+                <i
+                  style={{
+                    left: (platform.x - platform.width / 2) / 4 + "%",
+                    width: platform.width / 4 + "%",
+                  }}
+                />
+                <b style={{ left: Math.min(100, distance / 4) + "%" }} />
+              </div>
+              <span>
+                {distance > platform.x + platform.width / 2
+                  ? "过头"
+                  : distance >= platform.x - platform.width / 2
+                    ? "到台"
+                    : holding[s]
+                      ? "蓄力中"
+                      : "绿带"}
+              </span>
+            </div>
+          );
+        })}
+      </div>
       <div class="jump-pads">
         {[p.seat, ...(p.local ? [p.local.seat] : [])].map((s) => (
           <Charge
@@ -696,7 +733,7 @@ export default function Jump(p: GameProps) {
               setFlights((old) => {
                 const next = [...old];
                 next[s] = {
-                  distance: Math.min(ms, 2200) * 0.25,
+                  distance: Math.min(ms, 2200) * JUMP_SCALE,
                   at: performance.now(),
                   platforms,
                 };

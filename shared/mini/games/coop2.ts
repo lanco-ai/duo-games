@@ -18,6 +18,11 @@ import {
 
 const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
 
+export type TripTable =
+  | { kind: "dateveto"; pin: number; available: boolean }
+  | { kind: "packing"; items: [string, number, number][]; capacity: number; weight: number; joy: number; target: number; moves: number; ok: boolean[] }
+  | { kind: "meld"; history: [number,number][]; mine: number | null };
+
 // ---------- 约会排除法 ----------
 const DATES = [
   "🎡 游乐园", "🍲 火锅", "🎬 电影", "🏖️ 海边散步", "🎳 保龄球", "🖼️ 看展", "🧺 公园野餐", "🎤 唱 K",
@@ -26,6 +31,8 @@ const DATES = [
 ];
 interface DV extends MiniState {
   ideas: number[];
+  pin: number;
+  hearts: [boolean, boolean];
   gone: number[];
   turn: Seat;
   log: string[];
@@ -34,7 +41,7 @@ const dvOver = (s: DV) => s.gone.length >= s.ideas.length - 1;
 export const dateveto: MiniDef<DV> = {
   id: "m-dateveto",
   init(seed) {
-    const s: DV = { r: seed, ideas: [], gone: [], turn: (seed % 2) as Seat, log: [] };
+    const s: DV = { r: seed, ideas: [], pin: -1, hearts: [true, true], gone: [], turn: (seed % 2) as Seat, log: [] };
     s.ideas = shuffle(s, [...DATES.keys()]).slice(0, 8);
     return s;
   },
@@ -42,6 +49,7 @@ export const dateveto: MiniDef<DV> = {
     const over = dvOver(s),
       can = !over && s.turn === seat;
     return {
+      social: { kind: "dateveto", pin: s.pin, available: can && s.hearts[seat] && s.ideas.length - s.gone.length >= 3 } satisfies TripTable,
       status: over ? "下次约会就是它了" : can ? "划掉一个你这次不想去的" : "TA 正在划",
       turn: over ? null : s.turn,
       blocks: [
@@ -49,9 +57,9 @@ export const dateveto: MiniDef<DV> = {
           b: "grid",
           cols: 2,
           cmd: "veto",
-          cells: s.ideas.map((k): Cell => {
+          cells: s.ideas.map((k, i): Cell => {
             const out = s.gone.includes(k);
-            return { t: DATES[k], k: out ? "z" : "w", ...(out ? { dim: 1 as const } : {}), ...(over && !out ? { hl: 1 as const } : {}), ...(can && !out ? { on: 1 as const } : {}) };
+            return { t: DATES[k], k: out ? "z" : "w", ...(out ? { dim: 1 as const } : {}), ...(over && !out ? { hl: 1 as const } : {}), ...(can && !out && i !== s.pin ? { on: 1 as const } : {}) };
           }),
         },
         { b: "log", lines: s.log.slice(-4).reverse() },
@@ -61,8 +69,15 @@ export const dateveto: MiniDef<DV> = {
   act(s, seat, cmd, p) {
     if (cmd !== "veto" || dvOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    const k = s.ideas[idx(p?.i, s.ideas.length)];
-    if (s.gone.includes(k)) bad();
+    const i = idx(p?.i, s.ideas.length), k = s.ideas[i];
+    if (s.gone.includes(k) || i === s.pin) bad();
+    let pin = -1;
+    if (p?.pin !== undefined) {
+      pin = idx(p.pin, s.ideas.length);
+      if (pin === i || s.gone.includes(s.ideas[pin]) || !s.hearts[seat] || s.ideas.length - s.gone.length < 3) bad();
+      s.hearts[seat] = false;
+    }
+    s.pin = pin;
     s.gone.push(k);
     s.log.push(`${who(seat)}划掉了 ${DATES[k]}`);
     s.turn = other(seat);
@@ -73,7 +88,7 @@ export const dateveto: MiniDef<DV> = {
     return together("约会排除法", DATES[left], ["记得把它写进日历"], { idea: left });
   },
   bot: (s, seat) =>
-    dvOver(s) || s.turn !== seat ? null : ["veto", { i: pick(s, s.ideas.map((k, i) => (s.gone.includes(k) ? -1 : i)).filter((i) => i >= 0)) }],
+    dvOver(s) || s.turn !== seat ? null : ["veto", { i: pick(s, s.ideas.map((k, i) => (s.gone.includes(k) || i === s.pin ? -1 : i)).filter((i) => i >= 0)) }],
 };
 
 // ---------- 打包行李 ----------
@@ -111,6 +126,8 @@ export const packing: MiniDef<PK> = {
     const over = pkOver(s),
       w = pkWeight(s);
     return {
+      social: { kind: "packing", items: s.items.map(k => ITEMS[k]), weight: w, capacity: PK_CAP, joy: pkJoy(s),
+        target: Math.ceil(0.9 * s.best), moves: s.moves, ok: s.ok } satisfies TripTable,
       status: over
         ? "行李打包好了"
         : s.ok[seat]
@@ -140,6 +157,17 @@ export const packing: MiniDef<PK> = {
   },
   act(s, seat, cmd, p) {
     if (pkOver(s)) bad();
+    if (p?.revision !== undefined && p.revision !== s.moves) bad();
+    if (cmd === "swap") {
+      const out = s.items[idx(p?.out, s.items.length)], entry = s.items[idx(p?.i, s.items.length)];
+      if (!s.bag.includes(out) || s.bag.includes(entry)) bad();
+      const bag = s.bag.map(k => k === out ? entry : k);
+      if (pkWeight(s, bag) > PK_CAP) bad();
+      s.bag = bag;
+      s.moves++;
+      s.ok = [false, false];
+      return;
+    }
     if (cmd === "ok") {
       if (s.ok[seat]) bad();
       s.ok[seat] = true;
@@ -314,6 +342,7 @@ export const meld: MiniDef<ML> = {
     const over = mlOver(s),
       last = s.history[s.history.length - 1];
     return {
+      social: { kind: "meld", history: s.history, mine: s.picks[seat] } satisfies TripTable,
       status: over
         ? s.met
           ? "你们想到同一个数了！"

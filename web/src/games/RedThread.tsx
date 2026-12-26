@@ -34,6 +34,7 @@ import {
   spring,
   stars,
 } from "../art/paint";
+import "./play-assist.css";
 const SKIES = [
   ["#56B6FF", "#9FD9FF", "#DDF4FF"],
   ["#8C86FF", "#FFA6C9", "#FFD9A8"],
@@ -584,12 +585,48 @@ export default function RedThread(p: GameProps) {
       {content}
     </button>
   );
+  const self = stats.players[p.seat],
+    peer = stats.players[1 - p.seat];
+  const length = Math.min(
+    1,
+    Math.hypot(self.x - peer.x, self.y - peer.y) / level.ropeLength,
+  );
+  const call = self.hanging
+    ? "按住跳，沿线收紧"
+    : peer.hanging
+      ? "抓稳，等 TA 上来"
+      : level.stamina && self.grabbing && self.stamina < 80
+        ? "抓力快用完，找落点"
+        : self.grabbing
+          ? "抓稳了，TA 可以跳"
+          : peer.grabbing
+            ? "TA 已抓稳，你先跳"
+            : length > 0.88
+              ? "线快绷紧，靠近 TA"
+              : "一起向上";
   return (
     <section class="action-game red-game">
       <div class="game-mini-stats">
         <span>↑ {stats.height} 米</span>
         <span class="heart-pill">♥ {stats.hearts}</span>
-        <span>拉住 TA {stats.rescues} 次 · 掉落 {stats.deaths} 次</span>
+        <span>
+          拉住 TA {stats.rescues} 次 · 掉落 {stats.deaths} 次
+        </span>
+      </div>
+      <div class="thread-meter" aria-label="红线与抓力">
+        <span>绳长</span>
+        <i>
+          <b
+            style={{
+              width: length * 100 + "%",
+              background: length > 0.88 ? "#e75742" : "#187566",
+            }}
+          />
+        </i>
+        <strong>{call}</strong>
+        {level.stamina && (
+          <span>抓力 {Math.ceil((self.stamina * 100) / sim.STAMINA)}%</span>
+        )}
       </div>
       <div class="red-stage" ref={box}>
         <canvas ref={canvas} aria-label="一线牵攀登画面" />

@@ -9,6 +9,8 @@ import {
 } from "./common";
 import { Critter } from "../art/ui";
 import { sfx } from "./sfx";
+import { extendRoute } from "./play-assist";
+import "./play-assist.css";
 const sweet = [
   "第一步，从相信 TA 开始。",
   "萤火虫说：你们走得好默契。",
@@ -57,26 +59,9 @@ export default function Eyes(p: GameProps) {
     const rect = e.currentTarget.getBoundingClientRect(),
       x = Math.floor(((e.clientX - rect.left) / rect.width) * d.w),
       y = Math.floor(((e.clientY - rect.top) / rect.height) * d.h),
-      cell = y * d.w + x,
-      prev = path.current.at(-1);
-    if (
-      x < 0 ||
-      x >= d.w ||
-      y < 0 ||
-      y >= d.h ||
-      d.grid[cell] ||
-      path.current.includes(cell)
-    )
-      return;
-    if (
-      prev === undefined
-        ? cell !== d.pos
-        : Math.abs((cell % d.w) - (prev % d.w)) +
-            Math.abs(Math.floor(cell / d.w) - Math.floor(prev / d.w)) !==
-          1
-    )
-      return;
-    path.current = [...path.current, cell];
+      cell = y * d.w + x;
+    if (x < 0 || x >= d.w || y < 0 || y >= d.h) return;
+    path.current = extendRoute(d.grid, d.w, d.pos, path.current, cell);
     setDraft(path.current);
   }
   useEffect(() => {
@@ -239,177 +224,204 @@ export default function Eyes(p: GameProps) {
       </p>
       <div
         class={
-          "maze-board scene-" +
-          d.round +
-          (bump ? " bump" : "") +
-          (spooked ? " spooked" : "")
+          walker && d.stage === "walking"
+            ? "guide-frame walking"
+            : "guide-frame"
         }
-        style={{ aspectRatio: `${d.w}/${d.h}`, "--ratio": d.w / d.h }}
-        onPointerDown={(e) => {
-          start.current = [e.clientX, e.clientY];
-          if (drawing) {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            drawAt(e);
-          }
-        }}
-        onPointerMove={(e) => {
-          if (start.current) drawAt(e);
-        }}
-        onPointerCancel={() => {
-          start.current = null;
-          path.current = [];
-          setDraft([]);
-        }}
-        onPointerUp={(e) => {
-          if (drawing) {
-            eatenClick.current = true;
-            setTimeout(() => {
-              eatenClick.current = false;
-            }, 0);
-            if (path.current.length > 1)
-              void send("route", { round: d.round, cells: path.current });
-            setDrawing(false);
-            setDraft([]);
-            path.current = [];
-            start.current = null;
-            return;
-          }
-          if (!walker || !start.current) {
-            start.current = null;
-            return;
-          }
-          const dx = e.clientX - start.current[0],
-            dy = e.clientY - start.current[1];
-          if (Math.max(Math.abs(dx), Math.abs(dy)) > 18)
-            void move(
-              Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0,
-            );
-          start.current = null;
-        }}
       >
         <div
-          class="maze-cells"
-          style={{ gridTemplateColumns: `repeat(${d.w},1fr)` }}
-        >
-          {Array.from({ length: d.w * d.h }, (_, i) => {
-            const kind = tile(i);
-            return (
-              <button
-                class={
-                  "maze-cell " +
-                  kind +
-                  (d.light?.cell === i && p.now < d.light.until ? " lit" : "")
-                }
-                aria-label={"迷宫格" + i}
-                disabled={
-                  walker ||
-                  (!d.lights && !drawing) ||
-                  p.disabled ||
-                  d.stage !== "walking"
-                }
-                onClick={() => {
-                  if (!drawing && !start.current && !eatenClick.current)
-                    void send("light", { round: d.round, cell: i });
-                  eatenClick.current = false;
-                }}
-              >
-                {(
-                  {
-                    trap: "✦",
-                    key: "⚿",
-                    exit: "♡",
-                    door: "▥",
-                    heart: "♥",
-                  } as Record<string, string>
-                )[kind] || ""}
-                {d.seen.includes(i) && kind === "floor" ? <i /> : null}
-              </button>
-            );
-          })}
-        </div>
-        {route.length > 1 && (
-          <svg
-            class="maze-route"
-            viewBox={`0 0 ${d.w * 100} ${d.h * 100}`}
-            aria-label="引路人画的路线"
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              pointerEvents: "none",
-              opacity: drawing ? 1 : Math.min(1, (d.route.until - now) / 500),
-            }}
-          >
-            <polyline
-              points={route
-                .map(
-                  (cell: number) =>
-                    `${(cell % d.w) * 100 + 50},${Math.floor(cell / d.w) * 100 + 50}`,
-                )
-                .join(" ")}
-              fill="none"
-              stroke="#FFA62B"
-              stroke-width="16"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-        )}
-        <div
-          class="maze-player"
-          style={{
-            left: (((walker ? optimistic : d.pos) % d.w) / d.w) * 100 + "%",
-            top:
-              (Math.floor((walker ? optimistic : d.pos) / d.w) / d.h) * 100 +
-              "%",
-            width: 100 / d.w + "%",
-            height: 100 / d.h + "%",
-            color: p.room.profiles[d.walker as 0 | 1]!.color,
+          class={
+            "maze-board scene-" +
+            d.round +
+            (bump ? " bump" : "") +
+            (spooked ? " spooked" : "")
+          }
+          style={{ aspectRatio: `${d.w}/${d.h}`, "--ratio": d.w / d.h }}
+          onPointerDown={(e) => {
+            start.current = [e.clientX, e.clientY];
+            if (drawing) {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drawAt(e);
+            }
+          }}
+          onPointerMove={(e) => {
+            if (start.current) drawAt(e);
+          }}
+          onPointerCancel={() => {
+            start.current = null;
+            path.current = [];
+            setDraft([]);
+          }}
+          onPointerUp={(e) => {
+            if (drawing) {
+              eatenClick.current = true;
+              setTimeout(() => {
+                eatenClick.current = false;
+              }, 0);
+              if (path.current.length > 1)
+                void send("route", { round: d.round, cells: path.current });
+              setDrawing(false);
+              setDraft([]);
+              path.current = [];
+              start.current = null;
+              return;
+            }
+            if (!walker || !start.current) {
+              start.current = null;
+              return;
+            }
+            const dx = e.clientX - start.current[0],
+              dy = e.clientY - start.current[1];
+            if (Math.max(Math.abs(dx), Math.abs(dy)) > 18)
+              void move(
+                Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0,
+              );
+            start.current = null;
           }}
         >
-          <Critter
-            avatar={p.room.profiles[d.walker as 0 | 1]?.avatar}
-            color={p.room.profiles[d.walker as 0 | 1]?.color || "#FF6B6B"}
-            mood={bump ? "wow" : "joy"}
-            shadow={false}
-            size={40}
-          />
-        </div>
-        {(walker ? d.nearGhosts : d.ghosts).map((cell: number, i: number) => (
           <div
-            key={"ghost" + i}
-            class="maze-ghost"
-            aria-label="幽灵"
+            class="maze-cells"
+            style={{ gridTemplateColumns: `repeat(${d.w},1fr)` }}
+          >
+            {Array.from({ length: d.w * d.h }, (_, i) => {
+              const kind = tile(i);
+              return (
+                <button
+                  class={
+                    "maze-cell " +
+                    kind +
+                    (d.light?.cell === i && p.now < d.light.until ? " lit" : "")
+                  }
+                  aria-label={"迷宫格" + i}
+                  disabled={
+                    walker ||
+                    (!d.lights && !drawing) ||
+                    p.disabled ||
+                    d.stage !== "walking"
+                  }
+                  onClick={() => {
+                    if (!drawing && !start.current && !eatenClick.current)
+                      void send("light", { round: d.round, cell: i });
+                    eatenClick.current = false;
+                  }}
+                >
+                  {(
+                    {
+                      trap: "✦",
+                      key: "⚿",
+                      exit: "♡",
+                      door: "▥",
+                      heart: "♥",
+                    } as Record<string, string>
+                  )[kind] || ""}
+                  {d.seen.includes(i) && kind === "floor" ? <i /> : null}
+                </button>
+              );
+            })}
+          </div>
+          {route.length > 1 && (
+            <svg
+              class="maze-route"
+              viewBox={`0 0 ${d.w * 100} ${d.h * 100}`}
+              aria-label="引路人画的路线"
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                pointerEvents: "none",
+                opacity: drawing ? 1 : Math.min(1, (d.route.until - now) / 500),
+              }}
+            >
+              <polyline
+                points={route
+                  .map(
+                    (cell: number) =>
+                      `${(cell % d.w) * 100 + 50},${Math.floor(cell / d.w) * 100 + 50}`,
+                  )
+                  .join(" ")}
+                fill="none"
+                stroke="#FFA62B"
+                stroke-width="16"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+            </svg>
+          )}
+          <div
+            class="maze-player"
             style={{
-              left: ((cell % d.w) / d.w) * 100 + "%",
-              top: (Math.floor(cell / d.w) / d.h) * 100 + "%",
+              left: (((walker ? optimistic : d.pos) % d.w) / d.w) * 100 + "%",
+              top:
+                (Math.floor((walker ? optimistic : d.pos) / d.w) / d.h) * 100 +
+                "%",
               width: 100 / d.w + "%",
               height: 100 / d.h + "%",
+              color: p.room.profiles[d.walker as 0 | 1]!.color,
             }}
           >
-            👻
+            <Critter
+              avatar={p.room.profiles[d.walker as 0 | 1]?.avatar}
+              color={p.room.profiles[d.walker as 0 | 1]?.color || "#FF6B6B"}
+              mood={bump ? "wow" : "joy"}
+              shadow={false}
+              size={40}
+            />
           </div>
-        ))}
-        {signal && walker && (
-          <div class="maze-signal" role="status">
-            {signal}
-          </div>
-        )}
-        {reply && !walker && (
-          <div class="maze-signal reply" role="status">
-            {reply}
-          </div>
-        )}
-        <div class="maze-pops" aria-live="polite">
-          {pops.map((x) => (
-            <span key={x.id} class={"maze-pop " + x.tone}>
-              {x.text}
-            </span>
+          {(walker ? d.nearGhosts : d.ghosts).map((cell: number, i: number) => (
+            <div
+              key={"ghost" + i}
+              class="maze-ghost"
+              aria-label="幽灵"
+              style={{
+                left: ((cell % d.w) / d.w) * 100 + "%",
+                top: (Math.floor(cell / d.w) / d.h) * 100 + "%",
+                width: 100 / d.w + "%",
+                height: 100 / d.h + "%",
+              }}
+            >
+              👻
+            </div>
           ))}
+          {signal && walker && (
+            <div class="maze-signal" role="status">
+              {signal}
+            </div>
+          )}
+          {reply && !walker && (
+            <div class="maze-signal reply" role="status">
+              {reply}
+            </div>
+          )}
+          <div class="maze-pops" aria-live="polite">
+            {pops.map((x) => (
+              <span key={x.id} class={"maze-pop " + x.tone}>
+                {x.text}
+              </span>
+            ))}
+          </div>
+          {d.streak >= 5 && d.stage === "walking" && (
+            <div class="maze-combo">默契 ×{d.streak}</div>
+          )}
         </div>
-        {d.streak >= 5 && d.stage === "walking" && (
-          <div class="maze-combo">默契 ×{d.streak}</div>
+        {walker && d.stage === "walking" && (
+          <div class="dpad">
+            {[
+              ["↑", 0],
+              ["←", 3],
+              ["↓", 2],
+              ["→", 1],
+            ].map(([label, dir]) => (
+              <button
+                class={"direction pad-button move dir-" + dir}
+                aria-label={["向上", "向右", "向下", "向左"][Number(dir)]}
+                disabled={p.disabled}
+                onClick={() => void move(Number(dir))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
       </div>
       <div class="stage-score">
@@ -448,23 +460,6 @@ export default function Eyes(p: GameProps) {
         </div>
       ) : walker ? (
         <>
-          <div class="dpad">
-            {[
-              ["↑", 0],
-              ["←", 3],
-              ["↓", 2],
-              ["→", 1],
-            ].map(([label, dir]) => (
-              <button
-                class={"direction pad-button move dir-" + dir}
-                aria-label={["向上", "向右", "向下", "向左"][Number(dir)]}
-                disabled={p.disabled}
-                onClick={() => void move(Number(dir))}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <div class="game-actions maze-replies">
             {replies.map((text) => (
               <button
@@ -495,7 +490,7 @@ export default function Eyes(p: GameProps) {
                 : "画一条路线（显示 2 秒）"}
           </button>
           {drawing && (
-            <p class="muted">从行者所在格开始，沿通路拖动，松手发送。</p>
+            <p class="muted">从行者处沿路拖动，原路退回可擦除，松手发送。</p>
           )}
           <div class="game-actions">
             {["↑", "→", "↓", "←", "停！"].map((text) => (

@@ -1,11 +1,16 @@
+import "./duet-aids.css";
 import { useEffect, useState } from "preact/hooks";
 import { useGame, type GameProps } from "./common";
 export default function Survival(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
-    [draft, setDraft] = useState("");
+    [draft, setDraft] = useState(""),
+    [review, setReview] = useState(-1);
   // A new question or phase starts with an empty box, whoever moved on.
-  useEffect(() => setDraft(""), [d.idx, d.phase]);
+  useEffect(() => {
+    setDraft("");
+    setReview(-1);
+  }, [d.idx, d.phase]);
   const asker = p.seat === d.asker,
     act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, ...extra });
   return (
@@ -22,6 +27,39 @@ export default function Survival(p: GameProps) {
         </b>
         <span>{Math.max(0, Math.ceil((d.deadline - p.now) / 1000))}s</span>
       </header>
+      <div class="ct-rounds" aria-label="已揭晓的回合">
+        {Array.from({ length: 5 }, (_, i) => {
+          const h = d.history[i];
+          return (
+            <button
+              aria-label={"回顾第 " + (i + 1) + " 题"}
+              disabled={!h}
+              class={
+                h
+                  ? h.points > 0
+                    ? "match"
+                    : h.points < 0
+                      ? "miss"
+                      : "neutral"
+                  : i === d.idx
+                    ? "current"
+                    : ""
+              }
+              aria-pressed={review === i}
+              onClick={() => setReview(review === i ? -1 : i)}
+            >
+              {h ? (h.points > 0 ? "+" : "") + h.points : i + 1}
+            </button>
+          );
+        })}
+      </div>
+      {d.history[review] && (
+        <div class="ct-compare" aria-live="polite">
+          <b>{d.history[review].prompt}</b>
+          <p>想听　{d.history[review].wanted}</p>
+          <p>回答　{d.history[review].answer}</p>
+        </div>
+      )}
       <h2>{d.prompt}</h2>
       <p>
         {d.scene} ·{" "}
@@ -33,6 +71,7 @@ export default function Survival(p: GameProps) {
             <button
               style={{ minHeight: 44 }}
               class={d.highlight === i ? "hinted" : ""}
+              aria-pressed={d.own === option}
               disabled={p.disabled || d.own !== null}
               onClick={() => void act("submit", { choice: i })}
             >
@@ -43,22 +82,41 @@ export default function Survival(p: GameProps) {
       </div>
       {d.phase === "choose" && (
         <>
-          <label>
-            自己写一句
-            <input
-              aria-label="自己写一句"
-              maxLength={asker ? 20 : 30}
-              value={draft}
-              onInput={(e) => setDraft(e.currentTarget.value)}
-              disabled={d.own !== null}
-            />
-          </label>
-          <button
-            disabled={!draft.trim() || d.own !== null || p.disabled}
-            onClick={() => void act("submit", { text: draft })}
-          >
-            秘密锁定
-          </button>
+          {d.own === null && (
+            <div class="ct-write">
+              <label>
+                自己写一句
+                <input
+                  aria-label="自己写一句"
+                  maxLength={asker ? 20 : 30}
+                  value={draft}
+                  onInput={(e) => setDraft(e.currentTarget.value)}
+                  disabled={p.disabled || d.own !== null}
+                />
+              </label>
+              <button
+                disabled={!draft.trim() || d.own !== null || p.disabled}
+                onClick={() => void act("submit", { text: draft })}
+              >
+                秘密锁定
+              </button>
+            </div>
+          )}
+          {d.own === null && (
+            <div class="ct-tools" aria-label="开头灵感">
+              {(asker
+                ? ["我希望", "陪我一起", "可以先"]
+                : ["我会", "我们一起", "我想先"]
+              ).map((t) => (
+                <button
+                  disabled={!!draft || p.disabled}
+                  onClick={() => setDraft(t)}
+                >
+                  {t}…
+                </button>
+              ))}
+            </div>
+          )}
           <p>
             {d.own !== null ? "已锁定，等 TA 一起揭晓" : "双方都选好才会揭晓"}
           </p>

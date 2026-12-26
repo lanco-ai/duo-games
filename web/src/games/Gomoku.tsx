@@ -2,6 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { forbiddenMove } from "../../../shared/games/gomoku/rules";
 import { Critter } from "../art/ui";
+import { stoneRun } from "./play-assist";
+import "./play-assist.css";
 export default function Gomoku(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -19,6 +21,7 @@ export default function Gomoku(p: GameProps) {
   const stoneColor = (seat: number) =>
     seat === d.blackSeat ? "black" : "white";
   const stoneName = (seat: number) => (seat === d.blackSeat ? "黑棋" : "白棋");
+  const run = preview === null ? [] : stoneRun(d.board, preview, p.seat);
   async function place(i: number, confirmed = false) {
     if (
       d.turn !== p.seat ||
@@ -114,6 +117,7 @@ export default function Gomoku(p: GameProps) {
             onClick={() => void place(i)}
             class={
               (d.line.includes(i) ? "winning " : "") +
+              (run.includes(i) && i !== preview ? "focus-stone " : "") +
               (preview === i || pending === i ? "preview" : "")
             }
           >
@@ -136,20 +140,50 @@ export default function Gomoku(p: GameProps) {
         {d.wager && "小约定：" + d.wager}
       </p>
       {touch && preview !== null && (
-        <div class="game-actions">
-          <button
-            class="primary"
-            disabled={
-              p.disabled || d.turn !== p.seat || !!d.pending || pending !== null
-            }
-            onClick={() => void place(preview, true)}
-          >
-            确认落子
-          </button>
-          <button class="secondary" onClick={() => setPreview(null)}>
-            取消预览
-          </button>
-        </div>
+        <>
+          <div class="stone-nudge" aria-label="微调落点">
+            <span>
+              {String.fromCharCode(65 + (preview % 15))}
+              {Math.floor(preview / 15) + 1} · {run.length} 连
+            </span>
+            {[-1, -15, 15, 1].map((delta, n) => {
+              const i = preview + delta;
+              return (
+                <button
+                  aria-label={"微调向" + ["左", "上", "下", "右"][n]}
+                  disabled={
+                    p.disabled ||
+                    pending !== null ||
+                    !!d.pending ||
+                    d.turn !== p.seat ||
+                    d.board[i] !== -1 ||
+                    Math.abs((i % 15) - (preview % 15)) > 1
+                  }
+                  onClick={() => void place(i)}
+                >
+                  {["←", "↑", "↓", "→"][n]}
+                </button>
+              );
+            })}
+          </div>
+          <div class="game-actions">
+            <button
+              class="primary"
+              disabled={
+                p.disabled ||
+                d.turn !== p.seat ||
+                !!d.pending ||
+                pending !== null
+              }
+              onClick={() => void place(preview, true)}
+            >
+              确认落子
+            </button>
+            <button class="secondary" onClick={() => setPreview(null)}>
+              取消预览
+            </button>
+          </div>
+        </>
       )}
       {d.pending ? (
         <div class="agreement">

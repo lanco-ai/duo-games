@@ -444,3 +444,34 @@
     font-size: 20px;
   }
 }
+.kitchen-stage button.kitchen-ticket {
+  color: #543833;
+  font-size: 14px;
+  line-height: 1.2;
+  align-items: flex-start;
+  cursor: pointer;
+}
+.kitchen-stage button.kitchen-ticket[aria-pressed="true"] {
+  background: #fff6ce;
+  border-color: #ad741c;
+  box-shadow: 0 3px 0 #ca8b37;
+}
+.kitchen-brief {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #523326;
+  background: #fff6dc;
+  padding: 4px 8px;
+  border-radius: 10px;
+  font-size: clamp(11px, 3.2vw, 13px);
+}
+.kitchen-brief span {
+  color: #126854;
+  font-weight: bold;
+}
+.kitchen-station.needed {
+  outline: 2px dashed #137760;
+  outline-offset: -2px;
+  background-color: #dbf9e5;
+}
