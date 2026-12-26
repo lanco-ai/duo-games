@@ -806,7 +806,7 @@ function MathTable({
         <span>合算成功 {relay.last} 次</span>
       </header>
       <aside class="twenty-balance">
-        <svg viewBox="0 0 300 104" aria-hidden="true">
+        <svg viewBox="0 -23 300 127" aria-hidden="true">
           <path
             d="M104 100H196L150 22Z"
             fill="#edab42"
