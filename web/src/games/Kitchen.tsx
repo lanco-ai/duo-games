@@ -121,14 +121,10 @@ export default function Kitchen(p: GameProps) {
   }, [p.view.run, d.level, d.swapped]);
   useEvents(p, (e) => {
     if (e.kind === "kitchen-pos") {
-      const { seat, x, y } = e.data;
-      if (
-        !localSeats.includes(seat) ||
-        Math.hypot(
-          positions.current[seat].x - x,
-          positions.current[seat].y - y,
-        ) > 0.6
-      ) {
+      const { seat, x, y, correction } = e.data;
+      // The other seat can be on this same screen. Never overwrite either
+      // local prediction with an old echo of an accepted move.
+      if (!localSeats.includes(seat) || correction) {
         positions.current[seat] = { x, y };
         walk.current[seat] = null;
       }

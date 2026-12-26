@@ -758,6 +758,10 @@ export default function Workshop(props: Props) {
   return <div class={"wk wk-" + id.slice(2)}>{render()}</div>;
 }
 type Tool = Pick<Props, "off" | "act">;
+// In SVG a positive rotation lowers the right pan, which always holds 24.
+export function balanceAngle(n: number, d: number) {
+  return n === 24 * d ? 0 : n / d < 24 ? 9 : -9;
+}
 function MathTable({
   hand,
   off,
@@ -783,12 +787,12 @@ function MathTable({
   const ready =
     value && depth === 0 && numbers.every((_, i) => parts.includes(i));
   const add = (x: number | string) => set([...parts, x]);
-  let tilt = -9,
+  let tilt = 0,
     total = "";
   if (value && !depth)
     try {
       const [a, b] = evaluate(expr).value;
-      tilt = Math.sign(a / b - 24) * 9;
+      tilt = balanceAngle(a, b);
       total = b === 1 ? String(a) : a + "/" + b;
     } catch {
       total = "无法计算";

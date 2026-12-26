@@ -188,13 +188,20 @@ export class CoopKitchen extends BaseEngine {
     const x = Number(p?.x),
       y = Number(p?.y);
     if (this.move(seat, x, y, now))
-      this.ctx.emit("kitchen-pos", { seat, x, y }, undefined, true);
+      this.ctx.emit("kitchen-pos", { seat, x, y }, seat === 0 ? 1 : 0, true);
     else
       this.ctx.emit(
         "kitchen-pos",
-        { seat, x: this.players[seat].x, y: this.players[seat].y },
-        seat,
-        true,
+        // One screen can control both chefs using its primary subscription.
+        // Both views need the authoritative position on a rejected move.
+        {
+          seat,
+          x: this.players[seat].x,
+          y: this.players[seat].y,
+          correction: true,
+        },
+        undefined,
+        false,
       );
   }
   near(seat: Seat, id: string) {

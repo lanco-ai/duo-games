@@ -4,7 +4,15 @@ import { setting } from "../../web/src/games/Gauge";
 import { gardenCell } from "../../web/src/games/Mill";
 import { breaths, replies } from "../../web/src/games/board-sight";
 import type { Cell } from "../../shared/mini/kit";
+import { balanceAngle } from "../../web/src/games/Workshop";
 describe("direct manipulation", () => {
+  it("drops the heavier pan, with the target on the right", () => {
+    expect(balanceAngle(12, 1)).toBeGreaterThan(0);
+    expect(balanceAngle(24, 1)).toBe(0);
+    expect(balanceAngle(36, 1)).toBeLessThan(0);
+    expect(balanceAngle(48, 2)).toBe(0);
+    expect(balanceAngle(47, 2)).toBeGreaterThan(0);
+  });
   it("maps all pipes bijectively, with the waterwheel above and the five planters below", () => {
     const garden = Array.from({ length: 25 }, (_, i) => gardenCell(i));
     expect(new Set(garden).size).toBe(25);
