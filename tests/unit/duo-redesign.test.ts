@@ -17,7 +17,7 @@ import {
 import { stack, tiles } from "../../shared/mini/games/arena";
 import { sweeper, lights } from "../../shared/mini/games/coop";
 import { bomb, nonogram } from "../../shared/mini/games/coop2";
-import { coins, hotpotato } from "../../shared/mini/games/finale";
+import { coins, hotpotato, fadettt, cattrap } from "../../shared/mini/games/finale";
 import { arrows } from "../../shared/mini/games/trend";
 const ctx = () => ({
   custom: [],
@@ -231,4 +231,52 @@ describe("two device expeditions", () => {
       rope.read(solo).players[0].vy,
     );
   });
+});
+
+it("prevents in-flight loom taps crossing into the next pattern", () => {
+  const s = nonogram.init(1);
+  const r = nonogram.view(s, 1).round;
+  expect(r).toBe(0);
+  for (let k = 0; k < 25 && s.round === 0; k++) {
+    if (s.pic[k]) nonogram.act(s, 0, "fill", {i: 7 + k % 5 + 6 * Math.floor(k / 5), r}, k);
+  }
+  expect(s.round).toBe(1);
+  const next = structuredClone(s);
+  for (const cmd of ["focus", "fill", "cross"]) {
+    expect(() => nonogram.act(s, 1, cmd, {i: cmd === "focus" ? 1 : 8, prev: 0, r}, 33)).toThrow("STALE");
+    expect(s).toEqual(next);
+  }
+});
+it("an hourglass seals the retired tile for exactly one enemy turn", () => {
+  const s = fadettt.init(0);
+  for(const i of [0,3,1,4,8,6]) fadettt.act(s, s.turn, "tap", {i}, 0);
+  fadettt.act(s, 0, "tap", {i:5,retire:8}, 0);
+  expect(() => fadettt.act(s, 1, "tap", {i:8}, 0)).toThrow();
+  fadettt.act(s, 1, "tap", {i:7}, 0);
+  fadettt.act(s, 0, "tap", {i:8}, 0);
+  expect(s.last).toBe(8);
+});
+it("fish can be covered or eaten and only stop one double planting", () => {
+  const s = cattrap.init(0);
+  s.wall.fill(false);
+  const alt = structuredClone(s);
+  cattrap.act(alt, 1, "tap", {i:alt.fish[0]}, 0);
+  expect(alt.fish).toEqual([]);
+  cattrap.act(s, 1, "tap", {i:1}, 0);
+  cattrap.act(s, 0, "tap", {i:s.fish[0]}, 0);
+  expect(s.fish).toEqual([]);
+  expect(() => cattrap.act(s, 1, "tap", {i:2,pair:3}, 0)).toThrow();
+  cattrap.act(s, 1, "tap", {i:4}, 0);
+  cattrap.act(s, 0, "tap", {i:40}, 0);
+  cattrap.act(s, 1, "tap", {i:2,pair:3}, 0);
+  expect(s.pairs).toBe(0);
+});
+
+it.each([[-91,0],[-90,30],[90,30],[91,0],[120,0]])("caps heartbeat encore for matching %d ms offsets", (delta, bonus) => {
+  const g = new Heartbeat("r", {track: "heart"}, 2, 0, ctx());
+  const star = g.song.notes.find((n) => n.crossing)!;
+  for (const seat of [0,1] as const) g.act(seat,"encore",{id:star.id},0);
+  for (const seat of [0,1] as const) g.act(seat,"results",{entries:[[star.id,3,delta]]},star.ms + delta);
+  expect(g.bonus).toBe(bonus);
+  expect(g.grades[0].get(star.id)).toBe(bonus ? 2 : 1);
 });

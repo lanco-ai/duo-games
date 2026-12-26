@@ -124,6 +124,24 @@ export function Balance({ v, off, act, seat }: PairProps) {
         </span>
       </div>
       <div class="mint-pans">
+        <svg class="mint-brass" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mint-gold">
+              <stop stop-color="#aa6135" />
+              <stop offset=".38" stop-color="#fff1a8" />
+              <stop offset="1" stop-color="#cd7a32" />
+            </linearGradient>
+          </defs>
+          <path d="M153 112L157 10H163L167 112L182 119V124H138V119Z" fill="url(#mint-gold)" />
+          <path d="M36 128H284" stroke="#f4af55" stroke-width="2" opacity=".5" />
+          <g style={{transform:"rotate(" + angle * 5 + "deg)"}}>
+            <path d="M80 20Q117 26 160 14Q203 26 240 20" fill="none" stroke="#d9843b" stroke-width="8" />
+            <path d="M80 18Q117 24 160 12Q203 24 240 18" fill="none" stroke="#ffe69a" stroke-width="3" />
+            {[80,240].map(x=><circle cx={x} cy="19" r="5" fill="#ffd775" stroke="#985328" stroke-width="2"/>)}
+          </g>
+          <circle cx="160" cy="15" r="10" fill="#397c75" stroke="#ffe8a1" stroke-width="4"/>
+          <circle cx="158" cy="12" r="3" fill="white"/>
+        </svg>
         {[left, right].map((row, i) => (
           <div
             data-pan={i + 1}
@@ -132,6 +150,9 @@ export function Balance({ v, off, act, seat }: PairProps) {
               transform: "translateY(" + (i ? 1 : -1) * angle * 7 + "px)",
             }}
           >
+            <svg class="mint-ropes" viewBox="0 0 140 65" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M20 64L70 2L120 64" fill="none" stroke="#ffe485" stroke-width="2.5" />
+            </svg>
             <small>
               {i ? "右盘" : "左盘"} · {row.length} 枚
             </small>

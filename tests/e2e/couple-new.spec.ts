@@ -281,3 +281,20 @@ test("local hiding partner can relocate and play dead behind a handoff cover", a
     await c.close();
   }
 });
+
+test("same-device partner can bet and hand back the pig dice", async ({ browser }) => {
+  const { c, p } = await newRoom(browser);
+  try {
+    await localPartner(p);
+    await start(p, "猪猪骰");
+    await p.getByRole("button", { name: /^搭档操作 ·/ }).click();
+    await p.getByRole("button", { name: "押下一骰 · 单" }).click();
+    await expect(p.getByText(/我 押了单/)).toBeVisible();
+    await p.getByRole("button", { name: /^回到回合 ·/ }).click();
+    await expect(p.getByText(/TA 押了单/)).toBeVisible();
+    await p.locator(".mi-toss").click();
+    await expect(p.getByText(/押了单/)).toHaveCount(0);
+  } finally {
+    await c.close();
+  }
+});

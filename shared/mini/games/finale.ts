@@ -130,7 +130,7 @@ export const pixeltrace: MiniDef<PX> = {
 };
 
 // ---------- 传炸弹 ----------
-const TOPICS = ["冰箱里的东西","周末活动","三字地名","可以折叠的东西","红色的东西","圆形的物品","海洋生物","随身带的东西","出行工具","水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
+const TOPICS = ["冰箱里的东西","周末活动","国内地名","可以折叠的东西","红色的东西","圆形的物品","海洋生物","随身带的东西","出行工具","水果", "动物", "城市", "颜色", "零食", "电影", "运动", "乐器", "花", "早餐", "厨房用品", "会飞的东西"];
 interface HP extends MiniState {
   dare:[boolean,boolean];length?:number;
   swaps:[boolean,boolean];
@@ -453,6 +453,8 @@ export const morris: MiniDef<MO> = {
 // ---------- 围住小猫 ----------
 const CN = 9;
 interface CT extends MiniState {
+  fish: number[];
+  distracted: boolean;
   pairs: number;
   leaps: number;
   last: number[];
@@ -519,6 +521,11 @@ function ctSetup(s: CT) {
   s.last = [];
   s.trail = [];
   s.leaps = s.pairs = s.round;
+  s.distracted = false;
+  const food = ctNear(s.pos);
+  const first = s.r >>> 0;
+  s.fish = [food[first % 4]];
+  if (s.round === 2) s.fish.push(food[(first % 4) ^ 1]);
   const ground = [...s.wall.keys()].filter((i) => i !== s.pos && !ctNear(s.pos).includes(i));
   for (const i of shuffle(s, ground).slice(0, s.round === 1 ? 10 : 14)) s.wall[i] = true;
   s.turn = other(s.cat);
@@ -538,6 +545,8 @@ export const cattrap: MiniDef<CT> = {
   id: "m-cattrap",
   init(seed) {
     const s: CT = {
+      fish: [],
+      distracted: false,
       r: seed,
       pairs: 0,
       leaps: 0,
@@ -573,6 +582,8 @@ export const cattrap: MiniDef<CT> = {
       score: s.score,
       round: s.round,
       yard: {
+        fish: s.fish,
+        distracted: s.distracted,
         cat: s.cat,
         last: s.last,
         trail: s.trail,
@@ -595,6 +606,8 @@ export const cattrap: MiniDef<CT> = {
     if (seat === s.cat) {
       if (!ctMoves(s).includes(i) || p?.pair !== undefined) bad();
       if (!ctNear(s.pos).includes(i)) s.leaps--;
+      s.distracted = s.fish.includes(i);
+      if (s.distracted) s.fish = s.fish.filter((j) => j !== i);
       s.trail = [...s.trail, s.pos].slice(-4);
       s.pos = i;
       if (ctEdge(i)) return ctRound(s, seat, "小猫逃出去了");
@@ -603,11 +616,13 @@ export const cattrap: MiniDef<CT> = {
       const set = [i];
       if (p?.pair !== undefined) {
         const next = idx(p.pair, CN * CN);
-        if (!s.pairs || !ctNear(i).includes(next) || s.wall[next] || next === s.pos) bad();
+        if (s.distracted || !s.pairs || !ctNear(i).includes(next) || s.wall[next] || next === s.pos) bad();
         set.push(next);
         s.pairs--;
       }
       s.last = set;
+      s.distracted = false;
+      s.fish = s.fish.filter((j) => !set.includes(j));
       for (const j of set) s.wall[j] = true;
       if (!ctMoves(s).length) return ctRound(s, seat, "小猫被围住了");
     }
@@ -623,7 +638,7 @@ export const cattrap: MiniDef<CT> = {
     if (seat === s.cat) return ["tap", { i: way ?? pick(s, ctMoves(s)) }];
     const free = s.wall.map((w, i) => (!w && i !== s.pos ? i : -1)).filter((i) => i >= 0);
     const i = way !== null && rand(s) < 0.7 ? way : pick(s, free);
-    const pair = s.pairs ? ctSteps(s, i).find((j) => j !== s.pos && ctMoves(s).includes(j)) : undefined;
+    const pair = !s.distracted && s.pairs ? ctSteps(s, i).find((j) => j !== s.pos && ctMoves(s).includes(j)) : undefined;
     return ["tap", pair !== undefined ? { i, pair } : { i }];
   },
 };
@@ -723,6 +738,8 @@ interface FT extends MiniState {
 }
 const ftOwner = (s: FT, i: number) => (s.marks[0].includes(i) ? 0 : s.marks[1].includes(i) ? 1 : null);
 const ftLine = (cells: number[]) => TTT.some((l) => l.every((i) => cells.includes(i)));
+// A sandglass leaves a one-turn seal on the displaced ghost's pedestal.
+const ftSealed = (s: FT, i: number) => s.saved && s.gone === i;
 const ftOver = (s: FT) => s.win !== null || s.moves >= 30;
 /** The marks a seat would have after playing at i. */
 const ftAfter = (s: FT, seat: Seat, i: number, retire = s.marks[seat][0]) => [
@@ -749,7 +766,7 @@ export const fadettt: MiniDef<FT> = {
       mine = !over && s.turn === seat;
     const cells = Array.from({ length: 9 }, (_, i): Cell => {
       const o = ftOwner(s, i);
-      if (o === null) return mine ? { on: 1 } : {};
+      if (o === null) return mine && !ftSealed(s, i) ? { on: 1 } : {};
       const fading = s.marks[o].length >= 3 && s.marks[o][0] === i && s.turn === o && !over;
       return { k: o === 0 ? "a" : "b", ...(fading ? { dim: 1 as const } : {}) };
     });
@@ -777,7 +794,7 @@ export const fadettt: MiniDef<FT> = {
     if (ftOver(s) || cmd !== "tap") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, 9);
-    if (ftOwner(s, i) !== null) bad();
+    if (ftOwner(s, i) !== null || ftSealed(s, i)) bad();
     const retire = p?.retire === undefined ? s.marks[seat][0] : idx(p.retire, 9);
     if (p?.retire !== undefined && (s.marks[seat].length < 3 || !s.marks[seat].includes(retire))) bad();
     const saved = retire !== s.marks[seat][0];
@@ -795,7 +812,7 @@ export const fadettt: MiniDef<FT> = {
   end: (s) => (ftOver(s) ? winner("消失井字棋", s.win, null, [`一共下了 ${s.moves} 步`]) : null),
   bot(s, seat) {
     if (ftOver(s) || s.turn !== seat) return null;
-    const empty = [...Array(9).keys()].filter((i) => ftOwner(s, i) === null);
+    const empty = [...Array(9).keys()].filter((i) => ftOwner(s, i) === null && !ftSealed(s, i));
     const win = empty.find((i) => ftLine(ftAfter(s, seat, i)));
     if (win === undefined && s.sand[seat] && s.marks[seat].length === 3)
       for (const retire of s.marks[seat].slice(1)) {

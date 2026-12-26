@@ -367,3 +367,41 @@
   transform: translate(-50%, -50%);
   box-shadow: 0 4px #9a5c34;
 }
+
+.mint .mint-pans {
+  height: 128px;
+  background: radial-gradient(ellipse at bottom,#135661,#122d39);
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1px #b77947;
+}
+.mint-pans .mint-brass {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.mint-brass g { transform-origin: 160px 15px; transition: transform .25s }
+.mint-pans .mint-dish {
+  position: relative;
+  margin-top: 31px;
+}
+.mint-dish svg.mint-ropes {
+  position: absolute;
+  top: -14px;
+  height: 68px;
+  pointer-events: none;
+}
+.mint-dish small {
+  position: relative;
+  color: #fff3b6;
+  background: #123847;
+  padding: 1px 6px;
+  border-radius: 8px;
+  font-weight: bold;
+}
+.mint-dish svg:not(.mint-ropes) {
+  position: relative;
+  height: 73px;
+}
+.mint-pans b { pointer-events: none }

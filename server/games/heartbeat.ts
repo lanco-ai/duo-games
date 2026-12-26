@@ -3,6 +3,7 @@ import type { Seat } from "../../shared/protocol";
 import type { GameOptions, EngineContext } from "../../shared/games/types";
 import {
   chart,
+  grade,
   accuracy,
   type TrackId,
   type RhythmDifficulty,
@@ -92,7 +93,8 @@ export class Heartbeat extends BaseEngine {
         now < this.startAt + note.ms + (g > 0 ? note.duration || 0 : 0) - 400
       )
         throw new Error("INVALID");
-      return [id, g, delta] as [number, number, number | null];
+      const verified = delta === null ? g : Math.min(g, grade(delta));
+      return [id, verified, delta] as [number, number, number | null];
     });
     let changed = false;
     for (const [id, g, delta] of entries) {

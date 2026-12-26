@@ -79,6 +79,8 @@ type Details = {
     jump: number[];
   };
   yard: {
+    fish: number[];
+    distracted: boolean;
     cat: number;
     last: number[];
     trail: number[];
@@ -1253,7 +1255,7 @@ function Yard(p: Table) {
                     ? "小猫"
                     : wall
                       ? "花盆"
-                      : leap(i)
+                      : y.fish.includes(i) ? "小鱼" : leap(i)
                         ? "斜跳"
                         : edge
                           ? "出口"
@@ -1285,6 +1287,12 @@ function Yard(p: Table) {
                   <Cat kind="cat" />
                 ) : wall || plan ? (
                   <Cat kind={i % 3 ? "plant" : "flower"} />
+                ) : y.fish.includes(i) ? (
+                  <svg viewBox="0 0 36 36" aria-hidden="true">
+                    <path d="M3 11L11 16Q21 3 33 18Q21 33 11 20L3 25L5 18Z" fill="#ff9940" stroke="#763722" stroke-width="2" />
+                    <path d="M18 11Q13 15 18 24" stroke="#fff4bf" fill="none" stroke-width="3" />
+                    <circle cx="26" cy="16" r="2" fill="#43212b" />
+                  </svg>
                 ) : y.trail.includes(i) ? (
                   <Cat kind="paw" />
                 ) : edge ? (
@@ -1298,7 +1306,7 @@ function Yard(p: Table) {
       </div>
       <div class="rt-counts">
         <b>小猫 · 斜跳 {y.leaps}</b>
-        <b>园丁 · 双盆 {y.pairs}</b>
+        <b>{y.distracted ? "吃到鱼 · 限单盆" : "园丁 · 双盆 " + y.pairs}</b>
       </div>
       <Dock
         p={p}
@@ -1330,7 +1338,7 @@ function Yard(p: Table) {
       >
         <Skill
           active={special}
-          ready={amCat ? !!distance : !!y.pairs}
+          ready={amCat ? special || !!distance : !y.distracted && !!y.pairs}
           toggle={(x) => {
             toggle(x);
             setGate(-1);
@@ -1343,7 +1351,7 @@ function Yard(p: Table) {
             ? special
               ? "收起路线提示"
               : "看逃跑路线"
-            : !y.pairs
+            : y.distracted ? "本手限单盆" : !y.pairs
               ? "双盆已用"
               : special
                 ? "改放单盆"
@@ -1365,8 +1373,8 @@ function Yard(p: Table) {
         )}
       </Dock>
       <p>
-        {log?.lines.at(-1) ||
-          "跑到草地就能逃走，四面都被堵住就被抓。第二局互换身份，多一次斜跳和双盆。"}
+        {y.fish.length ? "跑到草地就逃走。吃鱼让园丁下手只能放一盆，园丁可先盖住鱼。" :
+          log?.lines.at(-1) || "跑到草地就能逃走，四面都被堵住就被抓。第二局互换身份，多一次斜跳和双盆。"}
       </p>
     </>
   );
@@ -1394,6 +1402,7 @@ function Sands(p: Table) {
     mine &&
     at !== i &&
     (!cells[i].k || i === gone) &&
+    !(skip >= 0 && i === gone) &&
     lines.some(
       (line) =>
         line.includes(i) &&
@@ -1474,7 +1483,7 @@ function Sands(p: Table) {
             return (
               <button
                 data-i={i}
-                aria-label={key(i, 3) + desc(c) + (i === gone ? " 将消失" : "")}
+                aria-label={key(i, 3) + desc(c) + (i === gone ? " 将消失" : s.saved && i === s.gone ? " 封印" : "")}
                 class={[
                   "rt-moon",
                   k,
@@ -1489,7 +1498,13 @@ function Sands(p: Table) {
                   list.includes(i) ? set(list[0] === i ? -1 : i) : aim(i, mode)
                 }
               >
-                {k ? <Spirit blue={k === "b"} /> : <i />}
+                {k ? <Spirit blue={k === "b"} /> : s.saved && i === s.gone ? (
+                  <svg viewBox="0 0 60 60" aria-hidden="true">
+                    <path d="M18 28V20a12 12 0 0 1 24 0v8" fill="none" stroke="#ffe497" stroke-width="6"/>
+                    <rect x="10" y="24" width="40" height="29" rx="8" fill="#ffc866" stroke="#ffecad" stroke-width="3"/>
+                    <path d="M27 39a5 5 0 1 1 6 0l2 7H25Z" fill="#772e47"/>
+                  </svg>
+                ) : <i />}
                 {rank >= 0 && <em>{i === gone ? "消失" : rank + 1}</em>}
               </button>
             );
@@ -1531,7 +1546,7 @@ function Sands(p: Table) {
                 ? "点场上自己的幽灵，指定谁消失"
                 : "将用沙漏换掉 " + key(skip, 3)
               : s.saved
-                ? "TA 使用沙漏，移除了 " + key(s.gone, 3)
+                ? "沙漏封住了 " + key(s.gone, 3)
                 : gone >= 0
                   ? key(gone, 3) + " 将消失"
                   : "点空格预演落子，横竖斜三连获胜"
@@ -1540,9 +1555,7 @@ function Sands(p: Table) {
         submit={at >= 0 ? () => commit(mode) : undefined}
       />
       <p>
-        红圈是 TA
-        下一步的胜点。每方最多三子，第四子顶掉最老的一子。沙漏可改顺序，第
-        14、22 步补满。
+        红圈是 TA 的胜点。第四子顶掉最老的幽灵，用沙漏改顺序可封原格一手。第 14、22 步补满。
       </p>
     </>
   );

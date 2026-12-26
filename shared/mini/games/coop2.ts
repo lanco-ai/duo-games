@@ -711,10 +711,11 @@ export const nonogram:MiniDef<NGS>={
  view(s,seat){
  if(ngDone(s))return {status:"三幅挂毯完成",turn:null,blocks:[]};
  const n=s.round+5, clues=Array.from({length:n*2},(_,i)=>clue(s,i));
- return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[{b:"grid",cols:n+1,cmd:"fill",cells:Array.from({length:(n+1)**2},(_,i)=>i<=n||i%(n+1)===0?{}:{on:1 as const})}],weave:{focus:s.focus,reveal:s.reveal<0?-1:s.reveal*2+Number(s.pic[s.reveal]),round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
+ return {round:s.round,turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[{b:"grid",cols:n+1,cmd:"fill",cells:Array.from({length:(n+1)**2},(_,i)=>i<=n||i%(n+1)===0?{}:{on:1 as const})}],weave:{focus:s.focus,reveal:s.reveal<0?-1:s.reveal*2+Number(s.pic[s.reveal]),round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
  },
  act(s,seat,cmd,p){
- if(ngDone(s)||p?.r!==undefined&&p.r!==s.round)bad();
+ if(ngDone(s))bad();
+ if(p?.r!==undefined&&p.r!==s.round)bad('STALE');
  const n=5+s.round;
  if(cmd==="focus"){
    if(s.reveal>=0)bad();

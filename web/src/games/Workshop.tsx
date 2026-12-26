@@ -288,7 +288,7 @@ export default function Workshop(props: Props) {
       case "m-bomb":
         return v.panel && <Switchboard key={v.panel.module} {...props} />;
       case "m-coins":
-        return <Balance {...props} />;
+        return <Balance key={v.round} {...props} />;
       case "m-sweeper": {
         const flag = buttons?.items[0].t.startsWith("现在：插旗");
         const d = v.dive!;
