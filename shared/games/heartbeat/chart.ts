@@ -16,6 +16,10 @@ export interface Note {
   duration?: number;
   relay?: string;
   burst?: boolean;
+  crossing?: number;
+}
+export function padFor(note: Note, seat: number) {
+  return note.crossing && seat ? 1 - note.lane : note.lane;
 }
 // Hand-authored one-bar patterns: offsets in beats, lane, optional sustain/relay.
 type PatternNote = [number, 0 | 1, ("hold" | "relay")?];
@@ -134,6 +138,12 @@ export function chart(
   let owner = 0;
   const chorusStart = Math.floor(info.bars * 0.45),
     chorusEnd = Math.floor(info.bars * 0.85) - 1;
+  const gates = [
+    1,
+    Math.floor(info.bars * 0.28),
+    Math.floor(info.bars * 0.56),
+    chorusEnd + 1,
+  ];
   for (let bar = 1; bar < info.bars; bar++) {
     const chorus = bar >= chorusStart && bar <= chorusEnd,
       section =
@@ -158,7 +168,9 @@ export function chart(
           : bar === 5
             ? 6
             : pool[Math.floor(rand() * pool.length)];
-    const pattern = bar === chorusEnd ? patterns[1] : patterns[chosen];
+    const gate = gates.indexOf(bar) + 1;
+    const pattern =
+      bar === chorusEnd ? patterns[1] : gate ? patterns[0] : patterns[chosen];
     for (const [offset, lane, kind] of pattern) {
       const ms = (bar * 4 + offset) * beat;
       if (kind === "relay" && section !== "intro") {
@@ -184,7 +196,11 @@ export function chart(
         continue;
       }
       const burst = bar === chorusEnd,
-        sync = burst || (chorus && !kind && (offset === 0 || offset === 2));
+        crossing = gate && offset === 0 ? gate : undefined,
+        sync =
+          !!crossing ||
+          burst ||
+          (chorus && !kind && (offset === 0 || offset === 2));
       const seats = sync ? [0, 1] : [owner++ % 2];
       notes.push({
         id: notes.length,
@@ -196,6 +212,7 @@ export function chart(
         ...(kind === "hold"
           ? { duration: Math.min(1.25, 4 - offset) * beat }
           : {}),
+        ...(crossing ? { crossing } : {}),
         ...(burst ? { burst: true } : {}),
       });
     }

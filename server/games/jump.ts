@@ -17,6 +17,12 @@ export class CoupleJump extends BaseEngine {
   rand: () => number;
   step = 0;
   points = 0;
+  trail: "wide" | "gold" | null = null;
+  planks = 2;
+  medals = 0;
+  navigator() {
+    return (1 - (this.step % 2)) as Seat;
+  }
   bestChain = 0;
   combo = 0;
   lives = 3;
@@ -50,6 +56,7 @@ export class CoupleJump extends BaseEngine {
     this.nextTarget();
   }
   nextTarget() {
+    this.trail = null;
     const l = jumpLevels[this.level];
     this.platforms = [0, 1].map((i) => ({
       x:
@@ -68,6 +75,10 @@ export class CoupleJump extends BaseEngine {
       startAt: this.startAt,
       step: this.step,
       points: this.points,
+      trail: this.trail,
+      planks: this.planks,
+      medals: this.medals,
+      navigator: this.navigator(),
       combo: this.combo,
       lives: this.lives,
       level: this.level,
@@ -93,6 +104,35 @@ export class CoupleJump extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw Error("INVALID");
+    if (cmd === "trail") {
+      if (seat !== this.navigator()) throw Error("NOT_YOUR_TURN");
+      if (
+        p?.attempt !== this.attempt ||
+        this.trail !== null ||
+        this.started.some((t) => t !== null) ||
+        this.charges.some((t) => t !== null)
+      )
+        throw Error("STALE");
+      if (
+        (p.choice !== "wide" && p.choice !== "gold") ||
+        (p.choice === "wide" && !this.planks)
+      )
+        throw Error("INVALID");
+      const wide = p.choice === "wide";
+      this.trail = p.choice;
+      if (wide) this.planks--;
+      this.platforms = this.platforms.map((platform) => {
+        const width = wide
+          ? platform.width + 24
+          : Math.floor(platform.width * 0.72);
+        const amplitude = wide ? platform.amplitude * 0.6 : platform.amplitude;
+        const x = wide
+          ? Math.max(118, platform.x - 15)
+          : Math.min(400 - width / 2 - amplitude, platform.x + 36);
+        return { ...platform, width, x, amplitude };
+      });
+      return true;
+    }
     if (this.options.mode === "relay" && seat !== this.step % 2)
       throw Error("NOT_YOUR_TURN");
     if (cmd === "press") {
@@ -142,6 +182,7 @@ export class CoupleJump extends BaseEngine {
       perfect = sync && landed && center;
     this.last = {
       landed,
+      trail: this.trail,
       center: landed && center,
       perfect,
       landings,
@@ -168,6 +209,12 @@ export class CoupleJump extends BaseEngine {
     this.combo = center ? this.combo + 1 : 0;
     this.bestChain = Math.max(this.combo, this.bestChain);
     this.points += perfect ? 4 : center ? 2 : 1;
+    if (this.trail === "gold") {
+      this.points += 3;
+      this.medals++;
+      this.planks = Math.min(3, this.planks + 1);
+      if (this.medals % 3 === 0) this.lives = Math.min(3, this.lives + 1);
+    }
     // Relay jumps are never "perfect" (that needs both players), so a
     // centred relay landing collects the heart instead.
     if ((sync ? perfect : center) && this.platforms[0].heart)
@@ -183,10 +230,11 @@ export class CoupleJump extends BaseEngine {
       `${stars ? "★".repeat(stars) : this.points + " 分"}`,
       [
         `${jumpLevels[this.level].name} · 一起跳过 ${this.step} 个平台`,
-        "下一段路，也要牵着你。",
+        "收集 " + this.medals + " 枚金章，剩余 " + this.planks + " 块加宽板。",
       ],
       {
         chain: this.bestChain,
+        medals: this.medals,
         score: this.points,
         steps: this.step,
         stars,

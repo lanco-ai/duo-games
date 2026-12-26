@@ -1,7 +1,9 @@
+import "./heartbeat-arc.css";
 import { localStore } from "../storage";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   chart,
+  padFor,
   grade,
   type TrackId,
   type RhythmDifficulty,
@@ -53,11 +55,12 @@ export default function Heartbeat(p: GameProps) {
       (d.own as [number, number][]).reduce((n, x) => n + x[1], 0),
     ),
     [muted, setMuted] = useState(localStore.getItem("duo.sound") === "off"),
+    events = useMemo(() => song.notes.filter((n) => n.crossing), [song]),
     chorusBars = useMemo(
       () =>
         new Set(
           song.notes
-            .filter((n) => n.sync)
+            .filter((n) => n.sync && !n.crossing)
             .map((n) => Math.floor(n.ms / (song.beat * 4))),
         ),
       [song],
@@ -207,7 +210,7 @@ export default function Heartbeat(p: GameProps) {
       .filter(
         (n) =>
           n.seats.includes(p.seat) &&
-          n.lane === lane &&
+          padFor(n, p.seat) === lane &&
           !judged.current.has(n.id) &&
           Math.abs(n.ms - time) <= 135,
       )
@@ -293,8 +296,9 @@ export default function Heartbeat(p: GameProps) {
         [light, deep] = LANE_COLORS[lane],
         flash = Math.max(0, 1 - (now - flashes.current[lane]) / 220);
       const lg = g.createLinearGradient(0, 0, 0, line);
-      lg.addColorStop(0, "rgba(255,255,255,0)");
-      lg.addColorStop(1, light + "66");
+      lg.addColorStop(0, "#110e3a44");
+      lg.addColorStop(0.5, "#1e19498c");
+      lg.addColorStop(1, "#241d46cd");
       g.fillStyle = lg;
       g.beginPath();
       g.moveTo(cx - 26, 0);
@@ -322,6 +326,21 @@ export default function Heartbeat(p: GameProps) {
       g.ellipse(cx, line, 36 + flash * 6, 10 + flash * 3, 0, 0, Math.PI * 2);
       g.fill();
     }
+    g.save();
+    for (let i = 0; i < 9; i++) {
+      const y = line - ((i - beatPhase + 9) % 9) * song.beat * 0.16;
+      if (y < 0) continue;
+      const width = 24 + (y / line) * 34;
+      for (const x of [90, 270]) {
+        g.fillStyle = "#ffffff44";
+        g.fillRect(x - width, y, width * 2, 1.4);
+        for (const side of [-1, 1]) {
+          g.fillStyle = "#ffe49a";
+          g.fillRect(x + side * (width + 4) - 2, y - 3, 4, 6);
+        }
+      }
+    }
+    g.restore();
     // The judgement line glows on every beat, gold during the chorus.
     g.save();
     g.shadowColor = chorus ? "#FFD23F" : "#FFFFFF";
@@ -331,13 +350,14 @@ export default function Heartbeat(p: GameProps) {
     g.restore();
     for (const note of song.notes) {
       if (!note.seats.includes(p.seat) || judged.current.has(note.id)) continue;
+      const lane = padFor(note, p.seat);
       const y =
-        held.current.get(note.lane)?.id === note.id
+        held.current.get(lane)?.id === note.id
           ? line
           : line - (note.ms - time) * 0.16;
       if (y < -30 || y > h) continue;
       const k = Math.max(0.55, Math.min(1, 0.55 + (y / line) * 0.45)),
-        x = note.lane * 180 + 90;
+        x = lane * 180 + 90;
       if (note.kind === "hold") {
         g.strokeStyle = "#fbd777";
         g.lineWidth = 16 * k;
@@ -351,14 +371,33 @@ export default function Heartbeat(p: GameProps) {
         g.font = "22px sans-serif";
         g.fillText(note.kind === "relay-head" ? "↗" : "↘", x, y - 18);
       }
-      if (note.sync) {
+      if (note.crossing) {
+        g.save();
+        g.translate(x, y);
+        g.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const t = (i * Math.PI) / 5 - Math.PI / 2,
+            r = (i % 2 ? 15 : 29) * k;
+          g.lineTo(Math.cos(t) * r, Math.sin(t) * r);
+        }
+        g.closePath();
+        g.shadowColor = "#ffd55d";
+        g.shadowBlur = 18;
+        g.fillStyle = "#ffe056";
+        g.fill();
+        g.lineWidth = 3;
+        g.strokeStyle = "#643259";
+        g.stroke();
+        heart(g, 0, 0, 8 * k, "#dd4264", "#8a3661");
+        g.restore();
+      } else if (note.sync) {
         g.save();
         g.shadowColor = "#FF4D6A";
         g.shadowBlur = 16;
         heart(g, x, y, 17 * k, "#FF4D6A", INK);
         g.restore();
       } else {
-        const [light, deep] = LANE_COLORS[note.lane];
+        const [light, deep] = LANE_COLORS[lane];
         g.fillStyle = deep;
         g.strokeStyle = INK;
         g.lineWidth = 2.5;
@@ -459,27 +498,46 @@ export default function Heartbeat(p: GameProps) {
         "#422e53",
       );
   });
+  const gateIdx = Math.max(
+    0,
+    events.filter((n) => n.ms <= progress * song.duration + 700).length - 1,
+  );
+  const chapter = ["初遇", "牵手", "合奏", "谢幕"][gateIdx];
   return (
-    <section class="extra-stage heartbeat-stage" data-testid="heartbeat-stage">
-      <div class="beat-venue">
-        <span>📍 {venues[d.track]?.name}</span>
+    <section
+      class="extra-stage heartbeat-stage arcbeat"
+      data-testid="heartbeat-stage"
+    >
+      <div class="arcbeat-panel">
+        <div>
+          <b>
+            {chapter} · {venues[d.track]?.name}
+          </b>
+          <strong>{score} 分</strong>
+        </div>
+        <div>
+          <span>
+            {song.bpm} BPM · 接力 {d.relays.length}
+          </span>
+          <div class="arcbeat-gates" aria-label="交叉星">
+            {events.map((n, i) => (
+              <i
+                data-lit={
+                  d.stars?.includes(i + 1)
+                    ? "on"
+                    : i === gateIdx
+                      ? "active"
+                      : ""
+                }
+              >
+                ★
+              </i>
+            ))}
+          </div>
+        </div>
         <div class="beat-progress" aria-label="曲目进度">
           <i style={{ width: progress * 100 + "%" }} />
         </div>
-      </div>
-      <div class="stage-score">
-        <span>
-          {song.name} · {song.bpm} BPM ·{" "}
-          {
-            (
-              { easy: "简单", normal: "普通", hard: "困难" } as Record<
-                string,
-                string
-              >
-            )[d.difficulty]
-          }
-        </span>
-        <b>{score} 分</b>
       </div>
       <div class={"rhythm-field " + (sync ? "in-sync" : "")}>
         <canvas
@@ -503,37 +561,59 @@ export default function Heartbeat(p: GameProps) {
           {sync ? "♥ 心跳同步！" : feedback}
         </div>
       </div>
-      <p class="game-status">
-        {p.now >= d.startAt + song.duration
-          ? "曲子结束啦，正在汇总两个人的节拍…"
-          : "点左右轨道；金色尾巴按住到结束，箭头音符交给 TA 接力。"}
-      </p>
-      <button
-        class="text-button light"
-        onClick={() => {
-          setMuted(!muted);
-          localStore.setItem("duo.sound", muted ? "on" : "off");
-          if (typeof AudioContext !== "undefined") unlockMusic();
-        }}
-      >
-        {muted ? "开启音乐" : "静音，只看画面"}
-      </button>
-      {typeof AudioContext !== "undefined" &&
-        audioContext()?.state !== "running" && (
+      <div class="arcbeat-pads">
+        {[0, 1].map((lane) => (
           <button
-            class="secondary"
-            onClick={() => {
-              const ctx = unlockMusic();
-              anchor.current =
-                ctx.currentTime +
-                (latest.current.view.data.startAt -
-                  latest.current.transport.now()) /
-                  1000;
+            class="arcbeat-pad"
+            aria-label={lane ? "右鼓" : "左鼓"}
+            disabled={p.disabled}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              pointers.current.set(e.pointerId, lane);
+              hit(lane, e.timeStamp);
             }}
+            onPointerUp={finishPointer}
+            onLostPointerCapture={finishPointer}
+            onPointerCancel={finishPointer}
           >
-            点一下开启声音
+            {lane ? "J  右鼓" : "F  左鼓"}
           </button>
-        )}
+        ))}
+      </div>
+      <p class="arcbeat-info">
+        {p.now >= d.startAt + song.duration
+          ? "正在汇总节拍…"
+          : "双星同时敲各自一侧 · 长条按住 · 箭头接力"}
+      </p>
+      <div class="arcbeat-sound">
+        <button
+          class="text-button light"
+          onClick={() => {
+            setMuted(!muted);
+            localStore.setItem("duo.sound", muted ? "on" : "off");
+            if (typeof AudioContext !== "undefined") unlockMusic();
+          }}
+        >
+          {muted ? "开启音乐" : "静音"}
+        </button>
+        {typeof AudioContext !== "undefined" &&
+          audioContext()?.state !== "running" && (
+            <button
+              class="secondary"
+              onClick={() => {
+                const ctx = unlockMusic();
+                anchor.current =
+                  ctx.currentTime +
+                  (latest.current.view.data.startAt -
+                    latest.current.transport.now()) /
+                    1000;
+              }}
+            >
+              启用声音
+            </button>
+          )}
+      </div>
     </section>
   );
 }

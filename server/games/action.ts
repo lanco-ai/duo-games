@@ -149,6 +149,7 @@ export class RedThread extends BaseEngine {
       [
         `收集 ${s.hearts} 颗爱心 · 掉落 ${s.deaths} 次`,
         `你们互相拉住了对方 ${s.rescues} 次`,
+        `结绳 ${s.knots} 次 · 护绳挡下了 ${s.saves} 次坠落`,
       ],
       {
         seconds: s.tick / 60,
@@ -156,6 +157,8 @@ export class RedThread extends BaseEngine {
         hearts: s.hearts,
         deaths: s.deaths,
         rescues: s.rescues,
+        knots: s.knots,
+        saves: s.saves,
       },
     );
   }
@@ -173,6 +176,10 @@ export class RedThread extends BaseEngine {
 }
 export class HeartBounce extends BaseEngine {
   hit: bounce.Hit;
+  hoops = 0;
+  link = 0;
+  bestLink = 0;
+  passing = false;
   owner: Seat = 0;
   paddles = [180, 180];
   lives = 3;
@@ -231,6 +238,9 @@ export class HeartBounce extends BaseEngine {
     return {
       seed: this.seed,
       star: this.star,
+      hoops: this.hoops,
+      link: this.link,
+      passing: this.passing,
       wideUntil: this.wideUntil,
       paused: this.paused,
       pausedTick: this.pausedTick,
@@ -255,6 +265,8 @@ export class HeartBounce extends BaseEngine {
     const owner = this.owner;
     this.lives--;
     this.combo = 0;
+    this.passing = false;
+    this.link = 0;
     this.star = null;
     this.owner = (1 - owner) as Seat;
     this.hit = bounce.serve(this.hit.n + 1, tick);
@@ -265,10 +277,12 @@ export class HeartBounce extends BaseEngine {
         "好好接住每一次心动",
         this.best + " 连击",
         [
-          `总分 ${this.score} · 玩家 ${this.counts[0] >= this.counts[1] ? 1 : 2} 接得最多`,
+          `总分 ${this.score} · 穿环接力 ${this.hoops} 次 · 最长 ${this.bestLink} 连环 · 玩家 ${this.counts[0] >= this.counts[1] ? 1 : 2} 接得最多`,
         ],
         {
           score: this.score,
+          hoops: this.hoops,
+          bestLink: this.bestLink,
           stars:
             this.best >= 50 ? 3 : this.best >= 25 ? 2 : this.best >= 10 ? 1 : 0,
           best: this.best,
@@ -300,6 +314,19 @@ export class HeartBounce extends BaseEngine {
         this.paddleWidth(this.startAt + (tick / 60) * 1000),
       );
       if (!next) throw new Error("INVALID");
+      if (this.passing) {
+        this.hoops++;
+        this.link++;
+        this.bestLink = Math.max(this.bestLink, this.link);
+        this.score += Math.min(3, this.link) * 8;
+      } else this.link = 0;
+      const hoop = bounce.hoopFor(
+        this.hit,
+        this.combo,
+        this.seed,
+        this.paddleWidth(this.startAt + (tick / 60) * 1000),
+      );
+      this.passing = bounce.throughHoop(next, hoop);
       this.combo++;
       this.best = Math.max(this.best, this.combo);
       this.score += this.combo + (this.combo % 5 === 0 ? 5 : 0);

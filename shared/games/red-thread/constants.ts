@@ -37,6 +37,11 @@ export const STATE = {
   DOORS: 11,
   RNG: 12,
   HEIGHT_ORIGIN: 13,
+  WEAVE: 14,
+  KNOTS: 15,
+  NEXT_KNOT: 16,
+  GUARD: 17,
+  SAVES: 18,
 } as const;
 export const PLAYER_BASE = 32;
 export const PLAYER_STRIDE = 16;

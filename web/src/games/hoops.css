@@ -1,0 +1,37 @@
+.bounce-game.hoops {
+  gap: 6px;
+  align-items: center;
+}
+.hoops .bounce-stage {
+  min-width: 0;
+  width: min(100%, calc((100svh - 291px) * 0.5625));
+}
+.hoops .bounce-top,
+.hoops .bounce-route {
+  width: 100%;
+  margin: 0;
+}
+.hoops .hoops-cue {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fff4dc;
+  border: 1px solid #feeac9;
+  border-radius: 12px;
+  background: #332843;
+  padding: 8px 12px;
+  font-size: 13px;
+  width: 100%;
+  margin-top: 3px;
+}
+.hoops .hoops-cue b {
+  color: #ffe081;
+}
+@media (max-height: 745px) {
+  .hoops .bounce-route {
+    display: none;
+  }
+  .hoops .bounce-stage {
+    width: min(100%, calc((100svh - 228px) * 0.5625));
+  }
+}

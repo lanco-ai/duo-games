@@ -1,0 +1,62 @@
+.red-game.knotted {
+  gap: 6px;
+}
+.knotted .game-mini-stats span {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+.knotted .knot-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #264951;
+  color: #fdfee7;
+  font-size: 12px;
+  border-radius: 14px;
+  padding: 8px 12px;
+}
+.knotted .knot-route b {
+  color: #ffde84;
+}
+.knotted .action-controls {
+  background: linear-gradient(transparent, #142429d0);
+  padding: 12px 10px 15px;
+}
+.knotted .action-controls .pad {
+  gap: 8px;
+}
+.knotted .pad-button {
+  height: clamp(46px, 15vw, 68px);
+  width: clamp(46px, 15vw, 68px);
+  border: 2px solid #ffeebf;
+}
+.knotted .pad-button.move {
+  background: #1b716b;
+  box-shadow:
+    0 4px #14393d,
+    inset 0 -4px #114e4f;
+  border-radius: 19px;
+}
+.knotted .pad-button.grab {
+  background: #9c3956;
+  box-shadow:
+    0 4px #5b2642,
+    inset 0 -4px #793148;
+  border-radius: 22px;
+}
+.knotted .pad-button.jump {
+  width: clamp(54px, 19vw, 76px);
+  height: clamp(54px, 19vw, 76px);
+  background: #ec7638;
+  box-shadow:
+    0 4px #793e32,
+    inset 0 -4px #bc5639;
+}
+@media (max-height: 720px) {
+  .knotted .keyboard-help {
+    display: none;
+  }
+  .knotted .red-stage {
+    min-height: 270px;
+  }
+}

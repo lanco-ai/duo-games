@@ -13,18 +13,38 @@ function fill(g: G, h: number, stops: string[]) {
   g.fillStyle = s;
 }
 function rooftop(g: G, w: number, h: number, now: number) {
-  fill(g, h, ["#6f6fd8", "#ff9cc2", "#ffd59e"]);
+  fill(g, h, ["#292775", "#af5ba0", "#ff966e", "#ffce87"]);
   g.fillRect(0, 0, w, h);
-  g.fillStyle = "#ff8a5b";
+  stars(g, w, 134, now);
+  g.save();
+  g.fillStyle = "#ffda7f";
+  g.shadowBlur = 36;
+  g.shadowColor = "#ff796a";
   g.beginPath();
-  g.arc(w / 2, 300, 54, Math.PI, 0);
+  g.arc(w / 2, 222, 69, 0, Math.PI * 2);
   g.fill();
+  g.restore();
+  for (let j = 0; j < 6; j++) {
+    g.fillStyle = "#f8937e";
+    g.fillRect(w / 2 - 69, 226 + j * 12, 138, 2 + j);
+  }
   // Distant town.
   g.fillStyle = "rgba(90,60,120,.45)";
   for (let i = 0; i < 9; i++) {
     const bw = 30 + ((i * 17) % 20),
       bh = 40 + ((i * 29) % 50);
+    g.fillStyle = "#523969";
     g.fillRect(i * 42 - 6, 300 - bh, bw, bh);
+    if (i % 3 === 1) {
+      g.fillRect(i * 42, 279 - bh, 3, 22);
+      g.fillStyle = "#ffbf92";
+      g.fillRect(i * 42 - 1, 276 - bh, 5, 5);
+    }
+    for (let y = 0; y < bh - 8; y += 10)
+      for (let x = 0; x < bw - 8; x += 8) {
+        g.fillStyle = (x + y + i) % 3 === 0 ? "#ffdf93" : "#775582";
+        g.fillRect(i * 42 + x - 2, 306 - bh + y, 4, 5);
+      }
   }
   // Railing.
   g.strokeStyle = "rgba(60,50,70,.55)";

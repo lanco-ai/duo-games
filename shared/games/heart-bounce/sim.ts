@@ -106,12 +106,17 @@ export function makeHit(
   if (!canHit(previous, tick, centrePixels, width)) return null;
   const ball = ballAt(previous, tick),
     offset = ball.x - paddleX(centrePixels, width) * Q;
+  // A dead-centre bump still sends a pass rather than looping unattended.
+  const push =
+    Math.abs(offset) < Q * 3
+      ? ((seed + previous.n) % 2 ? 1 : -1) * Math.floor(Q * 1.6)
+      : Math.floor((offset * 5) / 32);
   return {
     n: previous.n + 1,
     tick,
     x: ball.x,
     y: (PADDLE_Y - RADIUS) * Q,
-    vx: Math.max(-MAX_VX, Math.min(MAX_VX, Math.floor((offset * 5) / 32))),
+    vx: Math.max(-MAX_VX, Math.min(MAX_VX, push)),
     vy: -launchSpeed(combo),
     wind: windFor(seed, previous.n + 1, combo),
   };
@@ -180,4 +185,36 @@ export function validateHit(
     candidate.vy === -launchSpeed(combo) &&
     (candidate.wind || 0) === windFor(seed, candidate.n, combo)
   );
+}
+// The next receiver cashes in a hoop only after catching the pass.
+export function hoopFor(
+  hit: Hit,
+  combo: number,
+  seed: number,
+  width = PADDLE_WIDTH,
+) {
+  const tick = paddleTick(hit),
+    x = ballAt(hit, tick).x / Q;
+  const direction = x < 117 ? -1 : x > 243 ? 1 : (seed + hit.n) % 2 ? 1 : -1;
+  const tilt = direction * (18 + ((hit.n * 7 + seed) % 13));
+  const shot = makeHit(
+    hit,
+    tick,
+    paddleX(x + tilt, width),
+    combo + 1,
+    seed,
+    width,
+  )!;
+  const peak = Math.ceil(-shot.vy / GRAVITY),
+    where = simulate(shot, peak);
+  return {
+    x: where.x / Q,
+    y: where.y / Q,
+    r: combo >= 50 ? 15 : combo >= 30 ? 18 : combo >= 10 ? 21 : 24,
+    peak,
+  };
+}
+export function throughHoop(shot: Hit, hoop: ReturnType<typeof hoopFor>) {
+  const pt = simulate(shot, hoop.peak);
+  return Math.abs(pt.x / Q - hoop.x) <= hoop.r;
 }
