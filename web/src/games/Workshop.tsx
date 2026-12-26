@@ -2,6 +2,8 @@ import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { Block, MiniView, Cell } from "../../../shared/mini/kit";
 import "./workshop.css";
+import "./fieldwork.css";
+import { Radio } from "./Radio";
 import { PipeBoard, ArrowBoard } from "./FlowBoards";
 import { WildCards, TravelSlider } from "./PhotoTables";
 
@@ -126,29 +128,15 @@ export default function Workshop(props: Props) {
           </>
         );
       }
-      case "m-wavelength": {
-        const clue = grid?.title?.match(/[0-9]+/)?.[0];
-        return (
-          <>
-            {text && <b class="wk-clue">{text}</b>}
-            <div class="wk-poles">
-              <b>{pair?.left}</b>
-              <b>{pair?.right}</b>
-            </div>
-            <Dial
-              low={0}
-              high={100}
-              label="锁定刻度"
-              off={off}
-              act={act}
-              command={input?.cmd === "guess" ? "guess" : undefined}
-              target={clue ? +clue : undefined}
-            />
-            {input?.cmd === "clue" && remain("input")}
+      case "m-wavelength":
+        return v.radio ? (
+          <Radio v={v} off={off} act={act}>
+            {input && input.cmd !== "guess" && remain("input")}
             {remain("log")}
-          </>
+          </Radio>
+        ) : (
+          remain("log")
         );
-      }
       case "m-hotpotato":
         return (
           <>
@@ -170,21 +158,50 @@ export default function Workshop(props: Props) {
             act={act}
           />
         );
-      case "m-hanzi":
+      case "m-hanzi": {
+        const ink = v.ink!;
         return (
-          <>
-            <div class="wk-caption">
-              <b>
-                {n <= 2 ? "热身" : n <= 5 ? "进阶" : "决胜"} · 第 {n} 轮
-              </b>
-              <span>
-                {grid.cols} × {grid.cols}
-              </span>
+          <div class="ink-scroll" data-print={ink.need}>
+            <div class="ink-title">
+              <span>第 {n} 轮</span>
+              <b>{["", "独印", "双生", "三重影"][ink.need]}</b>
+              <button
+                aria-pressed={!!mode}
+                onClick={() => setMode(mode ? 0 : 1)}
+              >
+                {mode ? "收起田字格" : "田字格"}
+              </button>
             </div>
-            {board(grid, (c, i) => cell(grid, c, i, c.t))}
+            <div class="ink-race">
+              {[ink.found.length, ink.rival].map((count, j) => (
+                <div>
+                  {j ? "TA" : "我"}{" "}
+                  {range(ink.need).map((i) => (
+                    <i class={count > i ? "stamped" : ""}>印</i>
+                  ))}
+                </div>
+              ))}
+            </div>
+            {board(grid, (c, i) =>
+              cell(
+                grid,
+                c,
+                i,
+                c.t,
+                (mode ? "guide " : "") +
+                  (ink.found.includes(i)
+                    ? "stamp"
+                    : i === ink.miss
+                      ? "miss"
+                      : ""),
+                () => tap(grid, i),
+                coord(i, grid.cols) + " " + c.t,
+              ),
+            )}
             {remain("text")}
-          </>
+          </div>
         );
+      }
       case "m-bomb": {
         if (seat === 1) {
           const books = v.blocks.filter(
@@ -463,7 +480,10 @@ export default function Workshop(props: Props) {
       case "m-pipes":
         return <PipeBoard grid={grid} v={v} seat={seat} act={act} off={off} />;
       case "m-blockduo": {
-        const piece = boards[1];
+        const piece = boards[1],
+          cargo = v.cargo!;
+        const phase = cargo.round < 7 ? 0 : cargo.round < 15 ? 1 : 2;
+        const bonus = [2, 4, 8][phase];
         const picked = chosen >= 0 && grid.cells[chosen]?.on;
         const cover =
           piece && picked
@@ -480,31 +500,84 @@ export default function Workshop(props: Props) {
             range(8).every((j) => full(i - (i % 8) + j)));
         return (
           <>
-            {board(grid, (c, i) =>
-              cell(
-                grid,
-                c,
-                i,
-                "",
-                (c.k || "") +
-                  (c.on ? " legal" : "") +
-                  (cover.includes(i) ? " projected" : "") +
-                  (clear(i) ? " burn" : ""),
-                () => (chosen === i ? tap(grid, i) : pick(i)),
-              ),
-            )}
-            <div class="wk-pieces">
+            <div class="cargo-title">
+              <b>
+                {["星尘港", "双子星", "孤星带"][phase]} · 第 {cargo.round} 手
+              </b>
+              <span>每星 +{bonus} · 接力 +3 / +2</span>
+            </div>
+            <div class="cargo-field" data-space={phase}>
+              {board(grid, (c, i) =>
+                cell(
+                  grid,
+                  c,
+                  i,
+                  cargo.stars.includes(i) ? (
+                    <svg class="cargo-star" viewBox="0 0 32 32">
+                      <path
+                        fill="#ffe479"
+                        stroke="#ff8b40"
+                        stroke-width="2"
+                        d="M16 2L20 11L30 13L23 20L25 30L16 25L7 30L9 20L2 13L12 11Z"
+                      />
+                    </svg>
+                  ) : null,
+                  (c.k || "") +
+                    (c.on ? " legal" : "") +
+                    (cover.includes(i) ? " projected" : "") +
+                    (clear(i) ? " burn" : ""),
+                  () => (chosen === i ? tap(grid, i) : pick(i)),
+                ),
+              )}
+            </div>
+            <div class="cargo-offer">
               {v.blocks
                 .find((b) => b.b === "choices")
-                ?.items.map((it) => (
-                  <button
-                    disabled={off || !it.on}
-                    aria-pressed={!!it.hl}
-                    onClick={() => send("pick", { v: it.v })}
-                  >
-                    {it.t}
-                  </button>
-                ))}
+                ?.items.map((it, j) => {
+                  const shape = cargo.shapes[j];
+                  return (
+                    <div>
+                      <button
+                        disabled={off || !it.on}
+                        aria-pressed={!!it.hl}
+                        onClick={() => send("pick", { v: j })}
+                      >
+                        <svg viewBox="-1 -1 44 44">
+                          {shape.map(([r, c]) => (
+                            <rect
+                              x={
+                                c * 10 +
+                                16 -
+                                Math.max(...shape.map((p) => p[1])) * 5
+                              }
+                              y={
+                                r * 10 +
+                                16 -
+                                Math.max(...shape.map((p) => p[0])) * 5
+                              }
+                              width="9"
+                              height="9"
+                              rx="2"
+                              fill={it.hl ? "#ffdc71" : "#61d4cf"}
+                              stroke="#18435e"
+                            />
+                          ))}
+                        </svg>
+                        {cargo.loan && j === 2 ? "接力 · " : ""}
+                        {it.t}
+                      </button>
+                      {v.turn === seat && (
+                        <button
+                          aria-pressed={cargo.carry === j}
+                          disabled={off || it.hl}
+                          onClick={() => send("pass", { v: j })}
+                        >
+                          {cargo.carry === j ? "留给 TA ✓" : "传给 TA"}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
             </div>
             {piece && (
               <div class="wk-row">

@@ -22,6 +22,8 @@ export interface Slab {
   by: number;
 }
 interface ST extends MiniState {
+  beacon: "ready" | "lit" | "miss";
+  links: number;
   assists: [boolean,boolean];
   slabs: Slab[];
   turn: Seat;
@@ -38,6 +40,15 @@ export function stOffset(n: number, t: number) {
     ph = (((t % per) + per) % per) / per;
   return ph < 0.5 ? -ST_RANGE + 4 * ST_RANGE * ph : 3 * ST_RANGE - 4 * ST_RANGE * ph;
 }
+// Both the pilot's sight and the server use the same continuous track.
+// The offset vanishes at every quarter period, even on the gusty route.
+export function stTrack(n:number,t:number) {
+  const phase = t / stPeriod(n) * 2 * Math.PI;
+  const sway = n < 5 ? 0 : (n < 9 ? 11 : 15) * Math.sin(phase * 2);
+  const offset = stOffset(n,t) + sway;
+  return n >= 9 && n%3 === 0 ? -offset : offset;
+}
+export const stWindow = (n:number) => n<5?32:n<9?24:18;
 const stOver = (s: ST) => s.loser !== null || s.slabs.length > ST_MAX;
 export const stack: MiniDef<ST> = {
   id: "m-stack",
@@ -45,6 +56,7 @@ export const stack: MiniDef<ST> = {
   init(seed) {
     return {
       r: seed,
+      beacon:"ready", links:0,
       assists: [true,true],
       slabs: [{ x: 0, z: 0, w: ST_BASE, d: ST_BASE, by: -1 }],
       turn: (seed % 2) as Seat,
@@ -65,9 +77,9 @@ export const stack: MiniDef<ST> = {
           : s.loser === seat
             ? "你这块没叠上…"
             : "TA 这块没叠上！"
-        : mine
-          ? "看准了点「放下」，和下面那层对得越齐越好"
-          : "TA 在放，看着它…",
+        : s.beacon==="lit" ? "航标已亮 · 本层有磁吸保护，接住双方得分"
+        : mine ? "指针进中心放下，每 4 层扩建一次"
+        : s.beacon==="ready" ? "指针进金区时点亮航标，帮 TA 稳落" : "偏离航线，下一层再试",
       turn: over ? null : s.turn,
       score: s.score,
       scoreLabel: "叠上的层数（对齐 +2）",
@@ -75,9 +87,9 @@ export const stack: MiniDef<ST> = {
         {
           b: "arena",
           kind: "stack",
-          cmds: ["drop"],
+          cmds: ["drop","signal"],
           data: {
-            n: s.slabs.length, assist:s.assists[seat],
+            n: s.slabs.length, beacon:s.beacon, links:s.links, assist:s.assists[seat],
             slabs: s.slabs.slice(-16),
             turn: s.turn,
             since: s.since,
@@ -91,18 +103,24 @@ export const stack: MiniDef<ST> = {
     };
   },
   act(s, seat, cmd, p, now) {
-    if (stOver(s) || cmd !== "drop" || s.since === null) bad();
-    if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if (stOver(s) || s.since === null || (p?.level !== undefined && p.level!==s.slabs.length)) bad();
     const es = now - (s.since as number);
     if (es < -300) bad();
     // The screen says how long it watched the slab move; trust it within
     // the time a message takes to arrive.
     const t = Math.max(0, clamp(Number(p?.t) || 0, es - 700, es + 100));
-    const n = s.slabs.length,
-      top = s.slabs[n - 1],
+    const n = s.slabs.length;
+    if(cmd==="signal"){
+      if (seat===s.turn || s.beacon!=="ready" || p?.level!==n) bad();
+      s.beacon=Math.abs(stTrack(n,t))<=stWindow(n)?"lit":"miss";
+      return;
+    }
+    if(cmd!=="drop")bad();
+    if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    const top = s.slabs[n - 1],
       ax = n % 2,
-      raw = stOffset(n, t),
-      off=p?.steady===true&&s.assists[seat]?raw*.45:raw,
+      raw = stTrack(n, t),
+      off=raw*(p?.steady===true?.45:1)*(s.beacon==="lit"?.55:1),
       size = ax === 0 ? top.w : top.d;
     if(p?.steady===true){
       if(!s.assists[seat]) bad();
@@ -128,6 +146,18 @@ export const stack: MiniDef<ST> = {
       s.score[seat]++;
       s.last = `${who(seat)}切掉了 ${Math.round(left)}，还剩 ${Math.round(cut)}`;
     }
+    if(s.beacon==="lit"){
+      s.links++;
+      s.score[other(seat)]++;
+      s.last += " · 领航 +1";
+    }
+    s.beacon="ready";
+    if(n%4===0){
+      // Rebuild around the actual cut centre so the next drop stays aligned.
+      const dw=Math.min(14,ST_BASE-slab.w),dd=Math.min(14,ST_BASE-slab.d);
+      slab={...slab,w:slab.w+dw,d:slab.d+dd,x:slab.x-dw/2,z:slab.z-dd/2};
+      s.last="扩建平台 · 两侧加宽，进入下一航段";
+    }
     s.slabs.push(slab);
     s.turn = other(seat);
     s.since = now;
@@ -147,7 +177,7 @@ export const stack: MiniDef<ST> = {
   },
   end: (s) =>
     stOver(s)
-      ? winner("叠叠高", s.loser === null ? lead(s.score) : other(s.loser), s.score, [`塔高 ${s.slabs.length - 1} 层`])
+      ? winner("叠叠高", s.loser === null ? lead(s.score) : other(s.loser), s.score, [`塔高 ${s.slabs.length - 1} 层 · 成功领航 ${s.links} 次`])
       : null,
   bot(s, seat) {
     if (stOver(s) || s.fresh || s.since === null || s.turn !== seat) return null;
@@ -295,6 +325,9 @@ export interface Tile {
 /** Tiles are 2 units wide; one on a higher layer that overlaps covers it. */
 export const tlCovers = (a: Tile, b: Tile) => b.z > a.z && Math.abs(b.x - a.x) < 2 && Math.abs(b.y - a.y) < 2;
 interface TL extends MiniState {
+  order:number;
+  deliveries:[number,number];
+  hooks:[number,number];
   mix:[boolean,boolean];
   faces: [number[],number[]];
   tiles: Tile[];
@@ -303,7 +336,7 @@ interface TL extends MiniState {
   undo: [boolean, boolean];
   lost: Seat | null;
 }
-export function tlLayout(s: MiniState): Tile[] {
+export function tlLayout(s: MiniState, path?:number[]): Tile[] {
   const spots: Omit<Tile, "k">[] = [];
   const layer = (n: number, off: number, z: number) => {
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) spots.push({ x: off + 2 * j, y: off + 2 * i, z });
@@ -315,23 +348,38 @@ export function tlLayout(s: MiniState): Tile[] {
   // 54 spots; keep 48 so every kind comes in two triples.
   const keep = shuffle(s, spots.slice(0, 25).map((_, i) => i)).slice(0, 19);
   const used = [...keep.map((i) => spots[i]), ...spots.slice(25)];
-  const kinds = shuffle(
-    s,
-    TILE_KINDS.flatMap((_, k) => Array(6).fill(k) as number[]),
-  );
-  return used.map((t, i) => ({ ...t, k: kinds[i] }));
+  // Deal in a legal uncovering order. The first dock intertwines two
+  // triples, then three. At most six slots fill before the next clear.
+  const deck=used.map(t=>({...t,k:-1}));
+  const groups=shuffle(s,TILE_KINDS.flatMap((_,k)=>[k,k]));
+  for (const width of [2,2,3,3,3,3]) {
+    const batch=groups.splice(0,width);
+    const cards=shuffle(s,batch.flatMap(k=>[k,k,k]));
+    for (const k of cards) {
+      const free=deck.filter(t=>t.k<0&&!deck.some(b=>b.k<0&&tlCovers(t,b)));
+      const tile=pick(s,free); tile.k=k; path?.push(deck.indexOf(tile));
+    }
+  }
+  return deck;
 }
 const tlFree = (s: TL, seat: Seat, i: number) =>
   !s.gone[seat][i] && !s.tiles.some((b, j) => !s.gone[seat][j] && tlCovers(s.tiles[i], b));
 const tlLeft = (s: TL, seat: Seat) => s.gone[seat].filter((g) => !g).length + s.tray[seat].length;
 const tlWon = (s: TL): Seat | null => ([0, 1] as Seat[]).find((q) => tlLeft(s, q) === 0) ?? null;
 const tlOver = (s: TL) => s.lost !== null || tlWon(s) !== null;
+const tlStage=(s:TL,q:Seat)=>tlLeft(s,q)>36?1:tlLeft(s,q)>18?2:3;
+function tlHook(s:TL,q:Seat,i:number) {
+  const k=s.faces[q][i];
+  return s.hooks[q]>0 && !s.gone[q][i] && s.tray[q].filter(j=>s.faces[q][j]===k).length >= (tlStage(s,q)===3?1:2);
+}
 export const tiles: MiniDef<TL> = {
   id: "m-tiles",
   init(seed) {
     const s = { r: seed } as TL;
     s.tiles = tlLayout(s);
     s.faces=[s.tiles.map(t=>t.k),s.tiles.map(t=>t.k)];
+    s.order=s.tiles.at(-1)!.k;
+    s.hooks=[1,1];s.deliveries=[0,0];
     s.mix=[true,true];
     s.gone = [s.tiles.map(() => false), s.tiles.map(() => false)];
     s.tray = [[], []];
@@ -351,7 +399,7 @@ export const tiles: MiniDef<TL> = {
           : tlWon(s) === seat
             ? "你先清空了！"
             : "TA 先清空了"
-        : `点没被压住的牌放进下面的槽，三个一样就消掉。TA 还剩 ${left} 张`,
+        : `凑三张消除 · 抢到订单补一钩 · TA 剩 ${left} 张`,
       turn: null,
       score: [s.tiles.length - tlLeft(s, 0), s.tiles.length - tlLeft(s, 1)],
       scoreLabel: `消掉的牌（共 ${s.tiles.length} 张）`,
@@ -359,15 +407,18 @@ export const tiles: MiniDef<TL> = {
         {
           b: "arena",
           kind: "tiles",
-          cmds: ["pick", "undo","mix"],
+          cmds: ["pick", "undo","mix","hook"],
           data: {
             tiles: s.tiles.map((t, i) => ({
               ...t,
               k:s.faces[seat][i],
               gone: s.gone[seat][i],
               free: !over && tlFree(s, seat, i),
+              hook: !over && tlHook(s,seat,i),
             })),
             kinds: TILE_KINDS,
+            stage:tlStage(s,seat), order:s.order, hooks:s.hooks[seat],
+            orders:[s.deliveries[seat],s.deliveries[other(seat)]],
             mix:s.mix[seat],
             tray: s.tray[seat].map((i) => s.faces[seat][i]),
             size: TRAY,
@@ -396,20 +447,34 @@ export const tiles: MiniDef<TL> = {
       s.undo[seat] = false;
       return;
     }
-    if (cmd !== "pick") bad();
+    if (cmd !== "pick" && cmd!=="hook") bad();
     const i = idx(p?.i, s.tiles.length);
-    if (!tlFree(s, seat, i) || tray.length >= TRAY) bad();
+    if (tray.length >= TRAY || (cmd==="hook"?!tlHook(s,seat,i):!tlFree(s,seat,i))) bad();
+    if(cmd==="hook")s.hooks[seat]--;
+    const stage=tlStage(s,seat);
     s.gone[seat][i] = true;
     tray.push(i);
     const k = s.faces[seat][i],
       same = tray.filter((j) => s.faces[seat][j] === k);
-    if (same.length >= 3) s.tray[seat] = tray.filter((j) => s.faces[seat][j] !== k);
+    if (same.length >= 3) {
+      s.tray[seat] = tray.filter((j) => s.faces[seat][j] !== k);
+      if (stage!==tlStage(s,seat))s.hooks[seat]++;
+      if(k===s.order) {
+        s.deliveries[seat]++;
+        s.hooks[seat]++;
+        const available=(q:Seat)=>new Set(s.faces[q].filter((_,j)=>!s.gone[q][j]));
+        const a=available(0),b=available(1);
+        const options=[...a].filter(x=>x!==k&&b.has(x));
+        const any=[...new Set([...a,...b])];
+        if(any.length)s.order=pick(s,options.length?options:any);
+      }
+    }
     else if (tray.length >= TRAY) s.lost = seat;
   },
   end(s) {
     if (!tlOver(s)) return null;
     const w = s.lost !== null ? other(s.lost) : tlWon(s)!;
-    return winner("叠了个叠", w, null, [`剩下 ${tlLeft(s, 0)} / ${tlLeft(s, 1)} 张`]);
+    return winner("叠了个叠", w, null, [`剩下 ${tlLeft(s, 0)} / ${tlLeft(s, 1)} 张`,`交单 ${s.deliveries.join(" / ")} 次`]);
   },
   bot(s, seat) {
     if (tlOver(s)) return null;

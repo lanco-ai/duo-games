@@ -92,6 +92,10 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
+  ink?:{need:number;found:number[];rival:number;miss:number};
+  cargo?:{round:number;stars:number[];loan:boolean;shapes:number[][][];carry:number};
+  flock?:{wave:number;waiting:number[];chains:number;remaining:number};
+  radio?:{trial:number|null; echo:string|null; chances:number; band:number; limit:number};
   scene?: number;
   scan?:number;
   probe?:number;
