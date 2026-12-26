@@ -224,6 +224,14 @@ export class MyEyes extends BaseEngine {
   trail: number[] = [];
   safeUntil = 0;
   ghostStep = -1;
+  lamps: number[] = [];
+  lantern = -1;
+  fuse = 0;
+  ward = false;
+  get reach() {
+    return this.round < 2 ? 5 : this.round < 4 ? 4 : 3;
+  }
+
   constructor(
     run: string,
     o: GameOptions,
@@ -249,6 +257,11 @@ export class MyEyes extends BaseEngine {
   scare(now: number) {
     if (now < this.safeUntil || this.stage !== "walking") return false;
     if (!this.ghostCells(now).includes(this.pos)) return false;
+    if (this.ward) {
+      this.ward = false;
+      this.safeUntil = now + 1800;
+      return false;
+    }
     const back = this.trail.splice(Math.max(0, this.trail.length - 3));
     this.pos = back[0] ?? this.maze.start;
     this.scares++;
@@ -289,6 +302,11 @@ export class MyEyes extends BaseEngine {
       falls: this.falls,
       scares: this.scares,
       lights: this.lights,
+      lamps: this.lamps,
+      lantern: this.lantern,
+      fuse: this.fuse,
+      reach: this.reach,
+      ward: this.ward,
       routeUsed: this.routeUsed,
       route: this.route && now < this.route.until ? this.route : null,
       lastMove: this.lastMove,
@@ -375,6 +393,10 @@ export class MyEyes extends BaseEngine {
       this.safeUntil = 0;
       this.ghostStep = -1;
       this.lights = 3;
+      this.lamps = [];
+      this.lantern = -1;
+      this.fuse = 0;
+      this.ward = false;
       this.lastMove = -1;
       this.roundStart = now;
       this.light = null;
@@ -397,6 +419,18 @@ export class MyEyes extends BaseEngine {
         y = Math.floor(this.pos / m.w) + dy,
         next = y * m.w + x;
       this.lastMove = n;
+      if (this.lantern >= 0) {
+        this.fuse--;
+        if (this.lantern === next) {
+          this.lamps.push(next);
+          this.lantern = -1;
+          this.fuse = 0;
+          this.lights = Math.min(3, this.lights + 1);
+          this.ward = true;
+          for (const step of [-1, 1, -m.w, m.w])
+            if (m.grid[next + step]) this.walls.add(next + step);
+        } else if (!this.fuse) this.lantern = -1;
+      }
       let bump = false,
         trap = false,
         heart = false,
@@ -529,6 +563,17 @@ export class MyEyes extends BaseEngine {
       if (!this.lights) throw new Error("INVALID");
       const cell = integer(p.cell, 0, m.grid.length - 1);
       this.lights--;
+      if (
+        !m.grid[cell] &&
+        this.pos !== cell &&
+        !this.lamps.includes(cell) &&
+        !this.seen.has(cell) &&
+        cell !== m.door &&
+        !m.traps.includes(cell)
+      ) {
+        this.lantern = cell;
+        this.fuse = this.reach;
+      }
       this.light = { cell, until: now + 3000 };
       return true;
     }

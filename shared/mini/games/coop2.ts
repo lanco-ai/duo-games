@@ -672,7 +672,7 @@ export const meld: MiniDef<ML> = {
 
 // ---------- 合作数织 ----------
 interface NGS extends MiniState {
-  erased:number;pic:boolean[];fill:boolean[];ink:number[];moves:number;round:number;pattern:number; 
+  erased:number;pic:boolean[];fill:boolean[];ink:number[];moves:number;round:number;pattern:number;
 }
 const motifs=[
  [["01110","11011","11111","01110","00100"],["10001","11111","10101","11111","01110"]],

@@ -20,6 +20,22 @@ export class HideSeek extends BaseEngine {
   deadUsed = false;
   deadActive = false;
   hint = "";
+  watch = -1;
+  alarm = false;
+  vent = false;
+  get range() {
+    return this.round < 2 ? 0 : this.round === 2 ? 1 : 2;
+  }
+  targets() {
+    if (!this.range || this.vent || this.hiding === null) return [];
+    const here = this.map.spots[this.hiding].room;
+    return this.map.rooms.flatMap((_, i) =>
+      i !== here &&
+      (this.range === 2 || this.map.rooms[here].adjacent.includes(i))
+        ? [i]
+        : [],
+    );
+  }
   sound: { room: number; at: number } | null = null;
   scores = [0, 0];
   lastRound: {
@@ -60,6 +76,9 @@ export class HideSeek extends BaseEngine {
     return {
       level: this.level,
       mapName: this.map.name,
+      ...(seat === this.seeker
+        ? { watch: this.watch, alarm: this.alarm }
+        : { tunnels: this.targets() }),
       round: this.round,
       phase: this.phase,
       hider: this.hider,
@@ -99,6 +118,12 @@ export class HideSeek extends BaseEngine {
       this.next(now);
       return true;
     }
+    if (cmd === "watch") {
+      if (this.phase !== "hide" || seat !== this.seeker)
+        throw Error("NOT_YOUR_TURN");
+      this.watch = integer(p?.room, 0, this.map.rooms.length - 1);
+      return true;
+    }
     if (cmd === "hide") {
       if (this.phase !== "hide" || seat !== this.hider)
         throw Error("NOT_YOUR_TURN");
@@ -129,11 +154,34 @@ export class HideSeek extends BaseEngine {
         ],
         this.seed + this.round * 101,
       );
+      this.alarm = this.watch === this.map.spots[id].room;
       this.phase = "seek";
       this.deadline = now + 60000;
       return true;
     }
     if (this.phase !== "seek") throw Error("INVALID");
+    if (cmd === "vent") {
+      const room = integer(p?.room, 0, 3);
+      if (
+        seat !== this.hider ||
+        this.moves >= 2 ||
+        !this.targets().includes(room)
+      )
+        throw Error("INVALID");
+      const target = shuffled(
+        this.map.spots.filter(
+          (s) => s.room === room && !this.decoys.includes(s.id),
+        ),
+        this.seed + this.moves + this.round,
+      )[0];
+      if (!target) throw Error("INVALID");
+      this.sound = { room: this.map.spots[this.hiding!].room, at: now };
+      this.vent = true;
+      this.moves++;
+      this.hiding = target.id;
+      if (room === this.watch) this.alarm = true;
+      return true;
+    }
     if (cmd === "move") {
       if (seat !== this.hider || this.moves >= 2) throw Error("NOT_YOUR_TURN");
       const id = integer(p?.id, 0, this.map.spots.length - 1),
@@ -301,6 +349,9 @@ export class HideSeek extends BaseEngine {
     }
     this.round++;
     this.phase = "hide";
+    this.watch = -1;
+    this.alarm = false;
+    this.vent = false;
     this.hiding = null;
     this.decoys = [];
     this.suspicious = [];
