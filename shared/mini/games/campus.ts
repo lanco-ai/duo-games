@@ -2,7 +2,7 @@
 // at each landmark on today's list. A photo counts when both of you stand
 // at the spot at the same time.
 import type { Seat } from "../../protocol";
-import { bad, other, pick, shuffle, together, type MiniDef, type MiniState } from "../kit";
+import { idx,bad, other, pick, shuffle, together, type MiniDef, type MiniState } from "../kit";
 import { LANDMARKS, START, blocked } from "../campus-map";
 
 export const CAMPUS_TIME = 6 * 60_000,
@@ -13,6 +13,8 @@ export const CAMPUS_TIME = 6 * 60_000,
   WALK = 14;
 
 interface CP extends MiniState {
+  poses:[number,number];
+  album:{id:string;pair:number[]}[];
   pos: [number[], number[]];
   seen: [number | null, number | null];
   list: string[];
@@ -25,6 +27,14 @@ const cpOver = (s: CP) => s.over || s.done.length >= s.list.length;
 const spot = (id: string) => LANDMARKS.find((l) => l.id === id)!;
 const near = (p: number[], id: string) => Math.hypot(p[0] - spot(id).x, p[1] - spot(id).z) <= PHOTO_R;
 
+function checkPhoto(s:CP){
+  const id=s.list.find(k=>!s.done.includes(k)&&near(s.pos[0],k)&&near(s.pos[1],k));
+  if(!id)return;
+  const stage=Math.floor(s.done.length/2);
+  if(stage&&(s.poses.includes(-1)||(s.poses[0]===s.poses[1])!==(stage===1)))return;
+  s.done.push(id);s.album.push({id,pair:[...s.poses]});s.poses=[-1,-1];
+  s.last="已收录 · "+spot(id).name;
+}
 export const campus: MiniDef<CP> = {
   id: "m-campus",
   clock: ["start", "seen"],
@@ -38,7 +48,7 @@ export const campus: MiniDef<CP> = {
       [...START[1], Math.PI],
     ];
     s.seen = [null, null];
-    s.done = [];
+    s.done = [];s.poses=[-1,-1];s.album=[];
     s.start = null;
     s.over = false;
     s.last = "";
@@ -55,7 +65,7 @@ export const campus: MiniDef<CP> = {
         : s.start === null
           ? "准备…"
           : next
-            ? `一起走到「${spot(next).name}」，两人都站进光圈就会合影`
+            ? `集合 · ${spot(next).name}　${["一起进圈","摆相同姿势","摆不同姿势"][Math.floor(s.done.length/2)]}`
             : "",
       turn: null,
       score: [s.done.length, s.done.length],
@@ -64,9 +74,9 @@ export const campus: MiniDef<CP> = {
         {
           b: "arena",
           kind: "campus",
-          cmds: ["move","guide"],
+          cmds: ["move","guide","pose"],
           data: {
-            me: seat,
+            me: seat,poses:s.poses,album:s.album,
             pos: s.pos,
             list: s.list.map((id) => ({ ...spot(id), done: s.done.includes(id) })),
             start: s.start,
@@ -80,10 +90,15 @@ export const campus: MiniDef<CP> = {
     };
   },
   act(s, seat, cmd, p, now) {
-    if (cpOver(s) || (cmd !== "move" && cmd!=="guide")) bad();
+    if (cpOver(s) || !["move","guide","pose"].includes(cmd)) bad();
     if (s.start !== null && now >= s.start + CAMPUS_TIME) {
       s.over = true;
       return;
+    }
+    if(cmd==="pose"){
+      if(p?.n!==s.done.length||s.start===null)bad();
+      s.poses[seat]=idx(p?.v,3);
+      checkPhoto(s);return;
     }
     if(cmd==="guide"){
       const i=s.list.indexOf(p?.id);
@@ -108,11 +123,7 @@ export const campus: MiniDef<CP> = {
       if (!blocked(nx, nz, 0.6)) s.pos[seat] = [nx, nz, a];
     } else s.pos[seat] = [x, z, a];
     s.seen[seat] = now;
-    for (const id of s.list)
-      if (!s.done.includes(id) && near(s.pos[seat], id) && near(s.pos[other(seat)], id)) {
-        s.done.push(id);
-        s.last = `📸 在「${spot(id).name}」合影了`;
-      }
+    checkPhoto(s);
   },
   tick(s, now) {
     if (cpOver(s)) return false;
@@ -139,6 +150,7 @@ export const campus: MiniDef<CP> = {
     if (cpOver(s) || s.start === null) return null;
     const next = s.list.find((id) => !s.done.includes(id));
     if (!next) return null;
+    if(s.done.length>=2&&s.poses[seat]<0)return ["pose",{v:s.done.length>=4?seat:1,n:s.done.length}];
     const p = s.pos[seat],
       t = spot(next),
       dx = t.x - p[0],
