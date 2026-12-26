@@ -1145,7 +1145,7 @@ export const onestroke: MiniDef<PT> = {
         grid(!can),
         {b:"buttons",items:[
           {t:"撤回一步",cmd:"undo",on:can && s.undo>0 && s.path.length>1},
-          {t:"回上盏灯",cmd:"checkpoint",on:can && checkpointIndex(s)>=0},
+          {t:"回上盏灯",cmd:"checkpoint",p:{len:s.path.length},on:can && checkpointIndex(s)>=0},
           {t:"重走本关",cmd:"restart",on:can && s.restart && s.path.length>1}
         ]},
         {b:"text",text:"按顺序点灯，走遍所有空格再到终点。等待时可以标记建议。",size:"small"}

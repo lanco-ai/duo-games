@@ -211,7 +211,12 @@ it("keeps a dead end playable when the earned checkpoint is the only way back", 
   expect(s.restart).toBe(false);
   expect(onestroke.end(s)).toBeNull();
   expect(onestroke.bot(s, s.turn)?.[0]).toBe("checkpoint");
-  onestroke.act(s, s.turn, "checkpoint", { len: s.path.length }, 0);
+  const controls = onestroke
+    .view(s, s.turn)
+    .blocks.find((b) => b.b === "buttons");
+  const action = controls?.items.find((it) => it.cmd === "checkpoint" && it.on);
+  expect(action?.p).toEqual({ len: s.path.length });
+  onestroke.act(s, s.turn, action!.cmd, action!.p, 0);
   expect(s.path.at(-1)).toBe(s.gates[0]);
   expect(onestroke.end(s)).toBeNull();
 });
