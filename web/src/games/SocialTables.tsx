@@ -1,6 +1,18 @@
+import {
+  Ring,
+  Garden,
+  Gavel,
+  Monitor,
+  Hand,
+  Radio,
+  Piggy,
+  Die,
+  Bonbon,
+  Sweets,
+} from "./MindArt";
 import { useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import {SocialStories} from "./SocialStories";
+import { SocialStories } from "./SocialStories";
 import { type MiniView, type Block } from "../../../shared/mini/kit";
 import type { ChatTable } from "../../../shared/mini/games/chat";
 import type { MindTable } from "../../../shared/mini/games/minds";
@@ -20,65 +32,33 @@ export type Props = {
 };
 type Table<K extends Data["kind"]> = Props & { d: Extract<Data, { kind: K }> };
 type Log = Extract<Block, { b: "log" }>;
-const themes: Record<Data["kind"], string> = {
-  predict: "🔮 心思预测",
-  never: "🎫 经历票根",
-  compliment: "💐 夸夸邮局",
-  wordchain: "🔗 接龙挑战",
-  story: "📖 双人绘本",
-  twentyq: "🔍 线索墙",
-  madlibs: "💌 秘密填词",
-  emojiguess: "😜 表情翻译",
-  rps: "🥊 拳法记录",
-  flowers: "🌸 花房对决",
-  auction: "🔨 心动拍场",
-  bulls: "🔐 数字笔记",
-  morra: "🖐 猜拳擂台",
-  candy: "🍬 分享实验",
-  samewave: "📻 同频电台",
-  pig: "🐷 存钱罐",
-  dateveto: "📅 约会备选",
-  packing: "🧳 旅行清单",
-  meld: "🫶 距离刻度",
-};
+
+const tables = new Set(
+  "predict never compliment wordchain story twentyq madlibs emojiguess dateveto packing meld rps flowers auction bulls morra candy samewave pig".split(
+    " ",
+  ),
+);
 export const isSocialTable = (id: string) =>
-  id.startsWith("m-") && Object.hasOwn(themes, id.slice(2));
-function Ribbon({ d, v }: { d: Data; v: MiniView }) {
-  const n = (v.round ?? 0) + 1;
-  const right = () => {
-    switch (d.kind) {
-      case "flowers":
-        return "第 " + n + "/9 朵";
-      case "auction":
-        return "第 " + n + "/6 件";
-      case "samewave":
-        return "同频 " + d.hits + " 次 · " + n + "/8";
-      case "pig":
-        return "目标 50 分";
-      case "bulls":
-        return "四位不重复";
-      default:
-        return "第 " + n + " 轮";
-    }
-  };
-  return (
-    <div class="so-ribbon">
-      <b>{themes[d.kind]}</b>
-      <span>{right()}</span>
-    </div>
-  );
+  id.startsWith("m-") && tables.has(id.slice(2));
+const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+function playerNames(line: string, seat: number) {
+  return line
+    .replaceAll("玩家 1", seat === 0 ? "我" : "TA")
+    .replaceAll("玩家 2", seat === 1 ? "我" : "TA");
 }
-function History({ lines, title }: Log) {
+function History({ lines, title, seat }: Log & { seat: number }) {
   if (!lines.length) return null;
   return (
-    <div class="so-history">
-      <small>{title || "上一次揭晓"}</small>
-      <p>{lines[0]}</p>
+    <div class="mi-history">
+      <small>
+        {title || "上一次揭晓"} · {seat === 0 ? "我 / TA" : "TA / 我"}
+      </small>
+      <p>{playerNames(lines[0], seat)}</p>
       {lines.length > 1 && (
         <details>
           <summary>查看前 {lines.length - 1} 条</summary>
           {lines.slice(1).map((line) => (
-            <p>{line}</p>
+            <p>{playerNames(line, seat)}</p>
           ))}
         </details>
       )}
@@ -101,21 +81,171 @@ function Confirm({
   onClick: () => void;
 }) {
   return (
-    <button type="button" class="so-go" disabled={off} onClick={onClick}>
+    <button type="button" class="mi-go" disabled={off} onClick={onClick}>
       {text}
     </button>
   );
 }
-function Interview({ d, v, off, act }: Table<"samewave">) {
-  const question=v.blocks.find(b=>b.b==="text"&&b.size==="big");
-  return <>
-    <div class="so-ticket"><small>{(v.round??0)<6?"日常频道":"想象频道"}</small>
-    <strong>{question?.b==="text"&&question.text}</strong></div>
-    <div class="so-grid">{choices(v,"pick").map(x=><button aria-pressed={!!x.hl} disabled={off||x.on===false} onClick={()=>act("pick",{v:x.v})}>{x.t}</button>)}</div>
-    <div class="so-wave"><span>连续同频 {d.streak}</span>{Array.from({length:8},(_,i)=><i style={{height:9+(i*7)%16}} class={i<d.streak?"hot":""}/>)}<span>最长 {d.best}</span></div>
-  </>;
+
+function Meter({
+  label,
+  count,
+  current,
+}: {
+  label: string;
+  count: number;
+  current: number;
+}) {
+  return (
+    <div class="mi-meter">
+      <b>{label}</b>
+      <span>
+        {seq(count).map((i) => (
+          <i
+            data-progress={i < current ? "past" : i === current ? "here" : ""}
+          />
+        ))}
+      </span>
+      <strong>
+        {Math.min(current + 1, count)} / {count}
+      </strong>
+    </div>
+  );
 }
 
+const forms = [0, 2, 5];
+function Fight({ d, v, act, seat, off }: Table<"rps">) {
+  const [flip, set] = useState(false),
+    hands = choices(v, "hand"),
+    locked = hands.find((x) => x.hl),
+    reverse = d.reverse,
+    used = locked ? d.spent : flip,
+    prev = d.hands.at(-1);
+  return (
+    <>
+      <div class="mi-caption">
+        <b>
+          第 {(v.round ?? 0) + 1} 拳 · {reverse ? "逆转场" : "常规场"}
+        </b>
+        <span>每第三拳 · 反克</span>
+      </div>
+      <Ring
+        left={prev ? forms[prev[seat]] : 0}
+        right={prev ? forms[prev[1 - seat]] : 0}
+        mid={prev ? "上一拳" : "对 决"}
+        sub={
+          prev
+            ? hands[prev[seat]].t + " / " + hands[prev[1 - seat]].t
+            : "你 vs TA"
+        }
+      />
+      <div class="mi-caption">
+        {[seat, 1 - seat].map((k, i) => (
+          <span>
+            {i ? "TA" : "你"} · {d.shield[k] ? "♥ 有盾" : "已破盾"}{" "}
+            {d.flips[k] ? "↻" : "—"}
+          </span>
+        ))}
+      </div>
+      <b>
+        {reverse
+          ? "石头 胜 布 · 布 胜 剪刀 · 剪刀 胜 石头"
+          : "石头 胜 剪刀 · 剪刀 胜 布 · 布 胜 石头"}
+      </b>
+      <div class="mi-row mi-punch">
+        {hands.map((x, i) => (
+          <button
+            aria-pressed={!!x.hl}
+            disabled={off || !x.on}
+            onClick={() => act("hand", { v: x.v, flip })}
+          >
+            <Hand n={forms[i]} />
+            {x.t}
+          </button>
+        ))}
+      </div>
+      <button
+        class="mi-trick"
+        aria-pressed={used}
+        disabled={!d.flips[seat] || off || !!locked}
+        onClick={() => set(!flip)}
+      >
+        ↻{" "}
+        {d.flips[seat]
+          ? used
+            ? "已选反转 · 点手势出拳"
+            : "反转克制 · 可用一次"
+          : "已用反转"}
+      </button>
+      <small>两人都反转则抵消，爱心盾挡第一次输拳</small>
+    </>
+  );
+}
+function Flowers({ d, v, act, seat, off }: Table<"flowers">) {
+  const cards = choices(v, "bid"),
+    locked = cards.find((x) => x.hl),
+    [boost, set] = useState(false),
+    mode = d.season;
+  return (
+    <>
+      <Meter
+        label={["春园 · 比大", "暮园 · 比小", "夜园 · 比接近"][mode]}
+        count={9}
+        current={v.round ?? 0}
+      />
+      <Garden season={mode} prize={d.prize} pot={d.pot} />
+      <b>
+        {["出大牌抢花", "出小牌抢花", "出最接近 " + d.prize + " 的牌"][mode]} ·
+        平手留到下一朵
+      </b>
+      <div
+        class="mi-deck"
+        style={{
+          gridTemplateColumns:
+            "repeat(" +
+            (cards.length > 5
+              ? Math.ceil(cards.length / 2)
+              : Math.max(1, cards.length)) +
+            ",1fr)",
+        }}
+      >
+        {cards.map((x) => (
+          <button
+            disabled={off || !x.on}
+            aria-pressed={!!x.hl}
+            onClick={() => act("bid", { v: x.v, boost })}
+          >
+            <i>✿</i>
+            {x.t}
+          </button>
+        ))}
+      </div>
+      <div class="mi-row">
+        <button
+          class="mi-nectar"
+          aria-pressed={locked ? d.boost : boost}
+          disabled={off || !!locked || !d.power[seat]}
+          onClick={() => set(!boost)}
+        >
+          {d.power[seat] ? ["花蜜 +2", "花蜜 −2", "距离 −2"][mode] : "花蜜已用"}
+        </button>
+        <button
+          class="mi-look"
+          disabled={!d.canPeek || off}
+          onClick={() => act("peek")}
+        >
+          {d.next
+            ? "下一朵 " + d.next + " 分"
+            : d.canPeek
+              ? "偷看下一朵"
+              : "无法偷看"}
+        </button>
+      </div>
+      <small>两种能力各一次 · TA {d.power[1 - seat] ? "有" : "无"}花蜜</small>
+      <small>TA 剩牌　{d.remaining.join("　")}</small>
+    </>
+  );
+}
 function Slider({
   value,
   min,
@@ -133,7 +263,7 @@ function Slider({
 }) {
   const update = (n: number) => set(Math.min(max, Math.max(min, n)));
   return (
-    <div class="so-slider">
+    <div class="mi-slider">
       <button
         aria-label="减少一"
         disabled={disabled || value <= min}
@@ -163,382 +293,543 @@ function Slider({
     </div>
   );
 }
-function Auction({ d, v, act, off, seat }: Table<"auction">) {
+
+function Auction({ d, v, act, seat, off }: Table<"auction">) {
   const cash = d.purse[seat],
-    lots = 6 - (v.round ?? 0),
-    avg = Math.floor(cash / lots);
-  const [x, set] = useState(avg),
-    bid = d.bid ?? x,
-    locked = d.bid !== null;
+    avg = Math.floor(cash / Math.max(1, 6 - (v.round ?? 0))),
+    [x, set] = useState(avg),
+    [bonus, toggle] = useState(false),
+    n = d.bid ?? x,
+    locked = d.bid !== null,
+    boost = locked ? d.bonus : bonus,
+    rank = n ? n + d.edge[seat] + (boost ? 8 : 0) : 0;
   return (
     <>
-      <div class="so-ticket">
-        <small>心动值 ♥ {d.value}</small>
-        <strong>{d.name}</strong>
-        <small>
-          你有 {cash} 颗心 · TA 有 {d.purse[1 - seat]} 颗
-        </small>
+      <Meter
+        label={["原价拍场", "次价拍场", "追赶拍场"][d.mode]}
+        count={6}
+        current={v.round ?? 0}
+      />
+      <Gavel name={d.name} value={d.value} />
+      <div class="mi-caption">
+        <b>
+          我 {cash} ♥ {d.edge[seat] ? "+5" : ""}
+        </b>
+        <span>
+          {
+            [
+              "赢家付出价",
+              "赢家付对手原价 +1，上限为出价",
+              "落后者出价时加 5 竞争力",
+            ][d.mode]
+          }
+        </span>
+        <b>
+          TA {d.purse[1 - seat]} ♥ {d.edge[1 - seat] ? "+5" : ""}
+        </b>
       </div>
       <Slider
+        title="出价"
         min={0}
         max={cash}
-        value={bid}
-        title="出价"
-        disabled={locked || off}
         set={set}
+        value={n}
+        disabled={off || locked}
       />
-      <div class="so-grid three">
-        {["放弃", "均分预算", "全部"].map((t, i) => (
+      <div class="mi-row mi-preset">
+        {["弃拍", "均摊", "全押"].map((label, i) => (
           <button
-            disabled={locked || off}
+            disabled={off || locked}
             onClick={() => set([0, avg, cash][i])}
           >
-            {t}
+            {label}
           </button>
         ))}
+        <button
+          aria-pressed={boost && n > 0}
+          disabled={off || locked || !d.voucher[seat] || !n}
+          onClick={() => toggle(!bonus)}
+        >
+          {d.voucher[seat] ? "券 +8" : "券已用"}
+        </button>
       </div>
-      <small>
-        拍到还剩 {cash - bid} 颗
-        {lots > 1 ? " · 后面还有 " + (lots - 1) + " 件" : " · 最后一件"}
-      </small>
+      <small>券只加竞争力，使用即消耗。竞争力相同则流拍</small>
       <Confirm
-        text={locked ? "已出价 " + bid : "出价 " + bid + " 颗心"}
-        off={locked || off}
-        onClick={() => act("bid", { v: bid })}
+        text={
+          locked
+            ? "已密封出价 " + n
+            : n
+              ? "出价 " + n + " ♥  ·  竞争力 " + rank
+              : "确认弃拍"
+        }
+        off={off || locked}
+        onClick={() => act("bid", { v: n, bonus: boost && n > 0 })}
       />
+      {d.next && (
+        <small>
+          下件 · {d.next.name} ♥ {d.next.value}
+        </small>
+      )}
       {d.lots.length > 0 && <small>已拍到 {d.lots.join("、")}</small>}
     </>
   );
 }
-function Flowers({ d, v, act, off }: Table<"flowers">) {
-  const list = choices(v, "bid"),
-    sent = list.find((o) => o.hl);
-  const [choice, set] = useState(0),
-    value = Number(sent?.v ?? choice);
+function Bulls({ d, v, act, off }: Table<"bulls">) {
+  const cmd = v.blocks.find((b) => b.b === "input")?.cmd,
+    secret = cmd === "secret",
+    [code, set] = useState(""),
+    [scan, toggle] = useState(false),
+    logs = v.blocks.filter((b) => b.b === "log"),
+    [marks, mark] = useState(""),
+    [draft, note] = useState(false),
+    [show, reveal] = useState(false);
+  const mode = !!d.pulse && scan,
+    txt = mode
+      ? d.pulse === 1
+        ? "探测一个数字是否存在"
+        : "查看其中一位的数字"
+      : secret
+        ? "自选四个不同的数字"
+        : d.own && show
+          ? "自己的数字"
+          : "第 " + (d.attempts + 1) + " 次推理";
+  const change = (v: string) =>
+    draft
+      ? mark(marks.includes(v) ? marks.replace(v, "") : marks + v)
+      : set(code + v);
   return (
     <>
-      <div class="so-ticket">
-        <small>本轮奖池 {d.pot > 0 ? "· 含上轮 " + d.pot + " 分" : ""}</small>
-        <strong>🌸 {d.prize + d.pot} 分</strong>
-        {d.canPeek ? (
-          <button disabled={off} onClick={() => act("peek")}>
-            偷看下一朵 · 限一次
-          </button>
-        ) : d.next ? (
-          <b>只有你知道 · 下朵 {d.next} 分</b>
-        ) : null}
-      </div>
-      <div class="so-grid nine">
-        {Array.from({ length: 9 }, (_, i) => i + 1).map((v) => (
+      <Monitor
+        label={txt}
+        code={mode ? "????" : d.own && show ? d.own : code}
+      />
+      {mode ? (
+        <div
+          class="mi-keys"
+          style={{ gridTemplateColumns: d.pulse === 2 ? "repeat(4,1fr)" : "" }}
+        >
+          {seq(d.pulse === 2 ? 4 : 10).map((i) => (
+            <button
+              disabled={off}
+              onClick={() => {
+                toggle(false);
+                act("scan", { v: i });
+              }}
+            >
+              {d.pulse === 2 ? "第 " + (i + 1) + " 位" : i}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div class="mi-keys">
+          {seq(10).map((i) => (
+            <button
+              data-cross={marks.includes("" + i)}
+              disabled={
+                off ||
+                (!draft &&
+                  (!cmd || code.length >= 4 || code.includes(String(i))))
+              }
+              onClick={() => {
+                reveal(false);
+                change(String(i));
+              }}
+            >
+              {i}
+            </button>
+          ))}
+        </div>
+      )}
+      {!mode && (
+        <div class="mi-row">
           <button
-            aria-pressed={v === value}
-            disabled={off || !list.some((o) => o.v === v && o.on)}
-            onClick={() => set(v)}
+            disabled={off || !code}
+            onClick={() => {
+              reveal(false);
+              set(code.slice(0, -1));
+            }}
           >
-            {v}
+            退格
+          </button>
+          {d.own && (
+            <button aria-pressed={draft} onClick={() => note(!draft)}>
+              {draft ? "结束标记" : "划掉数字"}
+            </button>
+          )}
+          <Confirm
+            off={off || !cmd || show || code.length !== 4}
+            text={secret ? "密封数字" : "提交猜测"}
+            onClick={() => {
+              if (cmd) {
+                act(cmd, { text: code });
+                set("");
+                note(false);
+                reveal(false);
+              }
+            }}
+          />
+        </div>
+      )}
+      {d.own && (
+        <div class="mi-row">
+          <button
+            aria-pressed={show}
+            onClick={() => {
+              toggle(false);
+              reveal(!show);
+            }}
+          >
+            {show ? "隐藏" : "查看"}我的数字
+          </button>
+          <button
+            class="mi-scan"
+            disabled={off || !d.pulse}
+            aria-pressed={mode}
+            onClick={() => {
+              reveal(false);
+              toggle(!scan);
+            }}
+          >
+            {mode
+              ? "取消探测"
+              : d.pulse === 2
+                ? "探测一位"
+                : d.pulse === 1
+                  ? "探测一个数字"
+                  : d.notes.length === 2
+                    ? "探测已用完"
+                    : d.attempts < 2
+                      ? "两猜后探测"
+                      : "五猜后探测"}
+          </button>
+        </div>
+      )}
+      {d.notes.length > 0 && <b>私人笔记 · {d.notes.join(" / ")}</b>}
+      <small>A 数字、位置都对　B 数字对、位置错</small>
+      {logs.length > 0 && (
+        <div class="mi-journal">
+          {logs.map((l) => (
+            <div>
+              <b>{l.title}</b>
+              {l.lines.map((line) => (
+                <p>{line}</p>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+function Fingers({ v, d, act, off, seat }: Table<"morra">) {
+  const fingers = d.fingers,
+    rule = d.rule,
+    mine = rule === seat + 2,
+    label =
+      rule === 0
+        ? "两手求和"
+        : rule === 1
+          ? "大减小"
+          : mine
+            ? "我方双倍"
+            : "对方双倍",
+    placeholder = fingers ?? d.prev[seat] ?? 3,
+    hands = choices(v, "hand"),
+    numbers = choices(v, "guess");
+  return (
+    <>
+      <div class="mi-caption">
+        <b>
+          第 {(v.round ?? 0) + 1} 轮 · {label}
+        </b>
+        <span>和 → 差 → 双倍</span>
+      </div>
+      <Ring
+        left={placeholder}
+        right={fingers === null ? (d.prev[1 - seat] ?? 2) : -1}
+        mid={label}
+        sub={
+          fingers === null
+            ? d.prev.length
+              ? "上轮手势"
+              : "手势示例"
+            : "TA 已隐藏"
+        }
+        mint
+      />
+      <b>① 伸手 · {fingers === null ? "选 0 至 5 根" : fingers + " 根"}</b>
+      <div class="mi-row mi-fingers">
+        {hands.map((x) => (
+          <button
+            disabled={off || !x.on}
+            aria-pressed={!!x.hl}
+            onClick={() => act("hand", { v: x.v })}
+          >
+            <Hand n={Number(x.v)} />
+            {x.t}
           </button>
         ))}
       </div>
-      <small>TA 尚未打出的牌　{d.remaining.join(" · ")}</small>
-      {!!value && (
-        <small>
-          比这张小的牌 {d.remaining.filter((n) => n < value).length} 张 · 大的{" "}
-          {d.remaining.filter((n) => n > value).length} 张
-        </small>
+      <b>
+        ②{" "}
+        {rule === 0
+          ? "猜手指总数"
+          : rule === 1
+            ? "猜相差几根"
+            : mine
+              ? "我的根数 ×2，再加 TA 的"
+              : "我的根数，加 TA 的根数 ×2"}
+      </b>
+      <div class="mi-row mi-answer">
+        {numbers.length ? (
+          numbers.map((x) => (
+            <button
+              aria-pressed={!!x.hl}
+              disabled={off || !x.on}
+              onClick={() => act("guess", { v: x.v })}
+            >
+              {x.t}
+            </button>
+          ))
+        ) : (
+          <small>伸手后显示所有可能的结果</small>
+        )}
+      </div>
+      <small>只有一人猜中时得 1 分，双倍手轮流换边</small>
+    </>
+  );
+}
+function Candy({ v, d, act, off, seat }: Table<"candy">) {
+  const [x, set] = useState(1),
+    opts = choices(v, "pick"),
+    sent = opts.find((i) => i.hl),
+    pick = Number(sent?.v ?? x),
+    labels = ["留着", "分享", "熬糖"];
+  return (
+    <>
+      <div class="mi-caption">
+        <b>
+          第 {(v.round ?? 0) + 1} 锅 · {v.round! >= 5 ? "随时收摊" : "糖果工坊"}
+        </b>
+        <span>糖罐 +{d.jar} · 每次熬糖 +2</span>
+      </div>
+      <Sweets jar={d.jar} both={d.both} />
+      <div class="mi-row mi-candies">
+        {labels.map((text, i) => (
+          <button
+            disabled={off || !opts.find((o) => o.v === i)?.on}
+            aria-pressed={i === pick}
+            onClick={() => set(i)}
+          >
+            <Bonbon n={i} />
+            {text}
+            {i === 2 ? " ×" + d.stock[seat] : ""}
+          </button>
+        ))}
+      </div>
+      <small>只有同时分享才能分罐，结算后清零</small>
+      <div class="mi-row mi-pay">
+        {labels.map((t, i) => (
+          <div>
+            <small>TA {t}</small>
+            <strong>
+              {!d.stock[1 - seat] && i === 2
+                ? "已用完"
+                : "我 " + d.gains[pick][i][0] + " · TA " + d.gains[pick][i][1]}
+            </strong>
+          </div>
+        ))}
+      </div>
+      <Confirm
+        text={(sent ? "已选" : "确认") + labels[pick]}
+        off={off || !!sent}
+        onClick={() => act("pick", { v: pick })}
+      />
+      <small>共 6 至 9 锅，结束时罐里的奖励不再分配</small>
+    </>
+  );
+}
+function RadioShow({ d, v, act, off }: Table<"samewave">) {
+  const question = v.blocks.find((b) => b.b === "text" && b.size === "big"),
+    opts = choices(v, "pick"),
+    sent = opts.find((o) => o.hl),
+    [x, set] = useState<number | null>(null),
+    [y, forecast] = useState<number | null>(null),
+    mine = sent ? Number(sent.v) : x,
+    theirs = d.forecast ?? y;
+  const row = (prediction: boolean) => (
+    <div class={"mi-air " + (prediction ? "mi-other" : "mi-mine")}>
+      {opts.map((o) => (
+        <button
+          disabled={off || !o.on}
+          aria-pressed={o.v === (prediction ? theirs : mine)}
+          onClick={() => (prediction ? forecast(+o.v) : set(+o.v))}
+        >
+          {o.t}
+        </button>
+      ))}
+    </div>
+  );
+  return (
+    <>
+      <div class="mi-caption">
+        <b>
+          {["生活频道", "互猜频道", "幻想合播"][d.phase]} ·{" "}
+          {Math.min((v.round ?? 0) + 1, 8)}/8
+        </b>
+        <span>
+          同频 {d.hits} · 连续 {d.streak}
+        </span>
+      </div>
+      <Radio signal={d.signal} track={d.track} />
+      <strong class="mi-question">
+        {question?.b === "text" && question.text}
+      </strong>
+      <small>我的选择 · 同频 +1</small>
+      {row(false)}
+      {!!d.phase && (
+        <>
+          <small>
+            {d.phase === 1
+              ? "我猜 TA 会选 · 每人猜对 +1"
+              : "我猜 TA 会选 · 必须互猜都对才 +3"}
+          </small>
+          {row(true)}
+        </>
       )}
       <Confirm
-        text={sent ? "已出 " + value : value ? "打出 " + value : "选一张牌"}
-        off={off || !!sent || !value}
-        onClick={() => act("bid", { v: value })}
+        text={sent ? "已发射" : "发射信号"}
+        off={off || !!sent || mine === null || (!!d.phase && theirs === null)}
+        onClick={() => act("pick", { v: mine, forecast: theirs })}
       />
     </>
   );
 }
-function Bulls({ d, v, off, act }: Table<"bulls">) {
-  const [draft, set] = useState(""),
-    [peek, show] = useState(false),
-    [memo, note] = useState(""),
-    [edit, toggle] = useState(false);
-  const input = v.blocks.find((b) => b.b === "input"),
-    secret = input?.cmd === "secret",
-    log = v.blocks.filter((b) => b.b === "log");
-  const text = secret || d.own === null ? "秘密数字" : "猜 TA 的数";
+function Bank({ v, d, act, seat, off }: Table<"pig">) {
+  const bank = v.score ?? [0, 0],
+    cmds = v.blocks.find((b) => b.b === "buttons")?.items ?? [],
+    can = (cmd: string) => !off && cmds.some((b) => b.cmd === cmd && b.on),
+    goal = Math.min(d.pot, 12 + 4 * d.stage);
   return (
     <>
-      {d.own && (
+      <div class="mi-caption">
+        <b>{["椰林小站", "夕阳小镇", "星光港口"][d.stage]}</b>
+        <span>挑战上限 {12 + 4 * d.stage} 分</span>
+      </div>
+      <Piggy pot={d.pot} stage={d.stage} />
+      <div class="mi-bars">
+        {[seat, 1 - seat].map((k, i) => (
+          <div>
+            <b>{i ? "TA" : "我"}</b>
+            <span>
+              <i style={{ width: Math.min(100, bank[k] * 2) + "%" }} />
+            </span>
+            <strong>差 {Math.max(0, 50 - bank[k])}</strong>
+          </div>
+        ))}
+      </div>
+      <div class="mi-roll">
+        {d.face ? <Die value={d.face} /> : <Die value={6} />}
+        <b>
+          {d.contest
+            ? "挑战 · 存满 " + d.contest + " 分奖 4 分，否则归 TA"
+            : d.rolls.length
+              ? "本轮 · " + d.rolls.slice(-9).join(" + ")
+              : "掷出 1 本轮清零，其他点数累加"}
+        </b>
+      </div>
+      <div class="mi-row">
         <button
-          class="so-private"
-          aria-pressed={peek}
-          onClick={() => show(!peek)}
+          class="mi-go mi-toss"
+          disabled={!can("roll")}
+          onClick={() => act("roll")}
         >
-          {peek ? "我的数 " + d.own + " · 隐藏" : "查看我的秘密数字"}
+          {d.pot ? "再掷一次" : "掷骰子"}
         </button>
-      )}
-      {input && (
-        <div class="so-grid four so-code" aria-label={text}>
-          {Array.from({ length: 4 }, (_, i) => (
-            <b>{draft[i] || "＿"}</b>
-          ))}
-        </div>
-      )}
-      {(input || d.own) && (
-        <>
-          <div class="so-grid five">
-            {[..."1234567890"].map((ch) => (
-              <button
-                class={memo.includes(ch) ? "so-dim" : ""}
-                disabled={
-                  off ||
-                  (!edit &&
-                    (!input || draft.length === 4 || draft.includes(ch)))
-                }
-                onClick={() =>
-                  edit
-                    ? note(memo.includes(ch) ? memo.replace(ch, "") : memo + ch)
-                    : set(draft + ch)
-                }
-              >
-                {ch}
-              </button>
-            ))}
-          </div>
-          <div class="so-grid">
-            {!secret && (
-              <button aria-pressed={edit} onClick={() => toggle(!edit)}>
-                {edit ? "退出排除" : "标记排除"}
-              </button>
-            )}
-            {input && (
-              <button
-                onClick={() => set(draft.slice(0, -1))}
-                disabled={off || !draft}
-              >
-                退一格
-              </button>
-            )}
-          </div>
-          {input && (
-            <Confirm
-              off={off || draft.length !== 4 || edit}
-              text={secret ? "藏好这个数" : "提交猜测"}
-              onClick={() =>
-                act(input.cmd, { text: draft }).then(() => set(""))
-              }
-            />
-          )}
-        </>
-      )}
-      <small>A 是数字和位置都对，B 是数字对但位置错。划除只做笔记。</small>
-      {log.map((b) => (
-        <History {...b} />
-      ))}
+        <button
+          class="mi-save"
+          disabled={!can("hold")}
+          onClick={() => act("hold")}
+        >
+          存入 {d.pot} 分
+        </button>
+      </div>
+      <div class="mi-row">
+        <button
+          class="mi-ward"
+          disabled={!can("safe")}
+          onClick={() => act("safe")}
+        >
+          {d.safe ? "护符掷 · −2" : "护符已用"}
+        </button>
+        <button
+          class="mi-duel"
+          disabled={!can("duel")}
+          onClick={() => act("duel")}
+        >
+          {!d.passes[seat]
+            ? "已挑战"
+            : d.contest
+              ? "挑战中"
+              : d.pot < 6
+                ? "满 6 分可挑战"
+                : "存入并挑战 " + goal}
+        </button>
+      </div>
+      <small>
+        护符掷到 1 自动存入。挑战让 TA 下一轮追平目标，胜方多得 4 分。各一次
+      </small>
+      {d.last && <b>{playerNames(d.last, seat)}</b>}
     </>
   );
 }
-function Mind({
-  d,
-  seat,
-  v,
-  act,
-  off,
-}: Table<"morra" | "pig" | "rps" | "candy">) {
-  const [plan, set] = useState(1);
-  switch (d.kind) {
-    case "morra":
-      return (
-        <>
-          <div class="so-ticket">
-            <small>你的手势</small>
-            <div class="so-grid three">
-              {choices(v, "hand").map((x) => (
-                <button
-                  disabled={off || !x.on}
-                  aria-pressed={!!x.hl}
-                  onClick={() => act("hand", { v: x.v })}
-                >
-                  {["✊", "☝️", "✌️", "🤟", "🖖", "🖐️"][Number(x.v)]} {x.v}
-                </button>
-              ))}
-            </div>
-          </div>
-          {d.fingers !== null ? (
-            <>
-              <small>点总数就锁定，下面是你猜 TA 出几根</small>
-              <div class="so-grid three">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <button
-                    aria-pressed={d.total === d.fingers! + i}
-                    disabled={off || d.total !== null}
-                    onClick={() => act("guess", { v: d.fingers! + i })}
-                  >
-                    <b>共 {d.fingers! + i}</b>
-                    <small>TA 出 {i}</small>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <small>选手势后显示六种可能的总数。</small>
-          )}
-        </>
-      );
-    case "pig": {
-      const mine = v.turn === seat,
-        total = d.pot + v.score![v.turn ?? 0];
-      return (
-        <>
-          <div class="so-ticket">
-            <small>本回合未存分</small>
-            <strong>🐷 +{d.pot}</strong>
-            <p class="so-dice">
-              {d.rolls.slice(-7).map((n) => (
-                <span>{String.fromCharCode(0x267f + n)}</span>
-              ))}
-            </p>
-            <progress value={Math.min(total, 50)} max={50} />
-            <b>现在存分可到 {total} 分</b>
-          </div>
-          <div class="so-grid">
-            <button disabled={off || !mine} onClick={() => act("roll")}>
-              🎲 掷骰子
-            </button>
-            <Confirm
-              text={"存下 " + d.pot + " 分"}
-              off={off || !mine || !d.pot}
-              onClick={() => act("hold")}
-            />
-          </div>
-          {d.safe && mine && (
-            <>
-              <button disabled={off || d.pot < 3} onClick={() => act("safe")}>
-                护符掷骰 · 花 2 分 · 限一次
-              </button>
-              <small>攒到 3 分可用。这一掷遇到 1 会把余分存下再换手。</small>
-            </>
-          )}
-          {d.last && <small>{d.last}</small>}
-        </>
-      );
-    }
-    case "rps":
-      return (
-        <>
-          <div class="so-ticket">
-            <div class="so-grid">
-              {[seat, 1 - seat].map((q) => (
-                <b>
-                  {q === seat ? "我" : "TA"} ·{" "}
-                  {d.shield[q] ? "🛡️ 有盾" : "盾已用"}
-                </b>
-              ))}
-            </div>
-            {d.hands.length ? (
-              <div class="so-punches">
-                {[seat, 1 - seat].map((q) => (
-                  <p>
-                    {q === seat ? "我" : "TA"}　
-                    {d.hands.map((h) => (
-                      <i>{["✊", "✌️", "🖐️"][h[q]]}</i>
-                    ))}
-                  </p>
-                ))}
-              </div>
-            ) : (
-              <strong>猜猜 TA 会出什么？</strong>
-            )}
-          </div>
-          <div class="so-grid three">
-            {choices(v, "hand").map((x) => (
-              <button
-                aria-pressed={!!x.hl}
-                disabled={off || !x.on}
-                onClick={() => act("hand", { v: x.v })}
-              >
-                <strong>{x.t.split(" ")[0]}</strong>
-                {x.t.split(" ")[1]}
-              </button>
-            ))}
-          </div>
-          <small>爱心盾会抵消第一次输拳，最近六拳从左向右显示。</small>
-        </>
-      );
-    case "candy": {
-      const opts = choices(v, "pick"),
-        locked = opts.find((o) => o.hl),
-        pick = Number(locked?.v ?? plan);
-      return (
-        <>
-          <div class="so-ticket">
-            <strong>🍬 × {d.both}</strong>
-            <small>共同分享轮数 · 连续 {d.streak} 轮</small>
-          </div>
-          <div class="so-grid">
-            {opts.map((o) => (
-              <button
-                aria-pressed={pick === o.v}
-                disabled={off || !o.on}
-                onClick={() => set(Number(o.v))}
-              >
-                {o.t}
-              </button>
-            ))}
-          </div>
-          <div class="so-grid">
-            {["TA 分享", "TA 留着"].map((t, i) => (
-              <div class="so-outcome">
-                <small>{t}</small>
-                <b>
-                  {
-                    (pick
-                      ? ["各得 3", "你 0 · TA 5"]
-                      : ["你 5 · TA 0", "各得 1"])[i]
-                  }
-                </b>
-              </div>
-            ))}
-          </div>
-          <Confirm
-            text={locked ? "已密封" : pick ? "确认分享" : "确认留着"}
-            off={off || !!locked}
-            onClick={() => act("pick", { v: pick })}
-          />
-        </>
-      );
-    }
-  }
-}
-
 export function SocialTables(p: Props) {
   const { v, id } = p;
   const d = (v as MiniView & { social?: Data }).social;
   if (!d || id !== "m-" + d.kind) return <>{p.children}</>;
-  switch(d.kind){
-    case "predict":case "never":case "compliment":case "wordchain":case "story":case "twentyq":case "madlibs":case "emojiguess":case "dateveto":case "packing":case "meld":
-     return <SocialStories {...p} d={d}/>;
+  switch (d.kind) {
+    case "predict":
+    case "never":
+    case "compliment":
+    case "wordchain":
+    case "story":
+    case "twentyq":
+    case "madlibs":
+    case "emojiguess":
+    case "dateveto":
+    case "packing":
+    case "meld":
+      return <SocialStories {...p} d={d} />;
   }
-  function body(s:MindTable){
-    switch(s.kind){
-      case "samewave":return <Interview {...p} d={s} key={v.round}/>;
-      case "auction":
-        return <Auction {...p} d={s} key={v.round} />;
+
+  function body(s: MindTable) {
+    switch (s.kind) {
+      case "samewave":
+        return <RadioShow {...p} d={s} key={v.round} />;
       case "flowers":
         return <Flowers {...p} d={s} key={v.round} />;
+      case "auction":
+        return <Auction {...p} d={s} key={v.round} />;
+      case "rps":
+        return <Fight {...p} d={s} key={v.round} />;
+      case "morra":
+        return <Fingers {...p} d={s} key={v.round} />;
       case "bulls":
         return <Bulls {...p} d={s} />;
-      case "rps":
-      case "morra":
       case "pig":
+        return <Bank {...p} d={s} />;
       case "candy":
-        return <Mind {...p} d={s} key={v.round} />;
+        return <Candy {...p} d={s} key={v.round} />;
     }
   }
   return (
-    <section class="so-table" data-social={d.kind}>
-      <Ribbon d={d} v={v} />
+    <section class="mi" data-social={d.kind}>
       {body(d)}
-      {
-        d.kind !== "bulls" &&
-        v.blocks.filter((b) => b.b === "log").map((b) => <History {...b} />)}
+      {d.kind !== "bulls" &&
+        v.blocks
+          .filter((b) => b.b === "log")
+          .map((b) => <History {...b} seat={p.seat} />)}
     </section>
   );
 }
