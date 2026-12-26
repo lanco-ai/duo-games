@@ -74,7 +74,7 @@ const stationName: Record<string, string> = {
 };
 const kitchenThemes = [
   { id: "bento", icon: "🍱", sub: "TA 家的小厨房，第一次一起做饭" },
-  { id: "pub", icon: "🍸", sub: "吧台隔开两边，只能在 🤝 交接" },
+  { id: "pub", icon: "🍸", sub: "🤝 交接台可放下、取走或交换" },
   { id: "hotpot", icon: "🏮", sub: "红灯笼下的火锅夜，锅要盯紧" },
   { id: "truck", icon: "🚚", sub: "餐车会掉头，食材位置会对调" },
   { id: "cake", icon: "🎂", sub: "纪念日，一起做一个大蛋糕" },
@@ -184,7 +184,6 @@ export default function Kitchen(p: GameProps) {
       return held ? "手里有东西，先放下再取食材" : "";
     if (id === "trash") return held ? "" : "手里没有要丢弃的东西";
     if (id.startsWith("handoff")) {
-      if (held && state.handoffs[index]) return "传递台已满，等队友取走";
       if (!held && !state.handoffs[index]) return "传递台是空的";
     }
     if (id.startsWith("board")) {
@@ -803,7 +802,8 @@ export default function Kitchen(p: GameProps) {
       <div class={"kitchen-pads" + (localSeats.length > 1 ? " two" : "")}>
         {localSeats.map((seat) => {
           const station = nearest(seat),
-            hint = interactionHint(seat, station);
+            hint = interactionHint(seat, station),
+            exchange = station?.id.startsWith("handoff") && d.players[seat].held && d.handoffs[Number(station.id.at(-1))];
           return (
             <div class="kitchen-controls">
               <b>
@@ -839,7 +839,7 @@ export default function Kitchen(p: GameProps) {
                 </div>
                 <button
                   class="primary kitchen-act"
-                  aria-label={"操作" + (station?.label || " · 面向工作台")}
+                  aria-label={exchange ? "交换物品" : "操作" + (station?.label || " · 面向工作台")}
                   aria-describedby={
                     hint && station ? "kitchen-action-hint-" + seat : undefined
                   }
@@ -855,7 +855,7 @@ export default function Kitchen(p: GameProps) {
                 >
                   <span>{station?.label || "🙌"}</span>
                   <small>
-                    {station
+                    {exchange ? "交换" : station
                       ? stationName[station.id.replace(/\d$/, "")]
                       : "点台走近"}
                   </small>

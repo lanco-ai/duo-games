@@ -618,7 +618,7 @@ export default function Workshop(props: Props) {
       case "m-pixeltrace":
         return <Loom {...props} />;
       case "m-pipes":
-        return <PipeBoard grid={grid} v={v} seat={seat} act={act} off={off} />;
+        return <PipeBoard key={v.round} grid={grid} v={v} seat={seat} act={act} off={off} />;
       case "m-blockduo": {
         const piece = boards[1],
           cargo = v.cargo!;

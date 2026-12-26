@@ -101,20 +101,24 @@ export class PuckSling extends BaseEngine {
     if (this.result || this.paused) return false;
     const settled = Math.min(this.time(now) - SETTLE, this.limit);
     if (settled <= this.base.tick) return false;
-    this.base = sling.advance(this.base, this.shots, settled);
-    this.shots = this.shots.filter((s) => s.tick >= settled);
-    const c = sling.counts(this.base);
-    for (const seat of [0, 1] as Seat[]) {
-      if (c[seat]) this.clearSince[seat] = -1;
-      else if (this.clearSince[seat] < 0) this.clearSince[seat] = settled;
-      if (
-        this.clearSince[seat] >= 0 &&
-        settled - this.clearSince[seat] >= CLEAR
-      ) {
-        this.finish(this.base);
-        return true;
+    // A clear can start and end between room callbacks. Count physics frames.
+    this.base = sling.clone(this.base);
+    while (this.base.tick < settled) {
+      sling.step(this.base, this.shots);
+      const c = sling.counts(this.base);
+      for (const seat of [0, 1] as const) {
+        if (c[seat]) {
+          this.clearSince[seat] = -1;
+          continue;
+        }
+        if (this.clearSince[seat] < 0) this.clearSince[seat] = this.base.tick;
+        if (this.base.tick - this.clearSince[seat] >= CLEAR) {
+          this.finish(this.base);
+          return true;
+        }
       }
     }
+    this.shots = this.shots.filter((s) => s.tick >= settled);
     if (settled >= this.limit) {
       this.finish(this.base);
       return true;

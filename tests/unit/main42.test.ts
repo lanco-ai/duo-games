@@ -49,9 +49,9 @@ it("a basket absorbs four-fruit slash and orders require the right sequence", ()
   melon.act(s, 0, "slice", { count: 4, seq: 0 }, 1800);
   expect(s.junk[1]).toBe(0);
   expect(s.shields[1]).toBe(0);
-  melon.act(s, 1, "merge", { lvs: [3, 2, 5] }, 1900);
+  melon.act(s, 1, "merge", { seq: 0, lvs: [3, 2, 5] }, 1900);
   expect(s.orders[1]).toBe(1);
-  melon.act(s, 1, "merge", { lvs: [3, 5] }, 2000);
+  melon.act(s, 1, "merge", { seq: 1, lvs: [3, 5] }, 2000);
   expect(s.orders[1]).toBe(3);
 });
 it("turning cargo consumes only its owner's allowance", () => {
@@ -182,6 +182,7 @@ it("only the guide sends one row per picture", () => {
 });
 it("gear couples adjacent pipes only with consent from opposite seats", () => {
   const s = pipes.init(6);
+  s.tile[4]=s.tile[3]=s.tile[5]=10;
   pipes.act(s, 0, "link", { i: 4 }, 0);
   expect(() => pipes.act(s, 0, "turn", { i: 3, joint: 8 }, 0)).toThrow();
   expect(() => pipes.act(s, 1, "turn", { i: 5, joint: 8 }, 0)).toThrow();

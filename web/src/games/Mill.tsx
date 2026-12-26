@@ -3,7 +3,15 @@
 export function gardenCell(i: number) {
   return (i % 5) * 5 + 4 - Math.floor(i / 5);
 }
-export function Mill({ stage, count }: { stage: number; count: number }) {
+export function Mill({
+  stage,
+  count,
+  total,
+}: {
+  stage: number;
+  count: number;
+  total: number;
+}) {
   const dusk = stage === 3,
     fall = stage === 2;
   return (
@@ -77,7 +85,7 @@ export function Mill({ stage, count }: { stage: number; count: number }) {
           {["", "花圃", "山谷", "梯田"][stage]} {stage}/3
         </text>
         <text x="305" y="25">
-          通 {count} 节
+          开花 {count}/{total}
         </text>
       </g>
     </svg>
@@ -85,65 +93,135 @@ export function Mill({ stage, count }: { stage: number; count: number }) {
 }
 export function FlowerBed({
   stage,
-  exit,
-  wet,
+  targets,
+  bloom,
 }: {
   stage: number;
-  exit: number;
-  wet: number[];
+  targets: number[];
+  bloom: number[];
 }) {
   return (
-    <svg viewBox="0 0 350 57" aria-hidden="true">
-      <path fill="#71452f" d="M0 0H350V57H0z" />
-      <path fill="#edaa5d" d="M0 5H350V50H0Z" />
+    <svg
+      viewBox="0 0 350 78"
+      role="img"
+      aria-label={targets
+        .map(
+          (i) =>
+            "第" + (i + 1) + "列" + (bloom.includes(i) ? "已开花" : "待浇水"),
+        )
+        .join("，")}
+    >
+      <path
+        fill={["", "#447640", "#976134", "#1e4562"][stage]}
+        d="M0 0H350V78H0Z"
+      />
+      <path d="M0 61H350V78H0Z" fill="#5e3c30" />
+      <path d="M0 61H350V68H0Z" fill="#d49759" />
       {[0, 1, 2, 3, 4].map((j) => {
-        const n = wet[j],
-          h = 4 + n * 3;
+        const open = bloom.includes(j);
         return (
-          <g transform={"translate(" + (35 + j * 70) + " 0)"}>
-            <path
-              stroke="#573820"
-              stroke-width="2"
-              fill={j === exit ? "#5ee6ff" : "#d4e0cb"}
-              d="M-14 0v7h28V0M-18 6H18V12H-18Z"
-            />
-            <path
-              fill="#ae492b"
-              stroke="#652f24"
-              stroke-width="2"
-              d="M-19 36L-14 54H14L19 36Z"
-            />
-            <path fill="#ffda95" d="M-20 36H20V42H-20Z" />
-            <path
-              stroke="#276c3e"
-              stroke-width="3"
-              fill="#8ac439"
-              d={
-                "M0 35v-" +
-                h +
-                "M0 35Q-15 35-16 24Q-6 24 0 35M0 35Q3 22 16 22Q15 33 0 35"
-              }
-            />
-            <g
-              transform={
-                "translate(0 " + (32 - h) + ") scale(" + (0.65 + n * 0.1) + ")"
-              }
-            >
-              {Array.from({ length: 6 }, (_, k) => (
-                <ellipse
-                  cy="-6"
-                  rx="4.5"
-                  ry="6"
-                  fill={
-                    ["#fff", "#ff6185", "#ffe865", "#ffc1e6", "#fff"][
-                      (stage + j) % 5
-                    ]
-                  }
-                  transform={"rotate(" + k * 60 + ")"}
+          <g transform={"translate(" + (35 + 70 * j) + " 0)"}>
+            {!targets.includes(j) ? (
+              <g>
+                <path
+                  fill="#264f2d"
+                  d="M-30 61Q-40 24-11 38Q-14 10 6 20Q17 11 22 40Q38 25 32 61Z"
                 />
-              ))}
-              <circle r="4" fill="#ff9e00" />
-            </g>
+                <path
+                  fill="#85b647"
+                  d="M-27 61Q-32 35-10 43T19 38Q35 40 28 61"
+                />
+                <path
+                  stroke="#fbebac"
+                  stroke-width="4"
+                  d="M-16 51h4M3 42h4M13 55h4"
+                />
+              </g>
+            ) : (
+              <>
+                <path
+                  d="M-13 0V6H13V0M-16 6H16V11H-16Z"
+                  fill={open ? "#57deff" : "#ffe489"}
+                  stroke="#493924"
+                  stroke-width="2"
+                />
+                <path
+                  d="M0 9V43"
+                  stroke={open ? "#62ebff" : "#ffeb96"}
+                  stroke-width={open ? 9 : 3}
+                  stroke-dasharray={open ? "" : "4 3"}
+                />
+                <ellipse rx="23" ry="4" cy="67" fill="#30162266" />
+                <path
+                  d="M0 48V30M0 46Q-17 46-19 33Q-5 33 0 46M0 46Q6 31 20 35Q16 47 0 46"
+                  fill="#9fdf64"
+                  stroke="#17492d"
+                  stroke-width="2"
+                />
+                <g transform="translate(0 29)">
+                  {open ? (
+                    <g class="garden-bloom">
+                      {Array.from({ length: 8 }, (_, k) => (
+                        <ellipse
+                          cy="-11"
+                          rx="6.5"
+                          ry="10.5"
+                          fill={
+                            [
+                              "#fedb48",
+                              "#ff7f97",
+                              "#f7f1ff",
+                              "#ffc5fc",
+                              "#ffa43d",
+                            ][j]
+                          }
+                          stroke="#fff6c5"
+                          stroke-width="1.5"
+                          transform={"rotate(" + 45 * k + ")"}
+                        />
+                      ))}
+                      <circle
+                        r="8"
+                        fill="#fdaf2d"
+                        stroke="#a9480a"
+                        stroke-width="2"
+                      />
+                      <path
+                        stroke="#723227"
+                        stroke-width="2.6"
+                        d="M-3 -3v4M3 -3v4"
+                      />
+                    </g>
+                  ) : (
+                    <g>
+                      <path
+                        d="M0-12Q-20 7 0 11Q20 7 0-12"
+                        fill="#82dfff"
+                        stroke="#fff9d7"
+                        stroke-width="2"
+                      />
+                      <path d="M-4 4l1-5" stroke="#fff" stroke-width="3" />
+                    </g>
+                  )}
+                </g>
+                <path
+                  fill={open ? "#4ac39d" : "#dc6a3f"}
+                  d="M-20 47H20L15 67H-15Z"
+                  stroke="#532e2b"
+                  stroke-width="2"
+                />
+                <path fill="#ffe591" d="M-21 45H21V51H-21Z" />
+                <text
+                  y="64"
+                  text-anchor="middle"
+                  fill="white"
+                  font-size="14"
+                  font-weight="bold"
+                >
+                  {open ? "✓" : j + 1}
+                </text>
+              </>
+            )}
           </g>
         );
       })}

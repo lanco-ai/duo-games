@@ -14,6 +14,7 @@ export class Survival extends BaseEngine {
   idx = 0;
   lives = 3;
   points = 0;
+  answered = 0;
   hints = 3;
   fuel = 2;
   stance = 0;
@@ -108,10 +109,11 @@ export class Survival extends BaseEngine {
     } else {
       this.phase = "rate";
       this.deadline = now + 15000;
-      this.feedback = "其实我想听的是……请提问者回应";
+      this.feedback = wanted && answer ? "其实我想听的是……请提问者回应" : "超时未答齐，不能评分。倒计时结束按失误处理";
     }
   }
   score(value: number, now: number) {
+    if (!this.answers.includes(null)) this.answered++;
     if (value < 0 && this.stance === 1) {
       value = 0;
       this.rescues++;
@@ -207,7 +209,7 @@ export class Survival extends BaseEngine {
       return true;
     }
     if (cmd === "rate") {
-      if (this.phase !== "rate" || seat !== this.asker)
+      if (this.phase !== "rate" || seat !== this.asker || this.answers.includes(null) || now >= this.deadline)
         throw Error("NOT_YOUR_TURN");
       const value = integer(p?.value, -1, 1);
       this.score(value * 10, now);
@@ -257,7 +259,7 @@ export class Survival extends BaseEngine {
     this.deadline = now + 40000;
   }
   finish() {
-    const stars = this.lives;
+    const stars = this.answered ? this.lives : 0;
     this.done(
       "我们的求生指数",
       Math.round((this.history.filter((h) => h.points > 0).length / 5) * 100) +
@@ -271,9 +273,10 @@ export class Survival extends BaseEngine {
         points: this.points,
         stars,
         chapter: this.chapter + 1,
-        passed: this.history.length,
+        passed: this.answered,
       },
     );
+    if (!this.answered) return;
     if (stars) unlockNext(this.ctx, this.id, this.chapter + 1, 5);
     this.ctx.gallery("survival", "TA最想听的三句话", {
       chapter: survivalChapters[this.chapter],
@@ -284,7 +287,7 @@ export class Survival extends BaseEngine {
   tick(now: number) {
     if (this.result || now < this.deadline) return false;
     if (this.phase === "choose") this.reveal(now);
-    else if (this.phase === "rate") this.score(0, now);
+    else if (this.phase === "rate") this.score(this.answers.includes(null) ? -10 : 0, now);
     else if (this.phase === "reveal") this.next(now);
     else this.finish();
     return true;

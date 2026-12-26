@@ -530,14 +530,14 @@ export default function Ludo(p: GameProps) {
               <button
                 class="ludo-die-card gift"
                 aria-label="让一步 · 把大的那颗给 TA"
-                disabled={!can || p.disabled}
+                disabled={!can || p.disabled || !d.canGift}
                 onClick={() => void act("gift")}
               >
                 <svg viewBox="-16 -16 32 32" class="lr-present">
                   <StopIcon kind="memory" />
                 </svg>
-                <span>让一步</span>
-                <small>
+                <span>{d.canGift?"让一步":d.positions[1-d.turn]>=35?"TA 已到达":"TA 已存满"}</span>
+                {d.canGift && <small>
                   送出 +
                   {Math.min(
                     24 - d.bank[1 - d.turn],
@@ -549,7 +549,7 @@ export default function Ludo(p: GameProps) {
                     d.bank[1 - d.turn] + Math.max(d.dice[0], d.dice[1]),
                   )}{" "}
                   步
-                </small>
+                </small>}
               </button>
             </div>
             {d.canRelay && can && (

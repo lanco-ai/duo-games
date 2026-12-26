@@ -7,7 +7,7 @@ import {
 } from "./games/types";
 export type Seat = 0 | 1;
 // Physics changes require matching client and server simulations.
-export const VERSION = 7;
+export const VERSION = 8;
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const AVATARS = ["🐰", "🐻", "🐱", "🐶", "🦊", "🐧"];
 export const COLORS = [

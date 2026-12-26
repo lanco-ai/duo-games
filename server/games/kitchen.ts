@@ -291,16 +291,12 @@ export class CoopKitchen extends BaseEngine {
       return true;
     }
     if (s.id.startsWith("handoff")) {
-      if (player.held && this.handoffs[n]) throw Error("LOCKED");
-      if (player.held) {
-        this.handoffs[n] = player.held;
-        player.held = null;
-      } else {
-        if (!this.handoffs[n]) throw Error("INVALID");
-        player.held = this.handoffs[n];
-        this.handoffs[n] = null;
-        this.contributions[seat].passed++;
-      }
+      // A full counter must still be usable when both chefs have their hands full.
+      const waiting = this.handoffs[n];
+      if (!player.held && !waiting) throw Error("INVALID");
+      this.handoffs[n] = player.held;
+      player.held = waiting;
+      if (waiting) this.contributions[seat].passed++;
       return true;
     }
     if (s.id.startsWith("board")) {

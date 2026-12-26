@@ -46,7 +46,7 @@ function HideView(p: GameProps) {
     }
   }, [d.sound?.at]);
   useEffect(() => {
-    if (d.phase === "round-end")
+    if (d.phase === "round-end" && d.lastRound?.points)
       d.lastRound?.winner === p.seat ? sfx.win() : sfx.sad();
   }, [d.phase, d.round]);
   const hiding = p.seat === d.hider,
@@ -500,9 +500,9 @@ function HideView(p: GameProps) {
         )}
         {d.phase === "round-end" && d.lastRound && (
           <div class="hide-reveal" role="status">
-            <b>{d.lastRound.winner === d.seeker ? "找到你啦！" : "没找到～"}</b>
+            <b>{d.lastRound.id === null ? "没来得及藏好" : d.lastRound.winner === d.seeker ? "找到你啦！" : "没找到～"}</b>
             <span>
-              {nickname(p, d.lastRound.winner)} +{d.lastRound.points} 分
+              {d.lastRound.id === null ? "本轮双方不得分" : nickname(p, d.lastRound.winner) + " +" + d.lastRound.points + " 分"}
             </span>
           </div>
         )}
@@ -636,8 +636,7 @@ function HideView(p: GameProps) {
       {d.phase === "round-end" && (
         <div class="hide-panel">
           <p>
-            藏在：{d.lastRound.spot} · 玩家{d.lastRound.winner + 1}获得
-            {d.lastRound.points}分
+            {d.lastRound.id === null ? "超时未藏好，请交换身份" : "藏在：" + d.lastRound.spot + " · 玩家" + (d.lastRound.winner + 1) + "获得" + d.lastRound.points + "分"}
           </p>
           <button class="primary" onClick={() => void act("next")}>
             {d.round === 3 ? "查看结算" : "交换身份，下一轮"}

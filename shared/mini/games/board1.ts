@@ -501,7 +501,9 @@ export const boxes: MiniDef<DB> = {
   end(s) {
     if (!dbDone(s)) return null;
     const [a, b] = boxScore(s);
-    return winner("点格棋", a === b ? null : a > b ? 0 : 1, [a, b]);
+    const result = winner("点格棋", a === b ? null : a > b ? 0 : 1, [a, b]);
+    result.stats.boxes = Math.min(...[0, 1].map(q => s.owner.filter((p, i) => isBox(i) && p === q).length));
+    return result;
   },
   bot(s, seat) {
     if (dbDone(s) || s.turn !== seat) return null;

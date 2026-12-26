@@ -34,6 +34,10 @@ export class CoupleLudo extends BaseEngine {
   used = new Set<string>();
   routeRoll: number[] = [];
   stamps: [number[], number[]] = [[], []];
+  canGift() {
+    const to = this.turn === 0 ? 1 : 0;
+    return this.phase === "choose" && this.positions[to] < 35 && this.bank[to] < 24;
+  }
   canRelay() {
     return (
       this.positions.every((v) => v < 35) &&
@@ -70,6 +74,7 @@ export class CoupleLudo extends BaseEngine {
       memories: this.memories,
       routeRoll: this.routeRoll,
       stamps: this.stamps,
+      canGift: this.canGift(),
       canRelay: this.canRelay(),
       victory: this.options.victory || "coop",
     };
@@ -179,7 +184,7 @@ export class CoupleLudo extends BaseEngine {
       return true;
     }
     if (cmd === "gift") {
-      if (this.phase !== "choose") throw Error("INVALID");
+      if (!this.canGift()) throw Error("INVALID");
       // Gifting hands over the bigger die instead of both, so it moves the
       // pair as far as moving yourself would: a choice to help a partner
       // who is behind, not a strictly better move that skips your square.

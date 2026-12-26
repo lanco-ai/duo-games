@@ -1,0 +1,113 @@
+.play-layout .mini-stage[data-game="pipes"] {
+  background: #fff6de;
+  gap: 5px;
+}
+.wk-pipes .pump-station .mill-land {
+  border-color: #29514c;
+  box-shadow: 0 3px #153335;
+}
+.wk.wk-pipes .pump-station .mill-land .fl-pipes {
+  background:
+    radial-gradient(circle at 10% 15%, #def9b366 0 2px, transparent 3px) 0
+      0/29px 27px,
+    linear-gradient(130deg, #86b94b, #44795a);
+  background-blend-mode: normal;
+}
+.wk.wk-pipes .pump-station[data-stage="2"] .mill-land .fl-pipes {
+  background: linear-gradient(135deg, #c39250, #795032);
+}
+.wk.wk-pipes .pump-station[data-stage="3"] .mill-land .fl-pipes {
+  background: linear-gradient(135deg, #203449, #53669e);
+}
+.wk-pipes .mill-land .garden-rock {
+  position: relative;
+  pointer-events: none;
+}
+.garden-rock svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.wk.wk-pipes .pump-station .fl-pipes button {
+  border-radius: 15%;
+  background-color: #143c3799;
+  box-shadow: inset 0 0 0 1px #fae17b36;
+}
+.wk.wk-pipes .pump-station button.fl-wet {
+  background-color: #065869;
+}
+.wk.wk-pipes .pump-station button.fl-front {
+  background-color: #ae6323;
+}
+.wk.wk-pipes .pump-station button .pump-valve {
+  height: 37%;
+  width: 37%;
+  inset: 2% 2% auto auto;
+}
+.wk.wk-pipes .pump-station .fl-pipes .gear-lock {
+  width: 65%;
+  height: 65%;
+  inset: 17.5%;
+}
+.garden-celebration {
+  display: grid;
+  gap: 4px;
+  background: linear-gradient(110deg, #124638, #1f6251);
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: #fff4da;
+  box-shadow: inset 0 0 0 2px #ffda8b;
+}
+.garden-celebration div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.garden-celebration strong {
+  font-size: 17px;
+  color: #ffde7e;
+}
+.garden-celebration span,
+.wk .garden-celebration small {
+  font-size: 12px;
+  color: #fff9df;
+}
+.wk.wk-pipes .garden-celebration .garden-next {
+  background: #ffdb81;
+  color: #513813;
+  font-size: 15px;
+  border: none;
+  min-height: 40px;
+}
+.wk.wk-pipes .garden-next:disabled {
+  opacity: 1;
+  color: white;
+  background: #2f7968;
+}
+@media (max-height: 780px) {
+  .wk.wk-pipes .pump-station.fl-game {
+    width: min(100%, 41dvh);
+    gap: 5px;
+  }
+  .wk.wk-pipes .garden-celebration {
+    padding: 5px 8px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .garden-bloom {
+    animation: garden-open 0.55s ease-out both;
+  }
+  @keyframes garden-open {
+    0% {
+      transform: scale(0.3) rotate(-60deg);
+    }
+    75% {
+      transform: scale(1.19);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+}

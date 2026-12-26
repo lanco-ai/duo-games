@@ -45,20 +45,20 @@ describe("mini games, batch 11 rules", () => {
   });
   it("合成大西瓜: merges score, big ones send fruit across, time ends it", () => {
     const s = melon.init(1);
-    expect(() => melon.act(s, 0, "merge", { lvs: [1] }, 0)).toThrow(); // not started
+    expect(() => melon.act(s, 0, "merge", { seq: 0, lvs: [1] }, 0)).toThrow(); // not started
     melon.tick!(s, 0);
-    melon.act(s, 0, "merge", { lvs: [1, 2, 6] }, 2000);
+    melon.act(s, 0, "merge", { seq: 0, lvs: [1, 2, 6] }, 2000);
     expect(s.score[0]).toBe(1 + 3 + 21);
     expect(s.junk[1]).toBe(2);
-    expect(() => melon.act(s, 1, "merge", { lvs: [0] }, 2000)).toThrow();
-    expect(() => melon.act(s, 1, "merge", { lvs: Array(41).fill(1) }, 2000)).toThrow();
+    expect(() => melon.act(s, 1, "merge", { seq: 0, lvs: [0] }, 2000)).toThrow();
+    expect(() => melon.act(s, 1, "merge", { seq: 0, lvs: Array(41).fill(1) }, 2000)).toThrow();
     melon.tick!(s, 1500 + MELON_TIME);
     expect(melon.end(s)?.stats.winner).toBe(0);
   });
   it("合成大西瓜: an overflowing jar loses", () => {
     const s = melon.init(1);
     melon.tick!(s, 0);
-    melon.act(s, 0, "merge", { lvs: [9] }, 2000);
+    melon.act(s, 0, "merge", { seq: 0, lvs: [9] }, 2000);
     melon.act(s, 0, "over", {}, 3000);
     expect(melon.end(s)?.stats.winner).toBe(1);
   });

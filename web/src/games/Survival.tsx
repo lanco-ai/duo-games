@@ -283,7 +283,7 @@ export default function Survival(p: GameProps) {
           </p>
         </div>
       )}
-      {d.phase === "rate" &&
+      {d.phase === "rate" && d.submitted.every(Boolean) &&
         (asker ? (
           <div class="button-row">
             {[
