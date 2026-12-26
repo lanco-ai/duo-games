@@ -24,6 +24,54 @@ import {
   type Recipe,
   type Station,
 } from "../../../shared/games/coop-kitchen/levels";
+type Cell = { x: number; y: number };
+type Walk = { steps: Cell[]; target: Station };
+// Search only walkable centres. The last step stops one tile short of
+// the counter, so the player can choose when to pick up, serve or discard.
+function route(
+  from: Cell,
+  target: Station,
+  stations: Station[],
+  bar: boolean,
+): Walk | null {
+  const start = { x: Math.round(from.x), y: Math.round(from.y) };
+  if (bar && start.x === 4) start.x = from.x < 4 ? 3 : 5;
+  if (!walkable(start.x, start.y, stations, bar)) return null;
+  const queue = [[start]],
+    seen = new Set([start.y * 8 + start.x]);
+  for (const path of queue) {
+    const cell = path[path.length - 1];
+    if (Math.abs(cell.x - target.x) + Math.abs(cell.y - target.y) === 1)
+      return { steps: path, target };
+    for (const [x, y] of [
+      [cell.x, cell.y - 1],
+      [cell.x + 1, cell.y],
+      [cell.x, cell.y + 1],
+      [cell.x - 1, cell.y],
+    ]) {
+      const k = y * 8 + x;
+      if (seen.has(k) || !walkable(x, y, stations, bar)) continue;
+      queue.push([...path, { x, y }]);
+      seen.add(k);
+    }
+  }
+  return null;
+}
+const stationName: Record<string, string> = {
+  tomato: "番茄",
+  lettuce: "生菜",
+  bread: "面包",
+  meat: "肉饼",
+  board: "切菜",
+  pan: "煎锅",
+  pot: "汤锅",
+  trash: "丢弃",
+  plate: "装盘",
+  serve: "出餐",
+  handoff: "交接",
+  sink: "清洗",
+  cake: "蛋糕",
+};
 const kitchenThemes = [
   { id: "bento", icon: "🍱", sub: "TA 家的小厨房，第一次一起做饭" },
   { id: "pub", icon: "🍸", sub: "吧台隔开两边，只能在 🤝 交接" },
@@ -36,6 +84,10 @@ export default function Kitchen(p: GameProps) {
     send = useGame(p),
     latest = useLatest(p),
     positions = useRef(d.players.map((v: any) => ({ x: v.x, y: v.y }))),
+    walk = useRef<(Walk | null)[]>([null, null]),
+    [pilot, setPilot] = useState(p.seat),
+    [warning, warn] = useState(""),
+    preferred = useRef(["", ""]),
     dirs = useRef([
       [0, 0],
       [0, 0],
@@ -62,6 +114,9 @@ export default function Kitchen(p: GameProps) {
   }, [d.score]);
   const localSeats = p.local ? [p.seat, p.local.seat] : [p.seat];
   useEffect(() => {
+    preferred.current = ["", ""];
+    walk.current = [null, null];
+    warn("");
     positions.current = d.players.map((v: any) => ({ x: v.x, y: v.y }));
   }, [p.view.run, d.level, d.swapped]);
   useEvents(p, (e) => {
@@ -73,8 +128,10 @@ export default function Kitchen(p: GameProps) {
           positions.current[seat].x - x,
           positions.current[seat].y - y,
         ) > 0.6
-      )
+      ) {
         positions.current[seat] = { x, y };
+        walk.current[seat] = null;
+      }
     }
   });
   const flush = (seat: number) => {
@@ -93,6 +150,7 @@ export default function Kitchen(p: GameProps) {
     // Ordered on the same socket: interaction uses the final visible position.
     if (c === "interact") {
       if (interactionHint(seat, nearest(seat))) return Promise.resolve(false);
+      walk.current[seat] = null;
       flush(seat);
       moving.current[seat] = false;
     }
@@ -111,8 +169,10 @@ export default function Kitchen(p: GameProps) {
       )
       .sort(
         (a: any, b: any) =>
+          Number(b.id === preferred.current[seat]) -
+            Number(a.id === preferred.current[seat]) ||
           Math.hypot(a.x - pos.x, a.y - pos.y) -
-          Math.hypot(b.x - pos.x, b.y - pos.y),
+            Math.hypot(b.x - pos.x, b.y - pos.y),
       )[0];
   };
   function interactionHint(seat: number, station?: Station) {
@@ -226,6 +286,7 @@ export default function Kitchen(p: GameProps) {
         );
     };
     const blur = () => {
+      walk.current = [null, null];
       dirs.current = [
         [0, 0],
         [0, 0],
@@ -248,6 +309,7 @@ export default function Kitchen(p: GameProps) {
     const dt = Math.min(0.05, (time - (last.current || time)) / 1000);
     last.current = time;
     if (latest.current.disabled) {
+      walk.current = [null, null];
       dirs.current = [
         [0, 0],
         [0, 0],
@@ -255,13 +317,50 @@ export default function Kitchen(p: GameProps) {
       return;
     }
     for (const seat of localSeats) {
-      const pos = positions.current[seat],
-        [dx, dy] = dirs.current[seat];
-      const x = pos.x + dx * 4 * dt,
-        y = pos.y + dy * 4 * dt;
-      if (walkable(x, y, d.stations, d.bar)) {
-        pos.x = x;
-        pos.y = y;
+      const pos = positions.current[seat];
+      let [dx, dy] = dirs.current[seat];
+      if (dx || dy) {
+        walk.current[seat] = null;
+        preferred.current[seat] = "";
+      }
+      const plan = walk.current[seat];
+      if (plan) {
+        const next = plan.steps[0],
+          delta = Math.hypot(next.x - pos.x, next.y - pos.y);
+        if (delta <= dt * 4) {
+          pos.x = next.x;
+          pos.y = next.y;
+          plan.steps.shift();
+          if (!plan.steps.length) {
+            facing.current[seat] = [
+              plan.target.x - pos.x,
+              plan.target.y - pos.y,
+            ];
+            preferred.current[seat] = plan.target.id;
+            walk.current[seat] = null;
+            if (!moving.current[seat]) flush(seat);
+          } else {
+            dx = plan.steps[0].x - pos.x;
+            dy = plan.steps[0].y - pos.y;
+          }
+        } else {
+          dx = (next.x - pos.x) / delta;
+          dy = (next.y - pos.y) / delta;
+          facing.current[seat] = [dx, dy];
+          const x = pos.x + dx * 4 * dt,
+            y = pos.y + dy * 4 * dt;
+          if (walkable(x, y, d.stations, d.bar)) {
+            pos.x = x;
+            pos.y = y;
+          } else walk.current[seat] = null;
+        }
+      } else {
+        const x = pos.x + dx * 4 * dt,
+          y = pos.y + dy * 4 * dt;
+        if (walkable(x, y, d.stations, d.bar)) {
+          pos.x = x;
+          pos.y = y;
+        }
       }
       if (moving.current[seat] && !dx && !dy) flush(seat);
       moving.current[seat] = !!(dx || dy);
@@ -299,6 +398,7 @@ export default function Kitchen(p: GameProps) {
               burned: "烧焦",
             } as any
           )[item.stage];
+  const chef = p.local ? pilot : p.seat;
   const theme = kitchenThemes[d.level] || kitchenThemes[0],
     mine = nearestIds(),
     left = d.endless ? null : Math.max(0, Math.ceil((d.endsAt - p.now) / 1000)),
@@ -514,10 +614,92 @@ export default function Kitchen(p: GameProps) {
           </small>
         </div>
       )}
-      <div class="kitchen-map">
+      <div class={"kitchen-map" + (p.local ? " shared-map" : "")}>
+        <svg class="kitchen-tiles" viewBox="0 0 320 320" aria-hidden="true">
+          <defs>
+            <pattern
+              id="cafe-floor"
+              width="40"
+              height="40"
+              patternUnits="userSpaceOnUse"
+            >
+              <path
+                d="M0 0H40V40H0Z"
+                fill="var(--tile)"
+                stroke="var(--grout)"
+                stroke-width="1.5"
+              />
+              <path
+                d="M0 0H9L0 9ZM40 0H31L40 9ZM0 40H9L0 31ZM40 40H31L40 31Z"
+                fill="#a77c59"
+                opacity=".42"
+              />
+              <path
+                d="M2 38V2H38"
+                stroke="#fff8db"
+                stroke-width="2"
+                fill="none"
+                opacity=".6"
+              />
+            </pattern>
+          </defs>
+          <rect width="320" height="320" fill="url(#cafe-floor)" />
+          <g fill="#b44a34" stroke="#7e4029" stroke-width="2">
+            <rect x="114" y="13" width="119" height="27" rx="4" />
+            <rect x="114" y="280" width="79" height="27" rx="4" />
+          </g>
+          <path
+            d="M118 19H229M118 34H229M118 286H189M118 301H189"
+            stroke="#ffecbd"
+            stroke-dasharray="4 3"
+            stroke-width="2"
+          />
+          <g opacity=".24" stroke="#96422f" fill="none" stroke-width="2">
+            <circle cx="160" cy="160" r="60" />
+            <circle cx="160" cy="160" r="52" stroke-dasharray="8 5" />
+            <path
+              d="M139 164C114 157 130 132 144 139C153 119 172 120 179 139C197 133 206 158 181 164V186H139ZM139 178H181M149 153V167M160 149V167M171 153V167"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+          </g>
+        </svg>
         {d.bar && <div class="kitchen-bar" />}
+        <svg class="kitchen-route" viewBox="0 0 8 8" aria-hidden="true">
+          {localSeats.map((seat) => {
+            const plan = walk.current[seat];
+            if (!plan) return null;
+            const pts = [positions.current[seat], ...plan.steps, plan.target]
+              .map((v) => [v.x + 0.5, v.y + 0.5].join(","))
+              .join(" ");
+            return (
+              <g stroke-linecap="round" fill="none">
+                <polyline points={pts} stroke="#fff9e4" stroke-width=".16" />
+                <polyline
+                  points={pts}
+                  stroke={seat ? "#245f96" : "#be3a35"}
+                  stroke-dasharray=".08 .22"
+                  stroke-width=".105"
+                />
+              </g>
+            );
+          })}
+        </svg>
         {d.stations.map((s: any) => (
-          <div
+          <button
+            type="button"
+            disabled={p.disabled}
+            aria-label={
+              "走到" +
+              stationName[s.id.replace(/\d$/, "")] +
+              s.id.replace(/\D/g, "")
+            }
+            onClick={() => {
+              preferred.current[chef] = "";
+              const plan = route(positions.current[chef], s, d.stations, d.bar);
+              walk.current[chef] = plan;
+              warn(plan ? "" : "吧台隔开两边，请搭档从交接台传来");
+            }}
             class={
               "kitchen-station st-" +
               s.id.replace(/\d$/, "") +
@@ -538,8 +720,9 @@ export default function Kitchen(p: GameProps) {
             <span class="st-icon">
               <Pantry id={s.id} label={s.label} />
             </span>
+            <small>{stationName[s.id.replace(/\d$/, "")]}</small>
             {content(s) && <span class="st-content">{content(s)}</span>}
-          </div>
+          </button>
         ))}
         {positions.current.map((v: any, i: number) => {
           const prof = p.room.profiles[i as 0 | 1],
@@ -548,12 +731,34 @@ export default function Kitchen(p: GameProps) {
             <span
               data-x={v.x}
               data-y={v.y}
-              class={"chef player-" + i}
+              class={
+                "chef player-" +
+                i +
+                (chef === i ? " pilot" : "") +
+                (moving.current[i] ? " stepping" : "")
+              }
+              onClick={
+                p.local
+                  ? () => {
+                      setPilot(i as 0 | 1);
+                      warn("");
+                    }
+                  : undefined
+              }
               style={{
                 left: (v.x / 8) * 100 + "%",
                 top: (v.y / 8) * 100 + "%",
               }}
             >
+              <span
+                class="chef-ring"
+                style={{
+                  transform:
+                    "rotate(" +
+                    Math.atan2(facing.current[i][1], facing.current[i][0]) +
+                    "rad)",
+                }}
+              />
               <span class="chef-hat" aria-hidden="true" />
               <Critter
                 avatar={prof?.avatar}
@@ -626,7 +831,7 @@ export default function Kitchen(p: GameProps) {
                   class="primary kitchen-act"
                   aria-label={"操作" + (station?.label || " · 面向工作台")}
                   aria-describedby={
-                    hint ? "kitchen-action-hint-" + seat : undefined
+                    hint && station ? "kitchen-action-hint-" + seat : undefined
                   }
                   disabled={p.disabled || !!hint}
                   onPointerDown={(e) => {
@@ -639,10 +844,14 @@ export default function Kitchen(p: GameProps) {
                   onLostPointerCapture={() => void act(seat, "cancel")}
                 >
                   <span>{station?.label || "🙌"}</span>
-                  <small>{station ? "操作" : "走近工作台"}</small>
+                  <small>
+                    {station
+                      ? stationName[station.id.replace(/\d$/, "")]
+                      : "点台走近"}
+                  </small>
                 </button>
               </div>
-              {hint && (
+              {hint && station && (
                 <small id={"kitchen-action-hint-" + seat} class="kitchen-help">
                   {hint}
                 </small>
@@ -652,7 +861,9 @@ export default function Kitchen(p: GameProps) {
         })}
       </div>
       <p class="muted kitchen-help">
-        按住方向连续走动；面向工作台操作，切菜/洗碗按住两秒。WASD/空格，双人用方向键/回车。
+        {warning ||
+          (p.local ? "点厨师换人，再点工作台寻路。" : "点工作台自动走近。")}
+        切菜、洗碗按住两秒。
       </p>
     </section>
   );

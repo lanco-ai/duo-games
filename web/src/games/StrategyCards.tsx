@@ -12,6 +12,7 @@ import {
   suits,
 } from "./CardArt";
 import "./card-gallery.css";
+import { Regatta, Vault, Fan } from "./NightMarket";
 type Table = Game & { grids: Grid[] };
 const view = <T,>(v: MiniView, key: string): T => Reflect.get(v, key);
 function Banner({
@@ -43,47 +44,47 @@ function TwentyOne({ v, grids, act, off }: Table) {
   const [pick, select] = useState(-1);
   const current = market.find((x) => x.id === pick && x.open);
   if (!moves || grids.length !== 2) return null;
+  const own = Number(grids[1].title?.match(/\d+/)?.[0] ?? 0);
   return (
     <>
-      <Banner
-        title={round < 2 ? "双牌开场" : round < 4 ? "争最后一张" : "决胜停牌"}
-        step={"第 " + (round + 1) + " / 5 局"}
-        rule={
-          round === 4
-            ? "本局拿明牌就停牌，暗抽仍可继续"
-            : "共享明牌先到先得，每人每局限拿一次"
-        }
-      />
-      <div class="ct-velvet">
-        <div class="ct-row">
-          <span>{grids[0].title}</span>
-          <div class="ct-deck">
-            {grids[0].cells.map((c) => (
-              <Card face={c.t!} />
-            ))}
-          </div>
+      <div class="nm-rouge">
+        <div class="nm-round">
+          <span>◆ 第 {round + 1} / 5 局</span>
+          <b>
+            {round < 2 ? "双牌开场" : round < 4 ? "最后一张" : "拿明牌即停"}
+          </b>
         </div>
+        <Fan grid={grids[0]} />
         <div class="ct-market">
           <div>
             <b>公共牌</b>
             <small>
-              {market.length
-                ? view<boolean>(v, "bought")
+              {!market.length
+                ? "已取完"
+                : view<boolean>(v, "bought")
                   ? "你已取过"
-                  : "点选看结果"
-                : "已取完"}
+                  : "先到先得"}
             </small>
           </div>
           {market.map((c) => (
             <button
               class="ct-flat"
-              aria-label={"选明牌" + c.face}
+              aria-label={
+                "选明牌" +
+                c.face +
+                (c.total > 21 ? "会爆牌" : "将到" + c.total + "点")
+              }
               data-market={c.id}
               disabled={!c.open || off}
               aria-pressed={pick === c.id}
               onClick={() => select(c.id === pick ? -1 : c.id)}
             >
               <Card face={c.face} />
+              <strong
+                class={c.total > 21 ? "bust" : c.total === 21 ? "perfect" : ""}
+              >
+                {c.total > 21 ? "爆牌" : c.total + " 点"}
+              </strong>
             </button>
           ))}
           <button
@@ -100,14 +101,7 @@ function TwentyOne({ v, grids, act, off }: Table) {
             <small>{current ? "确认拿牌" : "再确认"}</small>
           </button>
         </div>
-        <div class="ct-row">
-          <span>{grids[1].title}</span>
-          <div class="ct-deck">
-            {grids[1].cells.map((c) => (
-              <Card face={c.t!} />
-            ))}
-          </div>
-        </div>
+        <Fan grid={grids[1]} own={own} projected={current?.total} />
       </div>
       {values.length > 0 && (
         <>
@@ -381,7 +375,7 @@ type Tally = {
   available: number[];
   labels: string[];
 };
-type Regatta = {
+type RaceView = {
   held: boolean;
   passed: number;
   turn: number;
@@ -399,7 +393,7 @@ const cats = [
 ];
 function Yacht({ grids, v, act, seat, off }: Table) {
   const sheet = view<Tally>(v, "tally"),
-    race = view<Regatta>(v, "regatta");
+    race = view<RaceView>(v, "regatta");
   const [chosen, set] = useState(-1),
     [pass, send] = useState(0);
   const active = v.turn === seat;
@@ -408,29 +402,38 @@ function Yacht({ grids, v, act, seat, off }: Table) {
   };
   return (
     <>
-      <Banner
-        title={
-          race.turn < 4 ? "顺风交棒" : race.turn < 10 ? "逆风锁骰" : "风暴锁定"
-        }
-        step={"航段 " + (Math.floor(race.turn / 2) + 1) + " / 7"}
-        rule={
-          race.turn < 4
-            ? "记分时选一骰传给 TA 作下轮起手"
-            : race.turn < 10
-              ? "接力骰锁到第二摇，再摇才可替换"
-              : "接力骰锁定整手，留意对方缺的牌型"
-        }
-      />
-      <div class="ct-regatta">
+      <div class="nm-yacht">
+        <Regatta
+          turns={race.turn}
+          scores={[v.score?.[seat] ?? 0, v.score?.[1 - seat] ?? 0]}
+          trial={sheet.available[chosen] ?? 0}
+        />
         <div class="ct-line">
-          <b>{race.passed ? "接到 " + race.passed + " 点" : "首手起航"}</b>
-          <span>余 {race.rolls} 摇</span>
+          <b>
+            {race.passed ? "接到 " + race.passed + " 点" : "首手起航"} · 余{" "}
+            {race.rolls} 摇
+          </b>
+          <span>
+            {race.turn < 4
+              ? "点骰保留"
+              : race.turn < 10
+                ? "接力骰锁到第二摇"
+                : "接力骰锁整手"}
+          </span>
         </div>
         <div class="ct-rack" key={race.rolls}>
           {grids[0].cells.map((c, i) => (
             <button
               class="ct-flat"
               data-hold={i}
+              aria-label={
+                "第 " +
+                (i + 1) +
+                " 颗 " +
+                race.dice[i] +
+                " 点" +
+                (i === 0 && race.held ? " 已锁" : "")
+              }
               disabled={!c.on || off}
               aria-pressed={!!c.hl}
               onClick={() => act("hold", { i })}
@@ -447,6 +450,7 @@ function Yacht({ grids, v, act, seat, off }: Table) {
           {race.dice.map((n, i) => (
             <button
               data-pass={i}
+              aria-label={"传第 " + (i + 1) + " 颗给 TA，" + n + " 点"}
               disabled={off}
               aria-pressed={pass === i}
               onClick={() => send(i)}
@@ -466,12 +470,10 @@ function Yacht({ grids, v, act, seat, off }: Table) {
           </button>
         </div>
       )}
-      <div class="ct-slip">
+      <div class="nm-buoys">
         <div>
-          <span>牌型</span>
-          <span>你</span>
-          <span>TA</span>
-          <span>本手</span>
+          <b>选牌型</b>
+          <span>{Math.floor(race.turn / 2) + 1} / 7</span>
         </div>
         {sheet.labels.map((t, i) => (
           <button
@@ -481,9 +483,12 @@ function Yacht({ grids, v, act, seat, off }: Table) {
             onClick={() => (chosen === i ? score() : set(i))}
           >
             <b>{t}</b>
-            <span>{sheet.mine[i] ?? "－"}</span>
-            <span>{sheet.theirs[i] ?? "－"}</span>
-            <b>+{sheet.available[i]}</b>
+            <strong>
+              {sheet.mine[i] === null
+                ? "+" + sheet.available[i]
+                : "已记 " + sheet.mine[i]}
+            </strong>
+            <small>TA {sheet.theirs[i] ?? "—"}</small>
           </button>
         ))}
       </div>
@@ -524,6 +529,14 @@ function Shut({ v, seat, act, grids, off }: Table) {
     remaining = box.need - box.chosen.reduce((a, b) => a + b, 0);
   const [pins, lock] = useState<number[]>([]);
   const chosen = pins.filter((n) => box.chosen.includes(n));
+  const proposed = chosen.length
+    ? chosen
+    : [...box.chosen].sort((a, b) => b - a).slice(0, box.limit);
+  const showing = active && remaining === 0 && !box.finished;
+  const counts = Array(remaining + 1).fill(0);
+  counts[0] = 1;
+  for (const n of box.fits)
+    for (let j = remaining; j >= n; j--) counts[j] += counts[j - n];
   const toggle = (n: number) =>
     lock(
       chosen.includes(n)
@@ -536,58 +549,78 @@ function Shut({ v, seat, act, grids, off }: Table) {
   };
   return (
     <>
-      <Banner
-        title={
-          box.dice.length === 1
-            ? "单骰清箱"
-            : box.limit === 1
-              ? "黄铜单锁"
-              : "双锁机关"
-        }
-        step={"已关 " + box.tries + " 手"}
-        rule="关牌后可锁住对方同号木牌，不能封死"
-      />
-      <div class="ct-other" aria-label="对方箱子">
-        <b>TA</b>
-        {Array.from({ length: 9 }, (_, i) => (
-          <i class={box.foe.includes(i + 1) ? "open" : ""}>{i + 1}</i>
-        ))}
-      </div>
-      <div class="ct-chest">
-        <div class="ct-throw">
-          {box.dice.map((n) => (
-            <Die n={n} />
-          ))}
-          <b>= {box.need}</b>
+      <div class="nm-toolbox">
+        <div class="ct-line">
+          <b>
+            {box.dice.length === 1
+              ? "单骰清箱"
+              : box.limit === 1
+                ? "黄铜单锁"
+                : "双锁机关"}
+          </b>
+          <span>第 {box.tries + 1} 手</span>
         </div>
-        <div class="ct-tiles">
-          {grids[0].cells.map((c, i) => {
-            const locked = active && box.locks.includes(i + 1);
-            return (
-              <button
-                data-tile={i + 1}
-                disabled={off || !c.on}
-                class={
-                  (c.dim ? "closed " : "") +
-                  (box.fits.includes(i + 1) ? "fits" : "")
-                }
-                aria-label={"木牌 " + (i + 1) + (locked ? " 暂时上锁" : "")}
-                aria-pressed={!!c.hl}
-                onClick={() => act("tile", { i })}
-              >
-                {locked ? (
-                  <>
-                    <Trunk what="lock" />
-                    <small>{i + 1}</small>
-                  </>
-                ) : c.dim ? (
-                  "✓"
-                ) : (
-                  i + 1
-                )}
-              </button>
-            );
-          })}
+        <div class="ct-other" aria-label="对方箱子">
+          <b>TA</b>
+          {Array.from({ length: 9 }, (_, i) => (
+            <i
+              class={
+                box.foe.includes(i + 1)
+                  ? showing && proposed.includes(i + 1)
+                    ? "open nm-pinned"
+                    : "open"
+                  : ""
+              }
+            >
+              {i + 1}
+            </i>
+          ))}
+        </div>
+        <div class="nm-rotor">
+          <Vault remaining={remaining} target={box.need} dice={box.dice} />
+          <div class="nm-keys">
+            {grids[0].cells.map((c, i) => {
+              const locked = active && box.locks.includes(i + 1);
+              return (
+                <button
+                  data-tile={i + 1}
+                  style={{
+                    left: 50 + 39 * Math.sin((i * Math.PI * 2) / 9) + "%",
+                    top: 50 - 39 * Math.cos((i * Math.PI * 2) / 9) + "%",
+                  }}
+                  disabled={off || !c.on}
+                  class={
+                    (c.dim ? "closed " : "") +
+                    (box.fits.includes(i + 1) ? "fits" : "")
+                  }
+                  aria-label={"木牌 " + (i + 1) + (locked ? " 暂时上锁" : "")}
+                  aria-pressed={!!c.hl}
+                  onClick={() => act("tile", { i })}
+                >
+                  {locked ? (
+                    <>
+                      <Trunk what="lock" />
+                      <small>{i + 1}</small>
+                    </>
+                  ) : c.dim ? (
+                    "✓"
+                  ) : (
+                    i + 1
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div class="nm-equation">
+          <span>
+            {box.chosen.length
+              ? box.chosen.join(" + ")
+              : active
+                ? "可选 " + counts[remaining] + " 组"
+                : "TA 在选号"}
+          </span>
+          <b>{remaining ? "还差 " + remaining : "已凑齐"}</b>
         </div>
       </div>
       {active && (
@@ -598,11 +631,16 @@ function Shut({ v, seat, act, grids, off }: Table) {
                 ? "对方已停"
                 : remaining === 0
                   ? "选要上锁的号码"
-                  : "还差 " + remaining + " · 绿点可凑齐"}
+                  : !counts[remaining]
+                    ? "无法凑齐，点已选号撤回"
+                    : box.chosen.length
+                      ? "还能凑 " + counts[remaining] + " 组"
+                      : "选亮灯号码，凑齐 " + box.need + " 点"}
             </span>
             {!box.finished &&
               box.chosen.map((n) => (
                 <button
+                  aria-label={"尝试锁对方的 " + n + " 号牌"}
                   data-pin={n}
                   disabled={off}
                   aria-pressed={chosen.includes(n)}
@@ -618,13 +656,10 @@ function Shut({ v, seat, act, grids, off }: Table) {
             disabled={off || remaining !== 0}
             onClick={shut}
           >
-            关上木牌{chosen.length ? " · 锁 " + chosen.join("、") : ""}
+            关上木牌{showing ? " · 尝试锁 " + proposed.join("、") : ""}
           </button>
           {!box.finished && (
-            <p>
-              最多选 {box.limit}{" "}
-              个，不选则优先锁大号。妨碍凑数的最后一条路时，锁会自动弹开。
-            </p>
+            <p>最多锁 {box.limit} 个，默认锁大号，封死时弹开。</p>
           )}
         </>
       )}
@@ -1152,9 +1187,11 @@ export function StrategyCards(p: Table) {
     log = p.v.blocks.find((b) => b.b === "log");
   return (
     <div class={"ct ct-" + name} data-cardgame={name}>
-      <div class="ct-emblem">
-        <Emblem game={name} />
-      </div>
+      {!["shutbox", "blackjack", "yacht"].includes(name) && (
+        <div class="ct-emblem">
+          <Emblem game={name} />
+        </div>
+      )}
       <Component {...p} />
       {!!log?.lines.length && (
         <div class="ct-caption" aria-live="polite">

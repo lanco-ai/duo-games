@@ -11,6 +11,7 @@ import {
 import { api } from "../api";
 import { outlinePoints, type DrawTool } from "./ClassicTools";
 import "./studio.css";
+import "./art-desk.css";
 import { paint, type Stroke } from "./drawing";
 import { Critter } from "../art/ui";
 import { canvasPoint } from "./canvas-point";
@@ -297,6 +298,40 @@ export default function Draw(p: GameProps) {
                   void send("choose", { round: d.round, index: i })
                 }
               >
+                <svg viewBox="0 0 94 76" aria-hidden="true">
+                  <ellipse cx="47" cy="68" rx="30" ry="5" fill="#41234228" />
+                  <g
+                    transform={"rotate(" + [-12, 4, 13][i] + " 47 40)"}
+                    stroke="#412541"
+                    stroke-width="2.4"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M13 12H81V61H13Z" fill="#fffce8" />
+                    {!i ? (
+                      <>
+                        <circle cx="47" cy="36" r="17" fill="#ffcb45" />
+                        <path
+                          d="M37 36Q47 54 57 36M41 30V34M53 30V34"
+                          fill="none"
+                        />
+                      </>
+                    ) : i === 1 ? (
+                      <>
+                        <path d="M20 54L43 20 68 54Z" fill="#67c19f" />
+                        <circle cx="65" cy="27" r="8" fill="#ff8744" />
+                      </>
+                    ) : (
+                      <>
+                        <path
+                          d="M27 23L34 36 29 48Q44 64 64 46L59 33 69 19 50 27Z"
+                          fill="#ff9978"
+                        />
+                        <path d="M37 38v4M54 38v4M43 45h6" fill="none" />
+                      </>
+                    )}
+                    <path d="M32 5H61V16H32Z" fill="#fff3bf" stroke="none" />
+                  </g>
+                </svg>
                 <strong>{word.w}</strong>
                 <small>
                   <span class="stars">{"★".repeat(i + 1)}</span>{" "}
@@ -325,50 +360,52 @@ export default function Draw(p: GameProps) {
                 : Math.max(0, Math.ceil((d.deadline - p.now) / 1000)) + " 秒"}
             </span>
           </div>
-          <canvas
-            ref={canvas}
-            width={1000}
-            height={1000}
-            class="drawing-canvas"
-            aria-label="双人画板"
-            onPointerDown={(e) => {
-              if (
-                !mine ||
-                p.disabled ||
-                d.phase !== "drawing" ||
-                loading ||
-                !e.isPrimary ||
-                e.button !== 0 ||
-                pointer.current !== null
-              )
-                return;
-              e.currentTarget.setPointerCapture(e.pointerId);
-              const id = randomId();
-              const stroke: Stroke = {
-                id,
-                color,
-                size,
-                points: [],
-                times: [],
-                at: p.transport.now(),
-              };
-              pointer.current = e.pointerId;
-              if (tool !== "pen") {
-                shape.current = { kind: tool, start: point(e), stroke };
+          <div class="sketch-pad">
+            <canvas
+              ref={canvas}
+              width={1000}
+              height={1000}
+              class="drawing-canvas"
+              aria-label="双人画板"
+              onPointerDown={(e) => {
+                if (
+                  !mine ||
+                  p.disabled ||
+                  d.phase !== "drawing" ||
+                  loading ||
+                  !e.isPrimary ||
+                  e.button !== 0 ||
+                  pointer.current !== null
+                )
+                  return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                const id = randomId();
+                const stroke: Stroke = {
+                  id,
+                  color,
+                  size,
+                  points: [],
+                  times: [],
+                  at: p.transport.now(),
+                };
+                pointer.current = e.pointerId;
+                if (tool !== "pen") {
+                  shape.current = { kind: tool, start: point(e), stroke };
+                  add(e);
+                  return;
+                }
+                strokes.current.push(stroke);
+                count((n) => n + 1);
+                active.current = { id, points: [], offset: 0 };
+                stream({ op: "start", id, color, size });
                 add(e);
-                return;
-              }
-              strokes.current.push(stroke);
-              count((n) => n + 1);
-              active.current = { id, points: [], offset: 0 };
-              stream({ op: "start", id, color, size });
-              add(e);
-            }}
-            onPointerMove={(e) => add(e)}
-            onPointerUp={(e) => finish(e)}
-            onPointerCancel={(e) => finish(e, true)}
-            onLostPointerCapture={(e) => finish(e, true)}
-          />
+              }}
+              onPointerMove={(e) => add(e)}
+              onPointerUp={(e) => finish(e)}
+              onPointerCancel={(e) => finish(e, true)}
+              onLostPointerCapture={(e) => finish(e, true)}
+            />
+          </div>
           {mine && d.phase === "drawing" && (
             <div class="draw-tools">
               <div class="ct-tools ct-brush" aria-label="画笔工具">
@@ -378,13 +415,17 @@ export default function Draw(p: GameProps) {
                     ["line", "直线"],
                     ["box", "方框"],
                     ["oval", "椭圆"],
+                    ["star", "星星"],
+                    ["heart", "爱心"],
                   ] as const
                 ).map(([kind, label]) => (
                   <button
                     aria-pressed={tool === kind}
                     onClick={() => chooseTool(kind)}
                   >
-                    <i class={"ct-" + kind} aria-hidden="true" />
+                    <i class={"ct-" + kind} aria-hidden="true">
+                      {kind === "heart" ? "♥" : kind === "star" ? "★" : ""}
+                    </i>
                     {label}
                   </button>
                 ))}

@@ -69,52 +69,6 @@
   outline-offset: -3px;
   z-index: 4;
 }
-.fl-machine {
-  display: grid;
-  grid-template-columns: 38fr 500fr 38fr;
-  padding-block: 6px;
-  background: linear-gradient(
-    90deg,
-    #2f4c52,
-    #173c43 6%,
-    #728986 50%,
-    #173c43 94%,
-    #2f4c52
-  );
-  border: 3px solid #1d3234;
-  border-radius: 16px;
-  box-shadow:
-    inset 0 2px #c8e8d385,
-    inset 0 -2px #050f1d66,
-    0 3px #2a3b38,
-    0 5px 8px #59372231;
-}
-.fl-ports {
-  display: grid;
-  grid-template-rows: repeat(5, 1fr);
-  min-height: 0;
-}
-.fl-ports.fl-in {
-  background: linear-gradient(
-      90deg,
-      transparent 24%,
-      #092934 24%,
-      #00b5ef 34%,
-      #94f5ff 48%,
-      #029bd1 63%,
-      #092934 76%,
-      transparent 76%
-    )
-    center top / 100% 50% no-repeat;
-}
-.fl-port {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-.fl-in .fl-port {
-  grid-row: 3;
-}
 .fl-pipes,
 .fl-chart {
   display: grid;
@@ -145,18 +99,87 @@
   opacity: 1;
   touch-action: manipulation;
 }
+.mill-land {
+  overflow: hidden;
+  border: 3px solid #624630;
+  border-radius: 20px;
+  background: #a7cf81;
+  box-shadow: 0 4px #543a24;
+}
+.mill-land > svg {
+  display: block;
+  width: 100%;
+}
+.mill-wheel {
+  transform-origin: 159px 39px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mill-wheel {
+    animation: mill-turn 7s infinite linear;
+  }
+}
+@keyframes mill-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.mill-joint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mill-land .fl-pipes {
+  background:
+    radial-gradient(ellipse at 19% 22%, #b0db67 0 4%, transparent 5%) 0 0/22px
+      23px,
+    linear-gradient(#89b651, #52853b);
+  box-shadow: none;
+}
+[data-stage="2"] .mill-land .fl-pipes {
+  background-color: #b6763c;
+  background-blend-mode: screen, multiply;
+}
+[data-stage="3"] .mill-land .fl-pipes {
+  background-color: #526699;
+  background-blend-mode: screen, multiply;
+}
 .fl-game .fl-pipes button {
-  background: linear-gradient(140deg, #537075, #344f57);
-  box-shadow:
-    inset 1px 1px #a8b7ad80,
-    inset -1px -1px #152931;
-  border-radius: 5px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #234e291f;
+  touch-action: pan-y;
+  border-radius: 9px;
 }
-.fl-game .fl-pipes .fl-wet {
-  background: linear-gradient(145deg, #286989, #164057);
+.fl-game .fl-pipes button.fl-wet {
+  background: #11c8e052;
 }
-.fl-game .fl-pipes .fl-front {
-  background: linear-gradient(145deg, #857042, #6a593d);
+.fl-game .fl-pipes button.fl-front {
+  background: #f1a124aa;
+}
+.pump-station .mill-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.28fr;
+  gap: 5px;
+  margin-top: 2px;
+}
+.pump-station .mill-tools .fl-keys {
+  display: contents;
+}
+.pump-station .mill-tools button {
+  min-height: 44px;
+  font-size: 13px;
+  padding: 2px;
+  gap: 2px;
+}
+.pump-station .mill-tools svg {
+  width: 17px;
+}
+.mini-stage[data-game="pipes"] {
+  background: linear-gradient(#fff8d7, #fbefcb);
+  gap: 5px;
+}
+.pump-station.fl-game {
+  gap: 7px;
+  width: min(100%, 47dvh);
 }
 .fl-game .fl-pipes .fl-front::after {
   content: "";
@@ -176,29 +199,6 @@
 }
 .fl-game .fl-pipes button:active {
   filter: brightness(1.24);
-}
-.fl-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  font-size: 12px;
-  color: #514138;
-  line-height: 1.45;
-}
-.fl-caption b {
-  flex: none;
-  border-radius: 7px;
-  padding: 4px 5px;
-  color: #145470;
-  background: #caedf4;
-}
-.fl-caption b:last-child {
-  color: #24563f;
-  background: #dbeac0;
-}
-.fl-caption span {
-  font-weight: 700;
 }
 .fl-a {
   --paint: #fb7b32;

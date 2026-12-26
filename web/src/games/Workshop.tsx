@@ -1,7 +1,9 @@
-import { useState } from "preact/hooks";
+import { useState, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import type { Block, MiniView, Cell } from "../../../shared/mini/kit";
 import "./workshop.css";
+import { evaluate } from "../../../shared/mini/games/coop";
+import "./play-surface.css";
 import { Patchwork, Switchboard } from "./RelayLab";
 import "./fieldwork.css";
 import "./depth.css";
@@ -25,6 +27,14 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 export default function Workshop(props: Props) {
   const { id, v, off, renderBlock, act, seat } = props;
+  const [magnify, lens] = useState(-1);
+  const suppress = useRef(false);
+  const slide = useRef<{
+    start: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  } | null>(null);
   const [mode, setMode] = useState(0),
     [chosen, pick] = useState(-1);
   const boards = v.blocks.filter((b): b is Grid => b.b === "grid"),
@@ -94,7 +104,10 @@ export default function Workshop(props: Props) {
       aria-label={label || coord(i, g.cols) + " " + (c.t || "")}
       disabled={!c.on || off}
       class={"wk-cell " + cls}
-      onClick={click}
+      onClick={(e) => {
+        if (!e.detail || !suppress.current) click();
+        suppress.current = false;
+      }}
     >
       {content}
     </button>
@@ -154,7 +167,83 @@ export default function Workshop(props: Props) {
       case "m-hanzi": {
         const ink = v.ink!;
         return (
-          <div class="ink-scroll" data-print={ink.need}>
+          <div
+            class="ink-scroll"
+            data-print={ink.need}
+            onPointerDown={(e) => {
+              suppress.current = false;
+              const t = (e.target as Element).closest(".wk-cell");
+              if (e.isPrimary && t) {
+                lens([...t.parentElement!.children].indexOf(t));
+                t.setPointerCapture(e.pointerId);
+                slide.current = {
+                  start: 0,
+                  x: e.clientX,
+                  y: e.clientY,
+                  moved: false,
+                };
+              }
+            }}
+            onPointerMove={(e) => {
+              const g = slide.current;
+              if (!g || !e.isPrimary) return;
+              if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 12)
+                g.moved = true;
+              const t = document
+                .elementFromPoint(e.clientX, e.clientY)
+                ?.closest(".ink-scroll .wk-cell");
+              lens(t ? [...t.parentElement!.children].indexOf(t) : -1);
+            }}
+            onPointerUp={(e) => {
+              if (!slide.current || !e.isPrimary) return;
+              suppress.current = slide.current.moved;
+              slide.current = null;
+              lens(-1);
+            }}
+            onPointerCancel={() => {
+              slide.current = null;
+              lens(-1);
+            }}
+          >
+            <div class="ink-hills" aria-hidden="true">
+              <svg viewBox="0 0 320 85">
+                <circle cx="227" cy="33" r="27" fill="#e87354" />
+                <path
+                  d="M0 73L58 26L74 40 100 18 138 53 172 37 210 60 273 21 320 56V85H0"
+                  fill="#95b2a5"
+                />
+                <path
+                  d="M0 67L37 42 78 72 132 45 161 63 210 76 257 52 320 21V85H0"
+                  fill="#417571"
+                />
+                <path
+                  d="M0 43Q45 34 69 71L116 80H0M156 85L226 69 245 70 281 46 320 50V85"
+                  fill="#193f41"
+                />
+                <path
+                  d="M180 18q8-1 11 5q2-6 10-9M155 26q6 1 8 5q1-6 6-7M9 20Q28 33 26 70M0 24Q10 39 18 40"
+                  stroke="#243d35"
+                  stroke-width="2"
+                  fill="none"
+                />
+                {[14, 29, 44, 61, 22, 32, 46, 62].map((x, i) => (
+                  <path
+                    fill="#1e4d43"
+                    d="M0 0Q13 -18 34 -9Q18 4 0 0"
+                    transform={
+                      "translate(" +
+                      x +
+                      " " +
+                      ((i % 4) * 7 + 15) +
+                      ") rotate(" +
+                      i * 48 +
+                      ")"
+                    }
+                  />
+                ))}
+              </svg>
+              {magnify >= 0 && <b>{grid.cells[magnify]?.t}</b>}
+            </div>
             <div class="ink-title">
               <span>第 {n} 轮</span>
               <b>{["", "独印", "双生", "三重影"][ink.need]}</b>
@@ -191,6 +280,7 @@ export default function Workshop(props: Props) {
                 coord(i, grid.cols) + " " + c.t,
               ),
             )}
+            <small>按住放大 · 滑过查字，点一下盖印</small>
             {remain("text")}
           </div>
         );
@@ -493,7 +583,82 @@ export default function Workshop(props: Props) {
               </b>
               <span>每星 +{bonus} · 接力 +3 / +2</span>
             </div>
-            <div class="cargo-field" data-space={phase}>
+            <div
+              class="cargo-field"
+              data-space={phase}
+              data-aim={!!piece}
+              onPointerDown={(e) => {
+                suppress.current = false;
+                if (
+                  piece &&
+                  e.isPrimary &&
+                  e.button === 0 &&
+                  (e.target as Element).closest(".legal")
+                ) {
+                  slide.current = {
+                    start: chosen,
+                    x: e.clientX,
+                    y: e.clientY,
+                    moved: false,
+                  };
+                  (e.target as Element)
+                    .closest(".legal")!
+                    .setPointerCapture(e.pointerId);
+                }
+              }}
+              onPointerMove={(e) => {
+                const g = slide.current;
+                if (!g || !e.isPrimary) return;
+                if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 9)
+                  g.moved = true;
+                if (!g.moved) return;
+                const t = document
+                  .elementFromPoint(e.clientX, e.clientY)
+                  ?.closest(".cargo-field .legal");
+                pick(t ? [...t.parentElement!.children].indexOf(t) : -1);
+              }}
+              onPointerCancel={() => {
+                if (slide.current) pick(slide.current.start);
+                slide.current = null;
+              }}
+              onPointerUp={(e) => {
+                if (e.isPrimary && slide.current) {
+                  suppress.current = slide.current.moved;
+                  slide.current = null;
+                }
+              }}
+            >
+              <svg class="star-port" viewBox="0 0 320 320" aria-hidden="true">
+                <circle cx="266" cy="82" r="78" fill="#ec8aaa" />
+                <path
+                  d="M185 86Q270 26 332 38M195 121Q270 69 346 68"
+                  stroke="#8d528a"
+                  stroke-width="17"
+                  fill="none"
+                />
+                <ellipse
+                  cx="266"
+                  cy="82"
+                  rx="144"
+                  ry="25"
+                  transform="rotate(-28 266 82)"
+                  stroke="#ffe9a3"
+                  fill="none"
+                  stroke-width="9"
+                />
+                <path
+                  d="M0 275L54 229 128 306 164 274 279 310 320 244V320H0Z"
+                  fill="#589bb3"
+                />
+                {range(87).map((i) => (
+                  <circle
+                    cx={(i * 61) % 319}
+                    cy={(i * i * 17) % 320}
+                    r={(i % 3) * 0.5 + 0.55}
+                    fill="#fff"
+                  />
+                ))}
+              </svg>
               {board(grid, (c, i) =>
                 cell(
                   grid,
@@ -618,6 +783,16 @@ function MathTable({
   const ready =
     value && depth === 0 && numbers.every((_, i) => parts.includes(i));
   const add = (x: number | string) => set([...parts, x]);
+  let tilt = -9,
+    total = "";
+  if (value && !depth)
+    try {
+      const [a, b] = evaluate(expr).value;
+      tilt = Math.sign(a / b - 24) * 9;
+      total = b === 1 ? String(a) : a + "/" + b;
+    } catch {
+      total = "无法计算";
+    }
   return (
     <div class="wk-calc" data-band={relay.band}>
       <header class="wk-caption">
@@ -626,7 +801,65 @@ function MathTable({
         </b>
         <span>合算成功 {relay.last} 次</span>
       </header>
-      <output>{expr || "拼出 24"}</output>
+      <aside class="twenty-balance">
+        <svg viewBox="0 0 300 104" aria-hidden="true">
+          <path
+            d="M104 100H196L150 22Z"
+            fill="#edab42"
+            stroke="#723e25"
+            stroke-width="4"
+            stroke-linejoin="round"
+          />
+          <g transform={"rotate(" + tilt + " 150 41)"}>
+            <path
+              stroke="#ffd77b"
+              stroke-width="7"
+              d="M32 41H268"
+              stroke-linecap="round"
+            />
+            <circle
+              cx="150"
+              cy="41"
+              r="10"
+              fill="#fff6bc"
+              stroke="#a95a24"
+              stroke-width="4"
+            />
+            {[total || "?", "24"].map((t, i) => (
+              <g transform={"translate(" + (i ? 247 : 53) + " 41)"}>
+                <path d="M-43 0H43L33 15H-33Z" fill="#ffc65d" />
+                <rect
+                  x="-43"
+                  y="-40"
+                  width="86"
+                  height="40"
+                  rx="13"
+                  fill={i ? "#fc735b" : total === "24" ? "#66e590" : "#b8f2ed"}
+                />
+                <text
+                  text-anchor="middle"
+                  font-size={t.length > 5 ? 13 : 23}
+                  y="-13"
+                  font-weight="900"
+                  fill="#162337"
+                >
+                  {t}
+                </text>
+              </g>
+            ))}
+          </g>
+          <text
+            x="150"
+            y="91"
+            fill="#412511"
+            text-anchor="middle"
+            font-size="18"
+          >
+            {parts.filter((x) => typeof x === "number").length}/4
+          </text>
+        </svg>
+      </aside>
+      <output>{expr || "选一张牌开始试算"}</output>
       <div>
         {numbers.map((num, i) => (
           <button

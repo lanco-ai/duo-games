@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import "./observatory.css";
 import { Orbit } from "./Evening";
 import { useEffect, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
@@ -55,7 +56,7 @@ export default function Mind(p: GameProps) {
                   disabled={p.disabled}
                   onClick={() => send("axis", { round: d.round, i })}
                 >
-                  {t}
+                  <i aria-hidden="true" /> {t}
                 </button>
               ))}
             </div>
@@ -71,6 +72,53 @@ export default function Mind(p: GameProps) {
         </p>
       )}
       <div class="mind-duo">
+        <svg
+          class="thought-bridge"
+          viewBox="0 0 340 175"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M-10 170 Q170 -17 350 170"
+            fill="none"
+            stroke="#fff7cf"
+            stroke-width="2"
+            stroke-dasharray="5 6"
+          />
+          <path d="M0 88Q75 162 143 130T340 116V175H0" fill="#46408e" />
+          <path d="M0 128Q151 200 340 121V175H0" fill="#191c55" />
+          {[0, 1].map((i) => (
+            <g transform={"translate(" + (i ? 257 : 81) + " 123)"}>
+              <ellipse
+                cy="7"
+                rx="58"
+                ry="19"
+                fill={i ? "#a588ff" : "#b14798"}
+              />
+              <ellipse
+                rx="65"
+                ry="15"
+                fill={i ? "#8cdffe" : "#ffc786"}
+                stroke="#462854"
+                stroke-width="3"
+              />
+              {[-36, -12, 12, 36].map((x) => (
+                <circle
+                  cx={x}
+                  cy="6"
+                  r="4"
+                  fill={d.submitted[seats[i]] ? "#2cb587" : "#fffbe1"}
+                />
+              ))}
+            </g>
+          ))}
+          <path
+            d="M170 101 C116 65 155 39 170 62 C185 39 224 65 170 101"
+            fill={d.submitted.every(Boolean) ? "#ff6689" : "#655487"}
+            stroke="#fff4ce"
+            stroke-width="3"
+          />
+        </svg>
         {seats.map((seat, i) => {
           const prof = p.room.profiles[seat as 0 | 1];
           return (
@@ -81,7 +129,12 @@ export default function Mind(p: GameProps) {
                   (revealed ? " shown" : d.submitted[seat] ? " done" : "")
                 }
               >
-                {thought(seat)}
+                {seat === p.seat &&
+                !d.submitted[seat] &&
+                !d.revealAt &&
+                word.trim()
+                  ? word
+                  : thought(seat)}
               </span>
               <Critter
                 avatar={prof?.avatar}

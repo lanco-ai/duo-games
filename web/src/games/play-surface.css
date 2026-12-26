@@ -1,0 +1,177 @@
+.mini-stage[data-game="blockduo"] {
+  background: radial-gradient(ellipse at top left, #53589d, #171a38 63%);
+  color: #fff5dd;
+  gap: 5px;
+}
+[data-game="blockduo"] .mini-bar .mini-me.turn {
+  color: #352b4e;
+}
+[data-game="blockduo"] .cargo-title {
+  color: #ffef9e;
+}
+.wk-blockduo .cargo-field {
+  position: relative;
+  border-radius: 19px;
+  isolation: isolate;
+  overflow: hidden;
+  background: radial-gradient(ellipse at bottom, #885894, #252457 80%);
+  width: min(100%, 42dvh);
+  margin: auto;
+}
+.cargo-field[data-aim="true"] {
+  touch-action: none;
+}
+.cargo-field .star-port {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  z-index: -1;
+  opacity: 0.77;
+}
+.wk-blockduo .cargo-field[data-space] .wk-board {
+  background: #120e3d40;
+  border: 2px solid #a18aff;
+  border-radius: 19px;
+  gap: 2px;
+}
+.wk-blockduo .cargo-field[data-space="1"] .star-port {
+  filter: hue-rotate(85deg);
+  transform: scaleX(-1);
+}
+.wk-blockduo .cargo-field[data-space="2"] .star-port {
+  filter: hue-rotate(219deg);
+  transform: rotate(180deg);
+}
+.wk-blockduo .cargo-field .wk-board .wk-cell {
+  border: 1px solid #eae1ff47;
+  border-radius: 7px;
+}
+.wk-blockduo .cargo-field .wk-board .wk-cell.legal {
+  background: #082a54ad;
+  color: #83eaff;
+}
+.wk-blockduo .cargo-field .wk-board .wk-cell.projected {
+  background: linear-gradient(145deg, #e0feff, #48d6cb 57%, #329aa5);
+  box-shadow: inset 0 -5px #174675;
+}
+.wk-blockduo .cargo-field .wk-board .wk-cell.burn {
+  background: #ff981e;
+}
+.wk-blockduo .cargo-offer button:first-child {
+  background: #373263;
+  border: 1px solid #b3c5ff;
+  box-shadow: inset 0 -3px #120f2a;
+}
+.wk-blockduo .cargo-offer button:last-child {
+  min-height: 40px;
+}
+.wk-blockduo .cargo-star {
+  filter: drop-shadow(0 0 6px #ffcb4e);
+  pointer-events: none;
+}
+.wk .ink-scroll {
+  overflow: hidden;
+  background: #faebca;
+  border: 2px solid #1b413d;
+  padding: 0 9px 8px;
+  border-radius: 15px;
+}
+.ink-hills {
+  position: relative;
+  margin: 0 -9px;
+  background: linear-gradient(#ffc896, #f3e8b4);
+}
+.ink-hills svg {
+  display: block;
+  width: 100%;
+}
+.ink-hills b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font: 900 clamp(34px, 14vw, 52px) serif;
+  background: #fef5d8;
+  color: #272d26;
+  border: 3px solid #a83123;
+  border-radius: 50%;
+  width: 20%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.wk .ink-scroll .ink-title {
+  margin: 0 -9px;
+  padding: 4px 10px;
+  background: #193f41;
+  color: #ffeabc;
+}
+.wk .ink-scroll .ink-title button {
+  min-height: 36px;
+}
+.wk .ink-scroll .wk-board {
+  touch-action: none;
+  background: #244947;
+  gap: 5px;
+  border: 0;
+  padding: 7px;
+  border-radius: 10px;
+}
+.wk .ink-scroll .wk-board .wk-cell {
+  border-radius: 6px;
+  background-color: #fff5d9;
+  box-shadow:
+    inset 0 -4px #cda876,
+    0 3px #192d28;
+  color: #153536;
+  user-select: none;
+}
+.wk .ink-scroll .wk-board .wk-cell.stamp {
+  background: #a6382b;
+  color: #fff5d9;
+  box-shadow: inset 0 0 0 4px #94261a;
+}
+.twenty-balance svg {
+  display: block;
+  margin: auto;
+  width: min(100%, 34dvh);
+  overflow: visible;
+}
+.wk.wk-24 .wk-calc {
+  background: radial-gradient(ellipse at top, #4f668a, #202a45 73%);
+  border: 4px double #eeba65;
+  gap: 8px;
+}
+.wk-24 .wk-calc output {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  min-height: 36px;
+  padding: 5px;
+}
+.wk-24 .wk-calc > div:first-of-type {
+  padding: 10px 4px;
+}
+.wk.wk-24 .wk-calc > div:first-of-type button {
+  height: clamp(62px, 10dvh, 90px);
+  font-size: 29px;
+  border-radius: 10px;
+}
+.wk-24 .wk-calc > div:first-of-type button:nth-child(1) {
+  transform: rotate(-9deg) translateY(5px);
+}
+.wk-24 .wk-calc > div:first-of-type button:nth-child(2) {
+  transform: rotate(-3deg);
+}
+.wk-24 .wk-calc > div:first-of-type button:nth-child(3) {
+  transform: rotate(3deg);
+}
+.wk-24 .wk-calc > div:first-of-type button:nth-child(4) {
+  transform: rotate(9deg) translateY(5px);
+}
+.wk.wk-24 .wk-calc > div:nth-of-type(2) button {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  padding: 0;
+  min-width: 0;
+  font-size: 21px;
+}

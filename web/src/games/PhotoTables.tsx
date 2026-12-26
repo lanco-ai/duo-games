@@ -3,6 +3,7 @@ import { useRef, useState } from "preact/hooks";
 import { animals, landscapes } from "../../../shared/mini/album";
 import type { Block, MiniView } from "../../../shared/mini/kit";
 import "./photo-tables.css";
+import "./viewfinders.css";
 
 type Grid = Extract<Block, { b: "grid" }>;
 type Tool = {
@@ -26,6 +27,7 @@ export function WildCards({
 }) {
   const count = boards[0].cells.length;
   const [miss, setMiss] = useState(-1);
+  const [zoom, enlarge] = useState(-1);
   return (
     <div class={"wild-set wild-n" + count}>
       <div class="wk-caption">
@@ -68,7 +70,17 @@ export function WildCards({
                   draggable={false}
                 />
               );
-              if (!k) return <div key={i}>{card}</div>;
+              if (!k)
+                return (
+                  <button
+                    class="scope-shot"
+                    key={i}
+                    aria-label={"放大观察第" + (i + 1) + "张"}
+                    onClick={() => enlarge(i)}
+                  >
+                    {card}
+                  </button>
+                );
               return (
                 <button
                   key={i}
@@ -93,6 +105,27 @@ export function WildCards({
           </div>
         </div>
       ))}
+      {zoom >= 0 && (
+        <button
+          class="scope-zoom"
+          aria-label="收起特写"
+          onClick={() => enlarge(-1)}
+        >
+          <img
+            src={src(animals[boards[0].cells[zoom].t as keyof typeof animals])}
+            alt="观察细节"
+            style={{
+              transform:
+                round >= 3 && round < 6
+                  ? "scaleX(-1)"
+                  : round >= 6
+                    ? "scale(1.48)"
+                    : "",
+            }}
+          />
+          <b>点一下收起</b>
+        </button>
+      )}
       {info && <small>{info}</small>}
     </div>
   );
@@ -128,20 +161,34 @@ export function TravelSlider({
   };
   return (
     <>
-      <div class="travel-stamps">
-        {trip.route.map((img, index) => (
-          <div class={index === trip.stage - 1 ? "visiting" : ""}>
-            <img draggable={false} alt="" src={src(places[img][1])} />
-            <b>
-              {index < trip.stage - 1 ? "✓" : index + 1}{" "}
-              {places[img][0].split("·")[1]}
-            </b>
+      <div class="post-route">
+        <button
+          class="post-proof"
+          aria-label="对照原图"
+          aria-pressed={look}
+          onClick={() => show(!look)}
+        >
+          <img src={image} draggable={false} alt={place} />
+          <span>
+            {Array.from({ length: 9 }, (_, i) => (
+              <i class={tiles[i] === i + 1 ? "done" : ""} />
+            ))}
+          </span>
+        </button>
+        <div>
+          <b>
+            {info}　归位 {correct}/8
+          </b>
+          <div class="post-stamps">
+            {trip.route.map((img, i) => (
+              <div class={i === trip.stage - 1 ? "visit" : ""}>
+                <img alt="" src={src(places[img][1])} />
+                {i < trip.stage - 1 ? "✓ " : i + 1 + " "}
+                {places[img][0].split("·")[1]}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <div class="wk-caption">
-        <b>{info}</b>
-        <span>已归位 {correct} / 8</span>
+        </div>
       </div>
       <div class="travel-desk">
         <div class="travel-caption">
@@ -205,6 +252,19 @@ export function TravelSlider({
             if (!dx || Math.floor(i / 3) === Math.floor(blank / 3)) move(i);
           }}
         >
+          {!look && correct !== 8 && (
+            <div
+              class="post-ghost"
+              style={{
+                left: ((blank % 3) * 100) / 3 + "%",
+                top: (Math.floor(blank / 3) * 100) / 3 + "%",
+                backgroundPosition:
+                  (blank % 3) * 50 + "% " + Math.floor(blank / 3) * 50 + "%",
+              }}
+            >
+              <b>{blank === 8 ? "终点" : blank + 1 + " 号位"}</b>
+            </div>
+          )}
           {look || correct === 8 ? (
             <img
               class="travel-full"

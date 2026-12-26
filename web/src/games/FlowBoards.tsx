@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
 import "./flow-boards.css";
+import { Mill, FlowerBed, gardenCell } from "./Mill";
 type Grid = Extract<Block, { b: "grid" }>;
 type Props = {
   grid: Grid;
@@ -52,16 +53,16 @@ export function flowRun({ cells, cols: w }: Grid) {
   }
   return { wet, exit, focus: exit >= 0 ? -1 : i < 0 ? tail : i };
 }
-const copper = [
-  "#5b321e",
-  "#be6334",
-  "#f5a15c",
-  "#ffe1a6",
-  "#f5b066",
-  "#ce703b",
-  "#a7512c",
-  "#6e331f",
-  "#bf7846",
+const porcelain = [
+  "#486b6c",
+  "#92bcba",
+  "#d0ebe1",
+  "#fffef5",
+  "#fffbda",
+  "#c2ded8",
+  "#a6c5be",
+  "#749391",
+  "#345861",
 ];
 const bronze = [
   "#173e3e",
@@ -91,7 +92,7 @@ function Plumbing({ id }: { id: string }) {
   return (
     <svg width="0" height="0" class="fl-defs" aria-hidden="true">
       <defs>
-        {[copper, bronze, steel].map((colors, i) => (
+        {[porcelain, bronze, steel].map((colors, i) => (
           <g>
             <linearGradient
               id={id + "bar" + i}
@@ -156,7 +157,7 @@ function Pipe({
 }) {
   const ref = useRef<SVGSVGElement>(null),
     prev = useRef(t);
-  const a = angle[t],
+  const a = (angle[t] + 1) % 4,
     bar = straight(t),
     water = reverse !== undefined;
   useLayoutEffect(() => {
@@ -164,7 +165,11 @@ function Pipe({
     prev.current = t;
     if (t === before || matchMedia("(prefers-reduced-motion: reduce)").matches)
       return;
-    const turn = bar ? (ccw ? -1 : 1) : ((a - angle[before] + 5) % 4) - 1;
+    const turn = bar
+      ? ccw
+        ? -1
+        : 1
+      : ((angle[t] - angle[before] + 5) % 4) - 1;
     const anim = ref.current?.animate?.(
       [
         { transform: "rotate(" + -turn * 90 + "deg) scale(.93)" },
@@ -214,122 +219,30 @@ function Pipe({
     </svg>
   );
 }
-function Port({
-  id,
-  inlet,
-  live,
-}: {
-  id: string;
-  inlet?: boolean;
-  live: boolean;
-}) {
-  return (
-    <svg
-      viewBox="0 0 38 100"
-      aria-hidden="true"
-      class="fl-port"
-      preserveAspectRatio="none"
-    >
-      <g transform={inlet ? "translate(38 0) scale(-1 1)" : ""}>
-        <path
-          d="M0 25H25L36 36V64L25 75H0Z"
-          fill="#17313b"
-          stroke="#0c252a"
-          stroke-width="2"
-        />
-        <g transform="translate(0 100) rotate(-90)">
-          <rect x="29" width="42" height="27" fill={"url(#" + id + "bar2)"} />
-          <use href={"#" + id + "band"} />
-        </g>
-        <path
-          d="M0 37H28L36 50L28 63H0Z"
-          fill={live ? "#16c6fc" : "#447067"}
-          stroke="#113b43"
-          stroke-width="2"
-        />
-        <path
-          d={inlet ? "M23 42L13 50L23 58" : "M14 42L24 50L14 58"}
-          stroke={live ? "#f1ffff" : "#c6e998"}
-          stroke-width="5"
-          fill="none"
-          stroke-linejoin="round"
-        />
-      </g>
-    </svg>
-  );
-}
 export function PipeBoard({ grid, off, act, v, seat }: Props) {
   const w = v.works!;
   const id = useId(),
     [ccw, setCCW] = useState(false);
   const { wet, focus, exit } = flowRun(grid);
+  const gesture = useRef<{
+    x: number;
+    id: number;
+    index: number;
+    dragged: boolean;
+  } | null>(null);
+  const [preview, show] = useState<{ i: number; left: boolean } | null>(null);
+  const ignoreClick = useRef(false);
+  const counts = [0, 0, 0, 0, 0];
+  for (const i of wet.keys()) counts[gardenCell(i) % 5]++;
   return (
     <div class="fl-game pump-station" data-stage={w.stage}>
       <Plumbing id={id} />
-      <div class="pump-label">
-        <b>
-          {["", "花圃", "山谷", "梯田"][w.stage]}供水 · {w.stage}/3
-        </b>
-        <svg viewBox="0 0 104 45" aria-hidden="true">
-          {[17, 52, 87].map((x, j) => (
-            <g transform={"translate(" + x + " 0)"}>
-              <path
-                d="M0 40V20M0 37L-13 27Q0 26 0 37M0 33L12 26Q0 23 0 33"
-                fill="#91e57f"
-                stroke="#aedb6d"
-                stroke-width="2"
-              />
-              {Array.from({ length: 6 }, (_, i) => (
-                <ellipse
-                  cx="0"
-                  cy="8"
-                  rx="5.4"
-                  ry="7"
-                  transform={"rotate(" + i * 60 + " 0 16)"}
-                  fill={
-                    j + 1 < w.stage
-                      ? "#ffae82"
-                      : j + 1 === w.stage
-                        ? "#fce99e"
-                        : "#69928f"
-                  }
-                />
-              ))}
-              <circle cy="16" r="5" fill="#e58634" />
-            </g>
-          ))}
-        </svg>
-        <span>通 {wet.size} 节</span>
-      </div>
-      <div class="fl-keys">
-        {[false, true].map((back) => (
-          <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
-            <svg
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              style={{ transform: back ? "scaleX(-1)" : "" }}
-            >
-              <path
-                d="M21 10A9 9 0 1 0 18 19M21 3V10H14"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.6"
-                stroke-linejoin="round"
-                stroke-linecap="round"
-              />
-            </svg>
-            {back ? "逆时针" : "顺时针"}
-          </button>
-        ))}
-      </div>
-      <div class="fl-machine">
-        <div class="fl-ports fl-in">
-          <Port id={id} inlet live />
-        </div>
+      <div class="mill-land">
+        <Mill stage={w.stage} count={wet.size} />
         <div class="fl-pipes">
           {grid.cells.map((c, i) => {
             const t = c.t!,
-              a = angle[t],
+              a = (angle[t] + 1) % 4,
               b = (a + (straight(t) ? 2 : 1)) % 4;
             return (
               <button
@@ -338,18 +251,78 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
                 class={
                   (c.hl ? "fl-wet " : "") + (i === focus ? "fl-front" : "")
                 }
-                onClick={() => void act("turn", { i, ccw })}
+                style={{
+                  gridRow: Math.floor(gardenCell(i) / 5) + 1,
+                  gridColumn: (gardenCell(i) % 5) + 1,
+                }}
+                onPointerDown={(e) => {
+                  if (!e.isPrimary || e.button !== 0) return;
+                  ignoreClick.current = false;
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  gesture.current = {
+                    x: e.clientX,
+                    id: e.pointerId,
+                    index: i,
+                    dragged: false,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  const g = gesture.current;
+                  if (!g || g.id !== e.pointerId || g.index !== i) return;
+                  const dx = e.clientX - g.x;
+                  if (Math.abs(dx) > 16) {
+                    g.dragged = true;
+                    show({ i, left: dx < 0 });
+                  } else if (g.dragged) show(null);
+                }}
+                onPointerCancel={() => {
+                  gesture.current = null;
+                  show(null);
+                }}
+                onPointerUp={(e) => {
+                  const g = gesture.current;
+                  if (!g || g.id !== e.pointerId || g.index !== i) return;
+                  gesture.current = null;
+                  show(null);
+                  const dx = e.clientX - g.x;
+                  ignoreClick.current = g.dragged || Math.abs(dx) > 16;
+                  if (Math.abs(dx) > 16 && !off && c.on)
+                    void act("turn", { i, ccw: dx < 0 });
+                }}
+                onClick={(e) => {
+                  if (!e.detail || !ignoreClick.current)
+                    void act("turn", { i, ccw });
+                  ignoreClick.current = false;
+                }}
                 aria-label={
-                  coord(i, 5) +
+                  coord(gardenCell(i), 5) +
                   " " +
                   directions[a] +
                   directions[b] +
                   (straight(t) ? "直管" : "弯管") +
                   (c.hl ? " 已通水" : "") +
-                  (i === focus ? " 水流断点" : "")
+                  (i === focus ? " 水流断点" : "") +
+                  (i === w.need && !w.used ? " 红阀" : "")
                 }
               >
-                <Pipe id={id} t={t} reverse={wet.get(i)} ccw={ccw} />
+                <span
+                  class="mill-joint"
+                  style={{
+                    transform:
+                      preview?.i === i
+                        ? "rotate(" +
+                          (preview.left ? -90 : 90) +
+                          "deg) scale(.88)"
+                        : "",
+                  }}
+                >
+                  <Pipe
+                    id={id}
+                    t={t}
+                    reverse={preview?.i === i ? undefined : wet.get(i)}
+                    ccw={ccw}
+                  />
+                </span>
                 {i === w.need && !w.used && (
                   <svg class="pump-valve" viewBox="0 0 40 40">
                     <circle
@@ -387,39 +360,57 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
             );
           })}
         </div>
-        <div class="fl-ports">
-          {Array.from({ length: 5 }, (_, j) => (
-            <Port id={id} live={exit === j * 5 + 4} />
+        <FlowerBed
+          stage={w.stage}
+          exit={exit < 0 ? -1 : gardenCell(exit) % 5}
+          wet={counts}
+        />
+      </div>
+      <div class="mill-tools">
+        <div class="fl-keys">
+          {[false, true].map((back) => (
+            <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                style={{ transform: back ? "scaleX(-1)" : "" }}
+              >
+                <path
+                  d="M21 10A9 9 0 1 0 18 19M21 3V10H14"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.6"
+                  stroke-linejoin="round"
+                  stroke-linecap="round"
+                />
+              </svg>
+              {back ? "逆时针" : "顺时针"}
+            </button>
           ))}
         </div>
+
+        <button
+          class="pump-team"
+          disabled={w.used || off}
+          aria-pressed={w.helpers[seat] >= 0}
+          onClick={() => void act("align")}
+        >
+          {w.used
+            ? "红阀已校正"
+            : w.helpers[seat] >= 0
+              ? "等 TA 合拧 · 点此撤回"
+              : w.helpers[1 - seat] >= 0
+                ? "接力合拧 · 校正红阀"
+                : "邀请 TA 合拧红阀"}
+        </button>
       </div>
-      <button
-        class="pump-team"
-        disabled={w.used || off}
-        aria-pressed={w.helpers[seat] >= 0}
-        onClick={() => void act("align")}
-      >
-        {w.used
-          ? "红阀已校正"
-          : w.helpers[seat] >= 0
-            ? "等 TA 合拧 · 点此撤回"
-            : w.helpers[1 - seat] >= 0
-              ? "接力合拧 · 校正红阀"
-              : "邀请 TA 合拧红阀"}
-      </button>
-      <div class="fl-caption" role="status">
-        <b>进水</b>
-        <span>
-          {exit >= 0
-            ? "水流接通了！"
-            : !wet.size
-              ? "先把黄框里的管口转向左边"
-              : wet.has(focus)
-                ? "水流到了边缘，转弯试试"
-                : "已接通 " + wet.size + " 节 · 黄框处还没接上"}
-        </span>
-        <b>出口</b>
-      </div>
+      <small role="status">
+        {exit >= 0
+          ? "水流到花盆了！"
+          : preview
+            ? (preview.left ? "逆转" : "顺转") + "一格 · 松开落管，滑回取消"
+            : "点管道旋转 · 左右滑试转，滑回取消"}
+      </small>
     </div>
   );
 }

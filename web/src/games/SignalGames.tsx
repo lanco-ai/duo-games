@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import type { MiniView, Block } from "../../../shared/mini/kit";
 import "./signals.css";
+import { Gauge } from "./Gauge";
 type PairProps = {
   v: MiniView;
   off: boolean;
@@ -12,47 +13,66 @@ export function Loom({ v, off, act, seat }: PairProps) {
   const d = v.mosaic!,
     guide = seat === d.guide,
     grids = v.blocks.filter((b): b is Grid => b.b === "grid");
+  const [turn, orient] = useState(false);
   return (
     <section class="loom" data-thread={d.phase}>
       <div class="wk-caption">
         <strong>
           第 {d.phase} 幅 ·{" "}
-          {["", "原样织", "左右镜像", "顺时针转 90°"][d.phase]}
+          {["", "照原样", "左右镜像", "顺时针转 90°"][d.phase]}
         </strong>
         <span>{guide ? "可圈 " + d.left + " 格" : "看金圈，听 TA 指挥"}</span>
       </div>
-      {grids.map((g, i) => (
+      {grids.map((g) => (
         <div class={g.cmd === "none" ? "weave sample" : "weave fabric"}>
           <b>{g.title}</b>
+          {g.cmd === "none" && d.phase > 1 && (
+            <button
+              class="trace-turn"
+              aria-pressed={turn}
+              onClick={() => orient(!turn)}
+            >
+              {turn ? "看原样" : d.phase === 2 ? "翻看背面" : "转动样图"}
+            </button>
+          )}
           <div>
-            {g.cells.map((c, index) => {
+            {g.cells.map((cell, index) => {
+              const c =
+                g.cmd === "none" && turn
+                  ? g.cells[
+                      d.phase === 2
+                        ? index + 4 - 2 * (index % 5)
+                        : (4 - (index % 5)) * 5 + Math.floor(index / 5)
+                    ]
+                  : cell;
               const marked = g.cmd === "paint" && d.marks.includes(index),
                 label = "ABCDE"[index % 5] + (Math.floor(index / 5) + 1);
               return (
                 <button
                   key={index}
                   class={(c.k ? "woven " : "") + (marked ? "ring" : "")}
-                  disabled={off || g.cmd === "none" || (!guide && !c.on)}
-                  aria-label={label + (c.k ? " 已织" : "")}
+                  disabled={
+                    off ||
+                    g.cmd === "none" ||
+                    (!guide && !c.on) ||
+                    (guide && !marked && !d.left)
+                  }
+                  aria-label={label + (c.k ? " 已点亮" : "")}
                   onClick={() =>
                     void act(guide ? "mark" : "paint", { i: index })
                   }
                 >
                   {c.k ? (
-                    <svg viewBox="0 0 36 36">
+                    <svg viewBox="0 0 40 40">
                       <path
-                        d="M5 5L31 31M31 5L5 31"
-                        stroke="#39233566"
-                        stroke-width="9"
-                        stroke-linecap="round"
+                        d="M20 2L35 11V29L20 38L5 29V11Z"
+                        fill="currentColor"
                       />
-                      <path
-                        d="M6 5L31 29M30 5L5 29"
-                        stroke="#ffefc5"
-                        stroke-width="5"
-                        stroke-linecap="round"
-                      />
+                      <path d="M5 11L20 2 35 11 20 20Z" fill="#fff9" />
+                      <path d="M20 20L35 11V29L20 38Z" fill="#0003" />
                     </svg>
+                  ) : g.cmd === "none" ? (
+                    ""
                   ) : (
                     label
                   )}
@@ -328,39 +348,19 @@ export function FuseNumbers({ v, act, off, seat }: PairProps) {
         </b>
         <span>TA 双报 {data.otherDouble ? "可用" : "已用"}</span>
       </div>
-      <div class="safe-band">
-        {Array.from({ length: 20 }, (_, i) => {
-          const n = (i * data.cap) / 20 + 1,
-            next = ((i + 1) * data.cap) / 20;
-          return (
-            <i
-              class={
-                next < low || n > high
-                  ? "spent"
-                  : mine && chosen >= n && chosen <= next
-                    ? "now"
-                    : ""
-              }
-            />
-          );
-        })}
-      </div>
-      <output>
-        {mine
-          ? two
-            ? chosen + " + " + (chosen + 1)
-            : chosen
-          : low + " — " + high}
-      </output>
-      <div class="wk-caption">
-        <b>{low}</b>
-        <span>剩 {high - low + 1} 个数</span>
-        <b>{high}</b>
-      </div>
+      <Gauge
+        low={low}
+        high={high}
+        pair={two}
+        num={chosen}
+        active={mine && !off}
+        change={setNum}
+      />
       {mine && (
         <>
           <input
             aria-label="报数"
+            disabled={off}
             type="range"
             min={low}
             max={limit}

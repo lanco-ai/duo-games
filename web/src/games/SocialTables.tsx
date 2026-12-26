@@ -18,6 +18,7 @@ import type { ChatTable } from "../../../shared/mini/games/chat";
 import type { MindTable } from "../../../shared/mini/games/minds";
 import type { TripTable } from "../../../shared/mini/games/coop2";
 import "./social.css";
+import "./outing.css";
 
 type Data = ChatTable | MindTable | TripTable;
 export type Props = {
@@ -310,7 +311,29 @@ function Auction({ d, v, act, seat, off }: Table<"auction">) {
         count={6}
         current={v.round ?? 0}
       />
-      <Gavel name={d.name} value={d.value} />
+      <div class="lot">
+        <Gavel name={d.name} value={d.value} />
+        <div class="coin-tray">
+          {[1, 5, 10, 25].map((coin, i) => (
+            <button
+              disabled={locked || off || cash < n + coin}
+              aria-label={"增加" + coin}
+              onClick={() => set(n + coin)}
+            >
+              <i>{coin}</i>
+            </button>
+          ))}
+        </div>
+        <div class="bid-wallet">
+          <strong>本次出价 {n}</strong>
+          <span>
+            {seq(20).map((i) => (
+              <i data-bid={i * cash < n * 20} />
+            ))}
+          </span>
+          <strong>预留 {cash - n}</strong>
+        </div>
+      </div>
       <div class="mi-caption">
         <b>
           我 {cash} ♥ {d.edge[seat] ? "+5" : ""}
@@ -396,50 +419,59 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
   const change = (v: string) =>
     draft
       ? mark(marks.includes(v) ? marks.replace(v, "") : marks + v)
-      : set(code + v);
+      : set(code.includes(v) ? code.replace(v, "") : code + v);
   return (
     <>
-      <Monitor
-        label={txt}
-        code={mode ? "????" : d.own && show ? d.own : code}
-      />
-      {mode ? (
-        <div
-          class="mi-keys"
-          style={{ gridTemplateColumns: d.pulse === 2 ? "repeat(4,1fr)" : "" }}
-        >
-          {seq(d.pulse === 2 ? 4 : 10).map((i) => (
-            <button
-              disabled={off}
-              onClick={() => {
-                toggle(false);
-                act("scan", { v: i });
-              }}
-            >
-              {d.pulse === 2 ? "第 " + (i + 1) + " 位" : i}
-            </button>
-          ))}
-        </div>
-      ) : (
-        <div class="mi-keys">
-          {seq(10).map((i) => (
-            <button
-              data-cross={marks.includes("" + i)}
-              disabled={
-                off ||
-                (!draft &&
-                  (!cmd || code.length >= 4 || code.includes(String(i))))
-              }
-              onClick={() => {
-                reveal(false);
-                change(String(i));
-              }}
-            >
-              {i}
-            </button>
-          ))}
-        </div>
-      )}
+      <div class="safe-wheel">
+        <Monitor
+          label={txt}
+          code={mode ? "????" : d.own && show ? d.own : code}
+        />
+        {mode ? (
+          <div
+            class="mi-keys"
+            style={{
+              gridTemplateColumns: d.pulse === 2 ? "repeat(4,1fr)" : "",
+            }}
+          >
+            {seq(d.pulse === 2 ? 4 : 10).map((i) => (
+              <button
+                disabled={off}
+                onClick={() => {
+                  toggle(false);
+                  act("scan", { v: i });
+                }}
+              >
+                {d.pulse === 2 ? "第 " + (i + 1) + " 位" : i}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div class="mi-keys wheel-keys">
+            {seq(10).map((i) => (
+              <button
+                style={{
+                  left: 50 + 39 * Math.sin((i * Math.PI) / 5) + "%",
+                  top: 50 - 39 * Math.cos((i * Math.PI) / 5) + "%",
+                }}
+                data-cross={marks.includes("" + i)}
+                data-in={code.includes("" + i) && !draft}
+                disabled={
+                  off ||
+                  (!draft &&
+                    (!cmd || (code.length >= 4 && !code.includes(String(i)))))
+                }
+                onClick={() => {
+                  reveal(false);
+                  change(String(i));
+                }}
+              >
+                {i}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {!mode && (
         <div class="mi-row">
           <button

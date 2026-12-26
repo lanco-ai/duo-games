@@ -91,43 +91,6 @@
 .wk-lights .wk-board .wk-cell.focus {
   outline-offset: -4px;
 }
-.wk-slider .travel-stamps {
-  display: flex;
-  gap: 6px;
-}
-.travel-stamps div {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  background: #fff9e6;
-  color: #2a4c47;
-  padding: 4px;
-  border-radius: 6px;
-  border: 1px solid #ddcb9c;
-  box-shadow: 0 2px #c3aa83;
-  overflow: hidden;
-}
-.travel-stamps div.visiting {
-  border-color: #136954;
-  background: #195756;
-  color: white;
-  box-shadow: 0 2px #153b33;
-}
-.travel-stamps img {
-  display: block;
-  width: 100%;
-  height: 38px;
-  object-fit: cover;
-  border-radius: 3px;
-}
-.travel-stamps b {
-  display: block;
-  font-size: 12px;
-  line-height: 20px;
-  text-align: center;
-  white-space: nowrap;
-}
 .wk-slider .wk-island button.double {
   box-shadow: inset 0 0 0 4px #42ffe2;
   cursor: pointer;

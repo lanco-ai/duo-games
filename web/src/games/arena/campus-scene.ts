@@ -11,7 +11,7 @@ import {
 } from "../../../../shared/mini/campus-map";
 import { Builder } from "./gl";
 
-const GRASS = 0x9fd06c,
+const GRASS = 0x83bf87,
   WINDOW = 0x6f8fa6;
 
 export function campusMesh() {
@@ -34,10 +34,91 @@ export function campusMesh() {
       continue;
     }
     b.box(k.x, 0, k.z, k.w, k.h, k.d, k.c, k.roof ?? k.c);
+    if (k.w > 9) {
+      b.box(k.x, k.h, k.z, k.w + 0.8, 0.65, k.d + 0.8, k.roof ?? 0x446266);
+      for (let x = k.x - k.w / 2 + 1; x < k.x + k.w / 2; x += 3)
+        b.box(x, 0.1, k.z, 0.32, k.h - 0.1, k.d + 0.24, 0xfff2d5);
+      b.box(k.x, 0, k.z, 3.5, 3.3, k.d + 0.27, 0x4e6868);
+      b.box(k.x, 3.3, k.z, 5, 0.45, k.d + 1.7, 0xae6041);
+    }
     // Rows of windows: thin dark bands that stand out a little.
     if (k.h >= 9)
       for (let y = 3; y < k.h - 1.5; y += 3.2)
         b.box(k.x, y, k.z, k.w + 0.15, 1.1, k.d + 0.15, WINDOW, k.c);
+  }
+  // Paved plaza, flowering islands and carved lintels at the south entrance.
+  for (let z = 71; z < 95; z += 2)
+    for (let x = -12; x < 12; x += 3)
+      b.flat(x + 1.5, 0.068, z, 2.94, 1.94, (x + z) % 3 ? 0xead4bc : 0xf6dfc9);
+  for (const sign of [-1, 1]) {
+    const x = 9 * sign;
+    b.box(x, 0, 92, 3.7, 0.55, 3.65, 0x87706b);
+    b.box(x, 0.55, 92, 3.3, 0.42, 3.3, 0xffdda1);
+    b.box(x, 1, 92, 2, 6.3, 3.2, 0x993333);
+    for (const offset of [-0.65, 0, 0.65])
+      b.box(x + offset, 1.15, 92, 0.12, 5.8, 3.26, 0xffdc83);
+    b.box(x, 6.9, 92, 3.5, 0.66, 3.6, 0xc87d52);
+    b.box(x, 7.36, 92, 4, 0.37, 4, 0xffcf78);
+    b.box(x, 9.9, 92, 4.2, 0.7, 4.3, 0x8e2e33);
+    for (let i = 0; i < 5; i++) {
+      const px = sign * (13 + i * 2.5),
+        z = 91 + Math.sin(i) * 0.5;
+      b.box(px, 0, z, 2.5, 0.5, 1.7, 0xd7ad83);
+      b.cone(px, 0.4, z, 1.25, 1.05, 0x3f855c, 8, 0.9);
+      b.cone(px, 1.34, z, 0.9, 0.53, 0x7ea658, 8, 0.4);
+      for (let j = 0; j < 4; j++)
+        b.gem(
+          px + Math.sin(j * 1.6) * 0.65,
+          1.6,
+          z + Math.cos(j * 1.6) * 0.62,
+          0.27,
+          j % 2 ? 0xff8c7b : 0xffdf85,
+        );
+    }
+  }
+  b.box(0, 7.46, 92, 21.8, 0.28, 3.4, 0xffb954);
+  b.box(0, 9.65, 92, 22, 0.3, 3.35, 0xffd087);
+  b.box(0, 10.25, 92, 23, 0.35, 4.8, 0x255156);
+  b.box(0, 10.6, 92, 22, 0.4, 3.7, 0x3d7c77);
+  b.box(0, 11, 92, 20, 0.4, 2, 0x417572);
+  for (let i = -6; i <= 6; i += 3) {
+    b.box(i, 8.35, 92, 1.22, 0.72, 3.2, 0xffe199);
+    b.box(i, 8.1, 92, 0.66, 1.2, 3.26, 0xffe199);
+    b.box(i, 8.5, 92, 0.34, 0.39, 3.3, 0xc54132);
+  }
+  for (let i = -2; i <= 2; i++) {
+    b.box(i * 3, 6.65, 90.5, 0.08, 0.9, 0.08, 0x804235);
+    b.cone(i * 3, 5.45, 90.5, 0.44, 1.2, 0xe94435, 8, 0.52);
+    b.cone(i * 3, 5.37, 90.5, 0.4, 0.15, 0xffcb69, 8, 0.4);
+    b.box(i * 3, 5.02, 90.5, 0.07, 0.35, 0.07, 0xffbd61);
+  }
+  // Beyond the gate a second tree line keeps the horizon from ending in a bare plane.
+  for (let i = -24; i <= 24; i++) {
+    const x = i * 3.7,
+      z = 107 + Math.cos(i) * 3,
+      h = 4 + 2 * Math.sin(i * 7);
+    b.box(x, 0, z, 0.65, h, 0.65, 0x865a40);
+    b.cone(x, h * 0.5, z, 3.9, h + 3, i % 2 ? 0x4f9468 : 0x4b816e, 7, 2.2);
+    b.cone(x, h * 1.5 + 3, z, 2.2, 2.1, i % 2 ? 0x7bad73 : 0x87a86e, 7);
+  }
+  for (let i = -7; i <= 7; i++) {
+    b.cone(i * 24, 0, 135, 40, 23 + 14 * Math.cos(i * 4), 0x70a19c, 8);
+    b.cone(i * 24, 0, 161, 50, 42 + 15 * Math.sin(i * 3), 0x87b6bb, 9);
+  }
+  for (let j = 0; j <= 9; j++) {
+    const z = 10 + j * 8;
+    for (const s of [-1, 1]) {
+      b.flat(4.75 * s, 0.061, z, 0.25, 7.9, 0xfff0d1);
+      for (let i = 0; i < 9; i++)
+        b.flat(
+          s * (4.4 - Math.sin(i + j) * 2),
+          0.075,
+          z + 3 * Math.cos(i * 7 + j),
+          0.24,
+          0.15,
+          0xf7adb1,
+        );
+    }
   }
   // The statue: a figure with one arm raised, on its pedestal.
   const s = STATUE,
@@ -148,6 +229,13 @@ export function markerMesh(color: number) {
         0xfffee5,
       );
   }
-  b.gem(0, 6, 0, 1.2, color);
+  for (let i = 0; i < 4; i++) {
+    const z = Math.cos((i * Math.PI) / 2) * 8.6,
+      x = Math.sin((i * Math.PI) / 2) * 8.6;
+    b.gem(x, 1.15, z, 0.56, color);
+  }
+  b.cone(0, 0.12, 0, 2.1, 0.02, 0xfff1c8, 16, 2.1);
+  b.cone(0, 0.15, 0, 1.65, 0.02, color, 16, 1.65);
+  b.cone(0, 0.18, 0, 1.05, 0.02, 0xfff1c8, 16, 1.05);
   return b;
 }

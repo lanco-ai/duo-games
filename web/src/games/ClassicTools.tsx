@@ -1,6 +1,6 @@
 import { normalize } from "../../../shared/text";
 
-export type DrawTool = "pen" | "line" | "box" | "oval";
+export type DrawTool = "pen" | "line" | "box" | "oval" | "star" | "heart";
 type Pair = [number, number];
 // Points repeat at box corners so the existing smoothing brush
 // draws sharp corners. Even the closed ellipse fits one 128-value packet.
@@ -13,6 +13,29 @@ export function outlinePoints(
   if (kind === "line" || x === a || y === b) return [x, y, a, b];
   if (kind === "box") return [x, y, a, y, a, y, a, b, a, b, x, b, x, b, x, y];
   const path: number[] = [];
+  if (kind === "star" || kind === "heart") {
+    const count = kind === "star" ? 10 : 48;
+    for (let i = 0; i < count; i++) {
+      const t = (i * 2 * Math.PI) / count,
+        r = i % 2 ? 0.43 : 1;
+      const u = kind === "star" ? r * Math.sin(t) : Math.sin(t) ** 3;
+      const v =
+        kind === "star"
+          ? -r * Math.cos(t)
+          : -(
+              13 * Math.cos(t) -
+              5 * Math.cos(2 * t) -
+              2 * Math.cos(3 * t) -
+              Math.cos(4 * t)
+            ) / 17;
+      const px = Math.round((x + a + Math.abs(a - x) * u) / 2),
+        py = Math.round((b + y + Math.abs(b - y) * v) / 2);
+      path.push(px, py);
+      if (kind === "star") path.push(px, py);
+    }
+    path.push(path[0], path[1]);
+    return path;
+  }
   for (let i = 0; i < 40; i++) {
     const theta = (i * Math.PI) / 20;
     path.push(
