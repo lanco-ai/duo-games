@@ -240,7 +240,11 @@ function Pane({
         return (
           <Arena
             key={b.kind}
-            d={b.data}
+            d={
+              b.kind === "melon"
+                ? { ...b.data, code: p.code, run: p.view.run, seat }
+                : b.data
+            }
             off={!!p.disabled}
             now={() => p.transport.now()}
             send={(command, payload = {}) =>

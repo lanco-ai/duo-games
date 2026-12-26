@@ -210,6 +210,7 @@ interface ML extends MiniState {
   junk: [number, number];
   top: [number, number];
   charge: [number, number];
+  mergeSeq: [number, number];
   cuts: [number, number];
   best: [number, number];
   out: Seat | null;
@@ -221,7 +222,7 @@ export const melon: MiniDef<ML> = {
   id: "m-melon",
   clock: ["start"],
   init: (seed) => ({ r: seed, shields:[0,0],orders:[0,0],ready: false, start: null, score: [0, 0], junk: [0, 0], top: [0, 0],
-    charge: [BLADE_COST, BLADE_COST], cuts: [0, 0], best: [0, 0], out: null, done: false, last: "" }),
+    charge: [BLADE_COST, BLADE_COST], mergeSeq: [0, 0], cuts: [0, 0], best: [0, 0], out: null, done: false, last: "" }),
   view(s, seat) {
     const over = mlOver(s);
     return {
@@ -243,7 +244,7 @@ export const melon: MiniDef<ML> = {
           kind: "melon",
           cmds: ["merge", "slice", "over","guard"],
           data: { shield:s.shields[seat],enemy:s.shields[other(seat)],order:s.orders[seat],seed: s.r, charge: s.charge[seat], cuts: s.cuts[seat],
-            start: s.start, live: !over && s.ready, junk: s.junk[seat], top: s.top[other(seat)], dur: MELON_TIME, over },
+            mergeSeq: s.mergeSeq[seat], start: s.start, live: !over && s.ready, junk: s.junk[seat], top: s.top[other(seat)], dur: MELON_TIME, over },
         },
         ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
       ],
@@ -288,9 +289,10 @@ export const melon: MiniDef<ML> = {
       s.last = `${who(seat)}一刀切了 ${count} 个，+${points} 分` + (attack ? `，送出 ${attack} 个水果` : "")+(blocked?"，拦下 "+blocked+" 个":"");
       return;
     }
-    if (cmd !== "merge" || !Array.isArray(p?.lvs) || !p.lvs.length || p.lvs.length > 40) bad();
+    if (cmd !== "merge" || p?.seq !== s.mergeSeq[seat] || !Array.isArray(p?.lvs) || !p.lvs.length || p.lvs.length > 40) bad();
     // Validate the full batch before mutating any game state.
     if (p.lvs.some((v: unknown) => typeof v !== "number" || !Number.isInteger(v) || v < 1 || v >= MELON_POINTS.length)) bad();
+    s.mergeSeq[seat]++;
     s.charge[seat] = Math.min(2 * BLADE_COST, s.charge[seat] + p.lvs.length);
     let sent = 0;
     for (const lv of p.lvs) {
@@ -330,9 +332,9 @@ export const melon: MiniDef<ML> = {
           `单刀最多切中：${s.best[0]} / ${s.best[1]} 个`,
         ])
       : null,
-  bot(s) {
+  bot(s, seat) {
     if (mlOver(s) || !s.ready || rand(s) < 0.6) return null;
-    return ["merge", { lvs: [1 + Math.floor(rand(s) * 6)] }];
+    return ["merge", { seq: s.mergeSeq[seat], lvs: [1 + Math.floor(rand(s) * 6)] }];
   },
 };
 

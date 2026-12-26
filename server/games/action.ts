@@ -282,7 +282,7 @@ export class HeartBounce extends BaseEngine {
         "好好接住每一次心动",
         this.best + " 连击",
         [
-          `总分 ${this.score} · 穿环接力 ${this.hoops} 次 · 最长 ${this.bestLink} 连环 · 玩家 ${this.counts[0] >= this.counts[1] ? 1 : 2} 接得最多`,
+          `总分 ${this.score} · 穿环接力 ${this.hoops} 次 · 最长 ${this.bestLink} 连环 · ${this.counts[0]===this.counts[1]?"双方各接 "+this.counts[0]+" 次":"玩家 "+(this.counts[0]>this.counts[1]?1:2)+" 接得最多"}`,
         ],
         {
           score: this.score,

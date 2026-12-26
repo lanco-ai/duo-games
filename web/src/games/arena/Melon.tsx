@@ -17,12 +17,18 @@ import {
   W,
   overflowing,
   sliceHits,
-  starterFruit,
   stepJar,
   type Fruit,
   type Point,
 } from "./melon-sim";
 import { bladeTrail, burst, fruit, jarBackdrop, type Burst } from "./melon-art";
+import {
+  confirmMerges,
+  loadJar,
+  mergeBatch,
+  receiveJunk,
+  saveJar,
+} from "./melon-save";
 import "./melon.css";
 
 const DROP_Y = 59,
@@ -38,22 +44,15 @@ type Gesture = {
 type Notice = { message: string; at: number; x: number; y: number };
 
 export default function Melon({ d, send, off, now }: ArenaProps) {
+  const [jar] = useState(() => loadJar(d));
   const canvas = useRef<HTMLCanvasElement>(null),
-    jar = useRef<Fruit[] | null>(null),
     aim = useRef(W / 2),
-    supply = useRef({ r: d.seed as number }),
-    held = useRef(0),
-    next = useRef(0),
-    lastDrop = useRef(-1000),
-    clock = useRef(0),
     acc = useRef(0),
     last = useRef<number | null>(null),
-    queue = useRef<number[]>([]),
+    saved = useRef(jar.clock),
+    nextAttack = useRef(0),
     flying = useRef(false),
-    junkSeen = useRef<number>(d.junk),
-    high = useRef(0),
     told = useRef(false),
-    danger = useRef(0),
     stroke = useRef<Gesture | null>(null),
     pending = useRef(false),
     events = useRef<Burst[]>([]),
@@ -62,42 +61,36 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
   const blades = Math.floor(d.charge / BLADE_COST);
   const running = d.live && !off && !d.over;
   const ready = () => running && now() >= d.start && now() < d.start + d.dur;
-  if (jar.current === null) {
-    jar.current = starterFruit();
-    held.current = Math.floor(rand(supply.current) * 3);
-    next.current = Math.floor(rand(supply.current) * 4);
-  }
+  const save = () => {
+    saveJar(d, jar);
+    saved.current = jar.clock;
+  };
+  useEffect(() => {
+    window.addEventListener("pagehide", save);
+    document.addEventListener("visibilitychange", save);
+    return () => {
+      window.removeEventListener("pagehide", save);
+      document.removeEventListener("visibilitychange", save);
+      save();
+    };
+  }, []);
   function notice(message: string, x = W / 2, y = 147) {
-    messages.current.push({ message, at: clock.current, x, y });
+    messages.current.push({ message, at: jar.clock, x, y });
   }
   useEffect(() => {
     if (!running) stroke.current = null;
     if (!blades) setBlade(false);
   }, [running, blades]);
 
-  useEffect(() => {
-    const extra = d.junk - junkSeen.current;
-    junkSeen.current = d.junk;
-    if (extra > 0) notice("TA 送来 " + extra + " 个水果", W / 2, 203);
-    for (let k = 0; k < Math.min(extra, 12); k++) {
-      jar.current!.push({
-        x: LEFT + 30 + Math.random() * (RIGHT - LEFT - 60),
-        y: 10 - k * 30,
-        vx: 0,
-        vy: 0,
-        lv: Math.floor(Math.random() * 3),
-        born: clock.current,
-      });
-    }
-  }, [d.junk]);
-
   function flush() {
-    if (flying.current || !queue.current.length) return;
-    const lvs = queue.current.splice(0, 40);
+    confirmMerges(jar, d.mergeSeq);
+    if (flying.current || !jar.queue.length) return;
+    const batch = mergeBatch(jar)!;
+    save();
     flying.current = true;
-    send("merge", { lvs })
+    send("merge", batch)
       .then((ok) => {
-        if (!ok) queue.current.unshift(...lvs);
+        if (ok) confirmMerges(jar, batch.seq + 1);
       })
       .finally(() => {
         flying.current = false;
@@ -109,41 +102,46 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
     if (!c) return;
     const prev = last.current ?? t;
     last.current = t;
-    const fs = jar.current!;
+    const fs = jar.fruit;
     const run = ready();
     if (run) {
+      if (jar.junkSeen < d.junk && jar.clock >= nextAttack.current) {
+        const extra = receiveJunk(jar, d.junk);
+        nextAttack.current = jar.clock + 0.5;
+        notice("TA 送来 " + extra + " 个水果", W / 2, 203);
+        save();
+      }
       const delta = Math.min(Math.max(0, (t - prev) / 1000), 0.1);
       acc.current += delta;
       while (acc.current >= STEP) {
-        stepJar(fs, STEP, clock.current, (lv, x, y) => {
-          queue.current.push(lv);
-          high.current = Math.max(high.current, lv);
+        stepJar(fs, STEP, jar.clock, (lv, x, y) => {
+          jar.queue.push(lv);
+          jar.high = Math.max(jar.high, lv);
           events.current.push({
             x,
             y,
             lv: Math.min(lv, 10),
             slice: false,
-            at: clock.current,
+            at: jar.clock,
           });
           notice("+" + MELON_POINTS[lv], x, y - 20);
         });
-        clock.current += STEP;
+        jar.clock += STEP;
         acc.current -= STEP;
       }
-      danger.current = overflowing(fs, clock.current)
-        ? danger.current + delta
-        : 0;
-      if (danger.current > 2 && !told.current) {
+      jar.danger = overflowing(fs, jar.clock) ? jar.danger + delta : 0;
+      if (jar.danger > 2 && !told.current) {
         told.current = true;
         void send("over").then((ok) => {
           if (!ok) told.current = false;
         });
       }
       flush();
+      if (jar.clock - saved.current >= 0.25) save();
     }
 
     const ctx = fit(c, W, H);
-    jarBackdrop(ctx, blade, danger.current);
+    jarBackdrop(ctx, blade, jar.danger);
     if (d.shield) {
       ctx.strokeStyle = "#1e9797";
       ctx.lineWidth = 5;
@@ -153,7 +151,7 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
     }
     const g = stroke.current;
     const targets = g?.blade ? g.hits.filter((f) => fs.includes(f)) : [];
-    const r = RAD[held.current],
+    const r = RAD[jar.held],
       x = Math.max(LEFT + r, Math.min(RIGHT - r, aim.current));
     if (!blade && run) {
       ctx.save();
@@ -175,7 +173,7 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillText("下个", 15, 17);
-    fruit(ctx, 56, 18, next.current, 12);
+    fruit(ctx, 56, 18, jar.next, 12);
     ctx.fillText("TA 最大", W - 77, 17);
     if (d.top) fruit(ctx, W - 19, 18, d.top, 12);
     else ctx.fillText("–", W - 22, 17);
@@ -196,19 +194,16 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
       );
     } else if (run) {
       ctx.save();
-      ctx.globalAlpha = t - lastDrop.current < 450 ? 0.4 : 1;
-      fruit(ctx, x, DROP_Y, held.current);
+      ctx.globalAlpha = jar.clock - jar.lastDrop < 0.45 ? 0.4 : 1;
+      fruit(ctx, x, DROP_Y, jar.held);
       ctx.restore();
     }
     if (g?.blade) bladeTrail(ctx, g.path);
-    events.current = events.current.filter((b) => clock.current - b.at < 0.53);
-    for (const b of events.current)
-      burst(ctx, b, (clock.current - b.at) / 0.53);
-    messages.current = messages.current.filter(
-      (b) => clock.current - b.at < 0.95,
-    );
+    events.current = events.current.filter((b) => jar.clock - b.at < 0.53);
+    for (const b of events.current) burst(ctx, b, (jar.clock - b.at) / 0.53);
+    messages.current = messages.current.filter((b) => jar.clock - b.at < 0.95);
     for (const n of messages.current) {
-      const age = clock.current - n.at;
+      const age = jar.clock - n.at;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (0.95 - age) * 3);
       label(
@@ -220,10 +215,10 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
       );
       ctx.restore();
     }
-    if (danger.current > 0)
+    if (jar.danger > 0)
       label(
         ctx,
-        "快清理！" + (2 - Math.min(2, danger.current)).toFixed(1) + "s",
+        "快清理！" + (2 - Math.min(2, jar.danger)).toFixed(1) + "s",
         W / 2,
         96,
         17,
@@ -254,31 +249,31 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
         x: prev.x + fraction * (p.x - prev.x),
         y: prev.y + fraction * (p.y - prev.y),
       };
-      g.hits = sliceHits(jar.current!, [prev, end], MAX_CUT, g.hits);
+      g.hits = sliceHits(jar.fruit, [prev, end], MAX_CUT, g.hits);
       g.length = Math.min(420, g.length + step);
       g.path.push(end);
     }
   }
   function drop() {
-    const t = performance.now();
-    if (t - lastDrop.current < 450) return;
-    lastDrop.current = t;
-    const r = RAD[held.current];
-    jar.current!.push({
+    if (jar.clock - jar.lastDrop < 0.45) return;
+    jar.lastDrop = jar.clock;
+    const r = RAD[jar.held];
+    jar.fruit.push({
       x: Math.max(LEFT + r, Math.min(RIGHT - r, aim.current)),
       y: DROP_Y,
       vx: 0,
       vy: 0,
-      lv: held.current,
-      born: clock.current,
+      lv: jar.held,
+      born: jar.clock,
     });
-    held.current = next.current;
-    next.current = Math.floor(
-      rand(supply.current) * Math.min(5, 3 + Math.floor(high.current / 3)),
+    jar.held = jar.next;
+    jar.next = Math.floor(
+      rand(jar) * Math.min(5, 3 + Math.floor(jar.high / 3)),
     );
+    save();
   }
   async function slice(g: Gesture) {
-    const fs = jar.current!;
+    const fs = jar.fruit;
     const hits = g.hits.filter((f) => fs.includes(f));
     if (g.length < 14 || !hits.length || performance.now() - g.at > 1800) {
       notice("快速划过水果 · 不扣刀");
@@ -287,15 +282,18 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
     pending.current = true;
     // Remove on release for immediate response. A rejected command restores
     // the fruit; scores, charges and incoming attacks come from the room.
-    jar.current = fs.filter((f) => !hits.includes(f));
+    jar.fruit = fs.filter((f) => !hits.includes(f));
+    jar.cut = { seq: d.cuts, hits };
+    save();
     events.current.push(
-      ...hits.map((f) => ({ ...f, at: clock.current, slice: true })),
+      ...hits.map((f) => ({ ...f, at: jar.clock, slice: true })),
     );
     setBlade(false);
     try {
       const ok = await send("slice", { seq: d.cuts, count: hits.length });
+      jar.cut = null;
       if (!ok) {
-        jar.current!.push(...hits);
+        jar.fruit.push(...hits);
         notice("未切中 · 再试一次");
         return;
       }

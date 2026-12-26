@@ -11,6 +11,7 @@ export class HideSeek extends BaseEngine {
   level: number;
   round = 0;
   phase: "hide" | "seek" | "round-end" = "hide";
+  found = 0;
   hiding: number | null = null;
   decoys: number[] = [];
   suspicious: number[] = [];
@@ -277,6 +278,7 @@ export class HideSeek extends BaseEngine {
       this.hint = "很安静";
       this.deadActive = false;
     } else if (id === this.hiding) {
+      this.found++;
       this.endRound(this.seeker, 110 - this.searches.length * 10, now);
       return true;
     } else if (this.decoys.includes(id)) {
@@ -330,7 +332,7 @@ export class HideSeek extends BaseEngine {
             ? 3
             : Math.max(...this.scores) >= 200
               ? 2
-              : 1;
+              : Math.max(...this.scores) > 0 ? 1 : 0;
       this.done(
         "房间里的秘密",
         winner === -1 ? "默契平局" : `玩家 ${winner + 1} 获胜`,
@@ -340,12 +342,14 @@ export class HideSeek extends BaseEngine {
         ],
         {
           winner,
+          found: this.found,
           stars,
           score0: this.scores[0],
           score1: this.scores[1],
           level: this.level + 1,
         },
       );
+      if (!stars) return;
       unlockNext(this.ctx, this.id, this.level + 1, 3);
       this.ctx.gallery("hide-seek", this.map.name + " · 捉迷藏回忆", {
         stars,
@@ -380,7 +384,7 @@ export class HideSeek extends BaseEngine {
     if (this.result || now < this.deadline) return false;
     if (this.phase === "round-end") this.next(now);
     else
-      this.endRound(this.phase === "hide" ? this.seeker : this.hider, 100, now);
+      this.endRound(this.phase === "hide" ? this.seeker : this.hider, this.phase === "hide" ? 0 : 100, now);
     return true;
   }
   shift(ms: number) {

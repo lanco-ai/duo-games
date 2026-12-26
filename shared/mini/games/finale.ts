@@ -193,8 +193,7 @@ export const hotpotato: MiniDef<HP> = {
   },
   act(s, seat, cmd, p, now) {
     if (s.boom !== null) bad();
-    if (s.fuse === null) s.fuse = hpFuse(s, now);
-    if (now >= s.fuse) {
+    if (s.fuse !== null && now >= s.fuse) {
       s.boom = s.turn;
       return;
     }
@@ -224,6 +223,7 @@ export const hotpotato: MiniDef<HP> = {
     if(s.said.length>=4&&[...t].length<2)bad();
     if(s.said.length>=8&&[...t].length>3)bad();
     if(s.length&&[...t].length!==s.length)bad();
+    if (s.fuse === null) s.fuse = hpFuse(s, now);
     s.length=undefined;
     s.said.push(t);
     s.fresh = true;
@@ -1044,150 +1044,4 @@ export const spot: MiniDef<SP> = {
   },
 };
 
-// ---------- 接水管 ----------
-const PN = 5;
-const PIPE: Record<number, string> = { 10: "━", 5: "┃", 3: "┗", 6: "┏", 12: "┓", 9: "┛" };
-const DIRS = [
-  [1, -PN],
-  [2, 1],
-  [4, PN],
-  [8, -1],
-] as const;
-const rot = (t: number) => ((t << 1) | (t >> 3)) & 15;
-const opp = (d: number) => ((d << 2) | (d >> 2)) & 15;
-interface PI extends MiniState {
-  link:number;joined:boolean;
-  round:number;
-  helpers:[number,number];
-  used:boolean;
-  stop:number;
-
-  synced:number;
-  tile: number[];
-  sol: (number | null)[];
-  taps: number;
-}
-const PI_TAPS = 80;
-/** Cells that water reaches from the left of the middle row. */
-function piFlow(s: PI) {
-  const start = 2 * PN,
-    seen = new Set<number>();
-  if (!(s.tile[start] & 8)) return seen;
-  const q = [start];
-  seen.add(start);
-  while (q.length) {
-    const i = q.shift() as number;
-    for (const [d, step] of DIRS) {
-      if (!(s.tile[i] & d)) continue;
-      const j = i + step,
-        c = i % PN;
-      if (j < 0 || j >= PN * PN || (d === 2 && c === PN - 1) || (d === 8 && c === 0)) continue;
-      if (seen.has(j) || !(s.tile[j] & opp(d))) continue;
-      seen.add(j);
-      q.push(j);
-    }
-  }
-  return seen;
-}
-const piDone = (s: PI) => [...piFlow(s)].some((i) => i % PN === PN - 1 && s.tile[i] & 2);
-const piOver = (s: PI) => (s.round===3&&piDone(s)) || s.taps >= PI_TAPS;
-function piBuild(s:PI){
-    s.round++;
-    s.sol=Array(25).fill(null);
-    s.link=-1;s.joined=false;s.helpers=[-1,-1];s.used=false;
-    // Build a continuous line through the five columns with progressively
-    // deeper switchbacks. The final valve is always on the east edge.
-    const plans=[
-      [[2,1,1,2],[1,1,2,2],[2,3,3,3]],
-      [[1,3,1,2],[0,2,2,4],[2,0,3,2]],
-      [[0,4,0,3],[4,0,3,0],[1,4,0,4]]
-    ];
-    let row=2;
-    const turns=pick(s,plans[s.round-1]),flip=rand(s)<.5;
-    const path:number[]=[];
-    for(let c=0;c<4;c++){
-      const next=flip?4-turns[c]:turns[c];
-      path.push(row*PN+c);
-      while(row!==next){row+=Math.sign(next-row);path.push(row*PN+c)}
-    }
-    path.push(row*PN+4);
-    s.stop=path[Math.floor(path.length/2)];
-
-    path.forEach((i, k) => {
-      const dirOf = (a: number, b: number) => DIRS.find(([, step]) => a + step === b)?.[0] as number;
-      const inn = k === 0 ? 8 : dirOf(i, path[k - 1]),
-        out = k === path.length - 1 ? 2 : dirOf(i, path[k + 1]);
-      s.sol[i] = inn | out;
-    });
-    s.tile = s.sol.map((t) => {
-      let v = t ?? pick(s, [10, 3]);
-      for (let k = Math.floor(rand(s) * 4); k > 0; k--) v = rot(v);
-      return v;
-    });
-    // Start with a real valve problem, not a pre-aligned assist.
-    if(s.tile[s.stop]===s.sol[s.stop])s.tile[s.stop]=rot(s.tile[s.stop]);
-    if (piDone(s)) s.tile[2 * PN] = rot(s.tile[2 * PN]);
- }
-export const pipes:MiniDef<PI>={
-  id:"m-pipes",
-  init(seed){
-    const s:PI={link:-1,joined:false,r:seed,round:0,helpers:[-1,-1],used:false,stop:-1,synced:0,tile:[],sol:[],taps:0};
-    piBuild(s);return s;
-  },
-  view(s) {
-    const over = piOver(s),
-      wet = piFlow(s);
-    return {
-      round:s.round,
-      works:{link:s.link,joined:s.joined,stage:s.round,helpers:s.helpers,used:s.used,need:s.stop,done:s.synced},
-      status: over ? (piDone(s) ? "水流过去了 🌷" : "水管没接上") : "把水从水车引到下方任意花盆",
-      turn: null,
-      scoreLabel: `已转 ${s.taps} / ${PI_TAPS} 次`,
-      blocks: [
-        { b: "text", text: "从顶部水车接到下方任意一盆花", size: "small" },
-        {
-          b: "grid",
-          cols: PN,
-          cmd: "turn",
-          shape: "square",
-          cells: s.tile.map((t, i) => ({ t: PIPE[t], ...(wet.has(i) ? { hl: 1 as const } : {}), ...(over ? {} : { on: 1 as const }) })),
-        },
-      ],
-    };
-  },
-  act(s,seat,cmd,p){
-    if(piOver(s))bad();
-    if(cmd==="link"){
-      if(s.joined)bad();
-      const i=idx(p?.i,25);
-      s.link=s.link===i*2+seat?-1:i*2+seat;
-      return;
-    }
-    if(cmd==="align"){
-      if(s.used)bad();
-      s.helpers[seat]=s.helpers[seat]===s.stop?-1:s.stop;
-      if(!s.helpers.every(i=>i===s.stop))return;
-      s.tile[s.stop]=s.sol[s.stop]!;
-      s.helpers=[-1,-1];s.used=true;s.synced++;
-    }else{
-      if(cmd!=="turn")bad();
-      const i=idx(p?.i,25);
-      const j=Math.floor(s.link/2);
-      if(cmd==="turn" && p?.joint!==undefined){
-        if(s.joined||s.link<0||s.link%2===seat||p.joint!==s.link||Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)!==1)bad();
-        s.tile[j]=p.ccw===true?rot(s.tile[j]):rot(rot(rot(s.tile[j])));
-        s.joined=true;s.link=-1;
-      }
-      s.tile[i]=p?.ccw===true?rot(rot(rot(s.tile[i]))):rot(s.tile[i]);
-    }
-    s.taps++;
-    if(piDone(s)&&s.round<3)piBuild(s);
-  },
-  end: (s) => (piOver(s) ? together("接水管", piDone(s) ? `转了 ${s.taps} 次接通` : "没接上", [`完成 ${s.round-Number(!piDone(s))} 站 · 合力校正 ${s.synced} 次`], { done: piDone(s) ? 1 : 0 }) : null),
-  bot(s) {
-    if (piOver(s)) return null;
-    const off = s.sol.map((t, i) => (t !== null && t !== s.tile[i] ? i : -1)).filter((i) => i >= 0);
-    const i=off[0];
-    return ["turn",{i,ccw:rot(s.sol[i]!)===s.tile[i]}];
-  },
-};
+export { pipes } from "./garden";

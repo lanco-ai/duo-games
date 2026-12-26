@@ -109,8 +109,14 @@ export function makeMaze(round: number, seed: number) {
           return x >= 0 && x < w && open(c + dy * w + dx);
         })
         .map(([dx, dy]) => c + dy * w + dx),
-    reserved = new Set([start, exit, key, door, ...traps, ...path]),
-    side = queue.filter((c) => !reserved.has(c)),
+    reserved = new Set([start, exit, key, door, ...traps, ...path]);
+  // A trap sends the runner backwards. Exclude its entire disconnected
+  // branch from collectible and patrol placement, not just the pit itself.
+  const reachable = new Set([start]);
+  for (const c of reachable)
+    for (const n of neighbours(c))
+      if (n !== exit && !traps.includes(n)) reachable.add(n);
+  const side = queue.filter((c) => reachable.has(c) && !reserved.has(c)),
     deadEnds = side.filter((c) => neighbours(c).length === 1),
     heartCount = [1, 2, 3, 3, 3, 3][round],
     hearts = [

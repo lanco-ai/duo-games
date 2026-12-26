@@ -169,10 +169,11 @@ describe("mini games, batch 9", () => {
         const shape=s.tile.map((t,i)=>s.sol[i]??t);
         const before={...s,tile:shape};
         const wet=pipes.view(before,0).blocks.find(b=>b.b==="grid")!;
-        expect(wet.cells.some((c,i)=>i%5===4&&c.hl&&[3,6,10].includes(shape[i]))).toBe(true);
+        expect(wet.cells.some((c,i)=>i%5===4&&c.hl&&(shape[i]&2)!==0)).toBe(true);
         for(let n=0;n<40&&s.round===stage&&!pipes.end(s);n++){
-          const [cmd,p]=pipes.bot(s,0)!;
-          pipes.act(s,0,cmd,p,0);
+          const seat=s.ready[0]?1:0;
+          const [cmd,p]=pipes.bot(s,seat)!;
+          pipes.act(s,seat,cmd,p,0);
         }
       }
       expect(pipes.end(s)?.stats.done).toBe(1);

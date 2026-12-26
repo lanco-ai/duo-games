@@ -401,13 +401,18 @@ export const arrows: MiniDef<AR> = {
       if(s.waiting[seat]===i)s.waiting[seat]=-1;
       s.last = `${who(seat)}拔走了一个`;
       // A queued dart takes off only after its owner has explicitly armed it.
-      let pilot=other(seat);
+      let pilot=other(seat), removed=i;
       while(s.waiting[pilot]>=0&&arFree(s,s.waiting[pilot])){
+        const next=s.waiting[pilot];
+        if(!arPath(next,s.arrow[next]!.d).includes(removed))break;
+        removed=next;
         s.arrow[s.waiting[pilot]]=null;
         s.waiting[pilot]=s.probe[pilot]=-1;
         s.gone++;s.chains++;s.fuel=true;
         s.last="双人连飞！";pilot=other(pilot);
       }
+      // Clearing our own blocker frees the dart without a relay bonus.
+      if(s.waiting[seat]>=0 && arFree(s,s.waiting[seat]))s.waiting[seat]=-1;
       if(s.gone===s.total&&s.wave<3)arWave(s);
     } else {
       s.hits++;
@@ -433,7 +438,7 @@ export const arrows: MiniDef<AR> = {
 const SN = 12,
   SN_TIME = 90000;
 interface SK extends MiniState {
-  sun:number; wave:number; growth:[number,number];
+  berries:[number,number];sun:number; wave:number; growth:[number,number];
   body: [number[], number[]];
   dir: [number, number];
   want: [number, number];
@@ -483,6 +488,7 @@ function snStep(s: SK) {
   for (const q of [0,1] as const) {
     if(moving[q]){
       s.body[q]=[heads[q],...bodies[q]];
+      if(heads[q]===s.food)s.berries[q]++;
       if(heads[q]===s.sun){
         s.sun=-1;
         s.growth[q]++;
@@ -502,7 +508,7 @@ export const snake: MiniDef<SK> = {
   id: "m-snake",
   clock: ["start"],
   init(seed) {
-    const s: SK = {sun:-1,wave:-1,growth:[0,0],
+    const s: SK = {berries:[0,0],sun:-1,wave:-1,growth:[0,0],
       r: seed,
       body: [
         [3 * SN + 3, 3 * SN + 2, 3 * SN + 1],

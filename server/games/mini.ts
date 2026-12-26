@@ -51,6 +51,8 @@ export class MiniEngine extends BaseEngine {
     this.def.act(s, seat, cmd, p, now);
     this.lastTime = now;
     if (
+      (this.id === "m-connect4" && cmd === "drop") ||
+      (this.id === "m-liar" && (cmd === "bid" || cmd === "call")) ||
       (this.id === "m-coins" && cmd === "weigh") ||
       (this.id === "m-tug" && Math.abs(s.rope - before) === 3) ||
       (this.id === "m-stopwatch" && Math.abs(now - before) < 200) ||
@@ -87,6 +89,16 @@ export class MiniEngine extends BaseEngine {
         a = end.stats,
         w = a.winner;
       switch (this.id) {
+        case "m-liar":
+        case "m-connect4":
+          a.primaryMoves = this.tally;
+          break;
+        case "m-snake":
+          a.berries = Math.min(...s.berries);
+          break;
+        case "m-24":
+          a.solved = s.score[0] + s.score[1] - s.combos;
+          break;
         case "m-reversi":
           a.corners = Math.max(
             ...[0, 1].map(
@@ -109,7 +121,14 @@ export class MiniEngine extends BaseEngine {
         case "m-samewave":
           a.streak = s.best;
           break;
+        case "m-predict":
+          a.correct = Math.min(...s.correct);
+          break;
+        case "m-memory":
+          a.flips = s.turns * 2;
+          break;
         case "m-sweeper":
+          a.hitMine = Number(s.rescue === 2 || s.boom >= 0);
           a.flagged = s.flags.filter((i: number) => s.mines.includes(i)).length;
           break;
         case "m-hanoi":

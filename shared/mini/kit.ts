@@ -100,7 +100,7 @@ export interface MiniView {
   charge?:{split:boolean;cap:number;double:boolean;otherDouble:boolean;attempts:number};
   mint?:{vote:number;peer:number;heavy:boolean;tilt:number;marks:number[];mate:number[];canGroup:boolean};
   safari?:{album:string[];streak:number;focus:number;masked:number[];rivalUsed:boolean;used:boolean};
-  works?:{link:number;joined:boolean;stage:number;helpers:number[];used:boolean;need:number;done:number};
+  works?:{targets:number[];bloom:number[];ready:boolean[];clear:boolean;spent:number;link:number;joined:boolean;stage:number;helpers:number[];used:boolean;need:number;done:number};
   dive?:{rescue:number;depth:number; scans:number; area:number[]; count:number; ping:boolean};
   lantern?:{undo:boolean;stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
   voyage?:{step:number;undo:boolean;last:number;stage:number;route:number[];offer:number;boost:number};

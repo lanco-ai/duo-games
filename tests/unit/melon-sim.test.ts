@@ -112,7 +112,7 @@ describe("fruit slicing", () => {
       expect(s).toEqual(before);
     }
     expect(melon.tick!(s, 1600)).toBe(true);
-    melon.act(s, 0, "merge", { lvs: [1] }, 1600);
+    melon.act(s, 0, "merge", { seq: 0, lvs: [1] }, 1600);
     expect(s.score[0]).toBe(1);
   });
   it("requires an earned charge, rejects a repeated sequence and assigns attacks to the opponent", () => {
@@ -128,9 +128,9 @@ describe("fruit slicing", () => {
     expect(s.score).toEqual([10, 0]);
     expect(s.junk).toEqual([0, 2]);
     expect(() => slice(1, 2)).toThrow();
-    melon.act(s, 0, "merge", { lvs: [1, 1, 1, 1] }, 5100);
+    melon.act(s, 0, "merge", { seq: 0, lvs: [1, 1, 1, 1] }, 5100);
     expect(() => slice(1, 2, 5200)).toThrow();
-    melon.act(s, 0, "merge", { lvs: [1] }, 5300);
+    melon.act(s, 0, "merge", { seq: 1, lvs: [1] }, 5300);
     expect(() => slice(0, 4, 5400)).toThrow();
     slice(1, 3, 5500);
     expect(s.charge).toEqual([0, BLADE_COST]);
@@ -144,11 +144,11 @@ describe("fruit slicing", () => {
   it("validates a whole merge batch before awarding points or charging the blade", () => {
     const s = melon.init(61);
     melon.tick!(s, 0);
-    expect(() => melon.act(s, 1, "merge", { lvs: [5, 0] }, 2000)).toThrow();
+    expect(() => melon.act(s, 1, "merge", { seq: 0, lvs: [5, 0] }, 2000)).toThrow();
     expect(s.charge[1]).toBe(BLADE_COST);
     expect(s.score[1]).toBe(0);
     expect(s.junk[0]).toBe(0);
-    melon.act(s, 1, "merge", { lvs: Array(11).fill(1) }, 2100);
+    melon.act(s, 1, "merge", { seq: 0, lvs: Array(11).fill(1) }, 2100);
     expect(s.charge[1]).toBe(2 * BLADE_COST);
   });
 });

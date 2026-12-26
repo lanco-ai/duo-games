@@ -654,9 +654,8 @@ export default function Jump(p: GameProps) {
   }, [d.attempt]);
   const active = (f: Flight | null) => (f && frame - f.at < 650 ? f : null),
     flight = flights.map(active).find(Boolean),
-    platforms = flight
-      ? flight.platforms
-      : d.platforms.map((t: any) => ({
+    platforms = d.platforms.map((t: any, i: number) =>
+        (d.mode === "sync" ? active(flights[i]) : flight)?.platforms[i] ?? ({
           ...t,
           x:
             t.baseX +
@@ -823,7 +822,7 @@ export default function Jump(p: GameProps) {
             .slice(0, d.mode === "sync" ? 2 : 1)
             .map((t: any, i: number) => {
               const s = d.mode === "sync" ? i : relaySeat,
-                selected = holding[s] && !flight,
+                selected = holding[s] && !(d.mode === "sync" ? active(flights[s]) : flight),
                 jump = selected
                   ? Math.min(
                       420,

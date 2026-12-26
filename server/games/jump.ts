@@ -181,9 +181,9 @@ export class CoupleJump extends BaseEngine {
   resolve(now: number) {
     const sync = this.options.mode === "sync",
       seats = sync ? [0, 1] : [this.step % 2],
-      elapsed = now - this.startAt;
+      elapsed = (lane: number) => (this.releasedAt[sync ? lane : seats[0]] ?? now) - this.startAt;
     const landings = seats.map((s) =>
-      jumpLanding(this.charges[s]!, this.platforms[sync ? s : 0], elapsed),
+      jumpLanding(this.charges[s]!, this.platforms[sync ? s : 0], elapsed(s)),
     );
     const together =
         !sync || Math.abs(this.releasedAt[0]! - this.releasedAt[1]!) <= 300,
@@ -197,9 +197,9 @@ export class CoupleJump extends BaseEngine {
       perfect,
       landings,
       seats,
-      platforms: this.platforms.map((p) => ({
+      platforms: this.platforms.map((p, i) => ({
         ...p,
-        x: platformX(p, elapsed),
+        x: platformX(p, elapsed(i)),
       })),
       at: now,
       attempt: this.attempt,

@@ -138,6 +138,7 @@ const WYR: [string, string][] = [
   ["一起给未来留暗号", "为过去画张地图"],
 ];
 interface PR extends MiniState {
+  correct: [number, number];
   allIn: boolean[];
   used: boolean[];
   stars: [number, number];
@@ -155,6 +156,7 @@ export const predict: MiniDef<PR> = {
   id: "m-predict",
   init(seed) {
     const s: PR = {
+      correct: [0, 0],
       r: seed,
       allIn: [false, false],
       used: [false, false],
@@ -233,8 +235,14 @@ export const predict: MiniDef<PR> = {
     if (!s.picks[0] || !s.picks[1]) return;
     const [a, b] = s.picks,
       q = WYR[s.order[s.round]];
-    if (a[1] === b[0]) s.score[0]++;
-    if (b[1] === a[0]) s.score[1]++;
+    if (a[1] === b[0]) {
+      s.correct[0]++;
+      s.score[0]++;
+    }
+    if (b[1] === a[0]) {
+      s.correct[1]++;
+      s.score[1]++;
+    }
     const bursts: string[] = [];
     for (const k of [0, 1] as const) {
       if (!s.allIn[k]) continue;
