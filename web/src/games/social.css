@@ -11,14 +11,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.so-table:is(
-  [data-social="predict"],
-  [data-social="never"],
-  [data-social="compliment"],
-  [data-social="madlibs"],
-  [data-social="candy"],
-  [data-social="dateveto"]
-) {
+.so-table[data-social="candy"] {
   --accent: #9b3854;
   --wash: #ffe3e6;
   --highlight: #ffd278;
@@ -26,9 +19,7 @@
 .so-table:is(
   [data-social="bulls"],
   [data-social="morra"],
-  [data-social="meld"],
-  [data-social="samewave"],
-  [data-social="twentyq"]
+  [data-social="samewave"]
 ) {
   --accent: #34568a;
   --wash: #e3edfc;
@@ -37,8 +28,7 @@
 .so-table:is(
   [data-social="rps"],
   [data-social="pig"],
-  [data-social="auction"],
-  [data-social="emojiguess"]
+  [data-social="auction"]
 ) {
   --accent: #9a471f;
   --wash: #ffeed5;
@@ -80,7 +70,6 @@
 .so-grid,
 .so-block,
 .so-ticket,
-.so-page,
 .so-history {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -166,7 +155,6 @@
   border-color: #a7312a;
 }
 .so-table .so-ticket,
-.so-table .so-page,
 .so-table .so-block {
   border: 2px solid var(--accent);
   border-radius: 15px;
@@ -187,8 +175,7 @@
   padding: 9px;
 }
 .so-table .so-ticket > small,
-.so-block > small,
-.so-table .so-page > small {
+.so-block > small {
   color: var(--accent);
 }
 .so-ticket .so-grid.three strong {
@@ -234,19 +221,6 @@
   border-top: 1px dashed #5b3e3c44;
   padding-top: 4px;
 }
-.so-table .so-page {
-  background: repeating-linear-gradient(#fffefa 0px 25px, #cbb89677 25px 26px);
-  border-radius: 5px 14px 14px 5px;
-  box-shadow: inset 4px 0 var(--accent);
-  gap: 4px;
-  padding: 8px 12px;
-}
-.so-table .so-page p {
-  text-align: left;
-  line-height: 26px;
-}
-.so-chips,
-.so-train,
 .so-wave,
 .so-punches p {
   display: flex;
@@ -281,58 +255,12 @@
   padding: 3px;
   font-style: normal;
 }
-.so-train span {
-  padding: 6px;
-  background: var(--wash);
-  border-radius: 9px;
-  font-size: 13px;
-}
-.so-train span:last-child {
-  background: var(--accent);
-  color: #fff;
-}
-.mini-stage .so-table .so-chips button {
-  width: auto;
-  min-height: 38px;
-  border-radius: 18px;
-  padding: 5px 12px;
-  box-shadow: none;
-  border: 1px solid var(--accent);
-  font-size: 13px;
-  color: var(--accent);
-}
-.mini-stage .so-table .six button {
-  font-size: 21px;
-  padding: 1px;
-}
-.mini-stage .so-table .so-shelf button {
-  font-size: 12px;
-  gap: 0;
-  padding: 4px 1px;
-}
-.so-shelf b {
-  font-size: 22px;
-}
-.so-entry,
 .so-slider {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 72px;
   gap: 6px;
   align-items: center;
   min-width: 0;
-}
-.so-entry input {
-  border: 2px solid var(--accent);
-  background: white;
-  min-width: 0;
-  height: 46px;
-  padding: 5px 9px;
-  border-radius: 11px;
-  color: #403428;
-  font-size: 16px;
-}
-.so-table .so-error {
-  color: #a03637;
 }
 .so-slider {
   grid-template-columns: 46px minmax(0, 1fr) 46px;
@@ -363,17 +291,6 @@
   background: var(--wash);
   font-size: 22px;
 }
-.mini-stage .so-table .so-bag button {
-  grid-template-columns: minmax(0, 1fr) auto;
-  font-size: 13px;
-  align-items: center;
-  justify-items: start;
-  padding: 5px;
-  row-gap: 2px;
-}
-.so-bag small {
-  font-size: 11px;
-}
 .so-dice {
   display: flex;
   justify-content: center;
@@ -384,31 +301,8 @@
 .so-dice:empty {
   display: none;
 }
-.so-distance p {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 60px 1fr 35px;
-  gap: 4px;
-}
-.so-distance span {
-  height: 8px;
-  background: var(--wash);
-  border-radius: 8px;
-  position: relative;
-}
-.so-distance u {
-  position: absolute;
-  top: 0;
-  height: 100%;
-  background: var(--accent);
-  border-radius: 8px;
-}
-@media (max-width: 379px) {
-  .mini-stage .so-table .so-bag button {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-  }
-  .so-table .so-ribbon {
+@media (max-width:379px){
+ .so-table .so-ribbon {
     padding-inline: 6px;
     font-size: 12px;
   }
@@ -420,8 +314,7 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .so-ticket,
-  .so-page {
+  .so-ticket {
     animation: so-deal 0.21s ease-out;
   }
   @keyframes so-deal {

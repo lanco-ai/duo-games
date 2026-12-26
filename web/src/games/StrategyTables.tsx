@@ -38,23 +38,29 @@ export function StrategyTables(props: Game) {
         scene={expedition}
       />
     );
+  const cards = [
+    "treasure",
+    "blackjack",
+    "oldmaid",
+    "gofish",
+    "yacht",
+    "shutbox",
+    "sevens",
+    "crazy8",
+  ].includes(name);
+  if (cards)
+    return (
+      <StrategyCards
+        key={id + "-" + v.turn + "-" + v.round}
+        {...props}
+        grids={grids}
+      />
+    );
   const logs = v.blocks.find((b) => b.b === "log");
   return (
     <div class={"st-table st-" + name} key={id + "-" + v.turn + "-" + v.round}>
-      {name === "treasure" ? (
-        <Treasure {...props} grids={grids} />
-      ) : name === "kalah" ? (
+      {name === "kalah" ? (
         <Seeds {...props} grid={grids[0]} />
-      ) : [
-          "blackjack",
-          "oldmaid",
-          "gofish",
-          "yacht",
-          "shutbox",
-          "sevens",
-          "crazy8",
-        ].includes(name) ? (
-        <StrategyCards {...props} grids={grids} />
       ) : (
         <Tactics {...props} grid={grids[0]} />
       )}
@@ -146,104 +152,6 @@ function Seeds({ grid, v, act, seat, off }: Game & { grid: Grid }) {
         </div>
       )}
       <p>最后一颗正好落在自己的空坑，还能收走对面坑里的种子。</p>
-    </>
-  );
-}
-
-function Treasure({ v, grids, act, off }: Game & { grids: Grid[] }) {
-  const [ship, setShip] = useState(0),
-    [down, rotate] = useState(false),
-    [home, toggle] = useState(false);
-  const layout = (v as MiniView & { layout?: number[][] }).layout;
-  const attack = grids.length === 2 && !home;
-  const grid = attack ? grids[0] : grids.at(-1)!;
-  const note = v.blocks.find((b) => b.b === "text");
-  const move = (i: number) =>
-    layout?.[ship].map((_, k) => i + (down ? 6 : 1) * k) || [];
-  function fits(i: number) {
-    return move(i).every(
-      (j) =>
-        j < 36 &&
-        (down || Math.floor(j / 6) === Math.floor(i / 6)) &&
-        !layout?.some((l, k) => k !== ship && l.includes(j)),
-    );
-  }
-  return (
-    <>
-      {layout ? (
-        <>
-          <div class="st-controls">
-            {layout.map((l, k) => (
-              <button aria-pressed={k === ship} onClick={() => setShip(k)}>
-                箱 {k + 1} · {l.length} 格
-              </button>
-            ))}
-          </div>
-          <div class="st-controls">
-            <span>点亮格设置起点</span>
-            <button
-              disabled={layout[ship].length === 1}
-              onClick={() => rotate(!down)}
-            >
-              {down ? "↕ 竖放" : "↔ 横放"} · 转向
-            </button>
-          </div>
-        </>
-      ) : grids.length === 2 ? (
-        <div class="st-controls">
-          <button onClick={() => toggle(false)} aria-pressed={!home}>
-            探对方海域
-          </button>
-          <button onClick={() => toggle(true)} aria-pressed={home}>
-            看我的海域
-          </button>
-        </div>
-      ) : null}
-      <div
-        class="st-field sea"
-        style={{ gridTemplateColumns: "repeat(6,1fr)" }}
-      >
-        {grid.cells.map((c, i) => {
-          const index = layout?.findIndex((l) => l.includes(i)) ?? -1;
-          const ok = layout ? fits(i) : c.on;
-          return (
-            <button
-              class={"st-cell" + (index === ship ? " chosen" : "")}
-              disabled={off || !ok}
-              aria-label={
-                space(i, 6) +
-                " " +
-                (index >= 0 ? "箱 " + (index + 1) : c.t || "海水")
-              }
-              onClick={() =>
-                layout ? act("arrange", { ship, i, down }) : act("dig", { i })
-              }
-            >
-              {index >= 0 ? "📦" : c.t || (ok ? "·" : "")}
-              {index >= 0 && <small>{index + 1}</small>}
-            </button>
-          );
-        })}
-      </div>
-      {layout ? (
-        <div class="st-controls">
-          <button disabled={off} onClick={() => act("shuffle")}>
-            换一种摆法
-          </button>
-          <button
-            class="st-confirm"
-            disabled={off}
-            onClick={() => act("ready")}
-          >
-            准备好了
-          </button>
-        </div>
-      ) : (
-        <>
-          {note?.b === "text" && <b>{note.text}</b>}
-          <p>3、2、2、1 格各一箱。✨ 挖中能继续，💎 表示整箱收齐。</p>
-        </>
-      )}
     </>
   );
 }

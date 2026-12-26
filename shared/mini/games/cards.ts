@@ -15,7 +15,21 @@ import {
 } from "../kit";
 
 const SUITS = ["♠", "♥", "♣", "♦"];
-const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
+const RANKS = [
+  "A",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "J",
+  "Q",
+  "K",
+];
 const suitOf = (c: number) => Math.floor(c / 13);
 const rankOf = (c: number) => (c % 13) + 1;
 const cardName = (c: number) => SUITS[suitOf(c)] + RANKS[c % 13];
@@ -28,8 +42,14 @@ const back: Cell = { t: "🎴", k: "x" };
 const die = (n: number) => "⚀⚁⚂⚃⚄⚅"[n - 1];
 const d6 = (s: { r: number }) => 1 + Math.floor(rand(s) * 6);
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-const lead = (score: number[]) => (score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1) as Seat | null;
-const handGrid = (cards: Cell[], cmd: string, title: string, cols = 7): Block => ({
+const lead = (score: number[]) =>
+  (score[0] === score[1] ? null : score[0] > score[1] ? 0 : 1) as Seat | null;
+const handGrid = (
+  cards: Cell[],
+  cmd: string,
+  title: string,
+  cols = 7,
+): Block => ({
   b: "grid",
   cols: Math.max(1, Math.min(cols, cards.length)),
   cmd,
@@ -55,15 +75,26 @@ interface BJ extends MiniState {
   deck: number[];
   hands: [number[], number[]];
   done: [boolean, boolean];
+  market: number[];
+  bought: [boolean, boolean];
   score: [number, number];
   log: string[];
 }
 const BJ_ROUNDS = 5;
 function bjDeal(s: BJ) {
-  s.deck = shuffle(s, Array.from({ length: 52 }, (_, i) => i));
-  s.hands = [[s.deck.pop()!, s.deck.pop()!], [s.deck.pop()!, s.deck.pop()!]];
+  s.deck = shuffle(
+    s,
+    Array.from({ length: 52 }, (_, i) => i),
+  );
+  s.hands = [
+    [s.deck.pop()!, s.deck.pop()!],
+    [s.deck.pop()!, s.deck.pop()!],
+  ];
   s.done = [false, false];
-  for (const q of [0, 1] as Seat[]) if (bjValue(s.hands[q]) === 21) s.done[q] = true;
+  s.bought = [false, false];
+  s.market = s.deck.splice(0, s.round < 2 ? 2 : 1);
+  for (const q of [0, 1] as Seat[])
+    if (bjValue(s.hands[q]) === 21) s.done[q] = true;
   if (s.done[0] && s.done[1]) bjSettle(s);
 }
 function bjSettle(s: BJ) {
@@ -72,14 +103,26 @@ function bjSettle(s: BJ) {
     sb = b > 21 ? -1 : b;
   if (sa > sb) s.score[0]++;
   else if (sb > sa) s.score[1]++;
-  s.log.push(`第 ${s.round + 1} 局：${a > 21 ? `${a} 爆了` : a} 比 ${b > 21 ? `${b} 爆了` : b}`);
+  s.log.push(
+    `第 ${s.round + 1} 局：${a > 21 ? `${a} 爆了` : a} 比 ${b > 21 ? `${b} 爆了` : b}`,
+  );
   s.round++;
   if (s.round < BJ_ROUNDS) bjDeal(s);
 }
 export const blackjack: MiniDef<BJ> = {
   id: "m-blackjack",
   init(seed) {
-    const s: BJ = { r: seed, round: 0, deck: [], hands: [[], []], done: [false, false], score: [0, 0], log: [] };
+    const s: BJ = {
+      r: seed,
+      market: [],
+      bought: [false, false],
+      round: 0,
+      deck: [],
+      hands: [[], []],
+      done: [false, false],
+      score: [0, 0],
+      log: [],
+    };
     bjDeal(s);
     return s;
   },
@@ -97,36 +140,69 @@ export const blackjack: MiniDef<BJ> = {
       round: s.round,
       score: s.score,
       scoreLabel: `赢的局数（共 ${BJ_ROUNDS} 局）`,
+      market: s.market.map((c) => ({
+        id: c,
+        face: cardName(c),
+        total: bjValue([...mine, c]),
+        open: !over && !s.done[seat] && !s.bought[seat],
+      })),
+      bought: s.bought[seat],
       // Hypothetical ranks depend only on your hand. No deck order or hole cards.
-      drawValues: s.done[seat] ? [] : RANKS.slice(0, 10).map((_, i) => bjValue([...mine, i])),
+      drawValues: s.done[seat]
+        ? []
+        : RANKS.slice(0, 10).map((_, i) => bjValue([...mine, i])),
       blocks: over
         ? [{ b: "log", lines: s.log.slice().reverse() }]
         : [
-            handGrid(s.hands[foe].map((c, i) => (i === 0 ? cardCell(c) : back)), "none", s.done[foe] ? "TA 的牌（已停）" : "TA 的牌"),
-            handGrid(mine.map((c) => cardCell(c)), "none", `你的牌：${bjValue(mine)} 点`),
+            handGrid(
+              s.hands[foe].map((c, i) => (i === 0 ? cardCell(c) : back)),
+              "none",
+              s.done[foe] ? "TA 的牌（已停）" : "TA 的牌",
+            ),
+            handGrid(
+              mine.map((c) => cardCell(c)),
+              "none",
+              `你的牌：${bjValue(mine)} 点`,
+            ),
             {
               b: "buttons",
               items: [
                 { t: "要一张", cmd: "hit", on: !s.done[seat] },
                 { t: "停牌", cmd: "stand", on: !s.done[seat] },
+                ...s.market.map((c) => ({
+                  t: "拿 " + cardName(c),
+                  cmd: "take",
+                  p: { card: c },
+                  on: !s.done[seat] && !s.bought[seat],
+                })),
               ],
             },
             { b: "log", lines: s.log.slice(-3).reverse() },
           ],
     };
   },
-  act(s, seat, cmd) {
+  act(s, seat, cmd, p) {
     if (s.round >= BJ_ROUNDS || s.done[seat]) bad();
-    if (cmd === "hit") {
+    if (cmd === "take") {
+      // Address the face, not its position. Simultaneous taps can't take the wrong card.
+      const i = s.market.indexOf(p?.card);
+      if (i < 0 || s.bought[seat]) bad();
+      s.hands[seat].push(s.market.splice(i, 1)[0]);
+      s.bought[seat] = true;
+      if (s.round === 4 || bjValue(s.hands[seat]) >= 21) s.done[seat] = true;
+    } else if (cmd === "hit") {
       s.hands[seat].push(s.deck.pop()!);
       if (bjValue(s.hands[seat]) >= 21) s.done[seat] = true;
     } else if (cmd === "stand") s.done[seat] = true;
     else bad();
     if (s.done[0] && s.done[1]) bjSettle(s);
   },
-  end: (s) => (s.round >= BJ_ROUNDS ? winner("二十一点", lead(s.score), s.score) : null),
+  end: (s) =>
+    s.round >= BJ_ROUNDS ? winner("二十一点", lead(s.score), s.score) : null,
   bot: (s, seat) =>
-    s.round >= BJ_ROUNDS || s.done[seat] ? null : [bjValue(s.hands[seat]) < 16 ? "hit" : "stand", {}],
+    s.round >= BJ_ROUNDS || s.done[seat]
+      ? null
+      : [bjValue(s.hands[seat]) < 16 ? "hit" : "stand", {}],
 };
 
 // ---------- 抽鬼牌 ----------
@@ -136,13 +212,17 @@ const omFace = (c: number) => (c === JOKER ? "👻" : ANIMALS[c % 8]);
 function omDiscard(hand: number[]) {
   const out: number[] = [];
   for (const c of hand) {
-    const j = out.findIndex((x) => x !== JOKER && c !== JOKER && x % 8 === c % 8);
+    const j = out.findIndex(
+      (x) => x !== JOKER && c !== JOKER && x % 8 === c % 8,
+    );
     if (j >= 0) out.splice(j, 1);
     else out.push(c);
   }
   return out;
 }
 interface OM extends MiniState {
+  bait: number;
+  bonus: boolean;
   lamp: [number | null, number | null]; // null unused, -1 spent, otherwise index inspected this turn
   hands: [number[], number[]];
   turn: Seat;
@@ -152,14 +232,29 @@ const omOver = (s: OM) => s.hands[0].length === 0 || s.hands[1].length === 0;
 export const oldmaid: MiniDef<OM> = {
   id: "m-oldmaid",
   init(seed) {
-    const s: OM = { r: seed, lamp: [null, null], hands: [[], []], turn: (seed % 2) as Seat, log: [] };
-    // Deal again on the rare deal where pairing off empties a hand.
+    const s: OM = {
+      r: seed,
+      bait: -1,
+      bonus: false,
+      lamp: [null, null],
+      hands: [[], []],
+      turn: (seed % 2) as Seat,
+      log: [],
+    };
+    // Keep at least four cards per side for an opening bluff.
     do {
       s.hands = [[], []];
-      const deck = shuffle(s, Array.from({ length: 17 }, (_, i) => i));
+      const deck = shuffle(
+        s,
+        Array.from({ length: 17 }, (_, i) => i),
+      );
       deck.forEach((c, i) => s.hands[(i % 2) as Seat].push(c));
-      s.hands = [shuffle(s, omDiscard(s.hands[0])), shuffle(s, omDiscard(s.hands[1]))];
-    } while (!s.hands[0].length || !s.hands[1].length);
+      s.hands = [
+        shuffle(s, omDiscard(s.hands[0])),
+        shuffle(s, omDiscard(s.hands[1])),
+      ];
+    } while (s.hands.some((h) => h.length < 4));
+    s.bait = Math.floor(rand(s) * s.hands[other(s.turn)].length);
     return s;
   },
   view(s, seat) {
@@ -167,16 +262,48 @@ export const oldmaid: MiniDef<OM> = {
       can = !over && s.turn === seat,
       foe = other(seat);
     return {
-      lamp: s.lamp[seat] === null ? { available: can && s.hands[foe].length >= 3 } :
-          can && s.lamp[seat]! >= 0 ? { index: s.lamp[seat], ghost: s.hands[foe][s.lamp[seat]!] === JOKER } : {},
+      lure: {
+        index: s.bait,
+        bonus: s.bonus,
+        total: s.hands[0].length + s.hands[1].length,
+      },
+      lamp:
+        s.lamp[seat] === null
+          ? { available: can && s.hands[foe].length >= 3 }
+          : can && s.lamp[seat]! >= 0
+            ? {
+                index: s.lamp[seat],
+                ghost: s.hands[foe][s.lamp[seat]!] === JOKER,
+              }
+            : {},
       status: over ? "牌抽完了" : can ? "从 TA 手里抽一张" : "TA 正在抽你的牌",
       turn: over ? null : s.turn,
       score: [s.hands[0].length, s.hands[1].length],
       scoreLabel: "手里的牌",
       blocks: [
-        handGrid(s.hands[foe].map(() => ({ ...back, ...(can ? { on: 1 as const } : {}) })), "draw", "TA 的手牌（看不到）", 8),
-        handGrid(s.hands[seat].map((c) => ({ t: omFace(c), k: c === JOKER ? ("x" as const) : ("w" as const) })), "none", "你的手牌", 8),
-        { b: "text", text: "一样的两张自动打出；最后鬼牌在谁手里谁就输", size: "small" },
+        handGrid(
+          s.hands[foe].map(() => ({
+            ...back,
+            ...(can ? { on: 1 as const } : {}),
+          })),
+          "draw",
+          "TA 的手牌（看不到）",
+          8,
+        ),
+        handGrid(
+          s.hands[seat].map((c) => ({
+            t: omFace(c),
+            k: c === JOKER ? ("x" as const) : ("w" as const),
+          })),
+          "none",
+          "你的手牌",
+          8,
+        ),
+        {
+          b: "text",
+          text: "一样的两张自动打出；最后鬼牌在谁手里谁就输",
+          size: "small",
+        },
         { b: "log", lines: s.log.slice(-3).reverse() },
       ],
     };
@@ -184,15 +311,28 @@ export const oldmaid: MiniDef<OM> = {
   act(s, seat, cmd, p) {
     if (cmd === "lamp") {
       const hand = s.hands[other(seat)];
-      if (omOver(s) || seat !== s.turn || hand.length < 3 || s.lamp[seat] !== null || !Number.isInteger(p?.i)) bad();
+      if (
+        omOver(s) ||
+        seat !== s.turn ||
+        hand.length < 3 ||
+        s.lamp[seat] !== null ||
+        !Number.isInteger(p?.i)
+      )
+        bad();
       s.lamp[seat] = idx(p.i, hand.length);
       return;
     }
     if (cmd !== "draw" || omOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const foe = other(seat),
-      i = idx(p?.i, s.hands[foe].length),
-      [c] = s.hands[foe].splice(i, 1),
+      i = idx(p?.i, s.hands[foe].length);
+    if (
+      p?.bait !== undefined &&
+      (!Number.isInteger(p.bait) || s.hands[seat][p.bait] === undefined)
+    )
+      bad();
+    const lure = p?.bait === undefined ? -1 : s.hands[seat][p.bait];
+    const [c] = s.hands[foe].splice(i, 1),
       before = s.hands[seat].length;
     if (s.lamp[seat] !== null) s.lamp[seat] = -1;
     s.hands[seat] = shuffle(s, omDiscard([...s.hands[seat], c]));
@@ -200,16 +340,52 @@ export const oldmaid: MiniDef<OM> = {
     s.log.push(
       `${seat === 0 ? "玩家 1" : "玩家 2"}抽到了${c === JOKER ? "一张牌" : omFace(c)}${s.hands[seat].length < before ? "，凑成一对" : ""}`,
     );
-    s.turn = foe;
+    const total = s.hands[0].length + s.hands[1].length;
+    const bonus =
+      i === s.bait &&
+      !s.bonus &&
+      c !== JOKER &&
+      s.hands[seat].length < before &&
+      !omOver(s);
+    if (i === s.bait && c === JOKER) {
+      s.lamp[seat] = -1;
+      s.log.push("金签下是鬼，探灯熄灭");
+    }
+    if (bonus) s.log.push("抽中诱饵并配对，可再抽一次");
+    s.bonus = bonus;
+    s.bait = -1;
+    if (!bonus) {
+      s.turn = foe;
+      if (total > 3 && !omOver(s)) {
+        const index = s.hands[seat].indexOf(lure);
+        s.bait =
+          index >= 0 ? index : Math.floor(rand(s) * s.hands[seat].length);
+      }
+    }
   },
   end: (s) =>
-    omOver(s) ? winner("抽鬼牌", s.hands[0].length === 0 ? 0 : 1, null, ["鬼牌最后留在了输的人手里 👻"]) : null,
+    omOver(s)
+      ? winner("抽鬼牌", s.hands[0].length === 0 ? 0 : 1, null, [
+          "鬼牌最后留在了输的人手里 👻",
+        ])
+      : null,
   bot: (s, seat) =>
-    omOver(s) || s.turn !== seat ? null : ["draw", { i: Math.floor(rand(s) * s.hands[other(seat)].length) }],
+    omOver(s) || s.turn !== seat
+      ? null
+      : ["draw", { i: Math.floor(rand(s) * s.hands[other(seat)].length) }],
 };
 
 // ---------- 钓鱼 ----------
-const FRUITS = ["🍎", "🍊", "🍋", "🍇", "🍓", "🍑", "🍒", "🥝"];
+const FISH = [
+  "小丑鱼",
+  "蓝吊鱼",
+  "神仙鱼",
+  "斑马鱼",
+  "河豚",
+  "锦鲤",
+  "斗鱼",
+  "鲨鱼",
+];
 interface GF extends MiniState {
   hands: [number[], number[]];
   pond: number[];
@@ -224,25 +400,43 @@ function gfBooks(s: GF, seat: Seat) {
     if (s.hands[seat].filter((c) => gfRank(c) === r).length === 4) {
       s.hands[seat] = s.hands[seat].filter((c) => gfRank(c) !== r);
       s.books[seat].push(r);
-      s.log.push(`${seat === 0 ? "玩家 1" : "玩家 2"}凑齐了四张${FRUITS[r]}`);
+      s.log.push(`${seat === 0 ? "玩家 1" : "玩家 2"}凑齐了四张${FISH[r]}`);
     }
 }
 function gfSettle(s: GF) {
   // A player with no cards draws one, or hands the turn over.
-  for (let guard = 0; guard < 4 && !gfOver(s) && !s.hands[s.turn].length; guard++) {
+  for (
+    let guard = 0;
+    guard < 4 && !gfOver(s) && !s.hands[s.turn].length;
+    guard++
+  ) {
     if (s.pond.length) {
       s.hands[s.turn].push(s.pond.pop()!);
       gfBooks(s, s.turn);
     } else s.turn = other(s.turn);
   }
 }
-const gfAskable = (s: GF, seat: Seat) => [...new Set(s.hands[seat].map(gfRank))].sort((a, b) => a - b);
+const shoal = (s: GF) =>
+  s.pond.slice(0, s.pond.length > 12 ? 3 : s.pond.length > 6 ? 2 : 1);
+const gfAskable = (s: GF, seat: Seat) =>
+  [...new Set(s.hands[seat].map(gfRank))].sort((a, b) => a - b);
 export const gofish: MiniDef<GF> = {
   id: "m-gofish",
   init(seed) {
-    const s: GF = { r: seed, hands: [[], []], pond: [], books: [[], []], turn: (seed % 2) as Seat, log: [] };
-    s.pond = shuffle(s, Array.from({ length: 32 }, (_, i) => i));
-    for (let k = 0; k < 6; k++) for (const q of [0, 1] as Seat[]) s.hands[q].push(s.pond.pop()!);
+    const s: GF = {
+      r: seed,
+      hands: [[], []],
+      pond: [],
+      books: [[], []],
+      turn: (seed % 2) as Seat,
+      log: [],
+    };
+    s.pond = shuffle(
+      s,
+      Array.from({ length: 32 }, (_, i) => i),
+    );
+    for (let k = 0; k < 6; k++)
+      for (const q of [0, 1] as Seat[]) s.hands[q].push(s.pond.pop()!);
     gfBooks(s, 0);
     gfBooks(s, 1);
     gfSettle(s);
@@ -254,15 +448,45 @@ export const gofish: MiniDef<GF> = {
       foe = other(seat),
       mine = [...s.hands[seat]].sort((a, b) => gfRank(a) - gfRank(b));
     return {
-      status: over ? "八种水果都凑齐了" : can ? "问 TA 要一种你手里有的水果" : "等 TA 问你",
+      status: over
+        ? "八种鱼都集齐了"
+        : can
+          ? "问 TA 要一种你手里有的鱼"
+          : "等 TA 问你",
       turn: over ? null : s.turn,
       score: [s.books[0].length, s.books[1].length],
-      scoreLabel: "凑齐的四张",
+      scoreLabel: "集齐的鱼群",
+      fishing: {
+        remaining: s.pond.length,
+        opponent: s.hands[foe].length,
+        slots: shoal(s).map(gfRank),
+        counts: FISH.map((_, i) => mine.filter((c) => gfRank(c) === i).length),
+        fish: FISH,
+        sets: s.books,
+      },
       blocks: [
-        { b: "pair", title: "牌堆和 TA", names: ["池塘", "TA"], left: `池塘里还有 ${s.pond.length} 张`, right: `TA 手里 ${s.hands[foe].length} 张` },
-        handGrid(mine.map((c) => ({ t: FRUITS[gfRank(c)], k: "w" as const })), "none", "你的手牌", 8),
+        {
+          b: "pair",
+          title: "牌堆和 TA",
+          names: ["池塘", "TA"],
+          left: `池塘里还有 ${s.pond.length} 张`,
+          right: `TA 手里 ${s.hands[foe].length} 张`,
+        },
+        handGrid(
+          mine.map((c) => ({ t: FISH[gfRank(c)], k: "w" as const })),
+          "none",
+          "你的手牌",
+          8,
+        ),
         ...(can
-          ? [{ b: "choices" as const, cmd: "ask", title: "问 TA 要", items: gfAskable(s, seat).map((r) => ({ t: FRUITS[r], v: r })) }]
+          ? [
+              {
+                b: "choices" as const,
+                cmd: "ask",
+                title: "问 TA 要",
+                items: gfAskable(s, seat).map((r) => ({ t: FISH[r], v: r })),
+              },
+            ]
           : []),
         { b: "log", lines: s.log.slice(-4).reverse() },
       ],
@@ -275,29 +499,47 @@ export const gofish: MiniDef<GF> = {
       foe = other(seat),
       who = seat === 0 ? "玩家 1" : "玩家 2";
     if (!gfAskable(s, seat).includes(r)) bad();
+    const slot = p?.slot;
+    if (
+      slot !== undefined &&
+      (!Number.isInteger(slot) || shoal(s)[slot] === undefined)
+    )
+      bad();
     const got = s.hands[foe].filter((c) => gfRank(c) === r);
     if (got.length) {
       s.hands[foe] = s.hands[foe].filter((c) => gfRank(c) !== r);
       s.hands[seat].push(...got);
-      s.log.push(`${who}要${FRUITS[r]}，拿到 ${got.length} 张，接着问`);
+      s.log.push(`${who}要${FISH[r]}，拿到 ${got.length} 张，接着问`);
     } else if (s.pond.length) {
-      const c = s.pond.pop()!;
+      // Fish in open water are public to both players; deep catches stay hidden.
+      const c = slot === undefined ? s.pond.pop()! : s.pond.splice(slot, 1)[0];
       s.hands[seat].push(c);
-      if (gfRank(c) === r) s.log.push(`${who}要${FRUITS[r]}，去钓鱼正好钓到，接着问`);
+      if (gfRank(c) === r)
+        s.log.push(`${who}要${FISH[r]}，去钓鱼正好钓到，接着问`);
       else {
-        s.log.push(`${who}要${FRUITS[r]}，没有，去钓鱼`);
+        s.log.push(
+          `${who}要${FISH[r]}，没有，${slot === undefined ? "改在深水钓鱼" : "带走了" + FISH[gfRank(c)]}`,
+        );
         s.turn = foe;
       }
     } else {
-      s.log.push(`${who}要${FRUITS[r]}，没有，池塘也空了`);
+      s.log.push(`${who}要${FISH[r]}，没有，池塘也空了`);
       s.turn = foe;
     }
     gfBooks(s, seat);
     gfSettle(s);
   },
   end: (s) =>
-    gfOver(s) ? winner("钓鱼", lead([s.books[0].length, s.books[1].length]), [s.books[0].length, s.books[1].length]) : null,
-  bot: (s, seat) => (gfOver(s) || s.turn !== seat ? null : ["ask", { v: pick(s, gfAskable(s, seat)) }]),
+    gfOver(s)
+      ? winner("钓鱼", lead([s.books[0].length, s.books[1].length]), [
+          s.books[0].length,
+          s.books[1].length,
+        ])
+      : null,
+  bot: (s, seat) =>
+    gfOver(s) || s.turn !== seat
+      ? null
+      : ["ask", { v: pick(s, gfAskable(s, seat)) }],
 };
 
 // ---------- 快艇骰子 ----------
@@ -316,7 +558,9 @@ function catScore(d: number[], cat: number) {
     case 3:
       return counts.includes(3) && counts.includes(2) ? 25 : 0;
     case 4:
-      return has([1, 2, 3, 4]) || has([2, 3, 4, 5]) || has([3, 4, 5, 6]) ? 30 : 0;
+      return has([1, 2, 3, 4]) || has([2, 3, 4, 5]) || has([3, 4, 5, 6])
+        ? 30
+        : 0;
     case 5:
       return has([1, 2, 3, 4, 5]) || has([2, 3, 4, 5, 6]) ? 40 : 0;
     default:
@@ -324,6 +568,8 @@ function catScore(d: number[], cat: number) {
   }
 }
 interface YA extends MiniState {
+  carried: number;
+  sailed: number;
   dice: number[];
   held: boolean[];
   rolls: number;
@@ -331,6 +577,8 @@ interface YA extends MiniState {
   cats: [(number | null)[], (number | null)[]];
   log: string[];
 }
+const anchor = (s: YA) =>
+  s.carried > 0 && (s.sailed >= 10 || (s.sailed >= 4 && s.rolls >= 2));
 const yaTotal = (c: (number | null)[]) => sum(c.map((x) => x ?? 0));
 const yaOver = (s: YA) => s.cats.every((c) => c.every((x) => x !== null));
 function yaRoll(s: YA) {
@@ -342,6 +590,8 @@ export const yacht: MiniDef<YA> = {
   init(seed) {
     const s: YA = {
       r: seed,
+      carried: 0,
+      sailed: 0,
       dice: [1, 1, 1, 1, 1],
       held: Array(5).fill(false),
       rolls: 3,
@@ -356,24 +606,53 @@ export const yacht: MiniDef<YA> = {
     const over = yaOver(s),
       can = !over && s.turn === seat;
     return {
-      status: over ? "格子都填满了" : can ? `点骰子留下它，还能再摇 ${s.rolls} 次，或者选一格记分` : "等 TA 摇骰子",
+      status: over
+        ? "格子都填满了"
+        : can
+          ? `点骰子留下它，还能再摇 ${s.rolls} 次，或者选一格记分`
+          : "等 TA 摇骰子",
       turn: over ? null : s.turn,
       score: [yaTotal(s.cats[0]), yaTotal(s.cats[1])],
       scoreLabel: "总分",
-      tally: { mine: s.cats[seat], theirs: s.cats[other(seat)], available: CATS.map((_, i) => catScore(s.dice, i)), labels: CATS },
+      regatta: {
+        held: anchor(s),
+        passed: s.carried,
+        turn: s.sailed,
+        rolls: s.rolls,
+        dice: s.dice,
+      },
+      tally: {
+        mine: s.cats[seat],
+        theirs: s.cats[other(seat)],
+        available: CATS.map((_, i) => catScore(s.dice, i)),
+        labels: CATS,
+      },
       blocks: [
         {
           b: "grid",
           cols: 5,
           cmd: "hold",
-          cells: s.dice.map((d, i): Cell => ({
-            t: die(d),
-            k: s.held[i] ? "c" : "w",
-            ...(s.held[i] ? { hl: 1 as const } : {}),
-            ...(can && s.rolls > 0 ? { on: 1 as const } : {}),
-          })),
+          cells: s.dice.map(
+            (d, i): Cell => ({
+              t: die(d),
+              k: s.held[i] ? "c" : "w",
+              ...(s.held[i] ? { hl: 1 as const } : {}),
+              ...(can && s.rolls > 0 && !(i === 0 && anchor(s))
+                ? { on: 1 as const }
+                : {}),
+            }),
+          ),
         },
-        { b: "buttons", items: [{ t: `再摇一次（剩 ${s.rolls}）`, cmd: "roll", on: can && s.rolls > 0 }] },
+        {
+          b: "buttons",
+          items: [
+            {
+              t: `再摇一次（剩 ${s.rolls}）`,
+              cmd: "roll",
+              on: can && s.rolls > 0,
+            },
+          ],
+        },
         {
           b: "choices",
           cmd: "score",
@@ -381,13 +660,25 @@ export const yacht: MiniDef<YA> = {
           items: CATS.map((t, v) => {
             const mine = s.cats[s.turn][v];
             return {
-              t: mine !== null ? `${t} ${mine}` : can ? `${t} +${catScore(s.dice, v)}` : t,
+              t:
+                mine !== null
+                  ? `${t} ${mine}`
+                  : can
+                    ? `${t} +${catScore(s.dice, v)}`
+                    : t,
               v,
               on: can && mine === null,
             };
           }),
         },
-        { b: "pair", title: "两人的记分", left: CATS.map((t, i) => `${t}${s.cats[seat][i] ?? "-"}`).join(" "), right: CATS.map((t, i) => `${t}${s.cats[other(seat)][i] ?? "-"}`).join(" ") },
+        {
+          b: "pair",
+          title: "两人的记分",
+          left: CATS.map((t, i) => `${t}${s.cats[seat][i] ?? "-"}`).join(" "),
+          right: CATS.map(
+            (t, i) => `${t}${s.cats[other(seat)][i] ?? "-"}`,
+          ).join(" "),
+        },
       ],
     };
   },
@@ -397,27 +688,51 @@ export const yacht: MiniDef<YA> = {
     if (cmd === "hold") {
       if (s.rolls <= 0) bad();
       const i = idx(p?.i, 5);
+      if (i === 0 && anchor(s)) bad();
       s.held[i] = !s.held[i];
     } else if (cmd === "roll") {
       if (s.rolls <= 0) bad();
+      const locked = anchor(s);
       yaRoll(s);
+      if (locked && !anchor(s)) s.held[0] = false;
     } else if (cmd === "score") {
       const v = idx(p?.v, 7);
       if (s.cats[seat][v] !== null) bad();
+      const pass = p?.pass === undefined ? 0 : p.pass;
+      if (!Number.isInteger(pass) || s.dice[pass] === undefined) bad();
+      s.carried = s.dice[pass];
+      s.sailed++;
       s.cats[seat][v] = catScore(s.dice, v);
-      s.log.push(`${seat === 0 ? "玩家 1" : "玩家 2"}在${CATS[v]}记了 ${s.cats[seat][v]} 分`);
+      s.log.push(
+        `${seat === 0 ? "玩家 1" : "玩家 2"}在${CATS[v]}记了 ${s.cats[seat][v]} 分`,
+      );
       s.turn = other(seat);
       s.held = Array(5).fill(false);
       s.rolls = 3;
-      if (!yaOver(s)) yaRoll(s);
+      if (!yaOver(s)) {
+        s.dice[0] = s.carried;
+        s.held[0] = true;
+        yaRoll(s);
+        s.held[0] = anchor(s);
+      }
     } else bad();
   },
-  end: (s) => (yaOver(s) ? winner("快艇骰子", lead([yaTotal(s.cats[0]), yaTotal(s.cats[1])]), [yaTotal(s.cats[0]), yaTotal(s.cats[1])]) : null),
+  end: (s) =>
+    yaOver(s)
+      ? winner("快艇骰子", lead([yaTotal(s.cats[0]), yaTotal(s.cats[1])]), [
+          yaTotal(s.cats[0]),
+          yaTotal(s.cats[1]),
+        ])
+      : null,
   bot(s, seat) {
     if (yaOver(s) || s.turn !== seat) return null;
     if (s.rolls > 0 && rand(s) < 0.4) return ["roll", {}];
-    const open = s.cats[seat].map((x, v) => (x === null ? v : -1)).filter((v) => v >= 0);
-    const best = open.reduce((a, b) => (catScore(s.dice, b) > catScore(s.dice, a) ? b : a));
+    const open = s.cats[seat]
+      .map((x, v) => (x === null ? v : -1))
+      .filter((v) => v >= 0);
+    const best = open.reduce((a, b) =>
+      catScore(s.dice, b) > catScore(s.dice, a) ? b : a,
+    );
     return ["score", { v: best }];
   },
 };
@@ -434,6 +749,8 @@ function subsetFor(tiles: number[], n: number): number[] | null {
   return go(0, n);
 }
 interface SB extends MiniState {
+  locks: number[];
+  tries: number;
   open: [number[], number[]];
   out: [boolean, boolean];
   roll: number[];
@@ -441,8 +758,12 @@ interface SB extends MiniState {
   turn: Seat;
   log: string[];
 }
-const sbOver = (s: SB) => (s.out[0] && s.out[1]) || s.open.some((o) => !o.length);
-function sbStart(s: SB) {
+const sbOver = (s: SB) =>
+  (s.out[0] && s.out[1]) || s.open.some((o) => !o.length);
+const sbFree = (s: SB) => s.open[s.turn].filter((n) => !s.locks.includes(n));
+const sbLimit = (s: SB) => (s.tries < 4 ? 1 : 2);
+function sbStart(s: SB, pins: number[] = []) {
+  s.locks = [];
   // Roll for whoever is up; anyone who can't make the roll is out.
   for (let guard = 0; guard < 3 && !sbOver(s); guard++) {
     if (s.out[s.turn]) {
@@ -452,9 +773,25 @@ function sbStart(s: SB) {
     const tiles = s.open[s.turn];
     s.roll = sum(tiles) <= 6 ? [d6(s)] : [d6(s), d6(s)];
     s.sel = [];
-    if (subsetFor(tiles, sum(s.roll))) return;
+    if (subsetFor(tiles, sum(s.roll))) {
+      // Locks may force an alternative combination but never knock the other player out.
+      if (!s.out.some(Boolean))
+        for (const n of pins) {
+          if (
+            tiles.includes(n) &&
+            subsetFor(
+              sbFree(s).filter((t) => t !== n),
+              sum(s.roll),
+            )
+          )
+            s.locks.push(n);
+        }
+      return;
+    }
     s.out[s.turn] = true;
-    s.log.push(`${s.turn === 0 ? "玩家 1" : "玩家 2"}摇到 ${sum(s.roll)}，关不上了，剩 ${sum(tiles)} 分`);
+    s.log.push(
+      `${s.turn === 0 ? "玩家 1" : "玩家 2"}摇到 ${sum(s.roll)}，关不上了，剩 ${sum(tiles)} 分`,
+    );
     s.turn = other(s.turn);
   }
 }
@@ -463,7 +800,12 @@ export const shutbox: MiniDef<SB> = {
   init(seed) {
     const s: SB = {
       r: seed,
-      open: [[1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 5, 6, 7, 8, 9]],
+      locks: [],
+      tries: 0,
+      open: [
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      ],
       out: [false, false],
       roll: [],
       sel: [],
@@ -484,14 +826,31 @@ export const shutbox: MiniDef<SB> = {
         : s.out[seat]
           ? "你的箱子关不动了，等 TA"
           : can
-            ? `摇到 ${s.roll.map(die).join(" ")} = ${need}，选加起来是 ${need} 的木牌`
+            ? `本手 ${need} 点，选加起来正好的木牌`
             : "等 TA 关木牌",
       turn: over ? null : s.turn,
       score: [sum(s.open[0]), sum(s.open[1])],
-      scoreLabel: "没关上的点数（越少越好）",
-      chest: { dice: s.roll, need, chosen: s.sel,
-        fits: can ? s.open[seat].filter((t) => !s.sel.includes(t) &&
-          subsetFor(s.open[seat].filter((n) => n !== t && !s.sel.includes(n)), need - picked - t) !== null) : [] },
+      scoreLabel: "剩点越少越好",
+      chest: {
+        dice: s.roll,
+        need,
+        chosen: s.sel,
+        locks: s.locks,
+        limit: sbLimit(s),
+        tries: s.tries,
+        foe: s.open[other(seat)],
+        finished: s.out.some(Boolean),
+        fits: can
+          ? sbFree(s).filter(
+              (t) =>
+                !s.sel.includes(t) &&
+                subsetFor(
+                  sbFree(s).filter((n) => n !== t && !s.sel.includes(n)),
+                  need - picked - t,
+                ) !== null,
+            )
+          : [],
+      },
       blocks: [
         {
           b: "grid",
@@ -506,12 +865,26 @@ export const shutbox: MiniDef<SB> = {
               k: isOpen ? "y" : "z",
               ...(isOpen ? {} : { dim: 1 as const }),
               ...(chosen ? { hl: 1 as const } : {}),
-              ...(can && isOpen && (chosen || picked + t <= need) ? { on: 1 as const } : {}),
+              ...(can &&
+              isOpen &&
+              !s.locks.includes(t) &&
+              (chosen || picked + t <= need)
+                ? { on: 1 as const }
+                : {}),
             };
           }),
         },
-        { b: "buttons", items: [{ t: "关上这几块", cmd: "shut", on: can && picked === need }] },
-        { b: "pair", title: "TA 的箱子", names: ["还开着", "状态"], left: s.open[other(seat)].join(" ") || "全关上了", right: s.out[other(seat)] ? "已停" : "还在关" },
+        {
+          b: "buttons",
+          items: [{ t: "关上这几块", cmd: "shut", on: can && picked === need }],
+        },
+        {
+          b: "pair",
+          title: "TA 的箱子",
+          names: ["还开着", "状态"],
+          left: s.open[other(seat)].join(" ") || "全关上了",
+          right: s.out[other(seat)] ? "已停" : "还在关",
+        },
         { b: "log", lines: s.log.slice(-3).reverse() },
       ],
     };
@@ -521,16 +894,28 @@ export const shutbox: MiniDef<SB> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "tile") {
       const t = idx(p?.i, 9) + 1;
-      if (!s.open[seat].includes(t)) bad();
+      if (!sbFree(s).includes(t)) bad();
       if (s.sel.includes(t)) s.sel = s.sel.filter((x) => x !== t);
       else if (sum(s.sel) + t <= sum(s.roll)) s.sel.push(t);
       else bad();
       return;
     }
     if (cmd !== "shut" || sum(s.sel) !== sum(s.roll)) bad();
+    const pins =
+      p?.pins === undefined
+        ? [...s.sel].sort((a, b) => b - a).slice(0, sbLimit(s))
+        : p.pins;
+    if (
+      !Array.isArray(pins) ||
+      pins.length > sbLimit(s) ||
+      new Set(pins).size !== pins.length ||
+      pins.some((n: unknown) => typeof n !== "number" || !s.sel.includes(n))
+    )
+      bad();
     s.open[seat] = s.open[seat].filter((t) => !s.sel.includes(t));
+    s.tries++;
     s.turn = other(seat);
-    sbStart(s);
+    sbStart(s, pins);
   },
   end(s) {
     if (!sbOver(s)) return null;
@@ -543,7 +928,10 @@ export const shutbox: MiniDef<SB> = {
     const need = sum(s.roll),
       have = sum(s.sel);
     if (have === need) return ["shut", {}];
-    const rest = subsetFor(s.open[seat].filter((t) => !s.sel.includes(t)), need - have);
+    const rest = subsetFor(
+      sbFree(s).filter((t) => !s.sel.includes(t)),
+      need - have,
+    );
     return ["tile", { i: (rest ? rest[0] : s.sel[0]) - 1 }];
   },
 };
@@ -565,12 +953,54 @@ const svPlayable = (s: SV, c: number) => {
   const at = (k: number) => s.table.includes(suit * 9 + k);
   return (r < 4 && at(r + 1)) || (r > 4 && at(r - 1));
 };
+// A train must continue an adjacent run of one suit, in one direction.
+// Replying to the previous train determines whether a relay is available.
+function svExpress(s: SV, c: number) {
+  const last = s.table.at(-1);
+  if (
+    last === undefined ||
+    (Math.floor(c / 9) !== Math.floor(last / 9) &&
+      (s.table.length < 10 || c % 9 !== last % 9))
+  )
+    return 1;
+  return s.table.length >= 20 ? 3 : 2;
+}
+function svRoutes(s: SV, seat: Seat) {
+  const hand = s.hands[seat],
+    routes: Record<number, number[][]> = {};
+  hand.forEach((c, i) => {
+    if (!svPlayable(s, c)) return;
+    const max = svExpress(s, c);
+    const options: number[][] = [];
+    for (const d of [-1, 1]) {
+      const list: number[] = [];
+      for (let n = 1; n < max; n++) {
+        const next = c + n * d,
+          index = hand.indexOf(next);
+        if (index < 0 || Math.floor(next / 9) !== Math.floor(c / 9)) break;
+        list.push(index);
+        options.push([...list]);
+      }
+    }
+    if (options.length) routes[i] = options;
+  });
+  return routes;
+}
 const svOver = (s: SV) => s.hands.some((h) => !h.length);
 export const sevens: MiniDef<SV> = {
   id: "m-sevens",
   init(seed) {
-    const s: SV = { r: seed, hands: [[], []], table: [], turn: (seed % 2) as Seat, log: [] };
-    shuffle(s, Array.from({ length: 36 }, (_, i) => i)).forEach((c, i) => s.hands[(i % 2) as Seat].push(c));
+    const s: SV = {
+      r: seed,
+      hands: [[], []],
+      table: [],
+      turn: (seed % 2) as Seat,
+      log: [],
+    };
+    shuffle(
+      s,
+      Array.from({ length: 36 }, (_, i) => i),
+    ).forEach((c, i) => s.hands[(i % 2) as Seat].push(c));
     s.hands.forEach((h) => h.sort((a, b) => a - b));
     return s;
   },
@@ -580,10 +1010,21 @@ export const sevens: MiniDef<SV> = {
       mine = s.hands[seat],
       any = mine.some((c) => svPlayable(s, c));
     return {
-      status: over ? "有人出完了" : can ? (any ? "出一张能接上的牌" : "没有能接的牌，只能过") : "等 TA 出牌",
+      status: over
+        ? "有人出完了"
+        : can
+          ? any
+            ? "出一张能接上的牌"
+            : "没有能接的牌，只能过"
+          : "等 TA 出牌",
       turn: over ? null : s.turn,
       score: [s.hands[0].length, s.hands[1].length],
       scoreLabel: "手里剩的牌",
+      railway: {
+        length: s.table.length,
+        previous: s.table.length ? svName(s.table.at(-1)!) : "",
+        routes: can ? svRoutes(s, seat) : {},
+      },
       blocks: [
         {
           b: "grid",
@@ -591,12 +1032,20 @@ export const sevens: MiniDef<SV> = {
           cmd: "none",
           shape: "card",
           title: "桌上（每种花色从 5 往两边接）",
-          cells: Array.from({ length: 36 }, (_, c): Cell =>
-            s.table.includes(c) ? { t: svName(c), k: Math.floor(c / 9) % 2 ? "a" : "w" } : { dim: 1 },
+          cells: Array.from(
+            { length: 36 },
+            (_, c): Cell =>
+              s.table.includes(c)
+                ? { t: svName(c), k: Math.floor(c / 9) % 2 ? "a" : "w" }
+                : { dim: 1 },
           ),
         },
         handGrid(
-          mine.map((c) => ({ t: svName(c), k: Math.floor(c / 9) % 2 ? ("a" as const) : ("w" as const), ...(can && svPlayable(s, c) ? { on: 1 as const } : {}) })),
+          mine.map((c) => ({
+            t: svName(c),
+            k: Math.floor(c / 9) % 2 ? ("a" as const) : ("w" as const),
+            ...(can && svPlayable(s, c) ? { on: 1 as const } : {}),
+          })),
           "play",
           "你的手牌",
           9,
@@ -617,22 +1066,45 @@ export const sevens: MiniDef<SV> = {
       const i = idx(p?.i, s.hands[seat].length),
         c = s.hands[seat][i];
       if (!svPlayable(s, c)) bad();
-      s.hands[seat].splice(i, 1);
-      s.table.push(c);
-      s.log.push(`${who}出了 ${svName(c)}`);
+      const extras = p?.relay === undefined ? [] : p.relay;
+      if (
+        !Array.isArray(extras) ||
+        extras.length > 2 ||
+        (extras.length &&
+          !svRoutes(s, seat)[i]?.some(
+            (route) =>
+              route.length === extras.length &&
+              route.every((index, j) => index === extras[j]),
+          ))
+      )
+        bad();
+      const order = [i, ...extras],
+        train = order.map((j) => s.hands[seat][j]);
+      s.hands[seat] = s.hands[seat].filter((_, j) => !order.includes(j));
+      s.table.push(...train);
+      s.log.push(
+        who +
+          (train.length > 1 ? "连出 " : "出了 ") +
+          train.map(svName).join(" → "),
+      );
     } else bad();
     s.turn = other(seat);
   },
-  end: (s) => (svOver(s) ? winner("接龙", s.hands[0].length ? 1 : 0, null) : null),
+  end: (s) =>
+    svOver(s) ? winner("接龙", s.hands[0].length ? 1 : 0, null) : null,
   bot(s, seat) {
     if (svOver(s) || s.turn !== seat) return null;
-    const ok = s.hands[seat].map((c, i) => (svPlayable(s, c) ? i : -1)).filter((i) => i >= 0);
+    const ok = s.hands[seat]
+      .map((c, i) => (svPlayable(s, c) ? i : -1))
+      .filter((i) => i >= 0);
     return ok.length ? ["play", { i: pick(s, ok) }] : ["pass", {}];
   },
 };
 
 // ---------- 疯狂八点 ----------
 interface C8 extends MiniState {
+  debt: number;
+  plays: number;
   hands: [number[], number[]];
   deck: number[];
   pile: number[];
@@ -644,7 +1116,12 @@ interface C8 extends MiniState {
   log: string[];
 }
 const c8Top = (s: C8) => s.pile[s.pile.length - 1];
-const c8Ok = (s: C8, c: number) => rankOf(c) === 8 || suitOf(c) === s.suit || rankOf(c) === rankOf(c8Top(s));
+const c8Cost = (s: C8) => (s.plays < 4 ? 1 : s.plays < 8 ? 2 : 3);
+const c8Ok = (s: C8, c: number) =>
+  rankOf(c) === 8 ||
+  (s.debt > 0
+    ? rankOf(c) === 2
+    : suitOf(c) === s.suit || rankOf(c) === rankOf(c8Top(s)));
 const c8Over = (s: C8) => s.hands.some((h) => !h.length) || s.passes >= 4;
 function c8Draw(s: C8, seat: Seat) {
   if (!s.deck.length && s.pile.length > 1) {
@@ -659,9 +1136,26 @@ function c8Draw(s: C8, seat: Seat) {
 export const crazy8: MiniDef<C8> = {
   id: "m-crazy8",
   init(seed) {
-    const s: C8 = { r: seed, hands: [[], []], deck: [], pile: [], suit: 0, turn: (seed % 2) as Seat, choosing: false, drew: false, passes: 0, log: [] };
-    s.deck = shuffle(s, Array.from({ length: 52 }, (_, i) => i));
-    for (let k = 0; k < 7; k++) for (const q of [0, 1] as Seat[]) s.hands[q].push(s.deck.pop()!);
+    const s: C8 = {
+      r: seed,
+      plays: 0,
+      debt: 0,
+      hands: [[], []],
+      deck: [],
+      pile: [],
+      suit: 0,
+      turn: (seed % 2) as Seat,
+      choosing: false,
+      drew: false,
+      passes: 0,
+      log: [],
+    };
+    s.deck = shuffle(
+      s,
+      Array.from({ length: 52 }, (_, i) => i),
+    );
+    for (let k = 0; k < 7; k++)
+      for (const q of [0, 1] as Seat[]) s.hands[q].push(s.deck.pop()!);
     const first = s.deck.findIndex((c) => rankOf(c) !== 8);
     s.pile = s.deck.splice(first, 1);
     s.suit = suitOf(s.pile[0]);
@@ -679,24 +1173,49 @@ export const crazy8: MiniDef<C8> = {
           ? "等 TA 出牌"
           : s.choosing
             ? "你出了 8，选一个花色"
-            : any
-              ? `跟花色${SUITS[s.suit]}或者跟点数，8 随时能出`
-              : s.drew
-                ? "摸到的也出不了，只能过"
-                : "没牌能出，摸一张",
+            : s.debt
+              ? "出 2 叠加，出 8 化解，或接罚摸牌"
+              : any
+                ? `跟花色${SUITS[s.suit]}或者跟点数，8 随时能出`
+                : s.drew
+                  ? "摸到的也出不了，只能过"
+                  : "没牌能出，摸一张",
       turn: over ? null : s.turn,
       score: [s.hands[0].length, s.hands[1].length],
       scoreLabel: "手里的牌",
+      storm: { debt: s.debt, cost: c8Cost(s), plays: s.plays, suit: s.suit },
       blocks: [
-        { b: "pair", title: `桌上 · 现在的花色 ${SUITS[s.suit]}`, names: ["顶上", "牌堆"], left: cardName(c8Top(s)), right: `牌堆 ${s.deck.length} 张` },
-        handGrid(mine.map((c) => cardCell(c, can && !s.choosing && c8Ok(s, c))), "play", "你的手牌", 8),
+        {
+          b: "pair",
+          title: `桌上 · 现在的花色 ${SUITS[s.suit]}`,
+          names: ["顶上", "牌堆"],
+          left: cardName(c8Top(s)),
+          right: `牌堆 ${s.deck.length} 张`,
+        },
+        handGrid(
+          mine.map((c) => cardCell(c, can && !s.choosing && c8Ok(s, c))),
+          "play",
+          "你的手牌",
+          8,
+        ),
         ...(can && s.choosing
-          ? [{ b: "choices" as const, cmd: "suit", title: "换成哪个花色", items: SUITS.map((t, v) => ({ t, v })) }]
+          ? [
+              {
+                b: "choices" as const,
+                cmd: "suit",
+                title: "换成哪个花色",
+                items: SUITS.map((t, v) => ({ t, v })),
+              },
+            ]
           : []),
         {
           b: "buttons",
           items: [
-            { t: "摸一张", cmd: "draw", on: can && !s.choosing && !any && !s.drew },
+            {
+              t: s.debt ? "接罚摸 " + s.debt + " 张" : "摸一张",
+              cmd: "draw",
+              on: can && !s.choosing && (!any || s.debt > 0) && !s.drew,
+            },
             { t: "过", cmd: "pass", on: can && !s.choosing && !any && s.drew },
           ],
         },
@@ -724,12 +1243,22 @@ export const crazy8: MiniDef<C8> = {
       if (!c8Ok(s, c)) bad();
       s.hands[seat].splice(i, 1);
       s.pile.push(c);
+      s.debt = rankOf(c) === 2 ? Math.min(6, s.debt + c8Cost(s)) : 0;
+      s.plays++;
       s.suit = suitOf(c);
       s.passes = 0;
       s.drew = false;
       s.log.push(`${who}出了 ${cardName(c)}`);
       if (rankOf(c) === 8 && s.hands[seat].length) s.choosing = true;
       else s.turn = other(seat);
+    } else if (cmd === "draw" && s.debt > 0) {
+      let taken = 0;
+      while (taken < s.debt && c8Draw(s, seat) !== undefined) taken++;
+      s.log.push(who + "接罚摸了 " + taken + " 张");
+      s.debt = 0;
+      s.drew = false;
+      s.passes = 0;
+      s.turn = other(seat);
     } else if (cmd === "draw") {
       if (any || s.drew) bad();
       s.drew = true;
@@ -747,11 +1276,16 @@ export const crazy8: MiniDef<C8> = {
       s.turn = other(seat);
     } else bad();
   },
-  end: (s) => (c8Over(s) ? winner("疯狂八点", lead([s.hands[1].length, s.hands[0].length]), null) : null),
+  end: (s) =>
+    c8Over(s)
+      ? winner("疯狂八点", lead([s.hands[1].length, s.hands[0].length]), null)
+      : null,
   bot(s, seat) {
     if (c8Over(s) || s.turn !== seat) return null;
     if (s.choosing) return ["suit", { v: Math.floor(rand(s) * 4) }];
-    const ok = s.hands[seat].map((c, i) => (c8Ok(s, c) ? i : -1)).filter((i) => i >= 0);
+    const ok = s.hands[seat]
+      .map((c, i) => (c8Ok(s, c) ? i : -1))
+      .filter((i) => i >= 0);
     if (ok.length) return ["play", { i: pick(s, ok) }];
     return [s.drew ? "pass" : "draw", {}];
   },

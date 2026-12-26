@@ -1,0 +1,937 @@
+/* The scene and its controls are scoped to these eight tables. */
+.ct {
+  --deep: #124c43;
+  --mid: #267159;
+  --paper: #e6f0de;
+  --gold: #ffce72;
+  --type: #46372f;
+  container-type: inline-size;
+  position: relative;
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  width: min(100%, 460px);
+  margin: auto;
+  color: var(--type);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ct-oldmaid {
+  --deep: #35204e;
+  --mid: #804c89;
+  --paper: #f0e3ee;
+}
+.ct-gofish {
+  --deep: #104962;
+  --mid: #168a93;
+  --paper: #d8f2e7;
+}
+.ct-yacht {
+  --deep: #143d68;
+  --mid: #3178aa;
+  --paper: #e1ecfa;
+}
+.ct-shutbox {
+  --deep: #633617;
+  --mid: #9d5a2e;
+  --paper: #f2e4c5;
+}
+.ct-sevens {
+  --deep: #153f49;
+  --mid: #276d75;
+  --paper: #e1ebde;
+}
+.ct-crazy8 {
+  --deep: #281e52;
+  --mid: #804492;
+  --paper: #eee4fd;
+}
+.ct-treasure {
+  --deep: #073f61;
+  --mid: #207f99;
+  --paper: #daeff0;
+}
+.ct p,
+.ct b,
+.ct i,
+.ct small,
+.ct span {
+  line-height: 1.4;
+}
+.ct p {
+  font-size: 13px;
+  margin: 0;
+  text-align: center;
+}
+.ct button {
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: 0;
+  min-height: 42px;
+  font-size: clamp(12px, 4cqw, 16px);
+  line-height: 1.25;
+  touch-action: manipulation;
+  border: 1px solid #41251930;
+  border-bottom-width: 3px;
+  color: var(--deep);
+  background: var(--paper);
+  padding: 7px;
+  border-radius: 11px;
+  -webkit-tap-highlight-color: transparent;
+}
+.ct button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.ct button:focus-visible {
+  outline: 3px solid #df5611;
+  outline-offset: 1px;
+  z-index: 2;
+}
+.ct button.ct-go {
+  background: var(--deep);
+  color: #fff9ee;
+}
+.ct button[aria-pressed="true"] {
+  background: var(--gold);
+  color: #492817;
+  box-shadow: inset 0 0 0 2px #8a501a;
+}
+.ct svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.ct button.ct-flat {
+  padding: 0;
+  background: none;
+  border: 0;
+  min-height: 0;
+  box-shadow: none;
+}
+.ct-line,
+.ct-buttons,
+.ct-row,
+.ct-pin,
+.ct-pass {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: clamp(12px, 3.9cqw, 16px);
+  font-weight: 650;
+}
+.ct-buttons > button {
+  flex: 1;
+}
+.ct-buttons .ct-go {
+  flex: 1.5;
+}
+.ct-banner {
+  background: linear-gradient(128deg, var(--deep), var(--mid));
+  border-radius: 14px;
+  padding: 9px 12px;
+  color: #fff8e5;
+  min-height: 65px;
+  box-shadow: inset 0 0 0 2px #19172122;
+}
+.ct-banner > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 2px;
+}
+.ct-banner b {
+  font-size: clamp(16px, 5cqw, 21px);
+  letter-spacing: 0.05em;
+}
+.ct-banner small {
+  font-size: clamp(10px, 3.5cqw, 14px);
+  color: var(--gold);
+  font-weight: 750;
+}
+.ct-banner span {
+  font-size: clamp(11px, 3.6cqw, 15px);
+  font-weight: 600;
+}
+.ct .ct-emblem {
+  position: absolute;
+  right: 2%;
+  top: 5px;
+  width: 20%;
+  height: 53px;
+  pointer-events: none;
+}
+.ct-caption {
+  background: var(--paper);
+  padding: 6px 9px;
+  color: var(--deep);
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.ct .ct-velvet,
+.ct-night,
+.ct-pool,
+.ct-regatta,
+.ct-chest,
+.ct-map,
+.ct-storm,
+.ct-ocean {
+  position: relative;
+  background: radial-gradient(ellipse at 35% 30%, var(--mid), var(--deep));
+  border-radius: 17px;
+  box-shadow:
+    0 3px var(--deep),
+    inset 0 0 0 1px #ffdc8f80;
+  color: white;
+  padding: 12px;
+  margin-bottom: 4px;
+  border: 3px solid var(--deep);
+}
+.ct .red,
+.ct .ct-poker.red {
+  color: #bf273e;
+}
+/* The common deck uses rank-accurate pip layouts, not system emoji. */
+.ct .ct-poker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(120deg, #fffdf1, #fff 58%, #f8eedd);
+  aspect-ratio: 5/7;
+  width: 100%;
+  color: #172639;
+  border-radius: 7px;
+  border: 1px solid #5b443fab;
+  box-shadow:
+    0 2px 0 #bca17c,
+    0 3px 4px #24142c60;
+  min-width: 0;
+}
+.ct .ct-poker.ct-back {
+  background: repeating-linear-gradient(42deg, #7c2635 0 4px, #8e303d 4px 7px);
+  border: 2px solid #fff5d6;
+}
+.ct-poker svg {
+  position: absolute;
+  inset: 0;
+}
+.ct-velvet .ct-row {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  gap: 5px;
+}
+.ct .ct-deck {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.ct-deck .ct-poker {
+  width: clamp(37px, 15cqw, 63px);
+}
+.ct-market {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 11px 0;
+  padding: 9px 0;
+  border-block: 1px dashed #fddea49e;
+}
+.ct-market small {
+  display: block;
+  font-size: clamp(10px, 3.3cqw, 14px);
+}
+.ct-market .ct-flat {
+  width: 17%;
+}
+.ct-market .ct-buy {
+  padding: 6px;
+  background: var(--gold);
+  color: #4a2f1d;
+}
+.ct button[aria-pressed="true"] .ct-poker {
+  transform: translateY(-4px);
+  outline: 3px solid #ffba30;
+  box-shadow: 0 4px 0 #d17027;
+}
+.ct-odds {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 3px;
+}
+.ct-odds span {
+  background: var(--paper);
+  border-radius: 6px;
+  text-align: center;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 750;
+  color: #174732;
+}
+.ct-odds small {
+  display: block;
+  color: #6e5943;
+}
+.ct-odds .bust {
+  color: #a22235;
+  background: #f9dfd6;
+}
+.ct-odds .best {
+  background: var(--gold);
+}
+/* The masquerade */
+.ct .ct-night {
+  background:
+    radial-gradient(circle at 17% 20%, #f5dbc1 0 1px, transparent 1.5px) 0
+      0/36px 44px,
+    radial-gradient(circle at 30% 55%, #f5bf68 0 1px, transparent 2px) 0 0/51px
+      38px,
+    linear-gradient(149deg, #1d183b, #643264);
+}
+.ct-night .ct-line {
+  font-size: clamp(11px, 3.6cqw, 14px);
+  color: #f4e6ff;
+}
+.ct .ct-menagerie {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+.ct-menagerie + .ct-line {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #fff5ca91;
+}
+.ct-menagerie button.ct-hidden,
+.ct-menagerie button.ct-face {
+  width: 16%;
+  aspect-ratio: 0.71;
+  min-height: 0;
+  opacity: 1;
+  color: #fff4df;
+  background: repeating-linear-gradient(
+    -42deg,
+    #204164 0 5px,
+    #2b5073 5px 10px
+  );
+  box-shadow:
+    0 3px 0 #221732,
+    inset 0 0 0 3px #fff1b845;
+  border: 1.7px solid #ffddaa;
+  border-radius: 9px;
+  padding: 2px;
+}
+.ct-menagerie button.ct-face {
+  background: linear-gradient(#f6e1c8, #fffbeb);
+  color: #403243;
+}
+.ct-menagerie button.lure {
+  background: repeating-linear-gradient(34deg, #ae5724 0 4px, #b96c31 4px 8px);
+  border-color: #ffdf70;
+}
+.ct-menagerie button[aria-pressed="true"] {
+  transform: translateY(-5px);
+  outline: 2.5px solid #ffbc49;
+  outline-offset: 1px;
+}
+.ct-menagerie .ct-hidden i {
+  font-family: Georgia, serif;
+  font-style: normal;
+  font-size: clamp(18px, 6cqw, 28px);
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 15%;
+  height: 46%;
+  aspect-ratio: 1.1;
+  background: #281737a8;
+  border-radius: 50%;
+  border: 1px solid #e4bb80;
+}
+.ct-menagerie button > span {
+  font-size: clamp(9px, 3cqw, 13px);
+  position: absolute;
+  bottom: 5%;
+  color: #ffdc79;
+}
+.ct-menagerie .ct-face > span {
+  background: #ffd461;
+  color: #4d211c;
+  bottom: -5px;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+/* Lagoon */
+.ct .ct-pool {
+  background:
+    radial-gradient(
+        circle at 25% 16%,
+        transparent 2px,
+        #8be3fb73 2px 3px,
+        transparent 4px
+      )
+      0 0/58px 42px,
+    linear-gradient(#138f9a, #135274);
+}
+.ct-waters {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+  justify-content: center;
+}
+.ct-waters button,
+.ct-creel button {
+  flex: 1;
+  padding: 4px;
+  min-width: 0;
+  border-radius: 10px;
+  grid-template-rows: 1fr auto;
+  background: #ccf8fd;
+  font-size: clamp(11px, 3.5cqw, 15px);
+}
+.ct-waters button {
+  max-width: 28%;
+  background: #fffef121;
+  border: 1px solid #93eee499;
+  color: white;
+}
+.ct-waters button:disabled,
+.ct-creel button:disabled {
+  opacity: 0.76;
+}
+.ct-waters button i {
+  font-style: normal;
+  border-radius: 50%;
+  width: 32px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 21px;
+  border: 1px dashed currentColor;
+}
+.ct-creel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ct-creel button {
+  background: linear-gradient(#e1fbf7, #aae2e0);
+  grid-template-rows: 1fr auto auto;
+}
+.ct-creel button:disabled:not([aria-pressed="true"]) {
+  background: #e9eee6;
+}
+.ct-creel button span {
+  font-size: clamp(9px, 3.1cqw, 13px);
+  letter-spacing: 1px;
+  color: #155764;
+}
+.ct-waters svg,
+.ct-creel svg {
+  height: clamp(40px, 14cqw, 67px);
+}
+/* Regatta and hinged shutters */
+.ct-die {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 6%;
+  width: clamp(34px, 14cqw, 60px);
+  aspect-ratio: 1;
+  padding: 12%;
+  background: linear-gradient(135deg, #fff, #fff9de);
+  box-shadow:
+    0 4px #caa779,
+    0 6px 4px #160d1d5c,
+    inset 0 0 0 1px #bb9c69;
+  border-radius: 22%;
+  color: #133154;
+}
+.ct-die i {
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: inset 0 1px 2px #2d181fa3;
+}
+.ct .ct-rack {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.ct .ct-rack button.ct-flat {
+  color: white;
+  gap: 6px;
+  opacity: 1;
+}
+.ct-rack .ct-flat[aria-pressed="true"] .ct-die {
+  background: #ffcf5a;
+  outline: 2px solid #ffedb3;
+}
+.ct-regatta {
+  padding: 8px 12px;
+  background:
+    radial-gradient(ellipse at center 112%, #ffffff14 48%, transparent 50%) 0
+      0/42px 16px,
+    linear-gradient(#367caa, #124274);
+}
+.ct-pass {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.ct-pass > span {
+  font-size: clamp(10px, 3.5cqw, 14px);
+}
+.ct-pass button {
+  padding: 4px;
+  min-height: 38px;
+  flex: 1;
+}
+.ct-pass button:last-child {
+  flex: 1.75;
+  background: #f1dbb0;
+  color: #553520;
+}
+.ct-slip {
+  display: grid;
+  gap: 2px;
+}
+.ct-slip > * {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr 1fr;
+  text-align: center;
+  align-items: center;
+  font-size: 13px;
+}
+.ct-slip button {
+  min-height: 34px;
+  font-size: 14px;
+  opacity: 1;
+  padding: 4px 0;
+  border-radius: 6px;
+  border: 1px solid #bfd4e5;
+}
+.ct-slip button b:last-child {
+  color: #116525;
+}
+.ct-slip button:disabled {
+  opacity: 0.88;
+  background: #eee7d9;
+  border-color: #e2d7c5;
+}
+.ct-other {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+.ct-other i {
+  font-style: normal;
+  width: 100%;
+  padding: 4px 0;
+  text-align: center;
+  color: #887669;
+  background: #e4d8c8;
+  border-radius: 5px;
+}
+.ct-other i.open {
+  background: #ffdaa1;
+  color: #54291c;
+  font-weight: 800;
+  box-shadow: 0 2px #bc9257;
+}
+.ct-chest {
+  background: repeating-linear-gradient(
+    3deg,
+    #87512d 0 6px,
+    #8f5731 6px 12px,
+    #8b5026 12px 15px
+  );
+  padding: 10px;
+}
+.ct-throw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: #294d41;
+  padding: 10px 6px 13px;
+  border-radius: 9px;
+  box-shadow:
+    inset 0 3px 5px #261710b3,
+    0 1px 0 #da9d5c;
+}
+.ct-throw .ct-die {
+  padding: 6px;
+}
+.ct-throw b {
+  font-size: 25px;
+  color: #ffefbd;
+}
+.ct .ct-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-top: 10px;
+}
+.ct-tiles button {
+  display: grid;
+  place-items: center;
+  min-height: clamp(52px, 18cqw, 74px);
+  padding: 6px;
+  background: linear-gradient(#ffeeaf, #d79041);
+  box-shadow:
+    0 3px #522d17,
+    inset 0 0 0 2px #ffedba96;
+  border: 1.5px solid #4d2317;
+  font-family: Georgia, serif;
+  font-size: clamp(20px, 7cqw, 32px);
+  color: #502a20;
+  text-shadow: 0 1px #fffcce;
+}
+.ct-tiles button:before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  width: 44%;
+  height: 12%;
+  border: 1px solid #5c3e29;
+  border-radius: 4px;
+  background: linear-gradient(#644026, #ffd678, #945620);
+}
+.ct-tiles button.fits:after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #147966;
+  box-shadow: 0 0 0 2px #eaffbe;
+  right: 8px;
+  top: 8px;
+  position: absolute;
+}
+.ct-tiles button[aria-pressed="true"] {
+  background: linear-gradient(#287269, #105549);
+  color: white;
+  text-shadow: none;
+  box-shadow: inset 0 2px 6px #19171c;
+}
+.ct-tiles button.closed {
+  opacity: 1;
+  background: #62361c;
+  color: #b4844b;
+  text-shadow: none;
+}
+.ct-tiles button svg {
+  height: 38px;
+}
+.ct-tiles small {
+  position: absolute;
+  left: 9px;
+  bottom: 5px;
+  font-size: 16px;
+}
+.ct-pin button {
+  min-height: 37px;
+  min-width: 37px;
+}
+/* Express line and storm deck */
+.ct-sevens .ct-line button,
+.ct-crazy8 .ct-line button {
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 13px;
+}
+.ct .ct-map {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  padding: 7px;
+  gap: 4px 3px;
+}
+.ct-map button {
+  min-height: 0;
+  aspect-ratio: 0.74;
+  font-size: clamp(10px, 3.7cqw, 16px);
+  padding: 1px;
+  position: relative;
+  background: #0d3741;
+  color: #a9e0d9;
+  border-radius: 6px;
+  border: 1px solid #588482;
+}
+.ct-map button.depot {
+  border-color: #f1c36d;
+}
+.ct-map button.red {
+  color: #ff9e8b;
+}
+.ct-map button.live {
+  color: #153f49;
+  background: #ffda81;
+  border: 1.6px solid #e19538;
+  box-shadow: 0 0 0 1px #ffd468;
+}
+.ct-map button.laid {
+  background: #fff9e6;
+  color: #232739;
+  opacity: 1;
+}
+.ct-map button.laid.red,
+.ct-map button.live.red {
+  color: #b8293b;
+}
+.ct-map button[aria-pressed="true"] {
+  background: #ffa544;
+  box-shadow: 0 0 0 2px white;
+}
+.ct-hand {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px 5px;
+  margin: 2px 0 5px;
+}
+.ct-hand button:disabled {
+  opacity: 0.65;
+}
+.ct-hand button:enabled .ct-poker {
+  outline: 2px solid var(--mid);
+  outline-offset: -1px;
+}
+.ct-hand button[aria-pressed="true"] .ct-poker {
+  outline: 3px solid #f8a336;
+}
+.ct-poker.mini {
+  font-size: clamp(17px, 5.6cqw, 24px);
+  line-height: 1;
+  aspect-ratio: 1.07;
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  align-items: center;
+}
+.ct-add {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  flex-wrap: wrap;
+}
+.ct-add button {
+  min-height: 36px;
+  padding: 5px 7px;
+}
+.ct-storm {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding: 18px 8px;
+  background: radial-gradient(ellipse at center, #834379, #202055);
+  overflow: hidden;
+}
+.ct-storm > div {
+  display: grid;
+  place-items: center;
+  gap: 7px;
+  font-size: 14px;
+}
+.ct-storm span.ct-stack,
+.ct-storm span.ct-top {
+  width: 24%;
+  max-width: 99px;
+  position: relative;
+}
+.ct-storm .ct-stack .ct-back {
+  box-shadow:
+    2px 3px #f0c594,
+    4px 5px #a5774f,
+    6px 7px #ffe9bc;
+}
+.ct-storm .ct-top {
+  transform: rotate(8deg);
+}
+.ct-storm .ct-stack small {
+  position: absolute;
+  bottom: 8px;
+  text-align: center;
+  width: 100%;
+  background: #38254c;
+  color: white;
+  font-size: clamp(9px, 3cqw, 14px);
+  left: 0;
+}
+.ct-storm .ct-suit {
+  display: grid;
+  place-items: center;
+  font:
+    600 35px/1 Georgia,
+    serif;
+  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  background: #ffecd2;
+  color: #1f2344;
+  box-shadow:
+    0 0 0 3px #b58351,
+    0 0 0 6px #ffd78d;
+}
+.ct-storm .ct-suit.red {
+  color: #bb263e;
+}
+/* Ocean chart */
+.ct .ct-fleet {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+.ct-fleet button {
+  padding: 2px;
+  min-height: 0;
+  font-size: clamp(10px, 3.25cqw, 14px);
+}
+.ct-fleet svg {
+  width: 34px;
+  height: 34px;
+}
+.ct .ct-ocean {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  padding: 7px;
+  background: linear-gradient(150deg, #6bbfca, #1c6785 48%, #183656);
+}
+.ct .ct-ocean button {
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  color: white;
+  background:
+    radial-gradient(
+      circle at 18% 20%,
+      transparent 1px,
+      #cff9ff7a 1px 2px,
+      transparent 2.5px
+    ),
+    linear-gradient(145deg, #66c0d455, #86cdde45);
+  border-radius: 6px;
+  opacity: 1;
+  border: 1px solid #d7f4ff52;
+}
+.ct .ct-ocean button:enabled {
+  background-color: #4fc0ce98;
+}
+.ct .ct-ocean button.selected {
+  outline: 2px solid #ffde7f;
+  outline-offset: -2px;
+}
+.ct .ct-ocean button.miss {
+  background: #1036529e;
+}
+.ct-ocean button i {
+  font-size: 19px;
+  color: #e5f8ff;
+  font-style: normal;
+}
+.ct-ocean button small {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  font-size: 11px;
+  background: #6d3517;
+  color: white;
+  border-radius: 3px;
+  padding: 0 3px;
+}
+.ct .ct-ocean button.scanned {
+  background-color: #24c59986;
+  box-shadow: inset 0 0 0 2px #97ffdc;
+}
+.ct .ct-ocean button.preview {
+  background: #fff7b48f;
+  box-shadow: inset 0 0 0 2px #ffdc68;
+}
+.ct .ct-ocean button svg {
+  width: 91%;
+  height: 91%;
+  position: absolute;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ct-rack .ct-die {
+    animation: ct-dice 0.32s ease-out;
+  }
+  .ct .ct-poker,
+  .ct .ct-menagerie button {
+    transition: transform 0.18s ease-out;
+  }
+  .ct .ct-tiles button.closed {
+    animation: ct-fold 0.28s ease-out;
+  }
+}
+@keyframes ct-dice {
+  from {
+    transform: rotate(-65deg) scale(0.72);
+  }
+}
+@keyframes ct-fold {
+  from {
+    transform: rotateX(70deg);
+    transform-origin: top;
+  }
+}
+
+.ct .ct-reef,
+.ct .ct-bolt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.64;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: inherit;
+}
+.ct .ct-bolt {
+  opacity: 0.46;
+  filter: drop-shadow(0 0 4px #f4ceff);
+}
+.ct-storm > div,
+.ct-stack,
+.ct-top {
+  z-index: 1;
+}
+.ct .ct-deck {
+  justify-content: flex-end;
+}
+.ct .ct-velvet .ct-row {
+  grid-template-columns: auto 1fr;
+}
+.ct-menagerie:has(:nth-child(6)):not(:has(:nth-child(7))) button {
+  width: calc((100% - 30px) / 6);
+}
+.ct-menagerie:has(:nth-child(7)) button {
+  width: 19%;
+}
+.ct-menagerie:has(:nth-child(9)) button {
+  width: 17%;
+}
+.ct .ct-hand button[aria-pressed="true"],
+.ct .ct-map button[aria-pressed="true"] {
+  opacity: 1;
+}
+.ct .ct-map button {
+  aspect-ratio: 0.91;
+}
+.ct .ct-tiles button:has(svg) {
+  opacity: 1;
+}
+.ct-sevens .ct-caption p:nth-child(2) {
+  display: none;
+}
