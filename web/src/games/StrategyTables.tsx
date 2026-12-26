@@ -4,6 +4,8 @@ import type { MiniView, Block, Cell } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
 import { StrategyCards } from "./StrategyCards";
 import "./strategy.css";
+import { ExpeditionBoards } from "./ExpeditionBoards";
+import type { Expedition } from "../../../shared/mini/expedition";
 
 export type Game = {
   id: string;
@@ -26,6 +28,16 @@ export function StrategyTables(props: Game) {
   const { id, v } = props;
   const grids = v.blocks.filter((b): b is Grid => b.b === "grid");
   const name = id.slice(2);
+  const expedition = (v as MiniView & { expedition?: Expedition }).expedition;
+  if (expedition)
+    return (
+      <ExpeditionBoards
+        key={id + "-" + v.turn}
+        {...props}
+        grids={grids}
+        scene={expedition}
+      />
+    );
   const logs = v.blocks.find((b) => b.b === "log");
   return (
     <div class={"st-table st-" + name} key={id + "-" + v.turn + "-" + v.round}>
@@ -33,8 +45,6 @@ export function StrategyTables(props: Game) {
         <Treasure {...props} grids={grids} />
       ) : name === "kalah" ? (
         <Seeds {...props} grid={grids[0]} />
-      ) : name === "quarto" ? (
-        <Quarto {...props} grids={grids} />
       ) : [
           "blackjack",
           "oldmaid",
@@ -238,69 +248,6 @@ function Treasure({ v, grids, act, off }: Game & { grids: Grid[] }) {
   );
 }
 
-function Quarto({ grids, v, seat, act, off }: Game & { grids: Grid[] }) {
-  const [at, set] = useState(-1);
-  const hand = v.blocks.find((b) => b.b === "pair");
-  const name = (c: Cell) =>
-    (c.k === "a" ? "粉" : "蓝") +
-    (c.t?.includes("○") || c.t?.includes("□") ? "空心" : "实心") +
-    (c.t?.includes("○") || c.t?.includes("●") ? "圆" : "方") +
-    (c.t?.includes("⭐") ? "有星" : "无星");
-  const grid = hand ? grids[0] : grids[1];
-  const giving = !hand;
-  const label = hand
-    ? hand.right + hand.left
-    : at >= 0
-      ? name(grid.cells[at])
-      : "选一颗棋子";
-  const choose = (i: number) => {
-    if (at !== i) return set(i);
-    set(-1);
-    void act(grid.cmd, { i });
-  };
-  return (
-    <>
-      {grids.map((g, k) => (
-        <div
-          class={"st-field quarto-" + k}
-          style={{ gridTemplateColumns: "repeat(" + (k ? 6 : 4) + ",1fr)" }}
-        >
-          {g.cells.map((c, i) => (
-            <button
-              class={
-                "st-cell " +
-                (c.k || "") +
-                (grid === g && i === at ? " chosen" : "")
-              }
-              aria-label={(c.t ? name(c) : "空") + space(i, g.cols)}
-              disabled={!c.on || off}
-              onClick={() => choose(i)}
-            >
-              {c.t?.slice(0, 1)}
-              {c.t?.includes("⭐") && <small>★</small>}
-            </button>
-          ))}
-        </div>
-      ))}
-      {v.turn === seat ? (
-        <div class="st-controls">
-          <span>{label}</span>
-          <button
-            class="st-confirm"
-            disabled={off || at < 0}
-            onClick={() => choose(at)}
-          >
-            {giving ? "给 TA" : "放到 " + (at < 0 ? "…" : space(at, 4))}
-          </button>
-        </div>
-      ) : (
-        hand && <p>待落子 · {label}</p>
-      )}
-      <p>同色、同形、同虚实、同有星或同无星，任一相同连成四颗就赢。</p>
-    </>
-  );
-}
-
 // Only visible cells enter these projections. Never guess a covered piece.
 const mills = [
   [0, 3, 6],
@@ -330,40 +277,13 @@ const tic = [
   [0, 4, 8],
   [2, 4, 6],
 ];
-function longest(cells: Cell[], at: number, k: Cell["k"]) {
-  const lines = [
-    [0, 1],
-    [1, 0],
-    [1, 1],
-    [1, -1],
-  ].map(([dr, dc]) => {
-    const run = [at];
-    for (const sign of [-1, 1]) {
-      let r = Math.floor(at / 11) + dr * sign,
-        c = (at % 11) + dc * sign;
-      while (
-        r >= 0 &&
-        c >= 0 &&
-        r < 11 &&
-        c < 11 &&
-        cells[r * 11 + c].k === k
-      ) {
-        run.push(r * 11 + c);
-        r += dr * sign;
-        c += dc * sign;
-      }
-    }
-    return run;
-  });
-  return lines.sort((a, b) => b.length - a.length)[0];
-}
 function escape(cells: Cell[], cat: number) {
   let frontier = [cat];
   const seen = new Set(frontier);
   for (let n = 0; frontier.length; n++) {
     const next: number[] = [];
     for (const i of frontier) {
-      if (i<9||i>=72||i%9===0||i%9===8) return n;
+      if (i < 9 || i >= 72 || i % 9 === 0 || i % 9 === 8) return n;
       for (const j of [i - 9, i + 9, i - 1, i + 1])
         if (!seen.has(j) && cells[j].t !== "🪴") {
           seen.add(j);
@@ -378,18 +298,10 @@ function Tactics({ grid, v, seat, off, act, id }: Game & { grid: Grid }) {
   const name = id.slice(2),
     { cols: w, cells } = grid,
     active = v.turn === seat;
-  const mine =
-    name === "darkchess"
-      ? (v as MiniView & { faction: Seat | null }).faction === 0
-        ? "a"
-        : "z"
-      : side(seat);
+  const mine = side(seat);
   const [at, set] = useState(-1);
   const origin = cells.findIndex((c) => c.hl && c.k === mine);
-  const moving = ["jungle", "darkchess", "checkers", "breakthrough"].includes(
-    name,
-  );
-  const preview = !moving && !["morris", "cattrap"].includes(name);
+  const preview = name === "fadettt";
   const select = (i: number) => {
     if (off || !cells[i]?.on) return;
     if (preview && i !== at) return set(i);
@@ -399,42 +311,8 @@ function Tactics({ grid, v, seat, off, act, id }: Game & { grid: Grid }) {
   let hint = "",
     highlights: number[] = [],
     marks: Record<number, string> = {};
-  const count = (k: Cell["k"]) => cells.filter((c) => c.k === k).length;
-  const targets = cells.flatMap((c, i) =>
-    c.on && c.hl && i !== origin ? [i] : [],
-  );
   const symbol = mine === "a" ? "♥" : "★";
-  if (name === "connect6") {
-    hint = "你执 " + symbol + " · 点空位预览连线";
-    if (at >= 0) {
-      highlights = longest(cells, at, mine);
-      const block = longest(cells, at, side((1 - seat) as Seat)).length;
-      hint =
-        space(at, w) +
-        " · " +
-        highlights.length +
-        " 连" +
-        (block >= 5 ? " · 拦住 " + (block - 1) + " 子" : "");
-    }
-  } else if (name === "capturego") {
-    hint = "你执 " + symbol + " · 先吃到 3 颗";
-    if (at >= 0) {
-      const trial = (
-        v as MiniView & {
-          reading: Record<number, { removed: number[]; liberties: number }>;
-        }
-      ).reading[at];
-      highlights = trial.removed;
-      hint =
-        "吃 " + highlights.length + " 颗 · 落子后 " + trial.liberties + " 气";
-    }
-  } else if (name === "isolation") {
-    const next = (v as MiniView & { floes: Record<number, [number, number]> })
-      .floes[at];
-    hint = next
-      ? "新落点 · 你有 " + next[0] + " 条路，TA 有 " + next[1] + " 条"
-      : "你是 " + (seat ? "🐻‍❄️" : "🐧") + " · 选冰块比较后路";
-  } else if (name === "fadettt") {
+  if (name === "fadettt") {
     const fading = cells.findIndex((c) => c.dim);
     hint =
       "你执 " +
@@ -487,61 +365,6 @@ function Tactics({ grid, v, seat, off, act, id }: Game & { grid: Grid }) {
       exits.length +
       " 格";
     highlights = exits;
-  } else if (name === "jungle") {
-    const ranks = ["🐭", "🐱", "🐶", "🐺", "🐆", "🐯", "🦁", "🐘"];
-    cells.forEach((c, i) => {
-      if (c.k) marks[i] = String(ranks.indexOf(c.t!) + 1);
-    });
-    hint =
-      (seat ? "蓝方 ↓" : "粉方 ↑") +
-      " · " +
-      (origin < 0
-        ? "数字大吃小，鼠能吃象"
-        : "可吃 " +
-          targets.filter((i) => cells[i].k).length +
-          " 子 · 虚圈可走");
-    for (const i of targets)
-      if (!cells[i].k && Math.abs(i - origin) > 1 && Math.abs(i - origin) !== w)
-        marks[i] = "跳";
-  } else if (name === "darkchess") {
-    hint =
-      "未翻 " +
-      count("c") +
-      " 枚 · " +
-      (origin < 0
-        ? "兵能吃帅，炮隔一子吃"
-        : "再点选中的子取消 · 可吃 " +
-          targets.filter((i) => cells[i].k).length +
-          " 枚");
-  } else if (name === "checkers") {
-    highlights = targets
-      .filter((i) => Math.abs(i - origin) >= 14)
-      .map((i) => (i + origin) / 2);
-    hint =
-      (seat ? "蓝方 ↓" : "粉方 ↑") +
-      " · " +
-      (highlights.length ? "金圈将被跳过" : "王可前后走，点亮边的棋子");
-    for (const i of targets)
-      if ((i < 8 || i >= 56) && !cells[origin].t) marks[i] = "王";
-  } else if (name === "breakthrough") {
-    const advance = (k: string) =>
-      Math.min(
-        ...cells.map((c, i) =>
-          c.k === k
-            ? k === "a"
-              ? Math.floor(i / w)
-              : 5 - Math.floor(i / w)
-            : 6,
-        ),
-      );
-    hint =
-      (seat ? "🐻 ↓" : "🐰 ↑") +
-      " · 距底线 你 " +
-      advance(mine) +
-      " 排，TA " +
-      advance(seat ? "a" : "b") +
-      " 排";
-    for (const i of targets) if (i < w || i >= 30) marks[i] = "胜";
   }
   const help = v.blocks.find((b) => b.b === "text");
   return (
@@ -592,13 +415,7 @@ function Tactics({ grid, v, seat, off, act, id }: Game & { grid: Grid }) {
               }
               onClick={() => select(i)}
             >
-              <i>
-                {at === i
-                  ? name === "isolation"
-                    ? "◎"
-                    : symbol
-                  : value || (c.on ? "·" : "")}
-              </i>
+              <i>{at === i ? symbol : value || (c.on ? "·" : "")}</i>
               {marks[i] && <small>{marks[i]}</small>}
             </button>
           );
@@ -614,7 +431,7 @@ function Tactics({ grid, v, seat, off, act, id }: Game & { grid: Grid }) {
             disabled={at < 0 || off}
             onClick={() => select(at)}
           >
-            {name === "isolation" ? "跳过去" : "确认落子"}
+            确认落子
           </button>
         </div>
       )}
