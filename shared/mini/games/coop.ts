@@ -1106,7 +1106,12 @@ function ptNext(s: PT) {
     (!s.gates.includes(i) || i === need) &&
     (i !== s.goal || s.path.length === targets[s.round] - 1));
 }
-const ptOut = (s: PT) => !s.restart && s.undo === 0 && !ptNext(s).length;
+function checkpointIndex(s: PT) {
+  if (s.bridge !== 1) return -1;
+  const last = Math.max(...s.gates.map(i => s.path.indexOf(i)));
+  return last < s.path.length - 1 ? last : -1;
+}
+const ptOut = (s: PT) => !s.restart && s.undo === 0 && !ptNext(s).length && checkpointIndex(s) < 0;
 export const onestroke: MiniDef<PT> = {
   id: "m-onestroke",
   init(seed) {
@@ -1134,15 +1139,16 @@ export const onestroke: MiniDef<PT> = {
     return {
       round:s.round,
       puzzle: {kind:"onestroke", matched:s.matched,bridge:s.bridge,path:s.path, gates:s.gates, goal:s.goal, mark:s.mark, undo:s.undo, restart:s.restart, level:s.round+1,total:targets[s.round]} satisfies PuzzleDisplay,
-      status: won ? "三座岛都点亮了" : done ? "被困在岛上了" : !next.length ? (can ? "无路可走，撤回或重走" : "无路可走，等 TA 回退") : can ? "轮到你了，走到相邻的亮点" : "轮到 TA，点亮点给 TA 指路",
+      status: won ? "三座岛都点亮了" : done ? "被困在岛上了" : !next.length ? (can ? (checkpointIndex(s)>=0 ? "无路可走，可以回上盏灯" : "无路可走，撤回或重走") : "无路可走，等 TA 回退") : can ? "轮到你了，走到相邻的亮点" : "轮到 TA，点亮点给 TA 指路",
       turn: done ? null : s.turn,
       blocks: [
         grid(!can),
         {b:"buttons",items:[
           {t:"撤回一步",cmd:"undo",on:can && s.undo>0 && s.path.length>1},
+          {t:"回上盏灯",cmd:"checkpoint",on:can && checkpointIndex(s)>=0},
           {t:"重走本关",cmd:"restart",on:can && s.restart && s.path.length>1}
         ]},
-        {b:"text",text:"按顺序点灯，走遍所有空格再到旗子。等待时可以标记建议。",size:"small"}
+        {b:"text",text:"按顺序点灯，走遍所有空格再到终点。等待时可以标记建议。",size:"small"}
       ]
     };
   },
@@ -1156,9 +1162,8 @@ export const onestroke: MiniDef<PT> = {
     }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if(cmd==="checkpoint"){
-      if(s.bridge!==1||p?.len!==s.path.length||s.path.length<=1)bad();
-      const cut=Math.max(...s.gates.map(i=>s.path.indexOf(i)));
-      if(cut<0||cut>=s.path.length-1)bad();
+      const cut = checkpointIndex(s);
+      if (p?.len !== s.path.length || cut < 0) bad();
       s.path.length=cut+1;
       s.bridge=2;
     } else if (cmd === "undo") {
@@ -1192,6 +1197,7 @@ export const onestroke: MiniDef<PT> = {
     const next = ptNext(s);
     if (next.length) return ["step", {i:pick(s,next)}];
     if (s.undo && s.path.length > 1) return ["undo", {}];
+    if (checkpointIndex(s) >= 0) return ["checkpoint", {len:s.path.length}];
     return s.restart && s.path.length > 1 ? ["restart", {}] : null;
   }
 };

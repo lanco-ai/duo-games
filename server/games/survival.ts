@@ -19,6 +19,7 @@ export class Survival extends BaseEngine {
   stance = 0;
   rescues = 0;
   retry=true;
+  revision = 0;
 
   get cost() {
     return this.idx === 4 ? 2 : 1;
@@ -68,6 +69,7 @@ export class Survival extends BaseEngine {
       chapter: this.chapter,
       chapterName: survivalChapters[this.chapter],
       idx: this.idx,
+      revision: this.revision,
       total: 5,
       lives: this.lives,
       points: this.points,
@@ -145,7 +147,7 @@ export class Survival extends BaseEngine {
     this.deadline = now + 15000;
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
-    if (this.result || p?.idx !== this.idx) throw Error("STALE");
+    if (this.result || p?.idx !== this.idx || (p?.revision ?? 0) !== this.revision) throw Error("STALE");
     if (this.phase === "choose" && now >= this.deadline) {
       return this.tick(now);
     }
@@ -198,6 +200,7 @@ export class Survival extends BaseEngine {
       const next=survivalQuestions.findIndex((q,i)=>q.chapter===this.chapter&&!this.order.includes(i));
       if(next<0)throw Error("INVALID");
       this.order[this.idx]=next;
+      this.revision++;
       this.retry=false;this.fuel-=2;
       this.answers=[null,null];this.phase="choose";this.deadline=now+25000;
       this.stance=0;this.highlight=null;this.feedback="";
@@ -245,6 +248,7 @@ export class Survival extends BaseEngine {
       return;
     }
     this.idx++;
+    this.revision = 0;
     this.answers = [null, null];
     this.phase = "choose";
     this.stance = 0;

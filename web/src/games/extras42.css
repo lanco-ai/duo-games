@@ -356,3 +356,181 @@
 .wk.wk-24 .wk-calc .math-pass button {
   font-size: 12px;
 }
+
+.wk-slider .post-stamps {
+  position: relative;
+  gap: 10px;
+}
+.wk-slider .post-stamps svg {
+  position: absolute;
+  width: 100%;
+  pointer-events: none;
+  top: 0;
+}
+.wk-slider .post-stamps div {
+  position: relative;
+  background: none;
+  color: #fbf4d4;
+  font-size: 10.5px;
+  padding: 0;
+  line-height: 1.3;
+  box-shadow: none;
+}
+.wk-slider .post-stamps img {
+  width: clamp(36px, 5.2dvh, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  height: auto;
+  margin: 0 auto 3px;
+  border: 2px solid #d0b895;
+}
+.wk-slider .post-stamps .visit {
+  transform: none;
+  color: #ffda66;
+  outline: none;
+}
+.wk-slider .post-stamps .visit img {
+  border-color: #ffe88a;
+  box-shadow: 0 0 0 2px #bd8335;
+}
+.wk-slider .post-stamps .past img {
+  border-color: #45c4a6;
+}
+.wk.wk-slider .post-route {
+  background: linear-gradient(132deg, #0c4445, #114852 42%, #163149);
+  border: 2px solid #94643a;
+  border-radius: 13px;
+  box-shadow: inset 0 0 0 2px #ffebae;
+  padding: 9px;
+  color: #ffedb7;
+}
+.wk.wk-slider .travel-desk {
+  background: #174546;
+  border-radius: 12px;
+  border: 2px solid #77452d;
+  padding: 6px;
+  width: min(100%, 39dvh);
+}
+.wk.wk-slider .travel-caption b {
+  color: #fff4cc;
+}
+.wk.wk-slider .wk-island {
+  border-radius: 6px;
+  background: #102f38;
+}
+.wk.wk-slider .wk-island button {
+  border-radius: 7px;
+  border: 1px solid #123646;
+}
+.wk.wk-slider .wk-island button.move {
+  border: 2px solid #ffde7b;
+}
+.wk.wk-slider .wk-island button.double {
+  border: 2px dashed #71f4ee;
+}
+.wk.wk-slider .wk-island button[data-source] {
+  box-shadow: inset 0 0 0 5px #33fee1;
+}
+.post-target {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  z-index: 6;
+  width: 33.333%;
+  height: 33.333%;
+  background: var(--photo);
+  background-size: 300% 300%;
+  box-shadow:
+    inset 0 0 0 5px #ffe166,
+    0 0 0 300px #0323387a;
+  pointer-events: none;
+}
+.post-target b {
+  color: #402416;
+  background: #ffd870;
+  padding: 6px 12px;
+  border-radius: 50%;
+}
+.wk-slider .post-index {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+}
+.wk.wk-slider .post-index button {
+  padding: 2px 0;
+  font-size: 14px;
+  min-height: 32px;
+  border-radius: 6px;
+  background: #224c5b;
+  border: 1px solid #7da5b7;
+  color: white;
+  touch-action: none;
+  user-select: none;
+}
+.wk.wk-slider .post-index button.matched {
+  background: #a9ffdc;
+  color: #125345;
+}
+.wk.wk-slider .post-index button:active {
+  background: #ffe180;
+  color: #4d3428;
+}
+.wk.wk-pixeltrace .loom {
+  background: linear-gradient(135deg, #523a37, #261e32);
+  border: 4px double #f6c991;
+}
+.wk-pixeltrace .loom .weave.fabric > div {
+  background: #855138;
+  gap: 4px;
+  box-shadow: inset 0 0 0 3px #cc955b;
+}
+.wk-pixeltrace .loom .weave.fabric > div button {
+  border-radius: 13%;
+  background: linear-gradient(145deg, #feefd0, #e9be8e);
+  color: #654132;
+  font: bold 14px monospace;
+  box-shadow:
+    inset 0 -4px #ae7243,
+    inset 0 0 0 1px #ffdfbd;
+}
+.wk-pixeltrace .loom .weave.fabric > div button.woven {
+  color: var(--lit);
+  background: #172d39;
+  box-shadow: inset 0 0 0 2px #080f22;
+}
+.wk-pixeltrace .loom .weave.fabric > div button.ring {
+  outline: 4px solid #ff643d;
+  outline-offset: -4px;
+}
+.wk-pixeltrace .loom .weave.fabric > div button.trace-row:not(.woven) {
+  background: #b5eada;
+}
+.wk-pixeltrace .loom .weave.sample {
+  background: #171d32;
+  border: 1px solid #ecb277;
+}
+
+@media (max-height: 760px) {
+  .play-layout .mini-stage[data-game="slider"] {
+    gap: 4px;
+    padding-block: 5px;
+  }
+  .wk.wk-slider {
+    gap: 5px;
+  }
+  .wk.wk-slider .post-route {
+    grid-template-columns: 23% 1fr;
+    padding: 5px;
+    font-size: 11px;
+  }
+  .wk.wk-slider .post-stamps img {
+    width: 29px;
+  }
+  .wk.wk-slider .travel-desk {
+    width: min(100%, 36dvh);
+    margin: 0 auto;
+  }
+  .wk.wk-slider .post-index button {
+    min-height: 28px;
+  }
+}

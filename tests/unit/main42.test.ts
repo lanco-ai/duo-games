@@ -193,3 +193,50 @@ it("gear couples adjacent pipes only with consent from opposite seats", () => {
   expect(s.taps).toBe(1);
   expect(() => pipes.act(s, 0, "link", { i: 9 }, 0)).toThrow();
 });
+
+it("keeps a dead end playable when the earned checkpoint is the only way back", () => {
+  const s = onestroke.init(9);
+  const go = (i: number) => onestroke.act(s, s.turn, "step", { i }, 0);
+  go(14);
+  onestroke.act(s, s.turn, "restart", {}, 0);
+  for (let i = 0; i < 5; i++) {
+    go(14);
+    onestroke.act(s, s.turn, "undo", {}, 0);
+  }
+  for (const i of [14, 9, 4, 3, 8, 7, 2, 1, 6, 11, 10, 5, 0]) {
+    if (!s.bridge) onestroke.act(s, other(s.turn), "suggest", { i }, 0);
+    go(i);
+  }
+  expect(s.undo).toBe(0);
+  expect(s.restart).toBe(false);
+  expect(onestroke.end(s)).toBeNull();
+  expect(onestroke.bot(s, s.turn)?.[0]).toBe("checkpoint");
+  onestroke.act(s, s.turn, "checkpoint", { len: s.path.length }, 0);
+  expect(s.path.at(-1)).toBe(s.gates[0]);
+  expect(onestroke.end(s)).toBeNull();
+});
+
+it("rotation alone can keep a deal alive, but only with an unused turn", () => {
+  for (const available of [true, false]) {
+    const s = blockduo.init(4);
+    s.r = 5265;
+    s.board.fill(0);
+    for (let r = 0; r < 8; r++) s.board[r * 8 + ((3 * r) % 8)] = null;
+    s.board[8] = s.board[7] = null;
+    s.bend[1] = available;
+    s.offer = [0, 7, 15];
+    blockduo.act(s, 0, "pick", { v: 0 }, 0);
+    blockduo.act(s, 0, "place", { i: 7 }, 0);
+    expect(s.offer).toEqual([1, 7, 15]);
+    expect(s.stuck).toBe(available ? null : 1);
+    if (!available) continue;
+    const choices = blockduo.view(s, 1).blocks.find((b) => b.b === "choices");
+    expect(choices?.items.map((i) => i.on)).toEqual([true, false, false]);
+    for (const cmd of ["pick", "bend", "place"]) {
+      const [move, p] = blockduo.bot(s, 1)!;
+      expect(move).toBe(cmd);
+      blockduo.act(s, 1, move, p, 0);
+    }
+    expect(s.bend[1]).toBe(false);
+  }
+});

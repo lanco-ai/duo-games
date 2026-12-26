@@ -182,7 +182,7 @@ function Arena({
   const linking = charged&&mirrorAt(at)?[at,at^7]:scene.links?.[at] ?? [];
   const choose = (i: number) => {
     if (off || (!cells[i].on && !extras.includes(i))) return;
-    if(i!==at)arm(false);
+    if (i !== at && (dark || capture)) arm(false);
     if ((!routes || cells[i].k === "c") && i !== at) {
       set(i);
       return;

@@ -2,8 +2,6 @@ import { useState } from "preact/hooks";
 import type { Seat } from "../../../shared/protocol";
 import type { MiniView } from "../../../shared/mini/kit";
 import type { PuzzleDisplay } from "../../../shared/mini/games/coop";
-import "./puzzle-tables.css";
-import "./puzzle-night.css";
 
 type Props = {
   id: string;

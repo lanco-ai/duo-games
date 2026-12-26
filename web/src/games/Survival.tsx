@@ -13,9 +13,9 @@ export default function Survival(p: GameProps) {
   useEffect(() => {
     setDraft("");
     setReview(-1);
-  }, [d.idx, d.phase]);
+  }, [d.idx, d.revision, d.phase]);
   const asker = p.seat === d.asker,
-    act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, ...extra });
+    act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, revision: d.revision, ...extra });
   return (
     <section
       class="couple-new-stage survival-stage scenic-train"

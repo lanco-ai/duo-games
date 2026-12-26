@@ -829,7 +829,11 @@ export default function Workshop(props: Props) {
                   )}
                 {v.turn === seat &&
                   confirm(
-                    picked ? "确认放在 " + coord(chosen, 8) : "点亮点预览",
+                    picked
+                      ? "确认放在 " + coord(chosen, 8)
+                      : grid.cells.some((c) => c.on)
+                        ? "点亮点预览"
+                        : "先转向",
                     "place",
                     { i: chosen },
                     !!picked,

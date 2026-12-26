@@ -552,8 +552,8 @@ export const mazeduo: MiniDef<MZS> = {
     if (mzOver(s)) bad();
     if (cmd === "hint") {
       if (seat !== 0) bad("NOT_YOUR_TURN");
-      s.route=[];
       s.hint = ARROWS[idx(p?.v, 4)];
+      s.route = [];
       return;
     }
     if (cmd === "route") {

@@ -186,15 +186,16 @@ export function Orchard({
               <rect
                 width="40"
                 height="40"
-                fill={["#dbedac", "#ffe5a2", "#314965"][s.wave]}
+                fill={["#1f6650", "#854835", "#263850"][s.wave]}
               />
               <path
-                fill={["#cce39b", "#f1d48a", "#344462"][s.wave]}
+                fill={["#24795d", "#a25435", "#324969"][s.wave]}
                 d="M0 0h20v20H0zM20 20h20v20H20z"
               />
               <path
                 d="M4 15l2 2 1-4"
-                stroke="#aed387"
+                stroke="#ffe596"
+                opacity=".32"
                 stroke-width="1.3"
                 fill="none"
                 stroke-linecap="round"
@@ -202,6 +203,33 @@ export function Orchard({
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#pasture)" />
+          <path
+            d="M1 1H239V239H1Z"
+            fill="none"
+            stroke="#fbe79d"
+            stroke-dasharray="6 4"
+            stroke-width="2.5"
+          />
+          {Array.from({ length: 17 }, (_, i) => (
+            <g
+              transform={
+                "translate(" +
+                (((i * 79 + 6) % 230) + 4) +
+                " " +
+                (((i * 43 + 35) % 226) + 5) +
+                ")"
+              }
+              opacity=".48"
+            >
+              <path
+                d="M-3 0H3M0-3V3"
+                stroke={s.wave === 2 ? "#ccefff" : "#fff1a2"}
+                stroke-width="2.6"
+                stroke-linecap="round"
+              />
+              <circle r="1.4" fill="#ed723b" />
+            </g>
+          ))}
           <g key={s.food} transform={`translate(${x(s.food)} ${y(s.food)})`}>
             <g class="berry">
               <circle r="11" fill="#fff7b0" />
@@ -235,14 +263,24 @@ export function Orchard({
           )}
           {s.body.map((body, q) => (
             <g key={q} data-head={body[0]}>
-              {[edge[q], tone[q]].map((col, j) => (
+              {["#061c2d", edge[q], tone[q]].map((col, j) => (
                 <polyline
                   stroke={col}
-                  stroke-width={j ? 13 : 16}
+                  stroke-width={[18, 16, 13][j]}
                   fill="none"
                   stroke-linecap="round"
                   stroke-linejoin="round"
                   points={body.map((i) => x(i) + "," + y(i)).join(" ")}
+                />
+              ))}
+              {body.slice(1).map((i) => (
+                <circle
+                  cx={x(i)}
+                  cy={y(i)}
+                  r="6.8"
+                  fill={tone[q]}
+                  stroke={edge[q]}
+                  stroke-width="1.3"
                 />
               ))}
               {body.slice(1).map((i) => (

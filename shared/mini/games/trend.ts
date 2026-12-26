@@ -160,6 +160,10 @@ const bbFits = (s: BB, piece: number, at: number) => {
   return PIECES[piece][1].every(([r, c]) => r0 + r < BN && c0 + c < BN && s.board[(r0 + r) * BN + c0 + c] === null);
 };
 const bbSpots = (s: BB, piece: number) => s.board.map((_, i) => (bbFits(s, piece, i) ? i : -1)).filter((i) => i >= 0);
+const bbFlip = (k: number) => k % 2 ? k + 1 : k - 1;
+const bbCanBend = (s: BB, k: number) =>
+  s.bend[s.turn] && k >= 1 && k <= 6 && bbSpots(s, bbFlip(k)).length > 0;
+const bbPlayable = (s: BB, k: number) => bbSpots(s, k).length > 0 || bbCanBend(s, k);
 function bbDeal(s: BB) {
   s.offer = [0, 1, 2].map(() => Math.floor(rand(s) * PIECES.length));
   if(s.loan>=0)s.offer[2]=s.loan;
@@ -170,7 +174,7 @@ function bbDeal(s: BB) {
     const free=s.board.flatMap((v,i)=>v===null&&i>=8&&i<56?[i]:[]);
     s.stars=shuffle(s,free).slice(0,s.cargoRound<7?3:s.cargoRound<15?2:1);
   }
-  if (!s.offer.some((k) => bbSpots(s, k).length)) s.stuck = s.turn;
+  if (!s.offer.some((k) => bbPlayable(s, k))) s.stuck = s.turn;
 }
 export const blockduo: MiniDef<BB> = {
   id: "m-blockduo",
@@ -200,7 +204,7 @@ export const blockduo: MiniDef<BB> = {
         b: "choices",
         cmd: "pick",
         title: mine ? "选一块，再点棋盘放下（点的是它的左上角）" : "TA 手里的三块",
-        items: s.offer.map((k, n) => ({ t: PIECES[k][0], v: n, on: mine && bbSpots(s, k).length > 0, hl: s.sel === n })),
+        items: s.offer.map((k, n) => ({ t: PIECES[k][0], v: n, on: mine && bbPlayable(s, k), hl: s.sel === n })),
       });
     if (!over && s.sel >= 0) {
       const cells = PIECES[s.offer[s.sel]][1],
@@ -216,9 +220,11 @@ export const blockduo: MiniDef<BB> = {
         ),
       });
     }
+    const bend = mine && s.sel >= 0 && bbCanBend(s, s.offer[s.sel]);
+    if (bend) blocks.push({b:"buttons", items:[{t:"转向",cmd:"bend",on:true}]});
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
-      cargo:{bend:s.bend[seat] && s.sel>=0 && s.offer[s.sel]>=1 && s.offer[s.sel]<=6 && !!bbSpots(s,s.offer[s.sel]%2?s.offer[s.sel]+1:s.offer[s.sel]-1).length,round:s.cargoRound,stars:s.stars,loan:s.loan>=0,shapes:s.offer.map(k=>PIECES[k][1]),carry:s.carry},
+      cargo:{bend,round:s.cargoRound,stars:s.stars,loan:s.loan>=0,shapes:s.offer.map(k=>PIECES[k][1]),carry:s.carry},
       status: over ? (s.stuck === seat ? "你的三块都放不下了" : "TA 的三块都放不下了") : mine ? "轮到你放" : "等 TA 放…",
       turn: over ? null : s.turn,
       score: s.score,
@@ -230,9 +236,10 @@ export const blockduo: MiniDef<BB> = {
     if (s.stuck !== null) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if(cmd==="bend"){
-      const piece=s.offer[s.sel], flip=piece%2?piece+1:piece-1;
-      if(!s.bend[seat]||s.sel<0||piece<1||piece>6||!bbSpots(s,flip).length)bad();
-      s.offer[s.sel]=flip;s.bend[seat]=false;
+      const piece = s.offer[s.sel];
+      if (s.sel < 0 || !bbCanBend(s, piece)) bad();
+      s.offer[s.sel] = bbFlip(piece);
+      s.bend[seat] = false;
       return;
     }
     if(cmd==="pass"){
@@ -243,7 +250,7 @@ export const blockduo: MiniDef<BB> = {
     }
     if (cmd === "pick") {
       const n = idx(p?.v, 3);
-      if (!bbSpots(s, s.offer[n]).length) bad();
+      if (!bbPlayable(s, s.offer[n])) bad();
       if(s.carry===n)s.carry=-1; s.sel = n;
       return;
     }
@@ -279,8 +286,9 @@ export const blockduo: MiniDef<BB> = {
       : winner("方块消消", lead(s.score), s.score, [`${who(s.stuck)}最后放不下了`,`双方接力 ${s.pass} 次`]),
   bot(s, seat) {
     if (s.stuck !== null || s.turn !== seat) return null;
-    if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbSpots(s, k).length > 0) }];
-    return ["place", { i: pick(s, bbSpots(s, s.offer[s.sel])) }];
+    if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbPlayable(s, k)) }];
+    const spots = bbSpots(s, s.offer[s.sel]);
+    return spots.length ? ["place", { i: pick(s, spots) }] : ["bend", {}];
   },
 };
 
