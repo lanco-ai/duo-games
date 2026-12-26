@@ -2,7 +2,7 @@ import { aimPath, aimPull } from "./sling-aim";
 import { useRef, useState } from "preact/hooks";
 import * as sim from "../../../shared/games/puck-sling/sim";
 import { useFrame, useGame, nickname, type GameProps } from "./common";
-import { INK, chunkyText, fitCanvas, heart } from "../art/paint";
+import { INK, chunkyText, fitCanvas } from "../art/paint";
 interface Drag {
   id: number;
   x: number;
@@ -26,6 +26,7 @@ export default function Sling(p: GameProps) {
       mine: sim.PER_SIDE,
       theirs: sim.PER_SIDE,
       left: 0,
+      stage: 0,
     }),
     mySeat = p.seat,
     flip = mySeat === 1;
@@ -121,7 +122,8 @@ export default function Sling(p: GameProps) {
       g.translate(W, H);
       g.rotate(Math.PI);
     }
-    drawTable(g);
+    const gap = sim.rink(s.tick);
+    drawTable(g, gap);
     if (shown.current.length !== s.pucks.length)
       shown.current = s.pucks.map((q) => ({ x: q.x / sim.Q, y: q.y / sim.Q }));
     // Paint from the far rail to the near one so nearer pucks overlap.
@@ -137,7 +139,34 @@ export default function Sling(p: GameProps) {
       const k = Math.hypot(tx - r.x, ty - r.y) > 40 ? 1 : 0.55;
       r.x += (tx - r.x) * k;
       r.y += (ty - r.y) * k;
-      drawPuck(g, r.x, r.y, color(sim.sideOf(q)), drag.current?.id === i);
+      const tint = color(sim.sideOf(q));
+      if (q.vx || q.vy) {
+        g.save();
+        g.strokeStyle = tint;
+        g.globalAlpha = 0.48;
+        g.lineWidth = 10;
+        g.lineCap = "round";
+        g.beginPath();
+        g.moveTo(r.x, r.y);
+        g.lineTo(r.x - (9 * q.vx) / sim.Q, r.y - (9 * q.vy) / sim.Q);
+        g.stroke();
+        g.restore();
+      }
+      drawPuck(g, r.x, r.y, tint, drag.current?.id === i);
+      if (q.returnUntil && q.returnUntil > s.tick) {
+        g.strokeStyle = "#f79520";
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(
+          r.x,
+          r.y,
+          R + 5,
+          -Math.PI / 2,
+          -Math.PI / 2 +
+            (2 * Math.PI * (q.returnUntil - s.tick)) / (sim.HZ * 3),
+        );
+        g.stroke();
+      }
     }
     const dr = drag.current;
     if (dr) {
@@ -159,6 +188,10 @@ export default function Sling(p: GameProps) {
       g.stroke();
       if (pull) {
         const power = Math.hypot(pull.dx, pull.dy) / sim.MAX_PULL;
+        g.fillStyle = "#17436c";
+        g.fillRect(66, H - 24, 228, 9);
+        g.fillStyle = power > 0.8 ? "#ffd275" : "#5ef0c8";
+        g.fillRect(66, H - 24, 228 * power, 9);
         g.setLineDash([3, 7]);
         g.strokeStyle = "rgba(255,255,255,.85)";
         g.lineWidth = 3;
@@ -207,15 +240,22 @@ export default function Sling(p: GameProps) {
         5,
       );
     }
-    if (hud.mine !== mine || hud.theirs !== theirs || hud.left !== left)
-      setHud({ mine, theirs, left });
+    if (
+      hud.mine !== mine ||
+      hud.theirs !== theirs ||
+      hud.left !== left ||
+      hud.stage !== gap.stage
+    )
+      setHud({ mine, theirs, left, stage: gap.stage });
   });
   const clock = `${Math.floor(hud.left / 60)}:${String(hud.left % 60).padStart(2, "0")}`;
   return (
     <section class="action-game sling-game">
       <div class="game-mini-stats">
         <span style={{ color: color(mySeat) }}>你的半场 {hud.mine}</span>
-        <strong>{clock}</strong>
+        <strong>
+          {["定门", "漂移", "急流"][hud.stage]} · {clock}
+        </strong>
         <span style={{ color: color(1 - mySeat) }}>
           {nickname(p, 1 - mySeat)} {hud.theirs}
         </span>
@@ -231,81 +271,107 @@ export default function Sling(p: GameProps) {
           onLostPointerCapture={cancel}
         />
       </div>
-      <p class="game-status">按住冰球往后拉，虚线预演反弹，绿色预估能过门</p>
+      <p class="game-status">向后拉球 · 橙环内回击加速 20% · 绿线可过门</p>
     </section>
   );
 }
-function drawTable(g: CanvasRenderingContext2D) {
-  g.fillStyle = "#7A4A2A";
+function drawTable(
+  g: CanvasRenderingContext2D,
+  gap: ReturnType<typeof sim.rink>,
+) {
+  const paint = g.createLinearGradient(0, 0, 0, H);
+  paint.addColorStop(0, "#acdfee");
+  paint.addColorStop(0.5, "#f4fcff");
+  paint.addColorStop(1, "#b6e9f3");
+  g.fillStyle = paint;
   g.fillRect(0, 0, W, H);
-  const wood = g.createLinearGradient(0, 0, W, 0);
-  wood.addColorStop(0, "#E9C48E");
-  wood.addColorStop(0.5, "#F4D7A6");
-  wood.addColorStop(1, "#E3BA82");
-  g.fillStyle = wood;
-  g.fillRect(6, 6, W - 12, H - 12);
-  g.strokeStyle = "rgba(160,110,60,.18)";
-  g.lineWidth = 1.5;
-  for (let x = 24; x < W; x += 36) {
+  g.save();
+  for (let i = 0; i < 100; i++) {
+    const x = (i * 43) % W,
+      y = (i * i * 43) % H;
+    g.strokeStyle = "#ffffff9f";
+    g.lineWidth = 1;
     g.beginPath();
-    g.moveTo(x, 6);
-    g.bezierCurveTo(x + 8, H * 0.3, x - 8, H * 0.7, x + 4, H - 6);
+    g.moveTo(x, y);
+    g.lineTo(x + 10 + (i % 29), y - 13);
     g.stroke();
   }
-  // Baselines and the little hearts each player defends.
-  g.strokeStyle = "rgba(122,74,42,.35)";
-  g.setLineDash([6, 8]);
-  g.lineWidth = 2;
-  for (const y of [sim.MID + R + sim.WALL + 4, sim.MID - R - sim.WALL - 4]) {
+  for (let end = 0; end < 2; end++) {
+    g.save();
+    if (end) {
+      g.translate(W, H);
+      g.rotate(Math.PI);
+    }
+    g.lineWidth = 4;
+    g.strokeStyle = end ? "#e7606480" : "#2776ac80";
+    for (let x of [79, W - 79]) {
+      g.beginPath();
+      g.arc(x, 155, 54, 0, Math.PI * 2);
+      g.stroke();
+      g.beginPath();
+      g.arc(x, 155, 6, 0, Math.PI * 2);
+      g.stroke();
+      for (const a of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(x + a * 23, 143);
+        g.lineTo(x + a * 12, 143);
+        g.lineTo(x + a * 12, 167);
+        g.lineTo(x + a * 23, 167);
+        g.stroke();
+      }
+    }
     g.beginPath();
-    g.moveTo(12, y);
-    g.lineTo(W - 12, y);
+    g.moveTo(0, 217);
+    g.lineTo(W, 217);
+    g.stroke();
+    g.beginPath();
+    g.arc(180, 7, 50, 0, Math.PI);
+    g.stroke();
+    g.restore();
+  }
+  g.strokeStyle = "#16649370";
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(W / 2, H / 2, 72, 0, Math.PI * 2);
+  g.stroke();
+  g.strokeStyle = "#286782";
+  g.setLineDash([5, 7]);
+  g.lineWidth = 1.6;
+  for (const y of [296, 344]) {
+    g.beginPath();
+    g.moveTo(8, y);
+    g.lineTo(W - 8, y);
     g.stroke();
   }
   g.setLineDash([]);
-  heart(
-    g,
-    W / 2,
-    H * 0.78,
-    22,
-    "rgba(255,120,150,.18)",
-    "rgba(0,0,0,0)",
-    false,
-  );
-  heart(
-    g,
-    W / 2,
-    H * 0.22,
-    22,
-    "rgba(255,120,150,.18)",
-    "rgba(0,0,0,0)",
-    false,
-  );
-  // Middle wall with its gap, drawn with a little height for the 2.5D look.
-  const y0 = sim.MID - sim.WALL,
-    h = sim.WALL * 2;
   for (const [x0, x1] of [
-    [0, sim.GAP_LEFT],
-    [sim.GAP_RIGHT, W],
+    [0, gap.left],
+    [gap.right, W],
   ]) {
-    g.fillStyle = "#8B5A33";
+    g.fillStyle = "#2c6985";
+    g.strokeStyle = "#112e52";
+    g.lineWidth = 2;
     g.beginPath();
-    g.roundRect(x0, y0 + 4, x1 - x0, h, 4);
-    g.fill();
-    g.fillStyle = "#B97A43";
-    g.strokeStyle = INK;
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.roundRect(x0, y0 - 2, x1 - x0, h, 4);
+    g.roundRect(x0, sim.MID - sim.WALL, x1 - x0, sim.WALL * 2, 4);
     g.fill();
     g.stroke();
+    g.strokeStyle = "#a9f4ff";
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x0 + 6, 317);
+    g.lineTo(x1 - 6, 317);
+    g.stroke();
   }
-  g.strokeStyle = "#5C3A1E";
+  for (let x of [gap.left, gap.right]) {
+    g.fillStyle = ["#0cbd8e", "#fda634", "#d94668"][gap.stage];
+    g.beginPath();
+    g.arc(x, 320, 6, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.strokeStyle = "#103854";
   g.lineWidth = 8;
   g.strokeRect(4, 4, W - 8, H - 8);
-  g.strokeStyle = INK;
-  g.lineWidth = 3;
-  g.strokeRect(1.5, 1.5, W - 3, H - 3);
+  g.restore();
 }
 function drawPuck(
   g: CanvasRenderingContext2D,
@@ -320,6 +386,11 @@ function drawPuck(
   g.beginPath();
   g.arc(x, y, R, 0, Math.PI * 2);
   g.fill();
+  g.stroke();
+  g.strokeStyle = "#e2fcff";
+  g.lineWidth = 1.4;
+  g.beginPath();
+  g.arc(x, y, R - 3, 0, Math.PI * 2);
   g.stroke();
   g.fillStyle = tint;
   g.beginPath();

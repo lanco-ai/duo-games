@@ -1,0 +1,59 @@
+.slots-stage .slot-machine {
+  background: radial-gradient(ellipse at top, #734278, #361c47 80%);
+  border: 3px solid #632949;
+  box-shadow:
+    inset 0 0 0 3px #f6b759,
+    0 5px 0 #4f2b4c;
+  padding: 15px 10px 12px;
+  border-radius: 38px 38px 18px 18px;
+}
+.slots-stage .slot-title {
+  font-size: 18px;
+  color: #ffe49d;
+}
+.slot-symbol svg {
+  width: 1.28em;
+  height: 1.28em;
+  display: block;
+}
+.wish-picker,
+.wish-note {
+  color: #ffe9ac;
+  font-size: 13px;
+  margin: 9px 0 0;
+}
+.wish-picker > div {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  margin: 6px 0 0;
+}
+.wish-picker button {
+  padding: 2px;
+  min-width: 0;
+  background: #faf1df;
+  border: 1px solid #50284a;
+  min-height: 43px;
+  border-radius: 9px;
+}
+.wish-picker button[aria-pressed="true"],
+.slots-stage .ct-reel .wished {
+  background: #ffda70;
+  box-shadow: 0 0 11px #ffce79;
+  outline: 2px solid #fff9d6;
+  z-index: 1;
+}
+.slots-stage .ct-reel .wished.here {
+  background: #7cffe1;
+  outline-color: #7cffe1;
+}
+.slots-stage .ct-reel svg {
+  width: 100%;
+  max-height: 32px;
+}
+.slots-stage .slot-lever {
+  background: linear-gradient(#f65770, #c82d50);
+  border-radius: 24px;
+}
+.slots-stage .slot-reactions button {
+  min-width: 0;
+}

@@ -1,4 +1,6 @@
 import "./duet-aids.css";
+import "./wish.css";
+import { Gem } from "./Gem";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Seat } from "../../../shared/protocol";
 import {
@@ -10,7 +12,7 @@ import {
   STOP1,
   STOP2,
   AUTO_STOP,
-  SPEED,
+  pace,
 } from "../../../shared/games/love-slots/rules";
 import {
   useGame,
@@ -52,7 +54,10 @@ export default function Slots(p: GameProps) {
   useEffect(() => {
     if (bet > d.coins) setBet(Math.max(1, Math.min(3, d.coins)));
   }, [d.coins]);
-  const third = spinning ? stripAt(d.offset, elapsed) : d.reels[2];
+  const [lamp, choose] = useState(strip[0]),
+    stage = d.stage ?? 0;
+  const sequence = stage ? [strip[0], ...strip.slice(1).reverse()] : strip;
+  const third = spinning ? stripAt(d.offset, elapsed, stage) : d.reels[2];
   useEffect(() => {
     if (spinning && third !== lastSymbol.current && elapsed > STOP2) sfx.tick();
     lastSymbol.current = third;
@@ -89,7 +94,7 @@ export default function Slots(p: GameProps) {
   const turning = (i: number) =>
     spinning && (i === 2 || elapsed < (i ? STOP2 : STOP1));
   const neighbour = (step: number) =>
-    spinning ? stripAt(d.offset, elapsed + step * SPEED) : "";
+    spinning ? stripAt(d.offset, elapsed + step * pace(stage), stage) : "";
   const o = d.outcome,
     doer =
       o?.card.target === "puller"
@@ -122,7 +127,9 @@ export default function Slots(p: GameProps) {
             <i style={{ "--i": i }} />
           ))}
         </div>
-        <h2 class="slot-title">月老老虎机</h2>
+        <h2 class="slot-title">
+          {["初夜 · 顺转", "午夜 · 逆转", "破晓 · 极速逆转"][stage]}
+        </h2>
         <div class="slot-window">
           {[0, 1, 2].map((i) => (
             <div
@@ -136,7 +143,13 @@ export default function Slots(p: GameProps) {
               {i === 2 && spinning && (
                 <small class="slot-peek">{neighbour(1)}</small>
               )}
-              <span class="slot-symbol">{reel(i)}</span>
+              <span class="slot-symbol">
+                <Gem
+                  s={
+                    reel(i) === "❔" ? (i === 2 ? lamp : strip[i + 2]) : reel(i)
+                  }
+                />
+              </span>
               {i === 2 && spinning && (
                 <small class="slot-peek">{neighbour(-1)}</small>
               )}
@@ -146,14 +159,15 @@ export default function Slots(p: GameProps) {
         {spinning ? (
           <div class="ct-reel" aria-label="第三个转轮的顺序">
             <div>
-              {strip.map((s) => (
+              {sequence.map((s) => (
                 <span
                   class={
                     (s === third ? "here " : "") +
+                    (s === d.marked ? "wished " : "") +
                     (d.reels.slice(0, 2).includes(s) ? "target" : "")
                   }
                 >
-                  {s}
+                  <Gem s={s} />
                 </span>
               ))}
             </div>
@@ -169,14 +183,38 @@ export default function Slots(p: GameProps) {
                 ? "等前两轮停稳"
                 : elapsed >= AUTO_STOP
                   ? "正在停轮"
-                  : "描边格与前两轮相同 · 剩 " +
+                  : "瞄准「" +
+                    (symbolNames[d.marked] || "三连") +
+                    "」 · 剩 " +
                     Math.ceil((AUTO_STOP - elapsed) / 1000) +
                     " 秒"}
             </b>
           </div>
+        ) : d.phase === "bet" && controls(puller) ? (
+          <div class="wish-picker">
+            <b>
+              点亮心愿灯 · TA 停中{symbolNames[lamp]} +{stage + 2} 币
+            </b>
+            <div>
+              {sequence.map((t) => (
+                <button
+                  aria-label={symbolNames[t]}
+                  aria-pressed={t === lamp}
+                  onClick={() => choose(t)}
+                >
+                  <Gem s={t} />
+                </button>
+              ))}
+            </div>
+          </div>
         ) : (
-          <p class="slot-strip" aria-label="第三个转轮的顺序">
-            第三轮顺序：{strip.join(" → ")} → …
+          <p class="wish-note">
+            {d.phase === "task"
+              ? (d.bonus ? "命中！额外 +" + d.bonus + " 币" : "这次擦肩而过") +
+                " · 累计点亮 " +
+                d.hits +
+                " 盏"
+              : "等对方选灯，轮到你时按停"}
           </p>
         )}
         <div class="slot-floats" aria-hidden="true">
@@ -214,7 +252,7 @@ export default function Slots(p: GameProps) {
               disabled={p.disabled || bet > d.coins}
               onClick={() => {
                 sfx.lever();
-                void act("spin", { pull: d.pull, bet }, puller);
+                void act("spin", { pull: d.pull, bet, marked: lamp }, puller);
               }}
             >
               拉下拉杆 🎰
@@ -234,7 +272,7 @@ export default function Slots(p: GameProps) {
                 ? "看前两个转轮停在什么…"
                 : elapsed >= AUTO_STOP
                   ? "正在自动停轮…"
-                  : "看准时机！想帮 TA 凑三连，还是…故意的？"}
+                  : "跟着亮格，在心愿灯或三连图案上按停"}
             </p>
             <button
               class={
