@@ -167,7 +167,54 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
             : stTrack(n, Math.max(0, now() - d.since));
       const moving =
         ax === 0 ? { ...top, x: top.x + o } : { ...top, z: top.z + o };
-      box({ ...moving, by: d.turn }, n, SLAB, 0.96);
+      // Suspend the real load above its footprint. The dashed edges show the cut before release.
+      const lift = 50,
+        x = moving.x + moving.w / 2,
+        z = moving.z + moving.d / 2;
+      const [hookX, hookY] = P(x, z, n * SLAB + lift);
+      ctx.save();
+      ctx.strokeStyle = "#233147";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      for (const k of [-1, 1]) {
+        const a = x + (k * moving.w) / 2,
+          b = z - (k * moving.d) / 2;
+        ctx.beginPath();
+        ctx.moveTo(...P(a, b, n * SLAB + lift));
+        ctx.lineTo(...P(a, b, (n - 1) * SLAB));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.translate(0, -lift);
+      box({ ...moving, by: d.turn }, n);
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = "#3b2c32";
+      ctx.lineWidth = 2;
+      for (const k of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(
+          ...P(x + k * moving.w * 0.4, z - k * moving.d * 0.4, n * SLAB + lift),
+        );
+        ctx.lineTo(hookX, hookY - 42);
+        ctx.lineTo(hookX + k * 3, 42);
+        ctx.stroke();
+      }
+      ctx.fillStyle = d.beacon === "lit" ? "#76ffbb" : "#ffbe28";
+      ctx.fillRect(hookX - 12, hookY - 50, 24, 16);
+      ctx.strokeRect(hookX - 12, hookY - 50, 24, 16);
+      ctx.fillRect(0, 32, 320, 15);
+      ctx.strokeRect(-1, 32, 322, 15);
+      for (let i = 0; i < 320; i += 24) {
+        ctx.beginPath();
+        ctx.moveTo(i, 46);
+        ctx.lineTo(i + 12, 33);
+        ctx.lineTo(i + 24, 46);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#313745";
+      ctx.fillRect(hookX - 15, 34, 30, 16);
+      ctx.restore();
       ctx.save();
       ctx.fillStyle = "#0b253de6";
       ctx.beginPath();
@@ -193,12 +240,12 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
       ctx.stroke();
       ctx.restore();
     }
-    label(ctx, `${n - 1} 层`, 16, 24, 18, "left");
+    label(ctx, `${n - 1} 层`, 16, 17, 16, "left");
     label(
       ctx,
       n < 5 ? "晴港" : n < 9 ? "晚风 · 变速" : "星海 · 逆风",
       W - 15,
-      24,
+      17,
       15,
       "right",
     );
@@ -227,7 +274,7 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
           ))}
         </div>
         <span>
-          平台 {Math.round(slabs.at(-1)!.w)} × {Math.round(slabs.at(-1)!.d)}
+          接面 {Math.round(slabs.at(-1)!.w)} × {Math.round(slabs.at(-1)!.d)}
         </span>
       </div>
       {d.mine ? (
@@ -241,13 +288,19 @@ export default function Stack({ d, send, off, now }: ArenaProps) {
         </div>
       ) : (
         <div class="port-actions">
-          <button disabled={!canLight} onClick={light}>
-            {d.beacon === "ready"
-              ? "点亮航标"
-              : d.beacon === "lit"
-                ? "磁吸已生效"
-                : "错过了 · 等待轮换"}
-          </button>
+          {d.beacon === "miss" && d.cable ? (
+            <button disabled={off} onClick={() => send("brace", { level: n })}>
+              换安全绳 · 重试一次
+            </button>
+          ) : (
+            <button disabled={!canLight} onClick={light}>
+              {d.beacon === "ready"
+                ? "点亮航标"
+                : d.beacon === "lit"
+                  ? "磁吸已生效"
+                  : "错过了 · 等待轮换"}
+            </button>
+          )}
         </div>
       )}
     </div>

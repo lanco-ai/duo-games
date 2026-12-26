@@ -1,0 +1,106 @@
+.so-radio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 11px 14px;
+  background: #27213e;
+  color: #fff4c8;
+  text-align: center;
+  border: 3px solid #5f476c;
+  border-radius: 21px;
+  box-shadow:
+    0 3px #46274d,
+    inset 0 2px #fff3;
+  font-weight: 700;
+}
+.so-radio[data-band="2"] {
+  background: #233752;
+}
+.so-radio[data-band="3"] {
+  background: #532b43;
+}
+.so-station,
+.so-station span,
+.so-probe,
+.so-adjust {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.so-station span {
+  flex: 1;
+}
+.so-station i {
+  flex: 1;
+  height: 6px;
+  background: #8a7d95;
+  border-radius: 4px;
+}
+.so-station i[data-active="true"] {
+  background: #ffe58f;
+}
+.so-map {
+  background: #172846;
+  border: 2px solid #766392;
+  border-radius: 14px;
+  padding: 6px 12px 11px;
+}
+.so-map .so-station {
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.so-map .so-station b {
+  color: #78dfe2;
+  text-align: left;
+  flex: 1;
+}
+.so-map .so-station b:last-child {
+  color: #ffad95;
+  text-align: right;
+}
+.so-map strong {
+  font-weight: 800;
+  font-size: 34px;
+  color: #ffeeac;
+  line-height: 1.25;
+}
+.so-radio svg {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.so-radio svg[data-can="true"] {
+  touch-action: none;
+  cursor: ew-resize;
+}
+.so-radio small {
+  font-size: 12px;
+}
+.so-clues {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.so-adjust input {
+  min-width: 0;
+  flex: 1;
+  accent-color: #ffcf6e;
+}
+.mini-stage .so-radio button {
+  min-height: 42px;
+  min-width: 0;
+  border-radius: 10px;
+  border: 0;
+  font-weight: 700;
+  padding: 2px 3px;
+  background: #fff4d6;
+  color: #27223a;
+}
+.so-adjust button {
+  width: 44px;
+  font-size: 19px;
+}
+.so-probe button {
+  flex: 1;
+  font-size: 12px;
+}

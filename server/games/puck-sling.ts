@@ -16,6 +16,7 @@ export class PuckSling extends BaseEngine {
   fired: [number, number] = [0, 0];
   clearSince: [number, number] = [-1, -1];
   limit: number;
+  used = [-1, -1];
   epoch = 0;
   paused = false;
   pausedTick = 0;
@@ -43,6 +44,7 @@ export class PuckSling extends BaseEngine {
       base: this.base,
       shots: this.shots,
       fired: this.fired,
+      used: this.used,
     };
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
@@ -64,6 +66,12 @@ export class PuckSling extends BaseEngine {
     const at = sling.advance(this.base, this.shots, tick);
     if (!sling.grabbable(at.pucks[id], seat)) throw new Error("STALE");
     const shot: sling.Shot = { tick, seat, id, dx, dy };
+    if (p.power === true) {
+      const stage = sling.rink(tick).stage;
+      if (this.used[seat] >= stage) throw new Error("STALE");
+      this.used[seat] = stage;
+      shot.power = true;
+    }
     // Keep the list ordered by tick; a later shot may arrive before an earlier one.
     let i = this.shots.length;
     while (i > 0 && this.shots[i - 1].tick > tick) i--;

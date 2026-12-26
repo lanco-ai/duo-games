@@ -105,3 +105,29 @@
     width: min(100%, calc((100svh - 288px) * 0.818));
   }
 }
+
+.arcbeat-bid {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: #fff0ce;
+  font-size: 12px;
+}
+.arcbeat-bid button {
+  background: #ffe595;
+  color: #462344;
+  border: 1px solid #5a2767;
+  padding: 7px 12px;
+  min-height: 36px;
+  border-radius: 16px;
+}
+.arcbeat .arcbeat-pads .arcbeat-pad {
+  border-radius: 50px;
+  background: linear-gradient(135deg, #e9638c, #953687);
+  border: 2px solid white;
+  box-shadow: 0 5px #5e2860;
+}
+.arcbeat .arcbeat-pads .arcbeat-pad + .arcbeat-pad {
+  background: linear-gradient(145deg, #3279bf, #533393);
+}

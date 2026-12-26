@@ -35,6 +35,8 @@ import {
 } from "../art/paint";
 import "./play-assist.css";
 import "./knot.css";
+const cliff = new Image();
+cliff.src = new URL("./album/lago-di-braies.webp", import.meta.url).href;
 const SKIES = [
   ["#5ca9bf", "#f9dbbc", "#ffefc4"],
   ["#8C86FF", "#FFA6C9", "#FFD9A8"],
@@ -154,7 +156,25 @@ export default function RedThread(p: GameProps) {
         x = ((i * 97) % 280) - 40 + Math.sin(time / 5000 + i) * 12;
       cloud(ctx, x, y, 64 + (i % 3) * 24, cloudAlpha * (i % 2 ? 0.85 : 1));
     }
-    mountains(ctx, W, H, top, time, progress);
+    if (cliff.naturalWidth) {
+      const scale = Math.max(
+        W / cliff.naturalWidth,
+        (H * 1.25) / cliff.naturalHeight,
+      );
+      ctx.save();
+      ctx.globalAlpha = 0.94 - 0.52 * progress;
+      ctx.drawImage(
+        cliff,
+        (W - cliff.naturalWidth * scale) / 2,
+        (H - cliff.naturalHeight * scale) * (0.55 + 0.25 * Math.sin(top / 400)),
+        cliff.naturalWidth * scale,
+        cliff.naturalHeight * scale,
+      );
+      ctx.globalAlpha = 0.2;
+      ctx.fillStyle = "#1b3a57";
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    } else mountains(ctx, W, H, top, time, progress);
     ctx.save();
     ctx.translate(0, -top);
     const y0 = Math.floor(top / 16) - 1,
@@ -178,8 +198,10 @@ export default function RedThread(p: GameProps) {
             right: x < level.width - 1 && !solid(x + 1, y),
           });
         else if (t === "=") {
+          ctx.fillStyle = "#192433";
+          ctx.fillRect(px, py - 1.5, 16, 10);
           plank(ctx, px, py, 16, 6);
-          ctx.fillStyle = "#a6dd84";
+          ctx.fillStyle = state.guard ? "#6dffcf" : "#ffe997";
           ctx.fillRect(px, py - 0.4, 16, 1.4);
           if (
             sim.renderTile(raw, level, x - 1, y) !== "=" ||
@@ -678,7 +700,9 @@ export default function RedThread(p: GameProps) {
         : self.grabbing
           ? "抓稳了，TA 可以跳"
           : peer.grabbing
-            ? "TA 已抓稳，你先跳"
+            ? stats.guard
+              ? "TA 抓稳了 · 蓄力跳"
+              : "TA 已抓稳，你先跳"
             : length > 0.88
               ? "线快绷紧，靠近 TA"
               : "一起向上";
@@ -739,7 +763,9 @@ export default function RedThread(p: GameProps) {
           </div>
         </div>
       </div>
-      <p class="keyboard-help">护绳挡一次掉落 · A D 移动 · 空格跳 · Shift 抓</p>
+      <p class="keyboard-help">
+        结绳后 TA 抓稳，你起跳增力 12% · A/D 移动，空格跳，Shift 抓
+      </p>
       {d.level === "endless" && (
         <button
           class="secondary"

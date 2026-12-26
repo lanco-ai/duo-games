@@ -71,3 +71,47 @@
   border: 2px solid #2d5464;
   box-shadow: 0 4px #183b51;
 }
+
+.eyes-stage[data-forest] {
+  --mist: #56487e;
+  --mist-deep: #1a274a;
+}
+.eyes-stage[data-forest="1"] {
+  --mist: #89617a;
+  --mist-deep: #452943;
+}
+.eyes-stage[data-forest="2"] {
+  --mist: #318580;
+  --mist-deep: #183959;
+}
+.eyes-stage .maze-board .maze-cells {
+  background: radial-gradient(
+    ellipse at 35% 12%,
+    var(--mist),
+    var(--mist-deep) 90%
+  );
+}
+.eyes-stage[data-forest] .maze-board .maze-cell.fog {
+  background: transparent;
+  border: 1px solid #c9c0fa15;
+}
+.eyes-stage .maze-board .maze-cell.wall {
+  background: #174344;
+  box-shadow: none;
+  border-radius: 0;
+}
+.maze-cell .fog-pine {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  pointer-events: none;
+}
+.eyes-stage .maze-board .maze-cell.floor {
+  background: #f9d990;
+  box-shadow: inset 0 0 0 1px #e6b263;
+}
+.eyes-stage .dpad .move {
+  background: linear-gradient(#ffc970, #f8a454);
+  color: #35233e;
+  font-size: 29px;
+}

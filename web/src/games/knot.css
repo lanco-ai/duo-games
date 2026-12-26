@@ -60,3 +60,29 @@
     min-height: 270px;
   }
 }
+
+.knotted .action-controls .pad:first-child {
+  border-radius: 40px;
+  background: #19213ecf;
+  gap: 1px;
+  padding: 5px;
+}
+.knotted .pad-button.move {
+  border: none;
+  background: #454878;
+  box-shadow: none;
+  border-radius: 40px 12px 12px 40px;
+}
+.knotted .pad-button.move:last-child {
+  border-radius: 12px 40px 40px 12px;
+}
+.knotted .pad-button.grab {
+  border-radius: 50%;
+  background: #196565;
+  box-shadow: 0 4px #103739;
+  translate: 0 -12px;
+}
+.knotted .pad-button.jump {
+  background: #cf4d3f;
+  box-shadow: 0 4px #882428;
+}

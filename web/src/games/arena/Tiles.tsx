@@ -25,6 +25,7 @@ export default function Tiles({ d, send, off }: ArenaProps) {
     z: number;
   }[] = d.tiles;
   const matches = (k: number) => d.tray.filter((v: number) => v === k).length;
+  const rival: number[] = [...new Set<number>(d.rival)];
   const options = [...new Set(tiles.filter((t) => t.hook).map((t) => t.k))];
   return (
     <div class="arena arena-tiles farm" data-harvest={d.stage}>
@@ -38,6 +39,23 @@ export default function Tiles({ d, send, off }: ArenaProps) {
         <span>
           我 {d.orders[0]} ∶ {d.orders[1]} TA
         </span>
+      </div>
+      <div class="farm-rival">
+        <strong>TA 的篮子</strong>
+        {!rival.length && <span>等 TA 拿牌</span>}
+        {rival.map((k) => {
+          const i = tiles.findIndex((t) => t.k === k && !t.gone);
+          return (
+            <button
+              aria-label={"借图取" + d.kinds[k]}
+              disabled={busy || off || hook || !d.copy || i < 0}
+              onClick={() => go("copy", { i })}
+            >
+              <FarmGem kind={k} />
+            </button>
+          );
+        })}
+        <small>{d.copy ? "点图借取 ×1" : "已借取"}</small>
       </div>
       <div class="tile-pile">
         {tiles.map((t, i) =>
@@ -64,6 +82,7 @@ export default function Tiles({ d, send, off }: ArenaProps) {
               onClick={() => void go("pick", { i })}
             >
               <FarmGem kind={t.k} />
+              {t.free && matches(t.k) > 0 && <b>{matches(t.k)}/3</b>}
             </button>
           ),
         )}

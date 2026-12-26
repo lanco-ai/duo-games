@@ -43,6 +43,8 @@ export type TripTable =
     }
   | {
       kind: "meld";
+      pearls:number;
+      reefs:number[];
       history: [number, number][];
       mine: number | null;
       low: number;
@@ -547,6 +549,7 @@ export const mazeduo: MiniDef<MZS> = {
 
 // ---------- 数字靠拢 ----------
 interface ML extends MiniState {
+  pearls:number;
   guide:number;
   blind:number;
   used:[boolean,boolean];
@@ -569,6 +572,13 @@ function mlZone(s: ML) {
   const parity = s.round < 2 || low === high ? -1 : s.round % 2;
   return { low, high, parity };
 }
+// Choose only reachable numbers. A shared landing earns its pearl once.
+function mlReefs(s: ML) {
+  const { low, high, parity } = mlZone(s);
+  const nums = Array.from({ length: high - low + 1 }, (_, i) => low + i)
+    .filter((n) => parity < 0 || n % 2 === parity);
+  return [...new Set([.22, .78].map((x) => nums[Math.round(x * (nums.length - 1))]))];
+}
 export const meld: MiniDef<ML> = {
   id: "m-meld",
   init: (seed) => ({
@@ -576,7 +586,7 @@ export const meld: MiniDef<ML> = {
     round: 0,
     picks: [null, null],
     history: [],
-    guide:0,blind:0,used:[false,false],
+    pearls:0,guide:0,blind:0,used:[false,false],
     met: false,
   }),
   view(s, seat) {
@@ -585,6 +595,7 @@ export const meld: MiniDef<ML> = {
     return {
       social: {
         kind: "meld",
+        reefs:mlReefs(s), pearls:s.pearls,
         mayGuide:s.round%2===seat&&!s.used[seat]&&s.round<9,guide:s.guide,
         ...mlZone(s),
         history: s.history,
@@ -640,6 +651,7 @@ export const meld: MiniDef<ML> = {
     }
     s.picks[seat] = n;
     if (s.picks[0] === null || s.picks[1] === null) return;
+    s.pearls += mlReefs(s).filter((x) => s.picks.includes(x)).length;
     s.history.push([s.picks[0], s.picks[1]]);
     s.guide=s.blind;
     if(s.guide)s.used[s.round%2]=true;
@@ -653,7 +665,7 @@ export const meld: MiniDef<ML> = {
       ? together(
           "数字靠拢",
           s.met ? `第 ${s.round} 次就撞上了` : "下次再试试",
-          [s.history.map(([a, b]) => `${a}/${b}`).join(" → ")],
+          [`沿途收集 ${s.pearls} 颗珍珠${s.met && s.pearls >= 3 ? " · 满载归航" : ""}`,s.history.map(([a, b]) => `${a}/${b}`).join(" → ")],
           {
             met: s.met ? 1 : 0,
             rounds: s.round,
@@ -672,6 +684,7 @@ export const meld: MiniDef<ML> = {
 
 // ---------- 合作数织 ----------
 interface NGS extends MiniState {
+ focus:[number,number];reveal:number;
   erased:number;pic:boolean[];fill:boolean[];ink:number[];moves:number;round:number;pattern:number;
 }
 const motifs=[
@@ -680,6 +693,7 @@ const motifs=[
  [["1000001","1100011","1110111","0111110","0011100","0111110","1101011"],["0010100","0111110","1111111","1011101","1011101","0111110","0001000"]]
 ];
 function weave(s:NGS){
+ s.focus=[-1,-1];s.reveal=-1;
  s.pattern=Math.floor(rand(s)*2);
  s.pic=motifs[s.round][s.pattern].join("").split("").map(c=>c==="1");
  s.fill=s.pic.map(()=>false);s.ink=s.pic.map(()=>0)
@@ -693,15 +707,23 @@ function clue(s:NGS,line:number){
 const ngDone=(s:NGS)=>s.round===motifs.length;
 export const nonogram:MiniDef<NGS>={
  id:"m-nonogram",
- init(seed){const s:NGS={r:seed,moves:0,round:0,pattern:0,erased:0,pic:[],fill:[],ink:[]};weave(s);return s},
+ init(seed){const s:NGS={focus:[-1,-1],reveal:-1,r:seed,moves:0,round:0,pattern:0,erased:0,pic:[],fill:[],ink:[]};weave(s);return s},
  view(s,seat){
  if(ngDone(s))return {status:"三幅挂毯完成",turn:null,blocks:[]};
  const n=s.round+5, clues=Array.from({length:n*2},(_,i)=>clue(s,i));
- return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[{b:"grid",cols:n+1,cmd:"fill",cells:Array.from({length:(n+1)**2},(_,i)=>i<=n||i%(n+1)===0?{}:{on:1 as const})}],weave:{round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
+ return {turn:null,status:"按连续格数织图，数字间至少留一格",blocks:[{b:"grid",cols:n+1,cmd:"fill",cells:Array.from({length:(n+1)**2},(_,i)=>i<=n||i%(n+1)===0?{}:{on:1 as const})}],weave:{focus:s.focus,reveal:s.reveal<0?-1:s.reveal*2+Number(s.pic[s.reveal]),round:s.round,ink:s.ink,clues:clues.map(({target,fit})=>({target,fit})),axis:seat===s.round%2?0:1}};
  },
  act(s,seat,cmd,p){
  if(ngDone(s)||p?.r!==undefined&&p.r!==s.round)bad();
  const n=5+s.round;
+ if(cmd==="focus"){
+   if(s.reveal>=0)bad();
+   const axis=seat===s.round%2?0:1;
+   const index=idx(p?.i,n);
+   s.focus[axis]=index;
+   if(s.focus.every(x=>x>=0))s.reveal=s.focus[1]*n+s.focus[0];
+   return;
+ }
  if(cmd==="seal"){
  const line=idx(p.i,2*n),c=clue(s,line);
  if(!c.fit||Number(line>=n)!==Number(seat!==s.round%2))bad();
@@ -754,6 +776,7 @@ function answer(w: number[]) {
   }
 }
 interface BM extends MiniState {
+  sample?:string;
   advise:number;
   wires: number[];
   cut: number[];
@@ -765,6 +788,7 @@ const BM_N = 3,
   BM_STRIKES = 3;
 const bmOver = (s: BM) => s.module >= BM_N || s.strikes >= BM_STRIKES;
 function bmDeal(s: BM) {
+  s.sample=undefined;
   s.advise=-1; const len = [3,4,5+Math.floor(rand(s)*2)][s.module];
   s.wires = Array.from({ length: len }, () => Math.floor(rand(s) * WIRES.length));
   s.cut = [];
@@ -785,7 +809,7 @@ export const bomb: MiniDef<BM> = {
         b: "grid",
         cols: 1,
         cmd: "cut",
-        title: `第 ${s.module + 1}/${BM_N} 个炸弹，${s.wires.length} 根线（从上往下数）`,
+        title: `第 ${s.module + 1}/${BM_N} 个炸弹，${s.wires.length} 根线（从左往右数）`,
         cells: s.wires.map((c, i): Cell => ({
           t: `${i + 1}. ${WIRES[c][0]}线${s.cut.includes(i) ? " ✂️" : ""}`,
           bg: WIRES[c][1],
@@ -794,7 +818,7 @@ export const bomb: MiniDef<BM> = {
       });
     if (!over && !defuser)blocks.push({b:"grid",cols:6,cmd:"advise",cells:Array.from({length:6},()=>({on:1 as const}))});
     if (!over && !defuser)
-      for (const n of [3, 4, 5, 6]) blocks.push({ b: "log", title: `${n} 根线（从上往下，按顺序看，第一条符合的就照做）`, lines: BOOK[n] });
+      for (const n of [3, 4, 5, 6]) blocks.push({ b: "log", title: `${n} 根线（从左往右，按顺序看，第一条符合的就照做）`, lines: BOOK[n] });
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
       status: over
@@ -805,13 +829,20 @@ export const bomb: MiniDef<BM> = {
           ? "你看得到线，但不知道该剪哪根。把线的颜色告诉 TA"
           : "你手里有拆弹手册，但看不到炸弹。问清楚有几根线、什么颜色",
       turn: null,
-      panel:{defuser,module:s.module,advise:s.advise,strikes:s.strikes},
+      panel:{sample:s.sample,defuser,module:s.module,advise:s.advise,strikes:s.strikes},
       scoreLabel: `拆掉 ${s.module} 个 · 剪错 ${s.strikes} / ${BM_STRIKES} 次`,
       blocks,
     };
   },
   act(s, seat, cmd, p) {
     if(bmOver(s)||p?.module!==undefined&&p.module!==s.module)bad();
+    if(cmd==="sample"){
+      if(seat!==s.module%2 || s.sample)bad();
+      const i=idx(p?.i,s.wires.length);
+      if(s.cut.includes(i))bad();
+      s.sample="第 "+(i+1)+" 根 · "+WIRES[s.wires[i]][0]+"色";
+      return;
+    }
     if(cmd==="advise"){
      if(seat===s.module%2)bad("NOT_YOUR_TURN");
      s.advise=idx(p?.i,6);

@@ -335,7 +335,9 @@ function updatePlayer(s: Int32Array, l: Level, seat: number, input: number) {
       s[at(seat, P.VY)] = -Math.trunc((dy * Q) / d);
     } else s[at(seat, P.VY)] = Math.min(MAX_FALL, s[at(seat, P.VY)] + GRAVITY);
     if (s[at(seat, P.BUFFER)] && s[at(seat, P.COYOTE)]) {
-      s[at(seat, P.VY)] = JUMP;
+      // A tied rope provides lift only while the partner remains anchored.
+      s[at(seat, P.VY)] =
+        anchor && s[STATE.GUARD] ? Math.trunc((JUMP * 112) / 100) : JUMP;
       s[at(seat, P.COYOTE)] = 0;
       s[at(seat, P.BUFFER)] = 0;
       s[at(seat, P.FLAGS)] &= ~GROUNDED;

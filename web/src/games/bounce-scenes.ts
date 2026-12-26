@@ -2,7 +2,7 @@
 // park to a sunset beach, a windy rooftop with fireworks and the aurora.
 import { INK, cloud, hills, stars, star, heart } from "../art/paint";
 export const bounceStages = [
-  { from: 0, name: "午后公园", tip: "轻轻颠，慢慢来" },
+  { from: 0, name: "云端乐园", tip: "轻轻颠，慢慢来" },
   { from: 10, name: "黄昏海边", tip: "太阳落山了，别让爱心掉进海里" },
   { from: 30, name: "起风的天台", tip: "起风了！爱心会被吹偏" },
   { from: 50, name: "极光之夜", tip: "你们已经是传说了" },
@@ -38,52 +38,56 @@ function tree(g: G, x: number, y: number, s: number) {
   }
 }
 function park(g: G, W: number, time: number) {
-  g.fillStyle = gradient(g, 640, ["#56B6FF", "#9FD9FF", "#DDF4FF"]);
+  g.fillStyle = gradient(g, 640, ["#6752a1", "#fa9f9c", "#ffe2a6"]);
   g.fillRect(0, 0, W, 640);
-  g.fillStyle = "#FFE680";
-  g.beginPath();
-  g.arc(300, 80, 30, 0, Math.PI * 2);
-  g.fill();
-  for (let i = 0; i < 4; i++)
-    cloud(
-      g,
-      ((i * 131 + time * 0.006) % (W + 160)) - 100,
-      50 + i * 90,
-      90,
-      0.95,
-    );
-  // Hand-painted balloon with a suspended wicker basket above the valley.
+  for (let i = 0; i < 35; i++) {
+    g.fillStyle = "#ffeaba";
+    g.beginPath();
+    g.arc((i * 73) % W, 20 + ((i * i * 89) % 280), 1 + (i % 2), 0, Math.PI * 2);
+    g.fill();
+  }
+  for (let i = 0; i < 7; i++)
+    cloud(g, ((i * 164 + time * 0.005) % 500) - 80, i * 64 + 45, 112, 0.32);
   g.save();
-  g.translate(79 + Math.sin(time / 4200) * 25, 193 + Math.sin(time / 1500) * 9);
-  g.strokeStyle = "#814457";
-  g.lineWidth = 2;
-  g.fillStyle = "#fe7272";
+  g.translate(196, 302);
+  g.lineWidth = 14;
+  g.strokeStyle = "#6a5083";
   g.beginPath();
-  g.moveTo(-11, 43);
-  g.bezierCurveTo(-91, -19, -18, -75, 27, -39);
-  g.bezierCurveTo(61, -9, 37, 19, 12, 43);
-  g.closePath();
+  g.moveTo(-89, 206);
+  g.lineTo(0, 0);
+  g.lineTo(89, 206);
+  g.stroke();
+  g.lineWidth = 3;
+  g.strokeStyle = "#ffd69a";
+  for (const r of [110, 128]) {
+    g.beginPath();
+    g.arc(0, 0, r, 0, 2 * Math.PI);
+    g.stroke();
+  }
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6 + time * 0.00012,
+      x = Math.cos(a) * 128,
+      y = Math.sin(a) * 128;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(x, y);
+    g.stroke();
+    g.fillStyle = ["#ad485c", "#5574a6", "#446971"][i % 3];
+    g.beginPath();
+    g.roundRect(x - 15, y - 4, 30, 29, 9);
+    g.fill();
+    g.fillStyle = "#ffefb7";
+    g.fillRect(x - 10, y + 2, 20, 11);
+  }
+  g.fillStyle = "#ffe18d";
+  g.beginPath();
+  g.arc(0, 0, 25, 0, 2 * Math.PI);
   g.fill();
-  g.stroke();
-  g.fillStyle = "#fff0aa";
-  g.beginPath();
-  g.moveTo(-6, 42);
-  g.bezierCurveTo(-51, -33, 1, -85, 17, -24);
-  g.bezierCurveTo(24, 0, 16, 18, 6, 42);
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(-11, 43);
-  g.lineTo(-7, 60);
-  g.lineTo(7, 60);
-  g.lineTo(12, 43);
-  g.stroke();
-  g.fillStyle = "#da8840";
-  g.fillRect(-11, 56, 22, 12);
-  g.strokeRect(-11, 56, 22, 12);
-  heart(g, 4, -6, 11, "#ff6476", INK);
   g.restore();
-  hills(g, W, 500, 70);
+  for (let i = 0; i < 13; i++) {
+    g.fillStyle = i % 2 ? "#e4bad3" : "#ab789a";
+    g.fillRect(i * 31, 432 + ((i * 29) % 58), 32, 213);
+  }
   for (let i = 0; i < 6; i++)
     tree(g, 29 + i * 59, 485 + Math.sin(i) * 19, 0.64);
   tree(g, 40, 560, 1.1);

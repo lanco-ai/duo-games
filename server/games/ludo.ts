@@ -5,7 +5,7 @@ import { ludoContent } from "../../shared/content/ludo";
 import {
   ludoBoard,
   ludoZones,
-  relayPaths,
+  tradeSteps,
 } from "../../shared/games/couple-ludo/board";
 import type { Seat } from "../../shared/protocol";
 import type { GameOptions, EngineContext } from "../../shared/games/types";
@@ -89,9 +89,15 @@ export class CoupleLudo extends BaseEngine {
       if (seat === this.turn) throw Error("NOT_YOUR_TURN");
       if (!this.canRelay()) throw Error("INVALID");
       const index = integer(p?.index, 0, 1);
-      const route = relayPaths(this.positions, this.dice, this.bank, this.turn)[
-        index
-      ];
+      const route = tradeSteps(
+        this.positions,
+        this.dice,
+        this.bank,
+        this.turn,
+        index,
+        p?.shift === undefined ? 0 : p.shift,
+      );
+      if (!route) throw Error("INVALID");
       this.stamps[this.turn].push(ludoBoard[this.positions[this.turn]].zone);
       this.positions[this.turn] = route.lead;
       this.positions[seat] = route.companion;

@@ -678,3 +678,64 @@
 .lr-town .ludo-legend {
   margin-block: 2px;
 }
+.lr-town .ludo-road-edge {
+  stroke: #533d3c;
+  stroke-width: 15px;
+}
+.lr-town .ludo-road {
+  stroke: #eeb674;
+  stroke-width: 11px;
+}
+.lr-town .ludo-token {
+  pointer-events: none;
+}
+.lr-town .lr-point {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.lr-town .lr-point:focus-visible .tile-shape {
+  stroke: #ab1435;
+  stroke-width: 4px;
+}
+.lr-town .ludo-zone .zone-label {
+  fill: #42302a;
+  stroke: #ffefcc;
+  stroke-width: 3px;
+  paint-order: stroke;
+  font-size: 11.5px;
+}
+.lr-town .lr-trade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.lr-town .lr-trade b {
+  font-size: 13px;
+  white-space: nowrap;
+  color: #83442f;
+}
+.lr-town .lr-trade button {
+  border-radius: 10px;
+  background: #f9de9d;
+  color: #673b24;
+  border: 1px solid #9e5734;
+  padding: 5px 7px;
+  font-size: 13px;
+  min-height: 36px;
+  flex: 1;
+}
+.lr-town .lr-trade button:disabled {
+  opacity: 0.52;
+}
+.lr-town[data-phase="relay"] .ludo-board-wrap {
+  width: min(100%, clamp(234px, calc((100dvh - 487px) * 0.808), 321px));
+}
+.lr-town .ludo-board-wrap:has(.ludo-tile.partner-target) {
+  border-color: #2f595c;
+}
+.lr-town .ludo-tile .tile-shape {
+  stroke: #6d3d35;
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px #5b3639);
+}

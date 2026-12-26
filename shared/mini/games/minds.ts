@@ -33,6 +33,8 @@ const lead = (score: [number, number]) =>
 export type MindTable =
   | {
       kind: "rps";
+      smash: boolean;
+      smashing: boolean;
       shield: boolean[];
       hands: number[][];
       flips: boolean[];
@@ -41,6 +43,7 @@ export type MindTable =
     }
   | {
       kind: "flowers";
+      graft: boolean;
       prize: number;
       pot: number;
       next?: number;
@@ -72,6 +75,8 @@ export type MindTable =
     }
   | {
       kind: "morra";
+      extra: number | null;
+      spare: boolean;
       fingers: number | null;
       total: number | null;
       rule: number;
@@ -79,6 +84,8 @@ export type MindTable =
     }
   | {
       kind: "candy";
+      order: number[];
+      delivered: number;
       streak: number;
       both: number;
       jar: number;
@@ -87,6 +94,9 @@ export type MindTable =
     }
   | {
       kind: "samewave";
+      canCue: boolean;
+      cue: number[];
+      hint: number[];
       hits: number;
       streak: number;
       best: number;
@@ -97,6 +107,8 @@ export type MindTable =
     }
   | {
       kind: "pig";
+      bet: number | null;
+      tickets: boolean[];
       pot: number;
       rolls: number[];
       safe: boolean;
@@ -110,6 +122,8 @@ export type MindTable =
 // ---------- 心动猜拳 ----------
 const HANDS = ["石头", "剪刀", "布"];
 interface RPS extends MiniState {
+  smash: boolean[];
+  smashing: boolean[];
   round: number;
   picks: (number | null)[];
   score: [number, number];
@@ -124,6 +138,8 @@ export const rps: MiniDef<RPS> = {
   id: "m-rps",
   init: (seed) => ({
     r: seed,
+    smash: [true, true],
+    smashing: [false, false],
     round: 0,
     picks: [null, null],
     score: [0, 0],
@@ -138,6 +154,8 @@ export const rps: MiniDef<RPS> = {
     return {
       social: {
         kind: "rps",
+        smash: s.smash[seat],
+        smashing: s.smashing[seat],
         shield: s.shield,
         hands: s.hands.slice(-6),
         flips: s.flips,
@@ -179,7 +197,10 @@ export const rps: MiniDef<RPS> = {
       bad();
     const flip = p?.flip === true;
     if (flip && !s.flips[seat]) bad();
+    const crush = p?.smash === true;
+    if (crush && (!s.smash[seat] || flip)) bad();
     s.picks[seat] = idx(p?.v, 3);
+    s.smashing[seat] = crush;
     s.flip[seat] = flip;
     if (s.picks.some((x) => x === null)) return;
     const [a, b] = s.picks as number[];
@@ -192,10 +213,21 @@ export const rps: MiniDef<RPS> = {
       HANDS[b] +
       (s.flip[1] ? "↻" : "") +
       (reverse ? " · 反克 " : " · 正克 ");
+    if (s.smashing.some(Boolean)) {
+      line +=
+        "破盾拳 " +
+        s.smashing
+          .map((b, i) => (b ? "玩家 " + (i + 1) : ""))
+          .filter(Boolean)
+          .join("、") +
+        " · ";
+      s.smash = s.smash.map((b, i) => b && !s.smashing[i]);
+    }
     if (a === b) line += "平手";
     else {
       const w: Seat = beats(a, b) !== reverse ? 0 : 1;
       const loser = other(w);
+      if (s.smashing[loser] || s.smashing[w]) s.shield[loser] = false;
       if (s.shield[loser]) {
         s.shield[loser] = false;
         line += `玩家 ${loser + 1} 举起爱心盾，算平手`;
@@ -204,6 +236,7 @@ export const rps: MiniDef<RPS> = {
         line += `玩家 ${w + 1} 得分`;
       }
     }
+    s.smashing = [false, false];
     s.hands.push([a, b]);
     s.flip = [false, false];
     s.log.push(line);
@@ -229,6 +262,7 @@ function petal(season: number, prize: number, v: number, boost: boolean) {
   return boost ? Math.min(season === 2 ? 0 : Infinity, base + 2) : base;
 }
 interface GS extends MiniState {
+  graft: boolean[];
   power: boolean[];
   boost: boolean[];
   round: number;
@@ -245,6 +279,7 @@ export const flowers: MiniDef<GS> = {
   init(seed) {
     const s: GS = {
       r: seed,
+      graft: [true, true],
       round: 0,
       prizes: [],
       power: [true, true],
@@ -268,6 +303,8 @@ export const flowers: MiniDef<GS> = {
     return {
       social: {
         kind: "flowers",
+        graft:
+          s.graft[seat] && s.round > 0 && s.round < 9 && s.picks[seat] === null,
         prize: prize ?? 0,
         pot: s.pot,
         next: s.peek[seat] === s.round ? s.prizes[s.round + 1] : undefined,
@@ -315,6 +352,26 @@ export const flowers: MiniDef<GS> = {
     };
   },
   act(s, seat, cmd, p) {
+    if (cmd === "graft") {
+      const hand = s.hands[seat],
+        out = idx(p?.out, 10),
+        into = idx(p?.into, 10);
+      if (
+        !s.graft[seat] ||
+        !s.round ||
+        s.round >= 9 ||
+        s.picks[seat] !== null ||
+        !hand.includes(out) ||
+        !into ||
+        hand.includes(into)
+      )
+        bad();
+      hand[hand.indexOf(out)] = into;
+      hand.sort((a, b) => a - b);
+      s.graft[seat] = false;
+      s.log.push("玩家 " + (seat + 1) + " 用 " + out + " 换回 " + into);
+      return;
+    }
     if (cmd === "peek") {
       if (s.round >= 8 || s.peek[seat] >= 0 || s.picks[seat] !== null) bad();
       s.peek[seat] = s.round;
@@ -769,6 +826,8 @@ const fingerTotals = (rule: number, seat: Seat, v: number) =>
     ),
   ].sort((a, b) => a - b);
 interface MO extends MiniState {
+  spare: boolean[];
+  extra: (number | null)[];
   prev: number[];
   round: number;
   hand: (number | null)[];
@@ -780,6 +839,8 @@ export const morra: MiniDef<MO> = {
   id: "m-morra",
   init: (seed) => ({
     r: seed,
+    spare: [true, true],
+    extra: [null, null],
     round: 0,
     prev: [],
     hand: [null, null],
@@ -796,6 +857,8 @@ export const morra: MiniDef<MO> = {
     return {
       social: {
         kind: "morra",
+        spare: s.spare[seat],
+        extra: s.extra[seat],
         fingers: s.hand[seat],
         total: s.guess[seat],
         prev: s.prev,
@@ -861,12 +924,24 @@ export const morra: MiniDef<MO> = {
         !fingerTotals(fingerRule(s.round), seat, hand).includes(v)
       )
         bad();
+      if (p?.extra != null) {
+        const extra = idx(p.extra, 16);
+        if (
+          !s.spare[seat] ||
+          extra === v ||
+          !fingerTotals(fingerRule(s.round), seat, hand!).includes(extra)
+        )
+          bad();
+        s.extra[seat] = extra;
+      }
       s.guess[seat] = v;
     } else bad();
     if ([...s.hand, ...s.guess].some((x) => x === null)) return;
     const rule = fingerRule(s.round),
       total = countFingers(rule, s.hand[0]!, s.hand[1]!),
-      hit = s.guess.map((g) => g === total);
+      hit = s.guess.map((g, i) =>
+        g === total || s.extra[i] === total ? (s.extra[i] === null ? 2 : 1) : 0,
+      );
     s.prev = s.hand as number[];
     let line =
       ["和", "差", "左双倍", "右双倍"][rule] +
@@ -875,13 +950,17 @@ export const morra: MiniDef<MO> = {
       " → " +
       total +
       "，猜 " +
-      s.guess.join(" / ") +
+      s.guess
+        .map((g, i) => (s.extra[i] === null ? g : g + "或" + s.extra[i]))
+        .join(" / ") +
       " · ";
     if (hit[0] !== hit[1]) {
-      const w: Seat = hit[0] ? 0 : 1;
+      const w: Seat = hit[0] > hit[1] ? 0 : 1;
       s.score[w]++;
       line += `玩家 ${w + 1} 猜中`;
     } else line += hit[0] ? "都猜中了" : "都没猜中";
+    s.spare = s.spare.map((v, i) => v && s.extra[i] === null);
+    s.extra = [null, null];
     s.log.push(line);
     s.hand = [null, null];
     s.guess = [null, null];
@@ -995,15 +1074,39 @@ export const liar: MiniDef<LD> = {
 };
 
 // ---------- 糖果分享 ----------
-function confection(jar: number) {
+const orderOf = (s: TR) => {
+  const round = s.round;
+  const order =
+    round < 2
+      ? []
+      : ([
+          [1, 2],
+          [0, 1],
+          [1, 1],
+          [0, 2],
+          [0, 1],
+          [1, 2],
+          [1, 1],
+        ][round - 2] ?? []);
+  // When both have exhausted the pot supply, offer a feasible pair.
+  return order.includes(2) && !s.stock.some(Boolean) ? [0, 1] : order;
+};
+function confection(jar: number, order: number[]) {
   const gain = [
     [1, 5, 2],
     [0, 3 + jar, 3],
     [1, 2, 2],
   ];
-  return gain.map((line, i) => line.map((v, j) => [v, gain[j][i]]));
+  return gain.map((line, i) =>
+    line.map((v, j) => {
+      const bonus =
+        order[0] === Math.min(i, j) && order[1] === Math.max(i, j) ? 2 : 0;
+      return [v + bonus, gain[j][i] + bonus];
+    }),
+  );
 }
 interface TR extends MiniState {
+  delivered: number;
   jar: number;
   stock: number[];
   round: number;
@@ -1019,6 +1122,7 @@ export const candy: MiniDef<TR> = {
   init(seed) {
     const s: TR = {
       r: seed,
+      delivered: 0,
       round: 0,
       picks: [null, null],
       score: [0, 0],
@@ -1037,11 +1141,13 @@ export const candy: MiniDef<TR> = {
     return {
       social: {
         kind: "candy",
+        order: orderOf(s),
+        delivered: s.delivered,
         both: s.both,
         streak: s.streak,
         jar: s.jar,
         stock: s.stock,
-        gains: confection(s.jar),
+        gains: confection(s.jar, orderOf(s)),
       } satisfies MindTable,
       status: over
         ? "糖果分完了"
@@ -1096,7 +1202,10 @@ export const candy: MiniDef<TR> = {
     s.picks[seat] = pick;
     if (s.picks.some((x) => x === null)) return;
     const [a, b] = s.picks as number[],
-      gain = confection(s.jar)[a][b];
+      gain = confection(s.jar, orderOf(s))[a][b];
+    const order = orderOf(s);
+    const served = order[0] === Math.min(a, b) && order[1] === Math.max(a, b);
+    if (served) s.delivered++;
     const both = a === 1 && b === 1;
     const harvest = both ? s.jar : 0;
     if (both) {
@@ -1112,7 +1221,7 @@ export const candy: MiniDef<TR> = {
     s.score = [s.score[0] + gain[0], s.score[1] + gain[1]];
     const name = (x: number) => ["留着", "分享", "熬糖"][x];
     s.log.push(
-      `玩家 1 ${name(a)}、玩家 2 ${name(b)}：+${gain[0]} / +${gain[1]}${harvest ? "（含糖罐各 " + harvest + "）" : ""}`,
+      `玩家 1 ${name(a)}、玩家 2 ${name(b)}${served ? "（完成订单，各加二）" : ""}：+${gain[0]} / +${gain[1]}${harvest ? "（含糖罐各 " + harvest + "）" : ""}`,
     );
     s.picks = [null, null];
     s.round++;
@@ -1120,7 +1229,7 @@ export const candy: MiniDef<TR> = {
   end: (s) =>
     s.round >= s.rounds
       ? winner("糖果分享", lead(s.score), s.score, [
-          `两人一共 ${s.score[0] + s.score[1]} 颗糖，一起分享了 ${s.both} 次，罐中剩余 ${s.jar} 颗奖励`,
+          `两人一共 ${s.score[0] + s.score[1]} 颗糖，一起分享了 ${s.both} 次，交付 ${s.delivered} 单，罐中剩余 ${s.jar} 颗奖励`,
         ])
       : null,
   bot: (s, seat) =>
@@ -1177,6 +1286,8 @@ const SYNC: [string, string[]][] = [
 ];
 const frequency = (round: number) => (round < 3 ? 0 : round < 6 ? 1 : 2);
 interface SY extends MiniState {
+  used: boolean[];
+  cues: number[][];
   forecasts: (number | null)[];
   signal: number;
   track: number[];
@@ -1193,6 +1304,8 @@ export const samewave: MiniDef<SY> = {
   init(seed) {
     const s: SY = {
       r: seed,
+      used: [false, false],
+      cues: [[], []],
       round: 0,
       order: [],
       picks: [null, null],
@@ -1216,6 +1329,9 @@ export const samewave: MiniDef<SY> = {
     return {
       social: {
         kind: "samewave",
+        canCue: !over && !s.used[seat] && s.picks[seat] === null,
+        cue: s.cues[seat],
+        hint: s.cues[other(seat)],
         hits: s.hits,
         streak: s.streak,
         best: s.best,
@@ -1252,10 +1368,26 @@ export const samewave: MiniDef<SY> = {
     };
   },
   act(s, seat, cmd, p) {
+    if (cmd === "cue") {
+      if (s.round >= s.order.length || s.used[seat] || s.picks[seat] !== null)
+        bad();
+      const a = idx(p?.a, 4),
+        b = idx(p?.b, 4);
+      if (a === b) bad();
+      // A cue can arrive after the other seat has locked. Let them
+      // respond to it without leaking their previous lock to the sender.
+      s.picks[other(seat)] = null;
+      s.forecasts[other(seat)] = null;
+      s.cues[seat] = [a, b].sort();
+      s.used[seat] = true;
+      return;
+    }
     if (cmd !== "pick" || s.round >= s.order.length || s.picks[seat] !== null)
       bad();
     const prediction = frequency(s.round) ? idx(p?.forecast, 4) : null;
-    s.picks[seat] = idx(p?.v, 4);
+    const choice = idx(p?.v, 4);
+    if (s.cues[seat].length && !s.cues[seat].includes(choice)) bad();
+    s.picks[seat] = choice;
     s.forecasts[seat] = prediction;
     if (s.picks.some((x) => x === null)) return;
     const q = SYNC[s.order[s.round]],
@@ -1282,6 +1414,7 @@ export const samewave: MiniDef<SY> = {
         " · +" +
         gain,
     );
+    s.cues = [[], []];
     s.forecasts = [null, null];
     s.picks = [null, null];
     s.round++;
@@ -1328,6 +1461,8 @@ function settle(s: PG, value: number, reason: string) {
   if (Math.max(...s.bank) < PIG_GOAL) s.turn = other(seat);
 }
 interface PG extends MiniState {
+  tickets: boolean[];
+  bet: number | null;
   contest: number;
   passes: boolean[];
   face: number;
@@ -1343,6 +1478,8 @@ export const pig: MiniDef<PG> = {
   id: "m-pig",
   init: (seed) => ({
     r: seed,
+    tickets: [true, true],
+    bet: null,
     turn: (seed % 2) as Seat,
     bank: [0, 0],
     pot: 0,
@@ -1359,6 +1496,8 @@ export const pig: MiniDef<PG> = {
     return {
       social: {
         kind: "pig",
+        tickets: s.tickets,
+        bet: s.bet,
         pot: s.pot,
         rolls: s.rolls,
         safe: s.safe[seat],
@@ -1406,8 +1545,14 @@ export const pig: MiniDef<PG> = {
       ],
     };
   },
-  act(s, seat, cmd) {
+  act(s, seat, cmd, p) {
     if (Math.max(...s.bank) >= PIG_GOAL) bad();
+    if (cmd === "bet") {
+      if (seat === s.turn || !s.tickets[seat] || s.bet !== null) bad();
+      s.bet = idx(p?.v, 2);
+      s.tickets[seat] = false;
+      return;
+    }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "roll" || cmd === "safe") {
       const safe = cmd === "safe";
@@ -1418,6 +1563,9 @@ export const pig: MiniDef<PG> = {
       }
       const d = 1 + Math.floor(rand(s) * 6);
       s.face = d;
+      const supporter = other(seat);
+      const bonus = s.bet === null ? null : s.bet === d % 2 ? supporter : seat;
+      s.bet = null;
       if (d === 1)
         settle(
           s,
@@ -1429,6 +1577,16 @@ export const pig: MiniDef<PG> = {
       else {
         s.pot += d;
         s.rolls.push(d);
+      }
+      if (bonus !== null) {
+        s.bank[bonus] += 2;
+        s.last =
+          (d === 1 ? s.last + " · " : "") +
+          "骰点 " +
+          d +
+          "，玩家 " +
+          (bonus + 1) +
+          " 赢竞猜 +2";
       }
     } else if ((cmd === "duel" || cmd === "hold") && s.pot > 0) {
       const amount = s.pot;
@@ -1443,6 +1601,10 @@ export const pig: MiniDef<PG> = {
         s.passes[seat] = false;
       }
       const goal = Math.min(amount, 12 + 4 * raceStage(s));
+      if (s.bet !== null) {
+        s.tickets[other(seat)] = true;
+        s.bet = null;
+      }
       settle(s, amount, "存下 " + amount + " 分");
       if (cmd === "duel") s.contest = goal;
     } else bad();

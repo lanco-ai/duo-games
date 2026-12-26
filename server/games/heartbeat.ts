@@ -30,6 +30,8 @@ export class Heartbeat extends BaseEngine {
   deltas: [Map<number, number>, Map<number, number>] = [new Map(), new Map()];
   relays = new Set<string>();
   stars = new Set<number>();
+  encore = [-1, -1];
+  bonus = 0;
   constructor(
     run: string,
     o: GameOptions,
@@ -49,6 +51,8 @@ export class Heartbeat extends BaseEngine {
       difficulty: this.song.difficulty,
       relays: [...this.relays],
       stars: [...this.stars],
+      encore: this.encore,
+      bonus: this.bonus,
       startAt: this.startAt,
       duration: this.song.duration,
       own: [...this.grades[seat]],
@@ -60,6 +64,15 @@ export class Heartbeat extends BaseEngine {
     };
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
+    if (cmd === "encore") {
+      if (this.result || this.encore[seat] !== -1) throw Error("INVALID");
+      const next = this.song.notes.find(
+        (n) => n.crossing && this.startAt + n.ms > now + 300,
+      );
+      if (!next || p?.id !== next.id) throw Error("STALE");
+      this.encore[seat] = next.id;
+      return true;
+    }
     if (
       cmd !== "results" ||
       this.result ||
@@ -111,7 +124,11 @@ export class Heartbeat extends BaseEngine {
       ) {
         this.synced.add(id);
         const gate = this.song.notes[id].crossing;
-        if (gate) this.stars.add(gate);
+        if (gate) {
+          this.stars.add(gate);
+          const n = this.encore.filter((i) => i === id).length;
+          this.bonus += n === 2 ? 30 : n * 10;
+        }
         this.ctx.emit("sync", { note: id });
       }
     }
@@ -136,12 +153,13 @@ export class Heartbeat extends BaseEngine {
       scores[1] +
       this.synced.size * 3 +
       this.stars.size * 10 +
+      this.bonus +
       this.relays.size * 4;
     this.done(
       "我们的心跳同步率",
       percent + "%",
       [
-        `总分 ${total} · 交叉星 ${this.stars.size}/4 · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
+        `总分 ${total} · 安可 +${this.bonus} · 交叉星 ${this.stars.size}/4 · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
         `玩家 1 准确率 ${accuracy([...this.grades[0].values()], this.song.notes.filter((n) => n.seats.includes(0)).length)}% · 玩家 2 准确率 ${accuracy([...this.grades[1].values()], this.song.notes.filter((n) => n.seats.includes(1)).length)}%`,
       ],
       {

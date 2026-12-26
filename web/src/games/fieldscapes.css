@@ -1,0 +1,328 @@
+.fs-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.ex-game:is(
+    .ex-isolation,
+    .ex-jungle,
+    .ex-breakthrough,
+    .ex-checkers,
+    .ex-connect6
+  )
+  .ex-board {
+  padding: 0;
+  overflow: hidden;
+  --gap: 0;
+}
+.ex-game:is(
+    .ex-isolation,
+    .ex-jungle,
+    .ex-breakthrough,
+    .ex-checkers,
+    .ex-connect6
+  )
+  .ex-board
+  .ex-finger {
+  z-index: 9;
+}
+.ex-game .ex-board button.ex-cell .fs-special {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 68%;
+  width: 68%;
+  border-radius: 50%;
+  border: 1px solid #fff;
+  background: #057971;
+  color: white;
+  font-size: 5cqw;
+  z-index: 5;
+}
+.ex-game .ex-board button.ex-cell .fs-special[data-special="checkers"] {
+  background: #8246bb;
+}
+.ex-game.ex-jungle .ex-board .ex-cell:is(.water, .grass, .trap, .den) {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: inset 0 0 0 0.55px #422f2548;
+}
+.ex-game.ex-jungle .ex-board .ex-cell.mark {
+  background: repeating-linear-gradient(
+    45deg,
+    #f6a336dd,
+    #f6a336dd 1.5cqw,
+    #ffd052dd 1.7cqw,
+    #ffd052dd 3cqw
+  );
+  box-shadow: inset 0 0 0 1px #7e4536;
+}
+.ex-game.ex-jungle .ex-cell .ex-piece {
+  border-radius: 32% 32% 18% 18%;
+  height: 83%;
+  width: 83%;
+  background: radial-gradient(ellipse at 48% 32%, #ffead4 11%, #f97564 70%);
+  border: 0.87cqw solid #b52139;
+  box-shadow:
+    0 0.9cqw #852f2c,
+    0 1.2cqw 0.8cqw #381e2680;
+}
+.ex-game.ex-jungle .ex-cell .ex-piece.b {
+  background: radial-gradient(ellipse at 48% 32%, #f0faff 11%, #7ac5ef 70%);
+  border-color: #174a9f;
+  border-radius: 50% 50% 30% 30%;
+  box-shadow:
+    0 0.9cqw #265281,
+    0 1.2cqw 0.8cqw #381e2680;
+}
+.ex-game.ex-jungle .ex-board .ex-rank {
+  font-size: 3.4cqw;
+  line-height: 4.7cqw;
+  height: 4.7cqw;
+  width: 4.7cqw;
+  border: 1px solid white;
+}
+.ex-game.ex-jungle .ex-cell.drag .ex-piece {
+  outline: 0.55cqw solid #fff7d3;
+}
+.ex-game.ex-jungle .ex-altar {
+  background: #915926;
+}
+.ex-game.ex-breakthrough .ex-board button.ex-cell {
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+.ex-game.ex-breakthrough .ex-board button.ex-cell.mark {
+  background: #067359db;
+  box-shadow: inset 0 0 0 1.5px #f7df79;
+}
+.ex-game.ex-breakthrough .ex-cell .ex-piece {
+  background: #fd756d;
+  border: 1.3px solid #83272e;
+  border-radius: 30% 30% 45% 45%;
+  height: 68%;
+  width: 69%;
+  box-shadow:
+    0 1.4cqw #ae372f,
+    0 1.8cqw 1cqw #492b2688;
+}
+.ex-game.ex-breakthrough .ex-cell .ex-piece.b {
+  background: #65bfd9;
+  box-shadow:
+    0 1.4cqw #2a4563,
+    0 1.8cqw 1cqw #492b2688;
+  border-color: #205586;
+}
+.ex-game.ex-breakthrough .ex-cell .ex-piece svg {
+  position: absolute;
+  top: -21%;
+  height: 110%;
+  width: 110%;
+}
+.ex-game.ex-breakthrough .ex-cell.drag .ex-piece {
+  outline: 2px solid ivory;
+}
+.ex-game.ex-breakthrough .ex-cell .ex-piece:after {
+  content: "";
+  position: absolute;
+  bottom: -0.3cqw;
+  height: 1.3cqw;
+  width: 45%;
+  background: #ffedb7;
+  border-radius: 2cqw;
+}
+.ex-game.ex-checkers .ex-board button.ex-cell.ivory {
+  background: repeating-linear-gradient(
+    135deg,
+    #d8be9a 0 1cqw,
+    #e8d0a5 1.1cqw 2cqw
+  );
+}
+.ex-game.ex-checkers .ex-board button.ex-cell.black {
+  background: radial-gradient(circle, #72535c, #3a2336);
+  box-shadow: inset 0 0 0 1px #67464c;
+}
+.ex-game.ex-checkers .ex-cell .ex-piece {
+  background: none;
+  box-shadow: none;
+  border: none;
+  width: 98%;
+  height: 98%;
+  filter: drop-shadow(0 0.55cqw 0.25cqw #130819dd);
+}
+.ex-game.ex-checkers .ex-cell.drag .ex-piece {
+  filter: drop-shadow(0 0 0.5cqw #ffda90) drop-shadow(0 0 0.6cqw #ffda90);
+}
+.ex-game.ex-checkers .ex-cell.mark:not(:has(.ex-piece)) {
+  background: #985a25;
+}
+.ex-game.ex-connect6 .ex-board {
+  border-color: #5c452a;
+  box-shadow: 0 3px #372d22;
+}
+.ex-game.ex-connect6 .ex-board button.ex-cell {
+  background-image: none;
+}
+.ex-game.ex-connect6 .ex-board button.ex-cell.fs-track {
+  background-color: #ffec6555;
+  box-shadow: inset 0 0 0 1px #ffed7c95;
+}
+.ex-game.ex-connect6 .ex-cell .ex-piece {
+  width: 79%;
+  height: 79%;
+  border-radius: 27%;
+  border: 1px solid #861f29;
+  background: radial-gradient(
+    circle at 35% 25%,
+    #ffe7c4,
+    #ff5860 40%,
+    #cb223d 76%
+  );
+  box-shadow:
+    0 2px 0 #8c2435,
+    0 0 0 0.4cqw #ffc4aa;
+}
+.ex-game.ex-connect6 .ex-cell .ex-piece.b {
+  background: radial-gradient(
+    circle at 35% 25%,
+    white,
+    #73ceff 40%,
+    #2a75d6 76%
+  );
+  border-color: #1c5485;
+  box-shadow:
+    0 2px 0 #14408a,
+    0 0 0 0.4cqw #9eefff;
+}
+.ex-connect6 .ex-star {
+  width: 94%;
+  height: 94%;
+  padding-top: 0.4cqw;
+  color: #ffdf6a;
+  display: grid;
+  place-items: center;
+  background: #1c352d;
+  border: 1px solid #f2b849;
+  border-radius: 50%;
+}
+.ex-game.ex-isolation .ex-board .ex-cell.water {
+  background: transparent;
+  box-shadow: none;
+}
+.ex-game.ex-isolation .ex-board .ex-iceblock {
+  width: 93%;
+  height: 93%;
+  filter: drop-shadow(0 0.4cqw 0.35cqw #072d41a1);
+}
+.ex-game.ex-isolation .ex-board .ex-iceblock path:first-child {
+  fill: #359fc2;
+}
+.ex-game.ex-isolation
+  .ex-board
+  .ex-cell:not(.mark)
+  .ex-iceblock
+  path:nth-child(2) {
+  fill: #c6eff1;
+}
+.ex-game.ex-isolation .ex-board .ex-cell.fs-anchor {
+  background: #ffd2819e;
+  outline: 2px dashed #f8c24a;
+  outline-offset: -2px;
+}
+.ex-game.ex-isolation
+  .ex-board
+  .ex-cell:enabled:not(.mark)
+  .ex-iceblock
+  path:nth-child(2) {
+  fill: #b0f8d0;
+}
+.ex-game.ex-isolation .ex-board .ex-point {
+  border-radius: 50%;
+  background: #117b79;
+  color: #117b79;
+  width: 2.6cqw;
+  height: 2.6cqw;
+  box-shadow:
+    1.9cqw -1.3cqw 0 -0.65cqw,
+    -1.9cqw -1.3cqw 0 -0.65cqw,
+    0 -2cqw 0 -0.65cqw;
+}
+.ex-game .fs-choices,
+.ex-game .fs-cuts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.3cqw;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 1.3cqw 2cqw;
+  font-weight: 750;
+  font-size: clamp(11px, 3.65cqw, 15px);
+}
+.ex-game :is(.fs-choices, .fs-cuts) button {
+  border: 1px solid var(--ink);
+  background: white;
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: inherit;
+  padding: 1.5cqw 2.8cqw;
+  min-height: 36px;
+}
+.ex-game :is(.fs-choices, .fs-cuts) button[aria-pressed="true"] {
+  background: var(--ink);
+  color: white;
+}
+.ex-game .fs-cuts button {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  gap: 0.6cqw;
+  padding: 1cqw;
+  line-height: 1.5;
+}
+.ex-game .fs-cuts button .ex-jewel {
+  height: 7.2cqw;
+  position: relative;
+}
+.ex-game.ex-quarto .ex-bench {
+  width: min(91%, 33svh);
+  background: radial-gradient(circle, #352b4b, #271f38 70%);
+  padding: 2cqw;
+  border-radius: 15%;
+  border-color: #c79556;
+}
+.ex-game.ex-quarto .ex-bench button.ex-cell {
+  border-radius: 50%;
+  background: radial-gradient(circle, #f2d89b 0 4%, #25152ec9 6%);
+  box-shadow:
+    inset 0 0 0 0.5cqw #9f755f,
+    0 0.5cqw 0.7cqw #13092166;
+}
+.ex-game.ex-quarto .ex-bench button.ex-cell:enabled {
+  box-shadow:
+    inset 0 0 0 0.5cqw #f1bb6c,
+    0 -0.3cqw 0.8cqw #f0d49966;
+}
+.ex-game.ex-quarto .ex-bank {
+  background: linear-gradient(#714026, #a26945);
+  gap: 1cqw;
+}
+.ex-game.ex-quarto .ex-bank button.ex-cell {
+  background: #2a1628;
+  border-radius: 10%;
+  box-shadow: inset 0 0 0 1px #dda454;
+}
+.ex-game.ex-quarto .ex-bank button.ex-cell.fs-losing {
+  background: #b72d42;
+}
+.ex-game .fs-warn {
+  font-size: 12px;
+  color: #962234;
+  text-align: center;
+  font-weight: 700;
+}

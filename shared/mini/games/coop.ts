@@ -47,6 +47,7 @@ const coopEnd = (name: string, won: boolean, line: string, stats: Record<string,
 const SW = 8,
   MINES = 10;
 interface SWS extends MiniState {
+  rescue?:number;
   scans:number;
   area:number[];
   count:number;
@@ -68,7 +69,7 @@ export const sweeper: MiniDef<SWS> = {
     const over = swOver(s),
       can = !over && s.turn === seat;
     return {
-      dive:{depth:depthOf(s),scans:s.scans,area:s.area,count:s.count,ping:!over&&!can&&!!s.mines.length&&s.scans>0},
+      dive:{rescue:s.rescue??0,depth:depthOf(s),scans:s.scans,area:s.area,count:s.count,ping:!over&&!can&&!!s.mines.length&&s.scans>0},
       status: over ? (s.boom >= 0 ? "踩到雷了" : "雷全找出来了") : can ? s.mines.length?"轮到你潜水 · 数字表示周围雷数":"挖开第一格，周围一圈也安全":s.mines.length&&s.scans?"你来声呐定位，TA 负责挖开":"等 TA 潜水，留意相邻雷数",
       turn: over ? null : s.turn,
       blocks: [
@@ -107,6 +108,10 @@ export const sweeper: MiniDef<SWS> = {
       s.flagMode[seat] = !s.flagMode[seat];
       return;
     }
+    if(cmd==="guard"){
+      if(seat===s.turn||s.rescue||depthOf(s)<2||!s.scans)bad();
+      s.rescue=1;s.scans--;return;
+    }
     if(cmd==="ping"){
       if(seat===s.turn||!s.mines.length||!s.scans)bad();
       const i=idx(p?.i,SW*SW);
@@ -118,6 +123,12 @@ export const sweeper: MiniDef<SWS> = {
     if (cmd !== "dig") bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, SW * SW);
+    const protect=(target:number)=>{
+      if(s.rescue!==1){s.boom=target;return;}
+      s.rescue=2;
+      s.flags.push(target);
+      s.turn=other(seat);
+    };
     const sweep=s.open.includes(i);
     let stack=[i];
     if(sweep) {
@@ -125,7 +136,7 @@ export const sweeper: MiniDef<SWS> = {
       stack=ns.filter(j=>!s.open.includes(j)&&!s.flags.includes(j));
       if(s.flagMode[seat]||!stack.length||!need||ns.filter(j=>s.flags.includes(j)).length!==need) bad();
       const danger=stack.find(j=>s.mines.includes(j));
-      if(danger!==undefined) {s.boom=danger; return}
+      if(danger!==undefined) {protect(danger); return}
     }
     if (s.flagMode[seat]) {
       s.flags = s.flags.includes(i) ? s.flags.filter((x) => x !== i) : [...s.flags, i];
@@ -137,7 +148,7 @@ export const sweeper: MiniDef<SWS> = {
       s.mines = shuffle(s, [...Array(SW * SW).keys()].filter((x) => !safe.includes(x))).slice(0, MINES);
     }
     if (s.mines.includes(i)) {
-      s.boom = i;
+      protect(i);
       return;
     }
     const before=depthOf(s);
@@ -167,6 +178,7 @@ export const sweeper: MiniDef<SWS> = {
 
 // ---------- 双人关灯 ----------
 interface LO extends MiniState {
+  prev?:number; rolled?:boolean;
   stage:number;
   path:number[];
   hint:number;
@@ -185,7 +197,7 @@ function press(s:LO, i:number,seat:Seat){
   if(s.path.includes(i))s.path=s.path.filter(k=>k!==i);else s.path.push(i);
 }
 function dealLantern(s:LO){
-  s.stage++; s.hint=-1;s.spent=0;
+  s.stage++;s.prev=undefined;s.rolled=false; s.hint=-1;s.spent=0;
   const count=1+s.stage*2;
   s.limit=s.moves+count*2+6;
   do {
@@ -209,7 +221,7 @@ export const lights: MiniDef<LO> = {
       over = done || s.moves >= s.limit,
       can = !over && s.turn === seat;
     return {
-      lantern:{stage:s.stage,mode:lanternMode(s.stage,s.turn),hint:s.hint,spent:s.spent,total:s.moves,invite:!can&&!over&&s.hint===-1&&s.spent<2&&s.path.some(i=>owns(s.turn,i))},
+      lantern:{undo:can && s.prev!==undefined && !s.rolled,stage:s.stage,mode:lanternMode(s.stage,s.turn),hint:s.hint,spent:s.spent,total:s.moves,invite:!can&&!over&&s.hint===-1&&s.spent<2&&s.path.some(i=>owns(s.turn,i))},
       status: done ? "灯全关了，晚安" : over ? "步数用完了" : turnText(seat, s.turn)+" · "+(lanternMode(s.stage,s.turn)?"斜角联动":"十字联动"),
       turn: over ? null : s.turn,
       blocks: [
@@ -231,6 +243,14 @@ export const lights: MiniDef<LO> = {
   },
   act(s, seat, cmd, p) {
     if (s.on.every((x) => !x) || s.moves >= s.limit) bad();
+    if(cmd==="rewind"){
+      if(seat!==s.turn||s.prev===undefined||s.rolled)bad();
+      s.rolled=true;s.hint=-1;
+      s.turn=other(seat);
+      press(s,s.prev!,s.turn);
+      s.moves--;
+      return;
+    }
     if (cmd==="guide"){
       const i=s.path.find(j=>owns(s.turn,j));
       if(seat===s.turn||s.hint!==-1||s.spent>=2||i===undefined)bad();
@@ -240,7 +260,7 @@ export const lights: MiniDef<LO> = {
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, LS * LS);
     if (!owns(seat, i)) bad();
-    press(s, i,seat);
+    s.prev=i;press(s, i,seat);
     s.hint=-1;
     s.moves++;
     s.turn = other(seat);

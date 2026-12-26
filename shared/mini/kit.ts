@@ -92,22 +92,22 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
-  weave?:{round:number;axis:number;ink:number[];clues:{target:string;fit:boolean}[]};
-  panel?:{defuser:boolean;module:number;advise:number;strikes:number};
+  weave?:{focus:number[];reveal:number;round:number;axis:number;ink:number[];clues:{target:string;fit:boolean}[]};
+  panel?:{sample?:string;defuser:boolean;module:number;advise:number;strikes:number};
   mosaic?:{phase:number;guide:Seat;marks:number[];left:number};
-  fuseGame?:{level:number;topic:string;passed:number;switches:number;next:string};
+  fuseGame?:{dare:boolean;length:number;level:number;topic:string;passed:number;switches:number;next:string};
   charge?:{cap:number;double:boolean;otherDouble:boolean;attempts:number};
-  mint?:{heavy:boolean;tilt:number;marks:number[];mate:number[];canGroup:boolean};
+  mint?:{vote:number;peer:number;heavy:boolean;tilt:number;marks:number[];mate:number[];canGroup:boolean};
   safari?:{focus:number;masked:number[];rivalUsed:boolean;used:boolean};
   works?:{stage:number;helpers:number[];used:boolean;need:number;done:number};
-  dive?:{depth:number; scans:number; area:number[]; count:number; ping:boolean};
-  lantern?:{stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
+  dive?:{rescue:number;depth:number; scans:number; area:number[]; count:number; ping:boolean};
+  lantern?:{undo:boolean;stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
   voyage?:{stage:number;route:number[];offer:number;boost:number};
   workbench?:{given:string;sent:string;band:number;last:number};
   ink?:{need:number;found:number[];rival:number;miss:number};
   cargo?:{round:number;stars:number[];loan:boolean;shapes:number[][][];carry:number};
-  flock?:{wave:number;waiting:number[];chains:number;remaining:number};
-  radio?:{trial:number|null; echo:string|null; chances:number; band:number; limit:number};
+  flock?:{boost:boolean;wave:number;waiting:number[];chains:number;remaining:number};
+  radio?:{canProbe:boolean;probe:{index:number;side:number}|null;trial:number|null; echo:string|null; chances:number; band:number; limit:number};
   scene?: number;
   scan?:number;
   probe?:number;

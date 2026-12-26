@@ -1,0 +1,176 @@
+.slots-stage.sp-slots {
+  gap: 9px;
+}
+.slots-stage.sp-slots .slot-machine {
+  --orbit: #644885;
+  background: radial-gradient(ellipse at center, var(--orbit), #251d49 74%);
+  padding: 6px 10px 9px;
+  border-radius: 20px;
+  border: 3px solid #553355;
+  box-shadow:
+    inset 0 0 0 2px #eaac78,
+    0 3px #45254e;
+}
+.slots-stage.sp-slots[data-stage="1"] .slot-machine {
+  --orbit: #1d7a92;
+}
+.slots-stage.sp-slots[data-stage="2"] .slot-machine {
+  --orbit: #a74a73;
+}
+.so-caption,
+.so-stars,
+.so-stop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.so-caption {
+  margin: 2px 7px -4px;
+  color: #ffeda9;
+  font-size: 15px;
+}
+.so-stars svg {
+  width: 24px;
+}
+.so-orbit {
+  margin: 0 auto;
+  position: relative;
+  width: min(100%, 34dvh, 304px);
+  min-width: 255px;
+  aspect-ratio: 1;
+}
+.so-ring {
+  width: 100%;
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+.sp-slots .so-orbit .so-gem {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 4px;
+  width: 18%;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fff5dc;
+  box-shadow: 0 3px #623566;
+  border: 2px solid #cea0a6;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  filter: none;
+}
+.so-orbit .so-gem svg {
+  width: 100%;
+  height: 100%;
+}
+.sp-slots .so-orbit .so-gem[aria-pressed="true"] {
+  background: #ffdc74;
+  outline: 2px solid #fff0a9;
+  box-shadow: 0 0 14px #ffcb55;
+}
+.sp-slots .so-orbit .so-gem[data-here="true"] {
+  background: #92ffcf;
+  box-shadow: 0 0 15px #b2ffe4;
+  outline: 4px solid #75f2c1;
+}
+.sp-slots .so-orbit .so-gem[data-here="true"][aria-pressed="true"] {
+  border: 3px solid #ffa639;
+}
+.so-core {
+  width: 54%;
+  position: absolute;
+  left: 23%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #ffe5aa;
+  display: grid;
+  gap: 5px;
+  text-align: center;
+}
+.so-core small {
+  font-size: 13px;
+}
+.so-core b {
+  font-size: 15px;
+}
+.so-core .slot-window {
+  padding: 3px;
+  gap: 2px;
+  border: 2px solid #ffcf79;
+  border-radius: 12px;
+  grid-template-columns: 1fr 1fr 1.25fr;
+}
+.so-core .slot-window .slot-reel {
+  height: clamp(66px, 8vh, 83px);
+  border-radius: 7px;
+}
+.so-core .slot-window .slot-symbol {
+  width: 100%;
+  font-size: 0;
+}
+.so-core .slot-window .slot-symbol svg {
+  width: 100%;
+  height: auto;
+}
+.so-core .slot-peek {
+  font-size: 13px;
+}
+.so-message {
+  font-size: 13px;
+  color: #ffedba;
+  line-height: 1.4;
+}
+.sp-slots .slot-machine progress {
+  display: block;
+  margin: 0 auto 6px;
+  width: 90%;
+  height: 7px;
+  accent-color: #aaffcc;
+}
+.so-stop {
+  width: 100%;
+}
+.so-stop button {
+  flex: 1;
+}
+.so-stop .so-brake {
+  min-height: 54px;
+  border: 2px solid #263455;
+  border-radius: 21px;
+  background: #9feded;
+  color: #273554;
+  font-weight: 800;
+}
+.sp-slots .slot-legend {
+  display: none;
+}
+.sp-slots .slot-controls {
+  gap: 6px;
+}
+.sp-slots .slot-reactions {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.sp-slots .slot-reactions button {
+  padding: 2px;
+  min-height: 39px;
+}
+.sp-slots .slot-lever {
+  min-height: 48px;
+}
+@media (max-height: 735px) {
+  .sp-slots .so-orbit {
+    min-width: 232px;
+  }
+  .sp-slots .slot-reactions {
+    display: none;
+  }
+  .sp-slots .slot-controls > small {
+    font-size: 12px;
+  }
+}

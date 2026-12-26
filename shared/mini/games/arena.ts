@@ -22,6 +22,7 @@ export interface Slab {
   by: number;
 }
 interface ST extends MiniState {
+  cables:[boolean,boolean];
   beacon: "ready" | "lit" | "miss";
   links: number;
   assists: [boolean,boolean];
@@ -56,7 +57,7 @@ export const stack: MiniDef<ST> = {
   init(seed) {
     return {
       r: seed,
-      beacon:"ready", links:0,
+      cables:[true,true], beacon:"ready", links:0,
       assists: [true,true],
       slabs: [{ x: 0, z: 0, w: ST_BASE, d: ST_BASE, by: -1 }],
       turn: (seed % 2) as Seat,
@@ -87,9 +88,9 @@ export const stack: MiniDef<ST> = {
         {
           b: "arena",
           kind: "stack",
-          cmds: ["drop","signal"],
+          cmds: ["drop","signal","brace"],
           data: {
-            n: s.slabs.length, beacon:s.beacon, links:s.links, assist:s.assists[seat],
+            cable:s.cables[seat], n: s.slabs.length, beacon:s.beacon, links:s.links, assist:s.assists[seat],
             slabs: s.slabs.slice(-16),
             turn: s.turn,
             since: s.since,
@@ -110,6 +111,12 @@ export const stack: MiniDef<ST> = {
     // the time a message takes to arrive.
     const t = Math.max(0, clamp(Number(p?.t) || 0, es - 700, es + 100));
     const n = s.slabs.length;
+    if(cmd==="brace"){
+      if(seat===s.turn||p?.level!==n || s.beacon!=="miss" || !s.cables[seat])bad();
+      s.cables[seat]=false;
+      s.beacon="ready";
+      return;
+    }
     if(cmd==="signal"){
       if (seat===s.turn || s.beacon!=="ready" || p?.level!==n) bad();
       s.beacon=Math.abs(stTrack(n,t))<=stWindow(n)?"lit":"miss";
@@ -326,6 +333,7 @@ export interface Tile {
 export const tlCovers = (a: Tile, b: Tile) => b.z > a.z && Math.abs(b.x - a.x) < 2 && Math.abs(b.y - a.y) < 2;
 interface TL extends MiniState {
   order:number;
+  copies:[boolean,boolean];
   deliveries:[number,number];
   hooks:[number,number];
   mix:[boolean,boolean];
@@ -380,7 +388,7 @@ export const tiles: MiniDef<TL> = {
     s.faces=[s.tiles.map(t=>t.k),s.tiles.map(t=>t.k)];
     s.order=s.tiles.at(-1)!.k;
     s.hooks=[1,1];s.deliveries=[0,0];
-    s.mix=[true,true];
+    s.copies=[true,true];s.mix=[true,true];
     s.gone = [s.tiles.map(() => false), s.tiles.map(() => false)];
     s.tray = [[], []];
     s.undo = [true, true];
@@ -407,8 +415,10 @@ export const tiles: MiniDef<TL> = {
         {
           b: "arena",
           kind: "tiles",
-          cmds: ["pick", "undo","mix","hook"],
+          cmds: ["pick", "undo","mix","hook","copy"],
           data: {
+            copy:s.copies[seat],
+            rival:s.tray[other(seat)].map(i=>s.faces[other(seat)][i]),
             tiles: s.tiles.map((t, i) => ({
               ...t,
               k:s.faces[seat][i],
@@ -447,9 +457,15 @@ export const tiles: MiniDef<TL> = {
       s.undo[seat] = false;
       return;
     }
-    if (cmd !== "pick" && cmd!=="hook") bad();
+    if (cmd !== "pick" && cmd!=="hook" && cmd!=="copy") bad();
     const i = idx(p?.i, s.tiles.length);
-    if (tray.length >= TRAY || (cmd==="hook"?!tlHook(s,seat,i):!tlFree(s,seat,i))) bad();
+    if (tray.length >= TRAY)bad();
+    // Mirror a rival tray face once, taking the matching tile from our own board.
+    if(cmd==="copy"){
+      const q=other(seat),k=s.faces[seat][i];
+      if(!s.copies[seat] || s.gone[seat][i] || !s.tray[q].some(j=>s.faces[q][j]===k)) bad();
+      s.copies[seat]=false;
+    }else if(cmd==="hook"?!tlHook(s,seat,i):!tlFree(s,seat,i)) bad();
     if(cmd==="hook")s.hooks[seat]--;
     const stage=tlStage(s,seat);
     s.gone[seat][i] = true;

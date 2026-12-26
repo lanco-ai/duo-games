@@ -41,412 +41,6 @@ function Shot({
   meter: number;
 }) {
   switch (scene) {
-    case "predict":
-      return (
-        <>
-          <path d="M0 0H160V88H0Z" fill="#ffc777" />
-          <path d="M160 0H320V88H160Z" fill="#53417e" />
-          <g transform="translate(77 42)">
-            {seq(12).map((i) => (
-              <path
-                d="M0-26v-8"
-                transform={"rotate(" + 30 * i + ")"}
-                stroke="#fff2aa"
-                stroke-width="4"
-                stroke-linecap="round"
-              />
-            ))}
-            <circle r="21" fill="#fff5aa" />
-            <path
-              d="M-9-3v1M9-3v1M-4 6Q0 10 4 6"
-              fill="none"
-              stroke="#98573a"
-              stroke-linecap="round"
-              stroke-width="3"
-            />
-          </g>
-          <path d="M253 14a29 29 0 1 0 18 45q-49 3-18-45" fill="#ffe798" />
-          <path
-            d="M231 43q4 5 8 0"
-            fill="none"
-            stroke={outline}
-            stroke-width="2.4"
-          />
-          <path d="M0 75Q40 56 90 70Q125 78 160 60V88H0" fill="#f7a375" />
-          <path d="M320 78Q271 54 231 71Q178 75 160 58V88H320" fill="#7f70ab" />
-          {seq(8).map((i) => (
-            <path
-              transform={
-                "translate(160 42) rotate(" + i * 45 + ") translate(0 -31)"
-              }
-              d="M0-5 4 0 0 5-4 0Z"
-              fill={i < m ? rose : milk}
-            />
-          ))}
-          <circle cx="160" cy="42" r="22" fill={outline} />
-          <path d="M143 42Q160 22 177 42Q160 62 143 42" fill={milk} />
-          <circle cx="160" cy="42" r="7" fill="#33a898" />
-          <circle cx="160" cy="42" r="3" fill={outline} />
-        </>
-      );
-    case "never":
-      return (
-        <>
-          <rect width="320" height="88" fill="#359988" />
-          <g fill="#247e73">
-            {seq(15).map((i) => (
-              <path d={"M" + (i * 25 - 30) + " 88l60-88h10l-60 88"} />
-            ))}
-          </g>
-          <g
-            transform="translate(15 14) rotate(-7 40 30)"
-            stroke={outline}
-            stroke-width="2.3"
-          >
-            <rect width="80" height="59" rx="9" fill={milk} />
-            <path d="M1 18H79V44H1Z" fill={rose} />
-            <rect x="51" y="4" width="21" height="9" rx="3" fill={water} />
-            <circle cx="35" cy="30" r="22" fill="#e7b477" />
-            <circle cx="35" cy="30" r="16" fill="#313054" />
-            <circle cx="31" cy="25" r="5" stroke="none" fill="white" />
-          </g>
-          {[0, 1, 2].map((i) => (
-            <g
-              transform={
-                "translate(" +
-                (104 + 66 * i) +
-                " " +
-                (10 + (i % 2) * 3) +
-                ") rotate(" +
-                (i % 2 ? 6 : -4) +
-                " 29 31)"
-              }
-            >
-              <rect width="59" height="66" rx="4" fill={milk} />
-              <rect
-                x="5"
-                y="6"
-                width="49"
-                height="46"
-                fill={["#73c8e7", "#f39589", "#57578c"][i]}
-              />
-              <circle cx={14 + i * 12} cy="21" r="8" fill="#ffdb7d" />
-              <path
-                d="M5 37 23 23 32 35 45 25 54 35V52H5"
-                fill={["#57985e", "#8e7185", "#473957"][i]}
-              />
-              <path
-                d="M5 42Q26 35 54 45V52H5Z"
-                fill={["#b8d875", "#fcb786", "#6c5b9e"][i]}
-              />
-              <path d="M19 2H41" stroke="#ffe59e" stroke-width="8" />
-              <path d="M15 58h29" stroke="#c79681" stroke-width="2.5" />
-            </g>
-          ))}
-          {seq(m).map((i) => (
-            <circle cx={103 + 21 * i} cy="81" r="3" fill="#ffdc6d" />
-          ))}
-        </>
-      );
-    case "compliment":
-      return (
-        <>
-          <rect width="320" height="88" fill="#f6b5ae" />
-          {seq(8).map((i) => (
-            <path
-              d={"M" + i * 45 + " 88q-13-31 1-51q19 27 0 51"}
-              fill="#e78580"
-            />
-          ))}
-          <path
-            d="M80 14 135 88H186L239 14 179 48 152 6 129 41Z"
-            fill="#fff2bd"
-            stroke="#ad6058"
-            stroke-width="2"
-          />
-          {seq(13).map((i) => (
-            <g transform={"translate(160 86) rotate(" + (i * 9 - 54) + ")"}>
-              <path
-                d="M0 0V-63M0-20Q-17-23-13-44Q-2-43 0-20"
-                stroke="#407865"
-                stroke-width="2"
-                fill="#519b77"
-              />
-            </g>
-          ))}
-          {seq(8).map((i) => (
-            <Flower
-              x={85 + i * 21}
-              y={32 - (i % 3) * 7}
-              n={1.15}
-              color={[rose, milk, "#ff93b2"][i % 3]}
-            />
-          ))}
-          {seq(m).map((i) => (
-            <Flower
-              x={95 + ((i * 37) % 139)}
-              y={34 + ((i * 23) % 20)}
-              n={0.75}
-              color={[milk, "#d83961", "#fd9956"][i % 3]}
-            />
-          ))}
-          <path
-            d="M137 85 152 69 130 60Q112 52 124 75L154 69 184 61Q197 66 179 78L157 69 170 87"
-            fill="#cd3657"
-            stroke="#963956"
-            stroke-width="2"
-          />
-          <circle cx="157" cy="69" r="7" fill={rose} />
-        </>
-      );
-    case "wordchain":
-      return (
-        <>
-          <rect width="320" height="88" fill="#bfe2eb" />
-          <path
-            d="M0 50 51 16 100 41 163 7 216 48 264 15 320 56V88H0Z"
-            fill="#6eb79c"
-          />
-          <path d="M0 51Q89 30 141 53T320 39V88H0Z" fill="#a0cb75" />
-          <path d="M0 74H320" stroke="#564052" stroke-width="5" />
-          <path
-            d="M0 80H320"
-            stroke="#785043"
-            stroke-width="5"
-            stroke-dasharray="7 8"
-          />
-          <g
-            stroke={outline}
-            stroke-width="2.4"
-            transform={"translate(" + (((m * 5) % 36) - 30) + " 0)"}
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <g transform={"translate(" + (9 + 60 * i) + " 43)"}>
-                <path d="M0 10H62" />
-                <rect
-                  width="54"
-                  height="21"
-                  y="-6"
-                  fill={i % 2 ? water : sun}
-                  rx="4"
-                />
-                <path d="M-3-7H56" stroke-linecap="round" stroke-width="5" />
-                {seq(3).map((j) => (
-                  <rect
-                    x={5 + j * 16}
-                    y="-2"
-                    width="11"
-                    height="10"
-                    rx="2"
-                    fill="#fff3da"
-                  />
-                ))}
-                <circle cx="11" cy="21" r="6" fill="#6a5870" />
-                <circle cx="43" cy="21" r="6" fill="#6a5870" />
-              </g>
-            ))}
-            <path
-              d="M249 59V25H278V40H294V24H306V40H314V54L324 64H247Z"
-              fill={rose}
-            />
-            <rect x="255" y="31" width="15" height="13" rx="2" fill={milk} />
-            <path
-              d="M244 25h38m10-2h17"
-              stroke-width="5"
-              stroke-linecap="round"
-            />
-            {[261, 285, 305].map((x) => (
-              <circle cx={x} cy="63" r="9" fill={sun} />
-            ))}
-          </g>
-          <path
-            d="M273 11q-7-11-16-4Q246 0 226 6Q214 11 224 15H272Z"
-            fill="white"
-          />
-        </>
-      );
-    case "story":
-      return (
-        <>
-          <rect width="320" height="88" fill={m >= 6 ? "#f29a7b" : "#495683"} />
-          {seq(24).map((i) => (
-            <circle
-              cx={(13 + i * 29) % 320}
-              cy={(i * 31) % 76}
-              r={i % 3 ? 1 : 2}
-              fill={milk}
-            />
-          ))}
-          <path d="M0 88 0 66Q99 35 160 63Q227 39 320 60V88Z" fill="#314362" />
-          <path
-            d="M29 53Q108 36 160 60Q218 34 291 53V79Q223 59 160 83Q73 58 29 79Z"
-            fill="#ffa97e"
-            stroke={outline}
-            stroke-width="2"
-          />
-          <path
-            d="M36 34Q106 14 160 50Q215 16 284 34V69Q214 53 160 77Q87 55 36 69Z"
-            fill={milk}
-            stroke="#be845f"
-            stroke-width="1.6"
-          />
-          <path
-            d="M160 50V77M64 42Q114 36 142 53M64 51Q114 45 142 62M182 54Q224 36 261 44M182 63Q226 46 261 53"
-            stroke="#caa171"
-            stroke-width="2"
-            fill="none"
-          />
-          <path d="M221 27 239 26 235 72 226 65 217 75Z" fill={rose} />
-          <g transform={"translate(" + (64 + 26 * m) + " 25) rotate(25)"}>
-            <path
-              d="M-5 18V-8Q0-24 8-6V19L0 30Z"
-              fill="#fbd26f"
-              stroke={outline}
-              stroke-width="2"
-            />
-            <path d="M-4 15H8" stroke={outline} stroke-width="2" />
-          </g>
-        </>
-      );
-    case "twentyq":
-      return (
-        <>
-          <rect width="320" height="88" fill="#956446" />
-          <path d="M0 11H320M0 68H320" stroke="#704036" stroke-width="4" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <g
-              transform={
-                "translate(" +
-                (17 + i * 63) +
-                " 14) rotate(" +
-                (i % 2 ? 6 : -8) +
-                " 20 30)"
-              }
-            >
-              <rect width="41" height="57" rx="3" fill="#ffebb1" />
-              <path
-                d="M8 34H33M8 41H23M8 48H29"
-                stroke="#966958"
-                stroke-width="3"
-              />
-              <circle cx="21" cy="19" r="9" fill="#cf9f64" />
-              <circle cx="21" cy="4" r="4" fill={rose} />
-            </g>
-          ))}
-          <path
-            d="M38 16 226 23 105 55 288 20"
-            fill="none"
-            stroke="#bf4242"
-            stroke-width="2.5"
-          />
-          <g transform={"translate(" + (95 + 11 * m) + " 37)"}>
-            <path
-              d="M19 18 44 43"
-              stroke={outline}
-              stroke-width="13"
-              stroke-linecap="round"
-            />
-            <circle r="29" fill="#afe6df" stroke={outline} stroke-width="6" />
-            <path
-              d="M-21-4Q-17-17-6-18"
-              fill="none"
-              stroke="white"
-              stroke-width="4"
-            />
-            <text
-              x="0"
-              y="12"
-              font-size="30"
-              text-anchor="middle"
-              fill={outline}
-            >
-              ?
-            </text>
-          </g>
-        </>
-      );
-    case "madlibs":
-      return (
-        <>
-          <rect width="320" height="88" fill="#78bac8" />
-          <path d="M0 71Q104 16 180 62T320 43V88H0" fill="#389695" />
-          {seq(3).map((i) => (
-            <g
-              transform={
-                "translate(" +
-                (17 + i * 100) +
-                " " +
-                (i % 2 ? 23 : 16) +
-                ") rotate(" +
-                (i % 2 ? 5 : -7) +
-                " 40 22)"
-              }
-              stroke="#813d4f"
-              stroke-width="2.2"
-              stroke-linejoin="round"
-            >
-              <rect
-                width="80"
-                height="50"
-                rx="6"
-                fill={i < m ? "#ffbb73" : milk}
-              />
-              <path d="M1 46 40 19 79 46" fill="none" />
-              <path d="M0 3 40 31 80 3Z" fill={i < m ? rose : "#ffdaa6"} />
-              <circle
-                cx="40"
-                cy="29"
-                r="8"
-                fill={i < m ? "#489c7a" : "#d64466"}
-              />
-            </g>
-          ))}
-        </>
-      );
-    case "emojiguess":
-      return (
-        <>
-          <rect width="320" height="88" fill="#33294c" />
-          <path
-            d="M0 0H320M0 88H320"
-            stroke="#ffe7ae"
-            stroke-width="14"
-            stroke-dasharray="10 6"
-          />
-          <path d="M60 36 306 11V76L60 62Z" fill="#524573" />
-          <g stroke="#14152b" stroke-width="2">
-            {[28, 61].map((x) => (
-              <g>
-                <circle cx={x} cy="28" r="17" fill="#ffb86f" />
-                <circle cx={x} cy="28" r="6" fill="#492d41" />
-              </g>
-            ))}
-            <rect x="18" width="62" y="45" height="28" rx="4" fill="#ff806a" />
-            <path d="M80 52 95 43V72L80 64Z" fill={water} />
-          </g>
-          {[139, 204, 269].map((x, i) => (
-            <g
-              transform={
-                "translate(" + x + " 43) rotate(" + (i % 2 ? 10 : -10) + ")"
-              }
-            >
-              <circle r="24" fill={i === 1 ? "#f39b7c" : "#ffd469"} />
-              <path
-                d="M-9-6V-3M9-6V-3"
-                stroke={outline}
-                stroke-width="5"
-                stroke-linecap="round"
-              />
-              <path
-                d={i === 1 ? "M-6 11Q0-4 6 11Z" : "M-10 5Q0 21 10 5Z"}
-                stroke={outline}
-                stroke-width="3"
-                fill={milk}
-              />
-            </g>
-          ))}
-        </>
-      );
     case "dateveto":
       return (
         <>
@@ -507,54 +101,6 @@ function Shot({
               stroke="#744236"
               stroke-width="2"
             />
-          ))}
-        </>
-      );
-    case "meld":
-      return (
-        <>
-          <rect width="320" height="88" fill="#56558d" />
-          <circle cx="253" cy="25" r="18" fill="#ffe9b4" />
-          <path d="M0 66Q69 52 149 64T320 53V88H0Z" fill="#347597" />
-          <path
-            d="M0 78Q118 60 167 76T320 65"
-            fill="none"
-            stroke="#68b5c7"
-            stroke-width="4"
-          />
-          <path d="M161 21 7 5 8 52Z" fill="#ffe598" opacity=".4" />
-          <path
-            d="M138 68 148 19H172L182 68Z"
-            fill="#fff1c1"
-            stroke={outline}
-            stroke-width="2"
-          />
-          <path d="M143 41 173 29 175 41 141 55" fill={rose} />
-          <rect
-            x="147"
-            y="12"
-            width="26"
-            height="14"
-            fill={sun}
-            stroke={outline}
-            stroke-width="3"
-          />
-          <path d="M137 12 160 0 183 12Z" fill={rose} />
-          {[31 + m, 289 - m].map((x, i) => (
-            <g transform={"translate(" + x + " 64)"}>
-              <path
-                d="M-22 0H22L14 11H-13Z"
-                fill={i ? sun : rose}
-                stroke={outline}
-                stroke-width="2"
-              />
-              <path
-                d="M-3-27V-3H17Z"
-                fill={milk}
-                stroke={outline}
-                stroke-width="2"
-              />
-            </g>
           ))}
         </>
       );
@@ -807,3 +353,723 @@ export const Token = memo(function Token({ name }: { name: string }) {
     </svg>
   );
 });
+export const Postcard = memo(function Postcard({ sky = 0 }: { sky: number }) {
+  const night = sky % 2 === 1,
+    key = "spHorizon" + sky,
+    ink = night ? "#293455" : "#72464b";
+  const palette = [
+    ["#79d5ec", "#ffde8e", "#d9925d", "#ae5653"],
+    ["#251e4e", "#b894cb", "#615393", "#3b3762"],
+    ["#6cbbcf", "#fff1c3", "#7fa4a0", "#346779"],
+    ["#282945", "#e1789d", "#9b5680", "#663156"],
+  ][sky % 4];
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 160 119"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      <defs>
+        <linearGradient id={key} x2="0" y2="1">
+          <stop stop-color={palette[0]} />
+          <stop offset=".8" stop-color={palette[1]} />
+        </linearGradient>
+      </defs>
+      <rect width="160" height="119" fill={"url(#" + key + ")"} />
+      {night ? (
+        <>
+          <path fill="#ffe7ab" d="M77 13a23 23 0 1 0 26 25A23 23 0 0 1 77 13" />
+          {seq(15).map((i) => (
+            <path
+              transform={
+                "translate(" +
+                (6 + ((i * 31) % 146)) +
+                " " +
+                (8 + ((i * 17) % 53)) +
+                ") scale(" +
+                (i % 2 ? 0.6 : 1) +
+                ")"
+              }
+              fill="#fff8d6"
+              d="M0 -4Q1 0 4 0Q0 1 0 4Q-1 0 -4 0Q0 -1 0 -4"
+            />
+          ))}
+        </>
+      ) : (
+        <>
+          <circle cx="80" cy="35" r="29" fill="#fff2a6" opacity=".46" />
+          <circle cx="80" cy="35" r="22" fill="#fff3ba" />
+          <path
+            d="M10 37Q12 30 19 32Q24 14 38 29Q45 27 48 37M99 48Q100 42 109 43Q114 29 124 40Q135 36 138 48"
+            fill="#fffbde"
+          />
+          <path
+            d="M119 21l5 3l4-4M132 15l4 3l3 -4"
+            stroke={ink}
+            fill="none"
+            stroke-width="1.6"
+          />
+        </>
+      )}
+      <path
+        d="M0 75Q6 62 31 51L50 62L76 53L114 68L143 44L165 59V82H0"
+        fill={palette[2]}
+      />
+      <path
+        d="M0 58Q27 64 45 74Q66 80 92 70Q126 53 160 63V119H0Z"
+        fill={palette[3]}
+      />
+      <path
+        d="M55 119L104 119Q47 103 101 91Q147 78 72 76Q126 84 83 90Q17 105 55 119Z"
+        fill={palette[1]}
+      />
+      {[9, 18, 30, 119, 148, 155].map((x, i) => (
+        <g
+          transform={
+            "translate(" +
+            x +
+            " " +
+            (69 + ((i * 5) % 15)) +
+            ") scale(" +
+            (i % 2 ? 0.92 : 0.6) +
+            ")"
+          }
+        >
+          <path d="M0 -23L13 5H8L17 19H-17L-8 5H-13Z" fill={ink} />
+          <path d="M0 15v13" stroke={ink} stroke-width="4" />
+        </g>
+      ))}
+      <path d="M14 119L35 86L54 119ZM108 116L127 88L146 116Z" fill={ink} />
+      <path fill="#ffbf76" d="M26 117l8 -18l7 18M119 114l8 -16l8 16" />
+    </svg>
+  );
+});
+
+export const roseColors = ["#ef706b", "#ffca5d", "#b89de4"];
+export function Bouquet({
+  colors,
+  current,
+  petals,
+}: {
+  colors: number[];
+  current: number;
+  petals: number[];
+}) {
+  return (
+    <svg viewBox="0 0 300 132" class="se-art" aria-hidden="true">
+      <defs>
+        <linearGradient id="paperLeaf" x2="0" y2="1">
+          <stop stop-color="#f8edc8" />
+          <stop offset="1" stop-color="#f3b1a5" />
+        </linearGradient>
+      </defs>
+      <rect width="300" height="132" fill="url(#paperLeaf)" />
+      {seq(6).map((i) => (
+        <g
+          transform={"translate(" + (35 + 46 * i) + " 0)"}
+          opacity={i <= colors.length ? 1 : 0.55}
+        >
+          <path
+            d="M-14 106Q-33 62 -19 55L-3 93L11 65L23 83L14 106"
+            fill="#498d72"
+          />
+          <path d="M0 92V43" stroke="#325f54" stroke-width="3" />
+          {i <= colors.length ? (
+            <>
+              <Flower
+                x={0}
+                y={40}
+                n={1.35 + (petals[i] ?? 3) * 0.22}
+                color={roseColors[colors[i] ?? current] ?? "#f27b87"}
+              />
+              <circle cy="40" r="7" fill="#fff2be" />
+              <circle cy="40" r="4" fill="#ad5a3d" />
+            </>
+          ) : (
+            <path d="M0 52Q-21 47 -5 25Q21 38 0 52" fill="#d18186" />
+          )}
+          <path
+            d="M-18 83H18L13 117H-12Z"
+            fill={i === colors.length ? "#336d68" : "#bc5950"}
+            stroke="#733c38"
+            stroke-width="1.8"
+          />
+          <rect
+            x="-21"
+            y="79"
+            rx="3"
+            width="42"
+            height="10"
+            fill="#ec9861"
+            stroke="#743839"
+            stroke-width="1.8"
+          />
+          <text
+            y="109"
+            text-anchor="middle"
+            fill="#fff8d5"
+            font-size="14"
+            font-weight="bold"
+          >
+            {i + 1}
+          </text>
+        </g>
+      ))}
+      <path d="M0 121H300" stroke="#945349" stroke-width="9" />
+    </svg>
+  );
+}
+
+export function TrainMap({ stop }: { stop: number }) {
+  const n = (stop - 1) % 10;
+  const x = (i: number) => (i < 5 ? 28 + 58 * i : 260 - (i - 5) * 58),
+    y = (i: number) => (i < 5 ? 39 : 103);
+  const theme = Math.min(2, Math.floor((stop - 1) / 10));
+  return (
+    <svg
+      class="se-art"
+      viewBox="0 0 320 140"
+      aria-label={["青山线", "落日线", "星夜线"][theme]}
+    >
+      <rect
+        width="320"
+        height="140"
+        fill={["#99dde2", "#fab48e", "#545680"][theme]}
+      />
+      <circle cx="278" cy="18" r="14" fill="#fff1be" />
+      <path
+        fill={["#67b08b", "#bf6f60", "#46426e"][theme]}
+        d="M0 58L49 9L84 39L166 4L207 43L243 24L320 52V140H0Z"
+      />
+      <path
+        d="M0 105Q86 38 136 67T320 45V140H0Z"
+        fill={["#458878", "#8d515b", "#2d3a58"][theme]}
+      />
+      {seq(7).map((i) => (
+        <g
+          transform={
+            "translate(" + (24 + i * 40) + " " + (79 - (i % 2) * 8) + ")"
+          }
+        >
+          <path d="M0 0V12H16V0L8 -9Z" fill={milk} />
+          <path
+            d="M-3 1L8 -10L19 1"
+            stroke="#ab4951"
+            stroke-width="4"
+            fill="none"
+          />
+          <rect x="5" y="3" width="5" height="8" fill="#92644e" />
+        </g>
+      ))}
+      <path
+        d="M5 39H260A32 32 0 0 1 260 103H4"
+        stroke="#343b47"
+        stroke-width="11"
+        fill="none"
+      />
+      <path
+        d="M5 39H260A32 32 0 0 1 260 103H4"
+        stroke="#ffe9b8"
+        stroke-width="7"
+        stroke-dasharray="3 4"
+        fill="none"
+      />
+      {seq(10).map((i) => (
+        <g transform={"translate(" + x(i) + " " + y(i) + ")"}>
+          <circle
+            r="13"
+            fill={i < n ? "#ffe28a" : i % 5 === 4 ? "#fdb28c" : "#fffdef"}
+            stroke="#373a46"
+            stroke-width="2"
+          />
+          <text
+            text-anchor="middle"
+            y="5"
+            font-weight="bold"
+            font-size="13"
+            fill="#363646"
+          >
+            {theme * 10 + i + 1}
+          </text>
+        </g>
+      ))}
+      <g
+        transform={
+          "translate(" +
+          x(n) +
+          " " +
+          y(n) +
+          ") scale(" +
+          (n < 5 ? 1 : -1) +
+          " 1)"
+        }
+        stroke="#582b34"
+        stroke-width="2"
+      >
+        <path
+          d="M-24 -35H0V-21H7V-30H15V-21H19Q23 -17 21 -8H-23Z"
+          fill={rose}
+        />
+        <path d="M-26 -36H3" stroke-width="4" stroke-linecap="round" />
+        <rect x="-20" y="-31" width="14" height="12" rx="2" fill="#b7edff" />
+        {[-15, -2, 12].map((a) => (
+          <circle cx={a} cy="-8" r="5" fill="#ffd471" />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+export function CoralSea({
+  first,
+  last,
+  reefs,
+  value,
+  found,
+}: {
+  first: number;
+  last: number;
+  reefs: number[];
+  value: number;
+  found: number;
+}) {
+  const x = (n: number) =>
+    last === first ? 160 : 25 + (270 * (n - first)) / (last - first);
+  return (
+    <svg
+      viewBox="0 0 320 165"
+      class="se-art"
+      aria-label={"已收集 " + found + " 颗珍珠"}
+    >
+      <defs>
+        <linearGradient id="reefSea" x2="0" y2="1">
+          <stop stop-color="#84dfdb" />
+          <stop offset=".27" stop-color="#2694b0" />
+          <stop offset="1" stop-color="#183d67" />
+        </linearGradient>
+        <radialGradient id="reefPearl" cx=".25" cy=".25" r=".78">
+          <stop stop-color="white" />
+          <stop offset=".45" stop-color="#e4fcff" />
+          <stop offset="1" stop-color="#c9a9ef" />
+        </radialGradient>
+      </defs>
+      <rect width="320" height="165" fill="url(#reefSea)" />
+      {seq(7).map((i) => (
+        <path
+          d={"M" + i * 55 + " 0l-60 136h33l43 -136"}
+          opacity=".09"
+          fill="white"
+        />
+      ))}
+      {seq(16).map((i) => (
+        <circle
+          cx={8 + ((i * 157) % 301)}
+          cy={17 + ((i * 73) % 96)}
+          r={2 + (i % 3)}
+          stroke="white"
+          opacity=".35"
+          fill="none"
+        />
+      ))}
+      <path d="M0 138Q60 122 116 136T220 132T320 142V165H0Z" fill="#dcac78" />
+      {[15, 304, 40, 272].map((x, i) => (
+        <path
+          transform={
+            "translate(" + x + " 142) scale(" + (i < 2 ? 1 : 0.61) + ")"
+          }
+          stroke-linecap="round"
+          fill="none"
+          stroke-width="7"
+          stroke={i < 2 ? rose : leaf}
+          d="M0 0V-38M0 -14Q13 -15 10 -27M0 -25Q-10 -25 -9 -43"
+        />
+      ))}
+      {reefs.map((n) => (
+        <g transform={"translate(" + x(n) + " 104)"}>
+          <path
+            d="M-5 32Q-34 23 -22 11Q-25 -6 -9 -5Q0 -20 9 -5Q24 -5 22 12Q30 23 5 32Z"
+            fill="#f794ad"
+            stroke="#632e55"
+            stroke-width="2"
+          />
+          <circle
+            r="18"
+            fill="url(#reefPearl)"
+            stroke="#ad7cb9"
+            stroke-width="2"
+          />
+          <text text-anchor="middle" y="5" font-size="15" fill="#373260">
+            {n}
+          </text>
+        </g>
+      ))}
+      <g
+        style={{
+          transform: "translate(" + x(value) + "px,39px)",
+          transition: "transform .2s ease-out",
+        }}
+      >
+        <path
+          d="M0 17V44"
+          stroke="#ffde97"
+          stroke-dasharray="4 4"
+          stroke-width="3"
+        />
+        <path d="M-15 0L-24 -7V9Z" fill="#db7140" />
+        <path d="M0 -11V-21H9" stroke="#543f55" stroke-width="6" fill="none" />
+        <rect
+          x="-20"
+          y="-15"
+          width="42"
+          height="31"
+          rx="15"
+          fill={sun}
+          stroke="#7e4033"
+          stroke-width="2"
+        />
+        <circle
+          cx="1"
+          cy="0"
+          r="12"
+          fill="#fefbf0"
+          stroke="#70483d"
+          stroke-width="2"
+        />
+        <text x="1" text-anchor="middle" y="4" font-size="12" fill="#542e55">
+          {value}
+        </text>
+      </g>
+    </svg>
+  );
+}
+
+export function Castle({ page }: { page: number }) {
+  const night = page >= 4,
+    color = ["#c84963", "#e98539", "#8688d9", "#cb738a"][Math.floor(page / 2)];
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 138 185"
+      preserveAspectRatio="xMidYMid slice"
+    >
+      <defs>
+        <linearGradient id="sa-fable" x2="0" y2="1">
+          <stop stop-color={night ? "#292755" : "#6fc9dc"} />
+          <stop offset=".8" stop-color={night ? "#d599a5" : "#ffe9ac"} />
+        </linearGradient>
+      </defs>
+      <rect width="138" height="185" fill="url(#sa-fable)" />
+      <circle cx="98" cy="41" r="22" fill="#ffeba8" />
+      <path
+        fill="#f8efe5"
+        opacity=".86"
+        d="M4 62Q8 53 15 55Q22 38 36 55Q44 55 48 62ZM72 67Q75 57 85 60Q97 38 111 58Q129 50 139 67Z"
+      />
+      <path fill="#477b81" d="M0 109L45 62L62 94L101 81L138 115V185H0Z" />
+      <path fill="#2e5864" d="M0 157Q12 100 65 111Q108 93 138 129V185H0Z" />
+      <g stroke="#5a3f54" stroke-width="1.6" stroke-linejoin="round">
+        {[0, 1, 2].map((i) => (
+          <g
+            transform={
+              "translate(" + (38 + 29 * i) + " " + (i === 1 ? 41 : 74) + ")"
+            }
+          >
+            <path
+              fill="#fff1c2"
+              d={"M-13 16H13V" + (132 - (i === 1 ? 41 : 74)) + "H-13Z"}
+            />
+            <path fill={color} d="M-19 19L0 -16L19 19Z" />
+            <path
+              fill={night ? "#ffda7d" : "#755567"}
+              d="M-4 41V32Q0 22 4 32V41Z"
+            />
+            <path d="M0 -14V-33" strokeWidth="2" />
+            <path fill="#e77b59" d="M0 -33L14 -29L0 -25Z" />
+          </g>
+        ))}
+        <path
+          fill="#f6c692"
+          d="M35 135V114H42V118H49V114H56V118H63V114H70V118H77V114H84V118H91V114H98V135Z"
+        />
+        <path fill="#654256" d="M60 135V127Q66 117 73 127V135Z" />
+      </g>
+      <path fill="#5d936e" d="M0 153Q64 118 138 149V188H0Z" />
+      <path
+        d="M60 134Q89 139 52 153T16 185H55Q34 164 75 155T72 134"
+        fill="#fff1bc"
+      />
+      {seq(page + 1).map((i) => (
+        <Flower
+          x={83 + ((i * 17) % 40)}
+          y={150 + ((i * 11) % 31)}
+          color={i % 2 ? rose : milk}
+          n={0.5}
+        />
+      ))}
+    </svg>
+  );
+}
+
+export function Theatre({
+  show,
+  tries,
+  playing,
+}: {
+  show: number;
+  tries: number;
+  playing: boolean;
+}) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 340 203" class="sa-venue">
+      <defs>
+        <linearGradient id="velvet">
+          <stop stop-color="#671537" />
+          <stop offset=".23" stop-color="#f46a60" />
+          <stop offset=".48" stop-color="#8f1a3b" />
+          <stop offset=".62" stop-color="#ca2844" />
+          <stop offset=".9" stop-color="#73132b" />
+          <stop offset="1" stop-color="#f84b52" />
+        </linearGradient>
+        <linearGradient id="spotlight" x2="0" y2="1">
+          <stop stop-color="#fffde9" stop-opacity=".94" />
+          <stop offset=".4" stop-color="#ffe692" stop-opacity=".4" />
+          <stop offset="1" stop-color="#fff4d9" stop-opacity=".07" />
+        </linearGradient>
+        <radialGradient id="bigScreen">
+          <stop stop-color="#fffefa" />
+          <stop offset="1" stop-color="#ffd99a" />
+        </radialGradient>
+        <linearGradient id="cinema-seat" x2="0" y2="1">
+          <stop stop-color="#d94f64" />
+          <stop offset=".18" stop-color="#b93b50" />
+          <stop offset="1" stop-color="#62163c" />
+        </linearGradient>
+      </defs>
+      <rect width="340" height="203" fill="#341930" />
+      <rect
+        x="24"
+        y="41"
+        width="292"
+        height="110"
+        rx="7"
+        fill="url(#bigScreen)"
+        stroke="#d1964f"
+        stroke-width="5"
+      />
+      <path
+        d="M30 51H310M30 141H310"
+        stroke="#a76c46"
+        opacity=".55"
+        stroke-width="1.5"
+      />
+      {[0, 1].map((n) => (
+        <g transform={n ? "translate(340 0) scale(-1 1)" : ""}>
+          <path
+            d="M0 3H77Q69 68 24 101Q50 141 37 161H0Z"
+            fill="url(#velvet)"
+            stroke="#86263c"
+            stroke-width="2"
+          />
+          <path
+            d="M9 30Q34 63 9 99M51 29Q48 69 16 102Q29 121 22 159"
+            fill="none"
+            stroke="#ff9b71"
+            opacity=".7"
+            stroke-width="2"
+          />
+          <path
+            d="M68 28Q65 75 21 101Q45 130 36 160M0 101L24 98"
+            stroke="#fac26f"
+            fill="none"
+            stroke-width="5"
+          />
+          <path d="M22 100L31 124" stroke="#ffdf8b" stroke-width="2" />
+          <circle cx="31" cy="124" r="4" fill="#ffcf66" />
+        </g>
+      ))}
+      {seq(5).map((i) => (
+        <path
+          d="M-7 0H75V12Q34 65 -7 12Z"
+          fill="url(#velvet)"
+          stroke="#faab5b"
+          stroke-width="2"
+          transform={"translate(" + 68 * i + " -3)"}
+        />
+      ))}
+      <rect width="340" height="21" fill="#481b34" />
+      {seq(19).map((i) => (
+        <circle
+          cx={8 + i * 18}
+          cy="10"
+          r="3.3"
+          fill={i % 3 === 0 ? "#ffae52" : "#fff7b0"}
+        />
+      ))}
+      <path
+        d="M73 0H268L255 35H86Z"
+        fill="#421e39"
+        stroke="#ebb55c"
+        stroke-width="2"
+      />
+      <text
+        x="170"
+        y="22"
+        fill="#ffedb2"
+        font-size="15"
+        font-weight="bold"
+        text-anchor="middle"
+      >
+        第 {show} 场　·　剩 {tries} 次
+      </text>
+      <path d="M0 153H340V166H0Z" fill="#bc6c54" />
+      <path d="M0 156H340" stroke="#ffd88d" stroke-width="2" />
+      {[0, 1].map((row) =>
+        seq(10).map((i) => (
+          <g
+            transform={
+              "translate(" + (36 * i - 14 * row) + " " + (183 + 21 * row) + ")"
+            }
+          >
+            <rect
+              x="1"
+              y="-18"
+              width="33"
+              height="32"
+              rx="10"
+              fill="url(#cinema-seat)"
+              stroke="#591938"
+              stroke-width="2"
+            />
+            <path
+              d="M6 -9Q10 -15 22 -14"
+              stroke="#f48379"
+              fill="none"
+              stroke-width="1.9"
+            />
+          </g>
+        )),
+      )}
+      <g opacity={playing ? 1 : 0.74}>
+        <path d="M159 164L40 55H306L177 164Z" fill="url(#spotlight)" />
+        <path d="M162 162L80 56H140L168 162Z" fill="#fffce1" opacity=".36" />
+        {seq(14).map((i) => (
+          <circle
+            cx={120 + ((i * 71) % 97)}
+            cy={66 + ((i * 23) % 58)}
+            r={(i % 2) + 1}
+            fill="white"
+            opacity=".7"
+          />
+        ))}
+      </g>
+      <g fill="#332039" stroke="#8b5263" stroke-width="2">
+        <rect x="156" y="164" width="28" height="15" rx="4" fill="#ffd690" />
+        <path d="M137 206V186Q137 176 147 176H193Q202 176 202 184V206" />
+        <rect x="127" y="192" width="86" height="17" rx="5" />
+        <path
+          d="M146 185H164M175 185H193"
+          stroke="#f08c74"
+          stroke-width="3"
+          stroke-linecap="round"
+        />
+      </g>
+    </svg>
+  );
+}
+
+// Coordinates match the grid tracks, not the identities of the hidden objects.
+// Keep the same diagram on both seats until a public elimination has occurred.
+export function Evidence({
+  count,
+  sector,
+  red,
+  chain,
+  dim,
+}: {
+  count: number;
+  sector: number;
+  red: (i: number) => boolean;
+  chain: number[];
+  dim: number[];
+}) {
+  const h = (count / 4) * 100;
+  const key = (i: number) => (sector < 0 ? i % 4 < 2 : red(i));
+  const path = (side: boolean) => {
+    const ids = seq(count).filter((i) => key(i) === side && !dim.includes(i));
+    const pin = (i: number) => 50 + 100 * (i % 4);
+    let d = "";
+    for (let k = 1; k < ids.length; k++) {
+      const a = ids[k - 1],
+        b = ids[k],
+        x = pin(a),
+        y = Math.floor(a / 4) * 100 + 10,
+        xx = pin(b),
+        yy = Math.floor(b / 4) * 100 + 10;
+      d += "M" + x + " " + y;
+      if (y === yy)
+        d += "Q" + (x + xx) / 2 + " " + (y + 16) + " " + xx + " " + yy;
+      else
+        d +=
+          "L" +
+          (x + (xx >= x ? 45 : -45)) +
+          " " +
+          (y + 10) +
+          "L" +
+          (xx + (xx > x ? -45 : 45)) +
+          " " +
+          (yy - 12) +
+          "L" +
+          xx +
+          " " +
+          yy;
+    }
+    return d;
+  };
+  return (
+    <svg
+      aria-hidden="true"
+      class="sa-cord"
+      viewBox={"0 0 400 " + h}
+      preserveAspectRatio="none"
+    >
+      {sector === 0 && (
+        <path
+          stroke="#ffe6ba"
+          stroke-width="4"
+          stroke-dasharray="7 6"
+          d={"M200 0V" + h}
+        />
+      )}
+      {sector === 1 && (
+        <path
+          stroke="#fff2ca"
+          stroke-width="4"
+          stroke-dasharray="6 5"
+          d={"M0 " + h / 2 + "H400"}
+        />
+      )}
+      {[true, false].map((side) => (
+        <g stroke-linecap="round" fill="none" stroke-linejoin="round">
+          <path d={path(side)} stroke="#63233680" stroke-width="7" />
+          <path
+            d={path(side)}
+            stroke={side ? "#df3c39" : "#185393"}
+            stroke-width="4"
+          />
+        </g>
+      ))}
+      {chain.length > 1 && (
+        <polyline
+          fill="none"
+          stroke="#ffe27d"
+          stroke-width="5"
+          points={chain
+            .map(
+              (i) => 50 + 100 * (i % 4) + "," + (Math.floor(i / 4) * 100 + 10),
+            )
+            .join(" ")}
+        />
+      )}
+    </svg>
+  );
+}

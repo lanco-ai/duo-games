@@ -1,5 +1,6 @@
 import type {
   Action,
+  Deck,
   Card,
   GameResult,
   Seat,
@@ -9,8 +10,17 @@ import type {
 } from "../../protocol";
 import { cards } from "../../content/cards";
 import { shuffled, mulberry32 } from "../../rng";
+type Relay = {
+  cue: number;
+  links: number;
+  complete: boolean;
+  returning?: boolean;
+};
+export type ChatAction = Action & { deck?: Deck; askBack?: number };
+export type ChatView = TalkView & { lanes?: Deck[]; relay?: Relay };
+const deckById = new Map(cards.map((card) => [card.id, card.deck]));
 export interface TalkState {
-  relay?: { cue: number; links: number; complete: boolean };
+  relay?: Relay;
   order: string[];
   idx: number;
   turn: Seat;
@@ -62,9 +72,15 @@ export function init(
     pro: null,
   };
 }
-export function view(s: TalkState): TalkView {
+export function view(s: TalkState): ChatView {
   return {
     relay: s.relay,
+    lanes:
+      s.mode !== "pro" && s.phase === "draw"
+        ? [
+            ...new Set(s.order.slice(s.idx).map((id) => deckById.get(id)!)),
+          ].sort()
+        : undefined,
     idx: s.idx,
     turn: s.turn,
     phase: s.phase,
@@ -82,7 +98,7 @@ export function view(s: TalkState): TalkView {
 export function apply(
   s: TalkState,
   seat: Seat,
-  a: Action,
+  a: ChatAction,
   now: number,
 ): {
   s: TalkState;
@@ -102,12 +118,34 @@ export function apply(
       r.complete
     )
       return fail("INVALID");
+    if (r.returning) {
+      if (seat !== s.turn || a.cue !== r.cue || a.askBack != null)
+        return fail("INVALID");
+      return {
+        s: { ...s, relay: { ...r, complete: true, links: r.links + 2 } },
+        changed: true,
+      };
+    }
     if (r.cue < 0) {
+      if (a.askBack != null) return fail("INVALID");
       if (seat !== s.turn || !Number.isInteger(a.cue) || a.cue < 0 || a.cue > 2)
         return fail("INVALID");
       return { s: { ...s, relay: { ...r, cue: a.cue } }, changed: true };
     }
     if (seat === s.turn || a.cue !== r.cue) return fail("INVALID");
+    if (a.askBack != null) {
+      if (
+        !Number.isInteger(a.askBack) ||
+        a.askBack < 0 ||
+        a.askBack > 2 ||
+        a.askBack === r.cue
+      )
+        return fail("INVALID");
+      return {
+        s: { ...s, relay: { ...r, cue: a.askBack, returning: true } },
+        changed: true,
+      };
+    }
     return {
       s: { ...s, relay: { ...r, complete: true, links: r.links + 1 } },
       changed: true,
@@ -202,7 +240,18 @@ export function apply(
     if (seat !== s.turn) return fail("NOT_YOUR_TURN");
     if (s.mode === "pro") return fail("INVALID");
     if (s.phase !== "draw" || s.idx >= s.order.length) return fail("INVALID");
-    return { s: { ...s, phase: "shown", flipAt: now + 600 }, changed: true };
+    const order = [...s.order];
+    if (a.deck != null) {
+      const next = order.findIndex(
+        (id, i) => i >= s.idx && deckById.get(id) === a.deck,
+      );
+      if (next < 0) return fail("INVALID");
+      [order[s.idx], order[next]] = [order[next], order[s.idx]];
+    }
+    return {
+      s: { ...s, order, phase: "shown", flipAt: now + 600 },
+      changed: true,
+    };
   }
   if (a.type === "fav" || a.type === "answer") {
     const current =

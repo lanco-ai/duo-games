@@ -143,3 +143,11 @@ export function title(coins: number) {
   return "爱情破产，但还有彼此";
 }
 export const reactions = ["😘", "😂", "🥺", "😏", "👏", "💢"];
+
+// Scale only the time after the brake was pressed. Both screens sample this
+// same reel clock and the actual nine-second deadline remains unchanged.
+export function reelClock(elapsed: number, brake: number | null) {
+  return brake === null || elapsed <= brake
+    ? elapsed
+    : brake + (elapsed - brake) / 2;
+}

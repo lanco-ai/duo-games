@@ -177,6 +177,8 @@ export class RedThread extends BaseEngine {
 export class HeartBounce extends BaseEngine {
   hit: bounce.Hit;
   hoops = 0;
+  nets = 0;
+  covered = false;
   link = 0;
   bestLink = 0;
   passing = false;
@@ -239,6 +241,8 @@ export class HeartBounce extends BaseEngine {
       seed: this.seed,
       star: this.star,
       hoops: this.hoops,
+      nets: this.nets,
+      covered: this.covered,
       link: this.link,
       passing: this.passing,
       wideUntil: this.wideUntil,
@@ -263,7 +267,8 @@ export class HeartBounce extends BaseEngine {
   }
   miss(tick: number) {
     const owner = this.owner;
-    this.lives--;
+    if (!this.covered) this.lives--;
+    this.covered = false;
     this.combo = 0;
     this.passing = false;
     this.link = 0;
@@ -297,9 +302,15 @@ export class HeartBounce extends BaseEngine {
       this.paused ||
       p?.epoch !== this.epoch ||
       p.n !== this.hit.n ||
-      seat !== this.owner
+      (cmd === "net" ? seat === this.owner : seat !== this.owner)
     )
       throw new Error("STALE");
+    if (cmd === "net") {
+      if (this.covered || this.nets >= this.hoops) throw Error("INVALID");
+      this.nets++;
+      this.covered = true;
+      return true;
+    }
     const tick = integer(p.tick, 0, 100000000);
     if (Math.abs(tick - this.time(now)) > 30) throw new Error("STALE");
     if (cmd === "hit") {
@@ -327,6 +338,7 @@ export class HeartBounce extends BaseEngine {
         this.paddleWidth(this.startAt + (tick / 60) * 1000),
       );
       this.passing = bounce.throughHoop(next, hoop);
+      this.covered = false;
       this.combo++;
       this.best = Math.max(this.best, this.combo);
       this.score += this.combo + (this.combo % 5 === 0 ? 5 : 0);

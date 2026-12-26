@@ -5,11 +5,12 @@ import { Critter } from "../art/ui";
 import { critterSVG, kindOf } from "../art/critter";
 import { sfx } from "./sfx";
 import "./ludo.css";
-import { Panorama, StopIcon } from "./LudoTown";
+import { Archipelago, Panorama, StopIcon } from "./LudoTown";
 import {
   ludoBoard,
   relayCap,
   relayPaths,
+  tradeSteps,
   cellInfo,
   pathPoint,
   zoneScenes,
@@ -41,8 +42,8 @@ function roadPath() {
     if (!i) d = `M${p.x},${p.y}`;
     else {
       const q = pathPoint(i - 1);
-      if (q.y !== p.y) {
-        const side = p.x > 180 ? 1 : -1,
+      if (i % 7 === 0) {
+        const side = q.x > 180 ? 1 : -1,
           cx = q.x + side * 34;
         d += ` C${cx},${q.y} ${p.x + side * 34},${p.y} ${p.x},${p.y}`;
       } else d += ` L${p.x},${p.y}`;
@@ -124,13 +125,23 @@ export default function Ludo(p: GameProps) {
   const choosing = relay ? partner : d.turn;
   const canSplit = p.local || partner === p.seat;
   const [splitPlan, pickSplit] = useState(0);
-  const zoneTop = (z: number) => pathPoint(z * 7).y - 42;
+  const [shift, adjust] = useState(0);
+  useEffect(() => {
+    pickSplit(0);
+    adjust(0);
+  }, [d.phase, d.moves]);
+  const trade = (delta: number) =>
+    tradeSteps(d.positions, d.dice, d.bank, d.turn, splitPlan, delta);
+  const chosenRoute = relay ? (trade(shift) ?? routes[splitPlan]) : null;
+  const visibleRoute = (i: number) =>
+    relay && splitPlan === i ? chosenRoute! : routes[i];
+  const zoneTop = (z: number) => pathPoint(z * 7).y - 40;
   // Keep the chapter title clear of the player avatars.
   const labelStart = (zone: number) => {
     const xs = d.positions
       .filter((n: number) => n < 35 && ludoBoard[n].zone === zone)
       .map((n: number) => pathPoint(n).x);
-    const preferred = zone % 2 ? [244, 119, 27] : [12, 116, 221];
+    const preferred = zone % 2 ? [198, 150, 35] : [46, 128, 211];
     return (
       preferred.find((x) =>
         xs.every((p: number) => p < x - 27 || p > x + 125),
@@ -210,36 +221,13 @@ export default function Ludo(p: GameProps) {
           viewBox={`0 0 ${LUDO_W} ${LUDO_H}`}
           aria-label="五个区域的三十六格心动路线"
         >
-          <defs>
-            {zoneScenes.map((z, i) => (
-              <linearGradient id={"zone-sky-" + i} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color={z.sky[1]} />
-                <stop offset="1" stop-color={z.sky[0]} />
-              </linearGradient>
-            ))}
-          </defs>
-          <rect width={LUDO_W} height="76" fill="#1d1640" />
-          {Array.from({ length: 14 }, (_, i) => (
-            <circle
-              cx={(i * 53) % LUDO_W}
-              cy={8 + ((i * 29) % 60)}
-              r={i % 3 ? 1 : 1.8}
-              fill="#fff"
-              opacity=".8"
-            />
-          ))}
+          <Archipelago />
           {zoneScenes.map((z, i) => (
             <g class={"ludo-zone zone-" + i}>
-              <rect
-                y={zoneTop(i)}
-                width={LUDO_W}
-                height="84"
-                fill={`url(#zone-sky-${i})`}
-              />
-              <Panorama zone={i} y={zoneTop(i)} />
+              <Panorama zone={i} y={zoneTop(i)} active={zoneIndex === i} />
               <text
                 x={labelStart(i)}
-                y={zoneTop(i) + 16}
+                y={zoneTop(i) + 17}
                 text-anchor="start"
                 class="zone-label"
               >
@@ -250,6 +238,21 @@ export default function Ludo(p: GameProps) {
           ))}
           <path d={ROAD} class="ludo-road-edge" />
           <path d={ROAD} class="ludo-road" />
+          <path
+            d={ROAD}
+            stroke="#815535"
+            fill="none"
+            stroke-dasharray="3 4"
+            stroke-width="2.5"
+          />
+          <path
+            d={ROAD}
+            stroke="#ffe475"
+            fill="none"
+            stroke-width="4.5"
+            pathLength="35"
+            stroke-dasharray={Math.min(...d.positions) + " 40"}
+          />
           <text x="18" y="34" font-size="15" font-weight="bold" fill="#ffe7b8">
             承诺之旅
           </text>
@@ -260,17 +263,46 @@ export default function Ludo(p: GameProps) {
           {ludoBoard.map((c, i) => {
             const at = pathPoint(i),
               finish = c.kind === "finish",
-              target = relay
-                ? routes[splitPlan]?.lead === i
-                : preview.includes(i),
-              partnerHere = relay && routes[splitPlan]?.companion === i;
+              target = relay ? chosenRoute?.lead === i : preview.includes(i),
+              partnerHere = relay && chosenRoute?.companion === i;
+            const die =
+              d.phase === "choose" && can
+                ? d.dice.findIndex((n: number) => land(n) === i)
+                : -1;
+            const tryRoll =
+              d.phase === "roll"
+                ? [1, 2, 3, 4, 5, 6].find((n) => land(n) === i)
+                : undefined;
+            const pickDestination = () => {
+              if (p.disabled) return;
+              if (die >= 0) void act("choose", { index: die });
+              if (tryRoll) setPlan(plan === tryRoll ? null : tryRoll);
+            };
             return (
               <g
                 class={
                   "ludo-tile" +
+                  (die >= 0 || tryRoll ? " lr-point" : "") +
                   (target ? " target" : "") +
                   (partnerHere ? " partner-target" : "")
                 }
+                role={die >= 0 || tryRoll ? "button" : undefined}
+                aria-label={
+                  die >= 0 || tryRoll
+                    ? (die >= 0 ? "走到" : "预演") +
+                      i +
+                      "格 " +
+                      cellInfo[c.kind].name
+                    : undefined
+                }
+                tabIndex={die >= 0 || tryRoll ? 0 : undefined}
+                onClick={pickDestination}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    pickDestination();
+                  }
+                }}
                 transform={`translate(${at.x} ${at.y})`}
               >
                 {finish ? (
@@ -280,12 +312,8 @@ export default function Ludo(p: GameProps) {
                     class="tile-shape"
                   />
                 ) : (
-                  <rect
-                    x="-16"
-                    y="-16"
-                    width="32"
-                    height="32"
-                    rx="9"
+                  <circle
+                    r="16.5"
                     fill={cellInfo[c.kind].color}
                     class="tile-shape"
                   />
@@ -300,7 +328,7 @@ export default function Ludo(p: GameProps) {
                   />
                 )}
                 {!finish && (
-                  <text y="12" x="16" text-anchor="middle" class="tile-no">
+                  <text y="12" x="14" text-anchor="middle" class="tile-no">
                     {i}
                   </text>
                 )}
@@ -360,7 +388,7 @@ export default function Ludo(p: GameProps) {
             ))}
           </div>
           <small>
-            {plan === null ? "点小骰子看落点 · 不会走棋" : forecast(plan)}
+            {plan === null ? "点路线或小骰子看落点 · 不会走棋" : forecast(plan)}
           </small>
         </div>
       )}
@@ -396,21 +424,48 @@ export default function Ludo(p: GameProps) {
                 : "等待 " + who(partner) + " 分骰子"}
             </p>
             <div class="lr-options">
-              {routes.map(({ lead, companion }, i) => (
+              {routes.map((_, i) => (
                 <button
                   data-split={i}
                   aria-pressed={i === splitPlan}
                   disabled={p.disabled || !canSplit}
-                  onClick={() => pickSplit(i)}
+                  onClick={() => {
+                    adjust(0);
+                    pickSplit(i);
+                  }}
                 >
                   <Die n={d.dice[i]} />
                   <b>
-                    领队到 {lead} 格 · {cellInfo[ludoBoard[lead].kind].name}
+                    领队到 {visibleRoute(i).lead} 格 ·{" "}
+                    {cellInfo[ludoBoard[visibleRoute(i).lead].kind].name}
                   </b>
-                  <span>旅伴到 {companion} 格</span>
+                  <span>旅伴到 {visibleRoute(i).companion} 格</span>
                 </button>
               ))}
             </div>
+            {canSplit && (
+              <div class="lr-trade">
+                <button
+                  disabled={p.disabled || !trade(shift - 1)}
+                  data-shift="-1"
+                  onClick={() => adjust(shift - 1)}
+                >
+                  给领队 1 步
+                </button>
+                <b>
+                  {!shift
+                    ? "互调"
+                    : (shift > 0 ? "旅伴 +" : "领队 +") + Math.abs(shift)}
+                </b>
+                <button
+                  disabled={p.disabled || !trade(shift + 1)}
+                  data-shift="1"
+                  onClick={() => adjust(shift + 1)}
+                >
+                  给旅伴 1 步
+                </button>
+              </div>
+            )}
             <div class="lr-split-actions">
               <button
                 disabled={p.disabled}
@@ -427,7 +482,7 @@ export default function Ludo(p: GameProps) {
                   onClick={() =>
                     void act(
                       "split",
-                      { moves: d.moves, index: splitPlan },
+                      { moves: d.moves, index: splitPlan, shift },
                       partner,
                     )
                   }
@@ -436,7 +491,10 @@ export default function Ludo(p: GameProps) {
                 </button>
               )}
             </div>
-            <small>只触发领队格的事件。旅伴不使用存步。</small>
+            <small>
+              每人至少走一步，最多调 {Math.floor(relayCap[zoneIndex] / 2)}{" "}
+              步，仅领队触发事件。
+            </small>
           </div>
         )}
         {d.phase === "choose" && (

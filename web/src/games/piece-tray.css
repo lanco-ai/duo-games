@@ -85,3 +85,45 @@
 .piece-tray .fit-grid button {
   min-height: 23px;
 }
+
+.puzzle-game.photo-desk > canvas,
+.puzzle-game.photo-desk .ct-tools,
+.puzzle-game.photo-desk .puzzle-tools .round-small,
+.puzzle-game.photo-desk .zoom-pill,
+.puzzle-game.photo-desk .puzzle-tools button:last-child {
+  display: none;
+}
+.photo-desk .piece-tray {
+  background: linear-gradient(125deg, #282439, #2b4260);
+  padding: 12px;
+  border-radius: 16px;
+  gap: 11px;
+}
+.photo-desk .piece-tray .swatch {
+  aspect-ratio: 1.04;
+  touch-action: none;
+}
+.photo-desk .piece-tray .fit-grid {
+  background: #11192a;
+  gap: 1px;
+  padding: 5px;
+  border: 3px ridge #fce9a8;
+}
+.photo-desk .piece-tray .fit-grid button {
+  aspect-ratio: 1;
+  min-height: 0;
+  text-shadow: 0 2px 4px black;
+}
+.photo-desk .piece-tray .fit-grid button.candidate {
+  box-shadow: inset 0 0 0 2px #ffefa5;
+}
+.floating-piece {
+  position: fixed;
+  pointer-events: none;
+  z-index: 20;
+  border-radius: 6px;
+  border: 3px solid #ffdf90;
+  transform: translate(-50%, -80%);
+  width: 62px;
+  height: 56px;
+}

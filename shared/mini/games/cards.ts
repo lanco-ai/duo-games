@@ -221,6 +221,8 @@ function omDiscard(hand: number[]) {
   return out;
 }
 interface OM extends MiniState {
+  seals?: boolean[];
+  locked?: number;
   bait: number;
   bonus: boolean;
   lamp: [number | null, number | null]; // null unused, -1 spent, otherwise index inspected this turn
@@ -262,6 +264,14 @@ export const oldmaid: MiniDef<OM> = {
       can = !over && s.turn === seat,
       foe = other(seat);
     return {
+      ward: {
+        locked: s.locked ?? -1,
+        available:
+          can &&
+          s.seals?.[seat] !== false &&
+          s.hands[0].length + s.hands[1].length > 5 &&
+          s.hands[seat].length >= 2,
+      },
       lure: {
         index: s.bait,
         bonus: s.bonus,
@@ -282,9 +292,9 @@ export const oldmaid: MiniDef<OM> = {
       scoreLabel: "手里的牌",
       blocks: [
         handGrid(
-          s.hands[foe].map(() => ({
+          s.hands[foe].map((_, i) => ({
             ...back,
-            ...(can ? { on: 1 as const } : {}),
+            ...(can && s.locked !== i ? { on: 1 as const } : {}),
           })),
           "draw",
           "TA 的手牌（看不到）",
@@ -316,6 +326,7 @@ export const oldmaid: MiniDef<OM> = {
         seat !== s.turn ||
         hand.length < 3 ||
         s.lamp[seat] !== null ||
+        s.locked === p?.i ||
         !Number.isInteger(p?.i)
       )
         bad();
@@ -331,6 +342,19 @@ export const oldmaid: MiniDef<OM> = {
       (!Number.isInteger(p.bait) || s.hands[seat][p.bait] === undefined)
     )
       bad();
+    if (i === s.locked) bad();
+    if (p?.guard !== undefined && !Number.isInteger(p.guard)) bad();
+    const guard =
+      p?.guard === undefined ? -1 : idx(p.guard, s.hands[seat].length);
+    if (
+      guard >= 0 &&
+      (guard === p?.bait ||
+        s.seals?.[seat] === false ||
+        s.hands[seat].length < 2 ||
+        s.hands[0].length + s.hands[1].length <= 5)
+    )
+      bad();
+    const protectedCard = guard < 0 ? -1 : s.hands[seat][guard];
     const lure = p?.bait === undefined ? -1 : s.hands[seat][p.bait];
     const [c] = s.hands[foe].splice(i, 1),
       before = s.hands[seat].length;
@@ -353,13 +377,20 @@ export const oldmaid: MiniDef<OM> = {
     }
     if (bonus) s.log.push("抽中诱饵并配对，可再抽一次");
     s.bonus = bonus;
+    s.locked = -1;
     s.bait = -1;
     if (!bonus) {
       s.turn = foe;
       if (total > 3 && !omOver(s)) {
-        const index = s.hands[seat].indexOf(lure);
-        s.bait =
-          index >= 0 ? index : Math.floor(rand(s) * s.hands[seat].length);
+        const hand = s.hands[seat];
+        const index = hand.indexOf(lure);
+        if (hand.length >= 2 && hand.includes(protectedCard)) {
+          s.locked = hand.indexOf(protectedCard);
+          (s.seals ??= [true, true])[seat] = false;
+          s.log.push("下一手有一张牌被封存");
+        }
+        const free = hand.map((_, i) => i).filter((i) => i !== s.locked);
+        s.bait = index >= 0 ? index : free[Math.floor(rand(s) * free.length)];
       }
     }
   },
@@ -372,7 +403,17 @@ export const oldmaid: MiniDef<OM> = {
   bot: (s, seat) =>
     omOver(s) || s.turn !== seat
       ? null
-      : ["draw", { i: Math.floor(rand(s) * s.hands[other(seat)].length) }],
+      : [
+          "draw",
+          {
+            i: pick(
+              s,
+              s.hands[other(seat)]
+                .map((_, i) => i)
+                .filter((i) => i !== s.locked),
+            ),
+          },
+        ],
 };
 
 // ---------- 钓鱼 ----------
@@ -387,6 +428,7 @@ const FISH = [
   "鲨鱼",
 ];
 interface GF extends MiniState {
+  nets?: boolean[];
   hands: [number[], number[]];
   pond: number[];
   books: [number[], number[]];
@@ -457,6 +499,7 @@ export const gofish: MiniDef<GF> = {
       score: [s.books[0].length, s.books[1].length],
       scoreLabel: "集齐的鱼群",
       fishing: {
+        net: can && s.nets?.[seat] !== false && gfAskable(s, seat).length >= 2,
         remaining: s.pond.length,
         opponent: s.hands[foe].length,
         slots: shoal(s).map(gfRank),
@@ -505,17 +548,39 @@ export const gofish: MiniDef<GF> = {
       (!Number.isInteger(slot) || shoal(s)[slot] === undefined)
     )
       bad();
-    const got = s.hands[foe].filter((c) => gfRank(c) === r);
+    const initial = s.pond.length;
+    if (p?.extra !== undefined && !Number.isInteger(p.extra)) bad();
+    const extra = p?.extra === undefined ? -1 : idx(p.extra, 8);
+    if (extra >= 0) {
+      if (
+        extra === r ||
+        s.nets?.[seat] === false ||
+        !gfAskable(s, seat).includes(extra)
+      )
+        bad();
+      (s.nets ??= [true, true])[seat] = false;
+      s.log.push(who + "撒双网，要" + FISH[r] + "和" + FISH[extra]);
+    }
+    const match = (c: number) => [r, extra].includes(gfRank(c));
+    const got = s.hands[foe].filter(match);
     if (got.length) {
-      s.hands[foe] = s.hands[foe].filter((c) => gfRank(c) !== r);
+      s.hands[foe] = s.hands[foe].filter((c) => !match(c));
       s.hands[seat].push(...got);
-      s.log.push(`${who}要${FISH[r]}，拿到 ${got.length} 张，接着问`);
+      s.log.push(
+        extra >= 0
+          ? who + "双网拿到 " + got.length + " 张，接着问"
+          : `${who}要${FISH[r]}，拿到 ${got.length} 张，接着问`,
+      );
     } else if (s.pond.length) {
       // Fish in open water are public to both players; deep catches stay hidden.
       const c = slot === undefined ? s.pond.pop()! : s.pond.splice(slot, 1)[0];
       s.hands[seat].push(c);
-      if (gfRank(c) === r)
-        s.log.push(`${who}要${FISH[r]}，去钓鱼正好钓到，接着问`);
+      if (match(c))
+        s.log.push(
+          extra >= 0
+            ? who + "双网正好钓到，接着问"
+            : `${who}要${FISH[r]}，去钓鱼正好钓到，接着问`,
+        );
       else {
         s.log.push(
           `${who}要${FISH[r]}，没有，${slot === undefined ? "改在深水钓鱼" : "带走了" + FISH[gfRank(c)]}`,
@@ -528,6 +593,8 @@ export const gofish: MiniDef<GF> = {
     }
     gfBooks(s, seat);
     gfSettle(s);
+    if ([12, 6].some((n) => initial > n && s.pond.length <= n))
+      s.nets = [true, true];
   },
   end: (s) =>
     gfOver(s)
@@ -941,6 +1008,7 @@ export const shutbox: MiniDef<SB> = {
 const SV_RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9"];
 const svName = (c: number) => SUITS[Math.floor(c / 9)] + SV_RANKS[c % 9];
 interface SV extends MiniState {
+  transfers?: boolean[];
   hands: [number[], number[]];
   table: number[];
   turn: Seat;
@@ -982,6 +1050,12 @@ function svRoutes(s: SV, seat: Seat) {
         options.push([...list]);
       }
     }
+    // A transfer ticket lets the train change lines at an equal rank.
+    if (s.transfers?.[seat] !== false)
+      hand.forEach((next, j) => {
+        if (i !== j && next % 9 === c % 9 && svPlayable(s, next))
+          options.push([j]);
+      });
     if (options.length) routes[i] = options;
   });
   return routes;
@@ -1024,6 +1098,7 @@ export const sevens: MiniDef<SV> = {
         length: s.table.length,
         previous: s.table.length ? svName(s.table.at(-1)!) : "",
         routes: can ? svRoutes(s, seat) : {},
+        transfer: s.transfers?.[seat] !== false,
       },
       blocks: [
         {
@@ -1081,7 +1156,12 @@ export const sevens: MiniDef<SV> = {
       const order = [i, ...extras],
         train = order.map((j) => s.hands[seat][j]);
       s.hands[seat] = s.hands[seat].filter((_, j) => !order.includes(j));
+      const before = s.table.length;
+      if (train.length > 1 && train[0] % 9 === train[1] % 9)
+        (s.transfers ??= [true, true])[seat] = false;
       s.table.push(...train);
+      if ([10, 20].some((n) => before < n && s.table.length >= n))
+        s.transfers = [true, true];
       s.log.push(
         who +
           (train.length > 1 ? "连出 " : "出了 ") +
@@ -1103,6 +1183,7 @@ export const sevens: MiniDef<SV> = {
 
 // ---------- 疯狂八点 ----------
 interface C8 extends MiniState {
+  twins?: boolean[];
   debt: number;
   plays: number;
   hands: [number[], number[]];
@@ -1183,7 +1264,13 @@ export const crazy8: MiniDef<C8> = {
       turn: over ? null : s.turn,
       score: [s.hands[0].length, s.hands[1].length],
       scoreLabel: "手里的牌",
-      storm: { debt: s.debt, cost: c8Cost(s), plays: s.plays, suit: s.suit },
+      storm: {
+        twin: s.twins?.[seat] !== false,
+        debt: s.debt,
+        cost: c8Cost(s),
+        plays: s.plays,
+        suit: s.suit,
+      },
       blocks: [
         {
           b: "pair",
@@ -1241,14 +1328,30 @@ export const crazy8: MiniDef<C8> = {
       const i = idx(p?.i, s.hands[seat].length),
         c = s.hands[seat][i];
       if (!c8Ok(s, c)) bad();
-      s.hands[seat].splice(i, 1);
+      if (p?.twin !== undefined && !Number.isInteger(p.twin)) bad();
+      const j = p?.twin === undefined ? -1 : idx(p.twin, s.hands[seat].length);
+      if (
+        j >= 0 &&
+        (i === j ||
+          s.twins?.[seat] === false ||
+          [2, 8].includes(rankOf(c)) ||
+          rankOf(s.hands[seat][j]) !== rankOf(c))
+      )
+        bad();
       s.pile.push(c);
+      if (j >= 0) {
+        (s.twins ??= [true, true])[seat] = false;
+        s.pile.push(s.hands[seat][j]);
+        s.log.push(who + "打出同点双牌，切到" + cardName(c8Top(s)));
+      }
+      s.hands[seat] = s.hands[seat].filter((_, k) => k !== i && k !== j);
       s.debt = rankOf(c) === 2 ? Math.min(6, s.debt + c8Cost(s)) : 0;
       s.plays++;
-      s.suit = suitOf(c);
+      if ([4, 8].includes(s.plays)) s.twins = [true, true];
+      s.suit = suitOf(c8Top(s));
       s.passes = 0;
       s.drew = false;
-      s.log.push(`${who}出了 ${cardName(c)}`);
+      if (j < 0) s.log.push(who + "出了 " + cardName(c));
       if (rankOf(c) === 8 && s.hands[seat].length) s.choosing = true;
       else s.turn = other(seat);
     } else if (cmd === "draw" && s.debt > 0) {

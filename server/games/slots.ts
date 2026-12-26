@@ -8,6 +8,7 @@ import {
   weights,
   strip,
   stripAt,
+  reelClock,
   reelStage,
   judge,
   title,
@@ -37,6 +38,9 @@ export class LoveSlots extends BaseEngine {
   marked: string | null = null;
   bonus = 0;
   hits = 0;
+  lamps = [false, false, false];
+  brakes = [true, true];
+  brake: number | null = null;
   get stage() {
     return reelStage(this.pull, this.maxPulls);
   }
@@ -77,6 +81,9 @@ export class LoveSlots extends BaseEngine {
       marked: this.marked,
       bonus: this.bonus,
       hits: this.hits,
+      lamps: this.lamps.slice(),
+      brakes: this.brakes.slice(),
+      brake: this.brake,
       strip,
       // Auto reels are only revealed once they have visibly stopped.
       reels: spinning
@@ -108,9 +115,16 @@ export class LoveSlots extends BaseEngine {
     return true;
   }
   stop(at: number, auto = false) {
-    this.stopped = stripAt(this.offset, at - this.spinAt, this.stage);
+    this.stopped = stripAt(
+      this.offset,
+      reelClock(at - this.spinAt, this.brake),
+      this.stage,
+    );
     this.bonus = !auto && this.marked === this.stopped ? 2 + this.stage : 0;
-    if (this.bonus) this.hits++;
+    if (this.bonus) {
+      this.hits++;
+      this.lamps[this.stage] = true;
+    }
     const reels = [...this.reels.slice(0, 2), this.stopped],
       o = judge(reels, Math.floor(this.random() * 1000)),
       delta = this.bet * o.mult - o.penalty + this.bonus;
@@ -136,7 +150,7 @@ export class LoveSlots extends BaseEngine {
         title(this.coins),
         this.coins + " 枚爱心币",
         [
-          `两人接力点亮了 ${this.hits} 盏心愿灯`,
+          `心愿灯命中 ${this.hits} 次，收集 ${this.lamps.filter(Boolean).length}/3 颗星`,
           `一共拉了 ${this.pull} 次，命中注定 ${this.jackpots} 次`,
           `完成甜蜜任务 ${this.sweet} 个，耍赖 ${this.skipped} 次`,
           ...[0, 1]
@@ -157,6 +171,7 @@ export class LoveSlots extends BaseEngine {
     this.phase = "bet";
     this.outcome = null;
     this.marked = null;
+    this.brake = null;
     this.bonus = 0;
     this.reels = [];
     this.stopped = null;
@@ -190,6 +205,20 @@ export class LoveSlots extends BaseEngine {
       this.spinAt = now;
       this.stepSeen = 0;
       this.phase = "spinning";
+      return true;
+    }
+    if (cmd === "brake") {
+      if (seat !== partner) throw new Error("NOT_YOUR_TURN");
+      if (
+        this.phase !== "spinning" ||
+        !this.brakes[seat] ||
+        this.brake !== null ||
+        now - this.spinAt < STOP2 ||
+        now - this.spinAt >= AUTO_STOP
+      )
+        throw new Error("INVALID");
+      this.brake = now - this.spinAt;
+      this.brakes[seat] = false;
       return true;
     }
     if (cmd === "stop") {

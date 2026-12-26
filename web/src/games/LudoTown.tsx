@@ -56,138 +56,183 @@ export function StopIcon({ kind }: { kind: string }) {
     </g>
   );
 }
-export function Panorama({ zone, y }: { zone: number; y: number }) {
+export function Panorama({
+  zone: z,
+  y,
+  active,
+}: {
+  zone: number;
+  y: number;
+  active: boolean;
+}) {
+  const green = ["#c3d879", "#bd92ae", "#f6cf87", "#93c479", "#9b98ca"][z];
+  const dirt = ["#a37449", "#8b5980", "#b47746", "#508350", "#66649c"][z];
+  const left = z % 2 === 0;
+  const x = left ? 225 : 80;
+  const shape =
+    "M17 44Q27 15 62 20Q93 1 142 14T193 13T270 16Q344 1 340 41Q353 70 281 62Q251 69 199 65T128 72Q61 81 26 65Q16 60 17 44Z";
   return (
     <g transform={"translate(0 " + y + ")"}>
-      {zone === 0 && (
-        <>
-          <path
-            fill="#db9589"
-            d="M0 66Q30 51 75 62T155 66T250 67T360 62V84H0Z"
-          />
-          {[0, 1, 2].map((i) => (
-            <g transform={"translate(" + (154 + 65 * i) + " 2)"}>
+      <path
+        d={shape}
+        transform="translate(0 6)"
+        fill={dirt}
+        stroke="#d3fff5"
+        stroke-width="4"
+      />
+      <path
+        d={shape}
+        transform="translate(0 6)"
+        fill={dirt}
+        stroke={dirt}
+        stroke-width="1"
+      />
+      <path
+        d={shape}
+        fill={green}
+        stroke={active ? "#ffdc74" : "#fae4bf"}
+        stroke-width={active ? 4 : 2}
+      />
+      <g transform={"translate(" + x + " -1)"}>
+        {z === 0 && (
+          <g>
+            <path
+              d="M-21 29V2H39V29Z"
+              fill="#f9ddaf"
+              stroke="#964d41"
+              stroke-width="2"
+            />
+            <path d="M-26 11L-19 -4H38L45 11Z" fill="#fff4e0" />
+            {repeat(5).map((i) => (
               <path
-                d="M0 74V18L29 5L58 18V74Z"
-                fill={["#d58b6a", "#e19295", "#d1675f"][i]}
+                d={
+                  "M" +
+                  (-25 + i * 14) +
+                  " 11L" +
+                  (-19 + i * 13) +
+                  " -4h7l-3 15Z"
+                }
+                fill="#d94d4b"
               />
-              {repeat(4).map((k) => (
-                <path d={"M" + (6 + k * 12) + " 54v14h7V54Z"} fill="#ffe797" />
-              ))}
-              <path d="M-2 19L29 3L60 19Z" fill="#855256" />
-              <path d="M-3 58H61L57 48H0Z" fill="#fff4cf" />
-              {repeat(5).map((j) => (
-                <path d={"M" + j * 12 + " 48h6l-1 10h-7Z"} fill="#d4554c" />
-              ))}
-            </g>
-          ))}
-          <g transform="translate(26 75)">
-            <path d="M0 0L6 -38L12 0" fill="#795139" />
-            <path
-              d="M-14 -33Q-15 -57 5 -56Q36 -63 30 -34T5 -22Z"
-              fill="#a95465"
-            />
+            ))}
+            <path d="M-12 15H2V27H-12ZM13 15H27V29H13Z" fill="#965b4d" />
           </g>
-        </>
-      )}
-      {zone === 1 && (
-        <>
-          <path
-            fill="#242655"
-            d="M0 83V7L27 17L41 3L47 12L69 2L85 18L141 15L173 3L195 16L230 12L253 21L281 12L298 21L325 27L360 15V84Z"
-          />
-          {repeat(23).map((i) => (
-            <path
-              d={"M" + (8 + 15 * i) + " 57h8v15H" + (8 + 15 * i) + "Z"}
-              fill={["#ffb288", "#ea8199", "#8ba3ef"][i % 3]}
+        )}
+        {z === 1 && (
+          <g>
+            <circle
+              cx="7"
+              cy="6"
+              r="18"
+              stroke="#79365e"
+              stroke-width="2"
+              fill="none"
             />
-          ))}
-          <g transform="translate(97 37)" stroke="#f8ab94" fill="none">
-            <circle r="33" stroke-width="2" />
             {repeat(8).map((i) => (
-              <g transform={"rotate(" + i * 45 + ")"}>
-                <path d="M0 0V-32" />
-                <circle cy="-32" r="4" fill="#ffcb73" />
+              <g transform={"rotate(" + i * 45 + " 7 6)"}>
+                <path d="M7 6V-12" stroke="#fadabc" stroke-width="2" />
+                <circle
+                  cx="7"
+                  cy="-12"
+                  r="4"
+                  fill={i % 2 ? "#e54c69" : "#f6c24c"}
+                />
               </g>
             ))}
-            <path d="M-16 43L0 0L16 43" stroke-width="3" />
-          </g>
-          <path
-            stroke="#ff89a4"
-            fill="none"
-            stroke-width="3"
-            d="M158 14H221M156 70H209M244 73H311"
-          />
-        </>
-      )}
-      {zone === 2 && (
-        <>
-          <circle cx="230" cy="20" r="15" fill="#ffefb4" />
-          <path
-            fill="#488787"
-            d="M0 44L109 12L142 34L188 7L240 32L289 15L360 47V76H0Z"
-          />
-          <path fill="#319ab3" d="M0 45H360V84H0Z" />
-          {repeat(14).map((i) => (
             <path
+              d="M-6 32L7 6L20 32"
+              stroke="#663556"
+              stroke-width="3"
               fill="none"
-              d={
-                "M" +
-                ((i * 31) % 326) +
-                " " +
-                (63 + (i % 5) * 4) +
-                "q6 4 12 0t13 0"
-              }
-              stroke="#cef9fc"
             />
-          ))}
-          <path d="M240 65H302L291 76H253Z" fill="#aa4238" />
-          <path fill="#fff4dc" d="M271 61L271 7L242 61ZM276 61V16L298 61Z" />
-        </>
-      )}
-      {zone === 3 && (
-        <>
-          <path
-            fill="#8ead61"
-            d="M0 56Q42 21 88 55T204 55T324 50L360 41V84H0Z"
-          />
-          {[30, 175].map((x) => (
-            <g transform={"translate(" + x + " 5)"}>
-              <path d="M0 72V15H51V72Z" fill="#fff7d6" />
-              <path fill="#bb7052" d="M-7 16L25 -2L60 16Z" />
-              <path fill="#804737" d="M8 55H26V72H8Z" />
-              <path fill="#f3c257" d="M31 55H45V67H31Z" />
-            </g>
-          ))}
-          {repeat(5).map((i) => (
-            <g transform={"translate(" + (60 + i * 52) + " 80)"}>
-              <path d="M0 0V-30" stroke="#9f6537" stroke-width="3" />
-              <ellipse cy="-31" rx="14" ry="24" fill="#619052" />
-            </g>
-          ))}
-        </>
-      )}
-      {zone === 4 && (
-        <>
-          {repeat(28).map((i) => (
-            <circle
-              cx={(i * 43) % 360}
-              cy={(i * 19) % 84}
-              r={i % 3 ? 1 : 1.7}
-              fill="#fdedc8"
-            />
-          ))}
-          <path
-            d="M0 67L48 20L78 41L148 9L189 36L222 6L281 39L360 17V84H0Z"
-            fill="#241a48"
-          />
-          <g transform="translate(270 4)">
-            <path d="M0 76V20H32V76Z" fill="#f5ceab" />
-            <path d="M-4 22L16 -4L36 22Z" fill="#f39b77" />
-            <path fill="#a05c7f" d="M9 76V65Q16 55 23 65V76Z" />
+            <circle cx="7" cy="6" r="5" fill="#ffe6a4" />
           </g>
-        </>
-      )}
+        )}
+        {z === 2 && (
+          <g>
+            <path d="M-26 21H27L15 33H-16Z" fill="#af4b39" />
+            <path
+              d="M-19 16L0 -12V16ZM4 -6L24 16H4Z"
+              fill="#fffdf3"
+              stroke="#318f97"
+              stroke-width="1.4"
+            />
+          </g>
+        )}
+        {z === 3 && (
+          <g>
+            <path d="M-19 30V5H24V30Z" fill="#fff7ce" />
+            <path d="M-25 10L2 -12L30 10Z" fill="#d75842" />
+            <path d="M-11 14H-1V25H-11ZM6 15H16V30H6Z" fill="#774938" />
+          </g>
+        )}
+        {z === 4 && (
+          <g>
+            <path d="M-21 28H28V11L4 -3L-21 11Z" fill="#fcf0df" />
+            <path d="M-5 10H13V-10H-5Z" fill="#fff3c2" />
+            <path d="M-8 -8L4 -23L16 -8Z" fill="#62325c" />
+            <path d="M-2 27V21Q4 11 10 21V27" fill="#b7744c" />
+            <circle cx="4" cy="0" r="4" fill="#e7ae5f" />
+          </g>
+        )}
+      </g>
+      {[x - 51, x + 48, x + 65].map((px, i) => (
+        <g transform={"translate(" + px + " " + (i % 2 === 0 ? 13 : 22) + ")"}>
+          <path d="M0 2V11" stroke="#784b37" stroke-width="3" />
+          <circle r={i === 2 ? 6 : 9} fill={z === 0 ? "#d86778" : "#24775e"} />
+          <circle
+            r={i === 2 ? 5 : 7}
+            cy="-3"
+            fill={z === 0 ? "#ffa6b4" : "#8fba47"}
+          />
+          <circle cx="-1" cy="-4" r="2" fill="#fff3a8" />
+        </g>
+      ))}
+      {repeat(15).map((i) => (
+        <circle
+          cx={33 + i * 19}
+          cy={53 + ((i * 31) % 11)}
+          r={i % 3 ? 1.4 : 2.3}
+          fill={i % 2 ? "#fff2b4" : "#fff7df"}
+        />
+      ))}
     </g>
+  );
+}
+export function Archipelago() {
+  return (
+    <>
+      <defs>
+        <linearGradient id="lr-water" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#222344" />
+          <stop offset=".43" stop-color="#226b92" />
+          <stop offset="1" stop-color="#54b5ac" />
+        </linearGradient>
+      </defs>
+      <rect width="360" height="445" fill="url(#lr-water)" />
+      {repeat(130).map((i) => (
+        <path
+          d={
+            "M" +
+            (((i * 37) % 354) - 4) +
+            " " +
+            (((i * 83) % 437) + 13) +
+            "q4 4 8 0t8 0"
+          }
+          fill="none"
+          stroke="#c0efef"
+          opacity=".56"
+          stroke-width="1.2"
+        />
+      ))}
+      <path
+        d="M0 60L11 48L38 61L72 28L119 72L183 52L242 63L305 15L360 53V86H0"
+        fill="#495778"
+      />
+      <path
+        d="M37 61L72 28L87 42L66 37ZM280 35L305 15L322 27L307 22L290 34Z"
+        fill="#bdcedd"
+      />
+    </>
   );
 }

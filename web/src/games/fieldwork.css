@@ -278,11 +278,31 @@
 .fl-game.relay-chart .fl-chart button:not(:has(svg)) i {
   opacity: 0.25;
 }
+
+.fl-game.relay-chart .fl-chart {
+  background:
+    radial-gradient(ellipse at 80% 40%, #4a467e, transparent 64%),
+    linear-gradient(35deg, #153e64, #181731);
+}
 .wk
   .relay-chart
   .fl-chart
   button:has(svg):not(.fl-picked, .fl-hit, .fl-lead, [data-armed]) {
-  border-radius: 50%;
-  background: #fffdf3dc;
-  box-shadow: 0 2px #14385878;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+.wk .relay-chart .fl-chart button.fl-own {
+  touch-action: none;
+}
+.fl-chart button.fl-own .fl-dart {
+  filter: drop-shadow(0 0 5px #fff9);
+}
+.fl-game.relay-chart .fl-chart button:not(:has(svg)) {
+  box-shadow: none;
+  background: none;
+}
+.wk .fl-chart button:not(.fl-own) .fl-dart {
+  opacity: 0.82;
+  filter: none;
 }

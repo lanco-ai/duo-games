@@ -5,6 +5,15 @@ import type { Cell } from "../../../shared/mini/kit";
 import type { Grid, Game } from "./StrategyTables";
 import { Icon, Crown, Jewel, Vista, ranks, names } from "./ExpeditionArt";
 import "./expedition.css";
+import {
+  Battlefield,
+  Breeze,
+  Crest,
+  Isles,
+  Circuit,
+  LensTable,
+} from "./FieldScapes";
+import "./fieldscapes.css";
 import { LagoonArt, Lantern, Pearl } from "./BoardLandscapes";
 import { breaths } from "./board-sight";
 import "./board-scenes.css";
@@ -135,18 +144,42 @@ function Arena({
     travel: boolean;
   } | null>(null);
   const skip = useRef(false);
+  const tactical = v as typeof v & {
+    maneuvers?: Record<number, number[]>;
+    prism?: boolean;
+    anchors?: Record<number, [number, number]>;
+  };
+  const [charged, arm] = useState(false);
   const routes = scene.routes,
     from = held < 0 ? (scene.source ?? -1) : held,
-    moves = routes?.[from] ?? [];
+    extras = tactical.maneuvers?.[from] ?? [],
+    moves = [...(routes?.[from] ?? []), ...extras];
+  const options = (i: number) => [
+    ...(routes?.[i] ?? []),
+    ...(tactical.maneuvers?.[i] ?? []),
+  ];
+  const send = (i: number, origin: number) => {
+    const maneuver = tactical.maneuvers?.[origin]?.includes(i);
+    const anchor = charged && !!tactical.anchors;
+    const cross = charged && tactical.prism && scene.marks.includes(i);
+    arm(false);
+    void act(cmd, {
+      i,
+      ...(origin >= 0 ? { from: origin } : {}),
+      ...(maneuver ? { maneuver } : {}),
+      ...(anchor ? { anchor } : {}),
+      ...(cross ? { cross } : {}),
+    });
+  };
   const linking = scene.links?.[at] ?? [];
   const choose = (i: number) => {
-    if (off || !cells[i].on) return;
+    if (off || (!cells[i].on && !extras.includes(i))) return;
     if ((!routes || cells[i].k === "c") && i !== at) {
       set(i);
       return;
     }
     set(-1);
-    void act(cmd, { i });
+    send(i, extras.includes(i) ? from : -1);
   };
   const board = useRef<HTMLDivElement>(null);
   const locate = (e: Event) => {
@@ -180,7 +213,7 @@ function Arena({
     board.current!.style.setProperty("--finger-y", e.clientY - rect.top + "px");
     const i = locate(e);
     setHeld(d.start);
-    setHover(routes?.[d.start]?.includes(i) ? i : -1);
+    setHover(options(d.start).includes(i) ? i : -1);
   };
   const end = (e: Event, cancel = false) => {
     const d = drag.current;
@@ -192,9 +225,9 @@ function Arena({
     skip.current = true;
     window.setTimeout(() => (skip.current = false), 360);
     const i = locate(e);
-    if (!off && routes?.[d.start]?.includes(i)) {
+    if (!off && options(d.start).includes(i)) {
       set(-1);
-      void act(cmd, { from: d.start, i });
+      send(i, d.start);
     }
   };
   const capture = name === "capturego",
@@ -206,7 +239,8 @@ function Arena({
     floes?: Record<number, [number, number]>;
   };
   const verdict = forecast.reading?.[at],
-    freedom = forecast.floes?.[at];
+    freedom =
+      charged && tactical.anchors ? tactical.anchors[at] : forecast.floes?.[at];
   const row = six && at >= 0 ? line(cells, at, mine) : [],
     block = six && at >= 0 ? line(cells, at, seat ? "a" : "b").length - 1 : 0;
   const highlighted =
@@ -287,6 +321,25 @@ function Arena({
       " 排";
   } else if (name === "jungle" && from < 0)
     note = (seat ? "蓝方 ↓" : "粉方 ↑") + " · 拖动动物，大吃小，鼠吃象";
+  if (extras.length)
+    note =
+      name === "jungle"
+        ? "青菱形 · 藤蔓斜荡到陆地，日落补充"
+        : name === "checkers"
+          ? "紫箭头 · 后撤一步，新增金冠时补充"
+          : "青箭头 · 横向变道，开新风道时补充";
+  const star = six && scene.marks.includes(at);
+  const ghost = cells.flatMap((c, i) =>
+    !c.k &&
+    i !== at &&
+    star &&
+    (charged
+      ? Math.abs((i % w) - (at % w)) ===
+        Math.abs(Math.floor(i / w) - Math.floor(at / w))
+      : i % w === at % w || Math.floor(i / w) === Math.floor(at / w))
+      ? [i]
+      : [],
+  );
   const canTry = !routes || (dark && at >= 0);
   const adjust = (offset: number) => {
     if (at < 0) return -1;
@@ -310,6 +363,10 @@ function Arena({
         style={{ "--cols": w }}
         data-field={name}
       >
+        {name === "jungle" && <Battlefield stage={scene.stage} />}
+        {name === "breakthrough" && <Breeze stage={scene.stage} />}
+        {ice && <Isles stage={scene.stage} />}
+        {six && <Circuit stage={scene.stage} />}
         {capture && <LagoonArt />}
         {dark && (
           <svg
@@ -372,6 +429,9 @@ function Arena({
               key={i}
               class={[
                 "ex-cell",
+                extras.includes(i) ? "fs-skill" : "",
+                ghost.includes(i) ? "fs-track" : "",
+                charged && ice && c.k === mine ? "fs-anchor" : "",
                 air?.joined.has(i) ? "bl-group" : "",
                 dark && c.k === "c" ? "bl-secret" : "",
                 ground,
@@ -393,7 +453,7 @@ function Arena({
                 (air?.empty.has(i) ? " 气" : "") +
                 (c.on ? " 可选" : "")
               }
-              disabled={off || !c.on}
+              disabled={off || (!c.on && !extras.includes(i))}
               data-index={i}
               onPointerDown={(e) => {
                 skip.current = false;
@@ -408,7 +468,14 @@ function Arena({
               }}
             >
               {ground === "floe" && (
-                <svg class="ex-iceblock" viewBox="0 0 50 50" aria-hidden="true">
+                <svg
+                  class="ex-iceblock"
+                  style={{
+                    transform: "rotate(" + (((i * 17) % 19) - 9) + "deg)",
+                  }}
+                  viewBox="0 0 50 50"
+                  aria-hidden="true"
+                >
                   <path
                     d="M3 14L13 6L39 7L47 15V39L39 47H10L3 40Z"
                     fill="#67c6df"
@@ -483,6 +550,8 @@ function Arena({
                 >
                   {dark && c.k === "c" ? (
                     <Lantern on={highlighted.includes(i)} />
+                  ) : name === "checkers" ? (
+                    <Crest blue={c.k === "b"} king={!!c.t} />
                   ) : (
                     <Icon name={name} cell={c} />
                   )}
@@ -490,17 +559,24 @@ function Arena({
               )}
               {air?.empty.has(i) && <i class="bl-breath" aria-hidden="true" />}
               {norm > 0 && <small class={"ex-rank " + c.k}>{norm}</small>}
-              {path && !c.k && (
-                <span
-                  class={
-                    "ex-point" +
-                    (name === "breakthrough" && Math.abs(i - from) === 12
-                      ? seat
-                        ? " dash down"
-                        : " dash"
-                      : "")
-                  }
-                />
+              {extras.includes(i) ? (
+                <b class="fs-special" data-special={name} aria-label="特殊走法">
+                  {name === "jungle" ? "◆" : i % w < from % w ? "←" : "→"}
+                </b>
+              ) : (
+                path &&
+                !c.k && (
+                  <span
+                    class={
+                      "ex-point" +
+                      (name === "breakthrough" && Math.abs(i - from) === 12
+                        ? seat
+                          ? " dash down"
+                          : " dash"
+                        : "")
+                    }
+                  />
+                )
               )}
             </button>
           );
@@ -523,6 +599,45 @@ function Arena({
           </div>
         )}
       </div>
+      {active && (ice || six) && (
+        <div class="fs-choices">
+          {ice ? (
+            <>
+              <span>保住起跳冰块 · 加速时补充</span>
+              <button
+                disabled={off || !tactical.anchors}
+                aria-pressed={charged}
+                onClick={() => arm(!charged)}
+              >
+                {!tactical.anchors
+                  ? "冰锚已用"
+                  : charged
+                    ? "收起冰锚"
+                    : "抛下冰锚"}
+              </button>
+            </>
+          ) : (
+            <>
+              <span>
+                {star
+                  ? "亮线限制 TA 首子 · " + ghost.length + " 格"
+                  : "抢星可改斜线 · 增星时补充"}
+              </span>
+              <button
+                disabled={off || !star || !tactical.prism}
+                aria-pressed={charged && star}
+                onClick={() => arm(!charged)}
+              >
+                {!tactical.prism
+                  ? "折光已用"
+                  : charged && star
+                    ? "改回十字"
+                    : "斜线折光"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {active && canTry && (
         <div class="ex-tools">
           {six || capture ? (
@@ -637,7 +752,9 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
     active = v.turn === seat;
   const { seals } = scene;
   const locked = seals?.[seal] ?? scene.marks;
-  const selected = giving ? at : hand;
+  const [cut, carve] = useState(-1);
+  const choices = (v as typeof v & { cuts?: number[] }).cuts ?? [];
+  const selected = giving ? at : cut >= 0 ? cut : hand;
   const wins = winningGifts(grids[0].cells, selected, locked);
   const choose = (i: number) => {
     if (!active || off) return;
@@ -649,11 +766,13 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
     void act(giving ? "give" : "place", {
       i,
       ...(giving && seal >= 0 ? { seal } : {}),
+      ...(!giving && cut >= 0 ? { cut } : {}),
     });
   };
   return (
     <>
       <div class="ex-board ex-bench" style={{ "--cols": 4 }}>
+        <LensTable />
         {grids[0].cells.map((c, i) => {
           const n = jewelNumber(c),
             trial = !giving && at === i,
@@ -686,7 +805,7 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
               {n >= 0 ? (
                 <Jewel n={n} />
               ) : trial ? (
-                <Jewel n={hand} />
+                <Jewel n={selected} />
               ) : blocked ? (
                 <svg class="ex-lock" viewBox="0 0 32 32">
                   <path
@@ -727,6 +846,32 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
                   : "")}
         </span>
       </div>
+      {active && !giving && choices.length > 0 && (
+        <div class="fs-cuts">
+          <b>
+            改一项
+            <br />
+            每局一次
+          </b>
+          {[hand, ...choices].map((n) => (
+            <button
+              disabled={off}
+              data-cut={n}
+              aria-pressed={selected === n}
+              onClick={() => carve(n === hand ? -1 : n)}
+            >
+              <Jewel n={n} />
+              <small>
+                {
+                  { 0: "保留", 1: "颜色", 2: "形状", 4: "空实", 8: "星纹" }[
+                    n ^ hand
+                  ]
+                }
+              </small>
+            </button>
+          ))}
+        </div>
+      )}
       {wins.length > 0 && (
         <div class="ex-note" aria-live="polite">
           金圈是{(giving ? active : !active) ? "对方" : "你"}能一手获胜的位置
@@ -736,7 +881,15 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
         <div class="ex-board ex-bank" style={{ "--cols": 8 }}>
           {grids[1].cells.map((c, i) => (
             <button
-              class={"ex-cell " + (at === i ? "picked" : "")}
+              class={
+                "ex-cell " +
+                (at === i ? "picked" : "") +
+                (active &&
+                !c.dim &&
+                winningGifts(grids[0].cells, i, locked).length
+                  ? " fs-losing"
+                  : "")
+              }
               aria-label={c.dim ? "已送出" : jewelName(i)}
               data-gift={i}
               disabled={!c.on || off}
@@ -747,6 +900,12 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
           ))}
         </div>
       )}
+      {active &&
+        giving &&
+        grids[1].cells.some(
+          (c, i) =>
+            !c.dim && winningGifts(grids[0].cells, i, locked).length > 0,
+        ) && <div class="fs-warn">红底宝石会让 TA 直接成线</div>}
       {active && (
         <div class="ex-tools">
           <button
@@ -754,6 +913,7 @@ function Hall({ scene, grids, v, act, seat, off }: Props) {
             onClick={() => {
               set(-1);
               lock(-1);
+              carve(-1);
             }}
           >
             重新选
