@@ -10,6 +10,7 @@ import { WALK, PHOTO_R } from "../../../../shared/mini/games/campus";
 import { mat, project, renderer, type Mesh } from "./gl";
 import { campusMesh, markerMesh, walkerMesh } from "./campus-scene";
 import "./campus-trip.css";
+import "./souvenir42.css";
 import type { ArenaProps } from "./util";
 
 // 华科打卡: a third-person walk around a low-poly 华中科技大学.
@@ -314,6 +315,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
 
   const [expanded, expand] = useState(false);
   const poses = ["挥手", "拍照", "欢呼"];
+  const poseTarget=(d.album.length+(me===1&&Math.floor(d.album.length/2)!==1?1:0))%3;
   const at = (e: PointerEvent) => {
     const r = wrap.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top, half: r.width / 2 };
@@ -322,7 +324,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
   return (
     <div class="arena arena-campus cp-journal">
       <div class="cp-film">
-        <b>春日胶片</b>
+        <b>邮戳 ×{d.stamps}</b>
         {list.map((_, i) => {
           const shot = d.album[i],
             name = list.find((l) => l.id === shot?.id)?.name;
@@ -477,9 +479,11 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           </button>
         )}
       </div>
+      <div class="stamp-target"><span>加时合影</span> 我{poses[poseTarget]} · TA{poses[(d.album.length+(me===0&&Math.floor(d.album.length/2)!==1?1:0))%3]} <b>+10 秒</b></div>
       <div class="cp-poses">
         {poses.map((name, i) => (
           <button
+            class={i===poseTarget?"stamp-highlight":""}
             aria-pressed={d.poses[me] === i}
             disabled={off || !d.live || d.poses[me] === i}
             onClick={() => void send("pose", { v: i, n: d.album.length })}

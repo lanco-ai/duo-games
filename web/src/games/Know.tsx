@@ -1,5 +1,6 @@
 import "./duet-aids.css";
 import "./observatory.css";
+import "./postcards42.css";
 import { SkyChart } from "./Evening";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
@@ -15,6 +16,7 @@ export default function Know(p: GameProps) {
     send = useGame(p),
     [answer, setAnswer] = useState<any>(null),
     [star, bet] = useState(false),
+    [omit,plan]=useState(false),
     [busy, setBusy] = useState(false),
     drag = useRef<number | null>(null);
   useEffect(() => {
@@ -33,6 +35,7 @@ export default function Know(p: GameProps) {
     bet(false);
     setBusy(false);
   }, [d.idx]);
+  useEffect(()=>{plan(false);if(d.omit>=0){bet(false);if(answer===d.omit)setAnswer(null)}},[d.idx,d.omit,d.submitted[1-p.seat]]);
   const submitted = d.submitted[p.seat],
     show = d.answers && p.now >= d.revealAt;
   const reorder = (from: number, to: number) => {
@@ -41,7 +44,7 @@ export default function Know(p: GameProps) {
     setAnswer(next);
   };
   return (
-    <section class="extra-stage know-stage" data-testid="know-stage">
+    <section class="extra-stage know-stage dawn-flight" data-sky={d.tier} data-testid="know-stage">
       <SkyChart stars={d.stars} total={d.total} i={d.idx} />
       <span class="game-eyebrow">
         第 {d.idx + 1} / {d.total} 题 ·{" "}
@@ -51,26 +54,15 @@ export default function Know(p: GameProps) {
       </span>
       <div class="question-board">
         <svg viewBox="0 0 320 96" aria-hidden="true" class="know-dawn">
-          <circle cx="230" cy="32" r="26" fill="#fff1ab" />
-          <circle cx="240" cy="23" r="23" fill="#5a4f97" />
-          <path
-            d="M0 74L105 17 162 70 188 53 212 65 267 39 320 72V96H0"
-            fill="#574c9c"
-          />
-          <path d="M0 96L0 50 109 82 163 63 205 88 320 47V96" fill="#302f67" />
-          <path d="M0 90Q132 110 183 89T320 84V96H0" fill="#161d45" />
-          <g
-            transform="translate(101 62)"
-            stroke="#181c3d"
-            stroke-width="3"
-            stroke-linejoin="round"
-          >
-            <path d="M-20 31L0 0 17 31M0 0V33" fill="none" />
-            <g transform="rotate(-24)">
-              <path fill="#eda16d" d="M-23 -5H-8V-12H52V12H-8V5H-23Z" />
-              <rect x="46" y="-15" width="11" height="30" fill="#7bc5e4" />
-              <path d="M0-12V12M30-12V12" />
-            </g>
+          <circle cx="226" cy="38" r="30" fill="#fff3be" />
+          <path fill="#9d6485" d="M0 68L84 17 153 72 197 43 246 65 296 16 320 41V96H0Z"/>
+          <path fill="#ffe9de" d="M53 36L84 17L115 42L83 30L78 34ZM268 44L296 16L320 41L299 31L291 38Z"/>
+          <path fill="#483560" d="M0 55Q115 106 225 65L320 50V96H0Z"/>
+          {Array.from({length:d.total},(_,i)=><g transform={"translate("+(70+216*i/d.total)+" "+(83+Math.sin(i)*6)+")"}><circle r={i===d.idx?5:3.5} fill={i<=d.idx?"#ffcd66":"#a685ad"} stroke="white"/></g>)}
+          <g transform={"translate("+(70+216*d.idx/d.total)+" 36)"}>
+          <path fill="#ffc759" stroke="#5a3347" stroke-width="2" d="M-9 17C-60 -33 57 -42 9 17Z"/>
+          <path fill="#c94f45" d="M-5 17Q-30 -39 0 -25Q25 -25 5 17Z"/>
+          <path stroke="#713339" fill="#965433" d="M-9 17L-7 27H7L9 17M-8 27H8L6 35H-6Z"/>
           </g>
         </svg>
         <Critter
@@ -181,17 +173,18 @@ export default function Know(p: GameProps) {
           }}
         >
           <fieldset disabled={p.disabled || submitted || busy}>
+            {q.type==="choice"&& q.options.length>=3&&d.mode!=="blind"&&d.chart&&d.hero===p.seat&&!d.submitted.some(Boolean)&&<button type="button" class="omit-star" aria-pressed={omit} onClick={()=>plan(!omit)}>{omit?"点一项排除 · 本题不押星":"给 TA 排除一项 ×1"}</button>}
             <button
               type="button"
               class="star-switch"
               aria-pressed={submitted ? d.stake : star}
-              disabled={!d.tokens || submitted}
+              disabled={!d.tokens || submitted || d.omit>=0 || omit}
               onClick={() => bet(!star)}
             >
-              {(submitted ? d.stake : star)
+              {d.omit>=0?"已排除一项 · ":(submitted ? d.stake : star)
                 ? "★ 已押星"
                 : "☆ 押星 · 余 " + d.tokens + " 次"}
-              　满分 {d.tier} 星 · 单押翻倍 / 双押五倍
+              　满分 {d.tier} 星 · {d.omit>=0?"本题不能押星":"单押翻倍 / 双押五倍"}
             </button>
             {q.type === "choice" && (
               <div class="choice-grid">
@@ -200,7 +193,8 @@ export default function Know(p: GameProps) {
                     type="button"
                     class={answer === i ? "choice selected" : "choice"}
                     aria-pressed={answer === i}
-                    onClick={() => setAnswer(i)}
+                    disabled={d.omit===i} style={d.omit===i?{opacity:0.38,textDecoration:"line-through"}:{}}
+                    onClick={()=>omit?send("omit",{idx:d.idx,i}):setAnswer(i)}
                   >
                     <svg aria-hidden="true" viewBox="0 0 60 52">
                       <g
@@ -349,7 +343,7 @@ export default function Know(p: GameProps) {
             <button
               class="primary wide"
               disabled={
-                answer === null ||
+                omit || answer === null ||
                 (typeof answer === "string" && !answer.trim())
               }
             >

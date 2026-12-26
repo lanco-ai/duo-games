@@ -344,6 +344,7 @@ const BLACK_NAME: Record<string, string> = {
 };
 type DP = { c: 0 | 1; n: string; up: boolean } | null; // c 0 red, 1 black
 interface DC extends MiniState {
+  mirrors:[boolean,boolean];
   lit: number[];
   covered: number[][];
   board: DP[];
@@ -466,6 +467,7 @@ export const darkchess: MiniDef<DC> = {
       "兵",
     ];
     const s: DC = {
+      mirrors:[true,true],
       r: seed,
       lit: [],
       covered: [0, 1].map(() =>
@@ -504,6 +506,7 @@ export const darkchess: MiniDef<DC> = {
               (q) => s.board.filter((p) => p && p.c === s.color[q]).length,
             ) as [number, number]),
       scoreLabel: mine === null ? "每方 16 子" : "剩下的子",
+      lampSwap:s.mirrors[seat] && dcHidden(s)>12,
       faction: mine,
       expedition: {
         ...dcScene(s),
@@ -563,8 +566,11 @@ export const darkchess: MiniDef<DC> = {
       s.sel,
       (x) => !!s.board[x]?.up && s.board[x]?.c === s.color[seat],
     );
+    const mirror = p?.mirror===true;
+    if(mirror && (p?.from!==undefined || !t || t.up || start>=0 || dcHidden(s)<=12 || !s.mirrors[seat] || !s.board[i^7] || s.board[i^7]!.up))bad();
     if (p?.from === undefined && t && !t.up && start < 0) {
-      s.lit = dcLanterns(s, i, dcHidden(s));
+      s.lit = mirror ? [i,i^7] : dcLanterns(s, i, dcHidden(s));
+      if(mirror)s.mirrors[seat]=false;
       for (const x of s.lit) {
         const tile = s.board[x]!;
         tile.up = true;
@@ -858,6 +864,7 @@ export const checkers: MiniDef<CK> = {
 const GN = 7,
   GOAL = 3;
 interface GO extends MiniState {
+  shell:[number,number];
   removed: number[];
   points: number;
   board: number[];
@@ -933,7 +940,7 @@ function goGain(s: GO, b: number[]) {
   return {
     removed,
     gain:
-      removed.length + goPearls(s).filter((i) => removed.includes(i)).length,
+      removed.length + goPearls(s).filter((i) => removed.includes(i) && !s.shell.includes(i)).length,
   };
 }
 function goScene(s: GO): Expedition {
@@ -954,6 +961,7 @@ export const capturego: MiniDef<GO> = {
   init: (seed) => ({
     r: seed,
     board: Array(GN * GN).fill(-1),
+    shell:[-1,-1],
     prev: "",
     turn: 0,
     caps: [0, 0],
@@ -971,6 +979,7 @@ export const capturego: MiniDef<GO> = {
       turn: over ? null : s.turn,
       score: s.caps,
       scoreLabel: "得分 · 先到三分",
+      pearlShell:s.shell,
       expedition: goScene(s),
       reading: Object.fromEntries(
         legal.map((i) => {
@@ -1014,8 +1023,13 @@ export const capturego: MiniDef<GO> = {
     const i = idx(p?.i, GN * GN),
       r = goPlay(s.board, i, seat);
     if (!r || r.b.join() === s.prev) bad();
+    if(p?.shell===true){
+      if(s.shell[seat]!==-1 || !goPearls(s).includes(i))bad();
+      s.shell[seat]=i;
+    }
     s.prev = s.board.join();
     const { removed, gain } = goGain(s, r!.b);
+    if(removed.includes(s.shell[other(seat)]))s.shell[other(seat)]=-2;
     s.removed = removed;
     s.points = gain;
     s.board = r!.b;

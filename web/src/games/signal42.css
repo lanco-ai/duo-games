@@ -1,0 +1,23 @@
+.spectrum-request,.order-call{display:flex;align-items:center;justify-content:space-evenly;border-radius:10px;padding:4px 5px;font-size:12px;font-weight:700;background:#204e50;color:#fff0da;gap:6px}.spectrum-request span{width:23px;height:23px;border-radius:50%;border:2px solid white}.spectrum-request button,.order-call button{border:0;background:#ffd691;border-radius:8px;padding:6px 9px;color:#5a3324;min-height:31px}.order-call button[aria-pressed=true]{background:#f78661}.drawing-stage.extra-stage .word-choices{background:linear-gradient(#14505c,#216974);color:#fff9dd}.drawing-stage.extra-stage .word-choices h2,.drawing-stage .word-choices p.muted{color:#fff2d6}.drawing-stage.extra-stage .word-choices button.choice{background:#ffd99e;border-radius:80px 80px 18px 18px}.choice-spectrum{grid-column:1/-1;text-align:center;color:white}.choice-spectrum>div{display:flex;justify-content:space-evenly;gap:4px;padding:8px}.choice-spectrum button{flex:1;aspect-ratio:1;border-radius:50%;border:2px solid white}.field-tracker{display:grid;grid-template-columns:repeat(3,24px) 1fr;gap:2px;background:#1e454d;border-radius:12px;align-items:center;padding:5px}.field-tracker button{border:0;background:#496f72;color:#fff8be;border-radius:3px;font-size:12px;min-height:21px;padding:0}.field-tracker button[aria-pressed=true]{background:#ffc86b;color:#402816}.field-tracker span{grid-row:1/4;grid-column:4;text-align:center;color:#fff0c8;font-size:13px}.spot-stage .field-optics{background:#283048;border-radius:56px;gap:6px;padding:6px 12px}.spot-stage .field-optics>div{border-radius:44%;border:3px solid #fdd69c}.spot-stage .spot-tip{display:none}.spot-stage:has(.field-tracker){background:#dfebe2}.spot-stage .spot-top{padding:0}.spot-stage:has(.field-tracker) .spot-slots{display:none}.kitchen-stage .chef-flag{position:absolute;top:0;right:-6px;background:#ab2345;color:white;z-index:6;box-shadow:0 1px 3px #422;border-radius:8px;font-weight:900;font-size:12px;padding:2px}.kitchen-stage .kitchen-map{box-shadow:0 0 0 3px #567e76}.kitchen-stage .kitchen-ticket{border-top:6px dashed #e38d6c}.kitchen-stage .kitchen-brief{font-size:12px}.jump-stage .jump-nav button.jump-trail{font-size:13px;padding:4px 6px}.jump-stage .jump-nav{background:#213f4b;color:white}.jump-stage .jump-nav small{color:#fff6cf}.jump-stage .jump-nav button.jump-trail[aria-pressed=true]{background:#fdc652;color:#472e2e}
+.drawing-stage.extra-stage .word-choices button.choice,.drawing-stage.extra-stage .word-choices button.choice strong{color:#472821}
+.drawing-stage.extra-stage .word-choices button.choice:nth-of-type(2){background:#a9e9d5}
+.drawing-stage.extra-stage .word-choices button.choice:nth-of-type(3){background:#fcbdae}
+.jump-stage .jump-nav:has(.jump-trail) > div{grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:4px}
+.jump-stage .jump-nav button.jump-trail.jump-trail{padding:4px 2px;font-size:13px;min-height:36px}
+.jump-stage .jump-nav:has(.jump-trail){border-radius:12px;padding:5px}
+.chef-flag{pointer-events:none}
+.kitchen-stage:has(.order-call) .kitchen-pads{padding:4px;margin-top:0}
+.kitchen-stage:has(.order-call) p.kitchen-help{margin:0 auto;font-size:12px}
+.kitchen-stage.couple-new-stage:has(.order-call){gap:4px;padding-top:7px}
+.kitchen-stage:has(.order-call) .kitchen-brief{margin:0;padding:2px 5px}
+.kitchen-stage:has(.order-call) .kitchen-map{margin-bottom:0}
+.kitchen-stage:has(.order-call) .kitchen-rail .kitchen-ticket{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 5px;padding:6px 7px 7px;border-top:0}
+.kitchen-stage:has(.order-call) .kitchen-ticket small{grid-column:1/-1}
+.kitchen-stage:has(.order-call) .ticket-foods svg{width:23px;height:23px}
+.kitchen-stage:has(.order-call) .ticket-foods sub{bottom:0}
+.kitchen-stage:has(.order-call) .rush-line{padding-block:3px}
+.kitchen-stage:has(.order-call) .order-call{padding-block:3px}
+.kitchen-stage:has(.order-call) .kitchen-map:not(.shared-map){max-width: min(100%, 35svh);margin-inline:auto}
+.spot-stage .field-tracker{grid-template-columns:repeat(3,31px) 1fr}
+.spot-stage .field-tracker button{min-height:22px}
+.spot-stage .field-tracker span{padding:0 8px}

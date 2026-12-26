@@ -1,0 +1,52 @@
+.cp-journal .cp-film {
+  background: #ab4938;
+  border-radius: 10px;
+  box-shadow: 0 1px #753922;
+}
+.cp-journal .cp-film button {
+  border: 1px dashed #cc885e;
+  background: #fff1ce;
+  color: #773926;
+  border-radius: 50%;
+}
+.stamp-target {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 4px;
+  background: #253c4e;
+  color: #fff0cb;
+  border-radius: 9px;
+  align-items: center;
+  padding: 4px;
+  font-size: 12px;
+}
+.stamp-target span {
+  padding: 3px 6px;
+  color: #f7d6b6;
+  border: 1px dashed #f7d6b6;
+  transform: rotate(-5deg);
+}
+.stamp-target b {
+  color: #ffdf53;
+}
+.cp-journal .cp-poses button.stamp-highlight {
+  outline: 2px solid #ee9424;
+  outline-offset: -2px;
+}
+.cp-journal .cp-print {
+  background: #fff9e4;
+  box-shadow: 0 0 0 3px #a94234;
+}
+.cp-journal .cp-print:after {
+  content: "留念";
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  border: 3px double #ac3425;
+  border-radius: 50%;
+  color: #ac3425;
+  transform: rotate(-14deg);
+  font-weight: 900;
+  font-size: 12px;
+  padding: 6px;
+}

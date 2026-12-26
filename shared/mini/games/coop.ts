@@ -478,18 +478,19 @@ export const twentyfour: MiniDef<T24> = {
 // Extra drawing data is seat-specific. Keep the ordinary blocks as the
 // command contract for clients that do not draw the custom boards.
 export type PuzzleDisplay =
-  | { kind: "lock"; draft: number[]; history: { colors: number[]; hits: number }[] }
-  | { kind: "sudoku"; notes: number[]; watching: number; mistakes: number }
-  | { kind: "hanoi"; pegs: number[][]; held: number; n: number; moves: number }
-  | { kind: "onestroke"; path: number[]; gates: number[]; goal: number; mark: number; undo: number; restart: boolean; level: number; total: number };
+  | { kind: "lock"; lens:boolean; linked:number; draft: number[]; history: { colors: number[]; hits: number; both?:number[] }[] }
+  | { kind: "sudoku"; scans:number; notes: number[]; watching: number; mistakes: number }
+  | { kind: "hanoi"; lifts:number; passed:boolean; pegs: number[][]; held: number; n: number; moves: number }
+  | { kind: "onestroke"; matched:number; bridge:number; path: number[]; gates: number[]; goal: number; mark: number; undo: number; restart: boolean; level: number; total: number };
 
 // ---------- 合作密码锁 (split-clue mastermind) ----------
 const PEGS = ["🔴", "🟡", "🟢", "🔵", "🟣", "🟠"];
 interface MMS extends MiniState {
+  linked:number; lenses:[boolean,boolean];
   code: number[];
   turn: Seat;
   draft: number[];
-  tries: { guess: number[]; exact: number; near: number }[];
+  tries: { guess: number[]; exact: number; near: number; shared?: boolean }[];
 }
 function score(code: number[], guess: number[]) {
   let exact = 0;
@@ -511,7 +512,7 @@ const lockOver = (s: MMS) => lockWon(s) || s.tries.length >= 10;
 export const lock: MiniDef<MMS> = {
   id: "m-lock",
   init(seed) {
-    const s: MMS = { r: seed, code: [], turn: (seed % 2) as Seat, draft: [], tries: [] };
+    const s: MMS = { linked:-1,lenses:[true,true],r: seed, code: [], turn: (seed % 2) as Seat, draft: [], tries: [] };
     s.code = [0, 0, 0, 0].map(() => Math.floor(rand(s) * 6));
     return s;
   },
@@ -523,7 +524,7 @@ export const lock: MiniDef<MMS> = {
     const line = (t: MMS["tries"][number]) =>
       t.guess.map((g) => PEGS[g]).join("") + "  " + (seat === 0 ? `位置颜色都对 ${t.exact}` : `颜色对位置错 ${t.near}`);
     return {
-      puzzle: { kind: "lock", draft: s.draft, history: s.tries.map(t => ({ colors: t.guess, hits: seat === 0 ? t.exact : t.near })) } satisfies PuzzleDisplay,
+      puzzle: { kind: "lock",lens:s.lenses[seat],linked:s.linked,draft: s.draft, history: s.tries.map(t => ({ colors: t.guess, hits: seat === 0 ? t.exact : t.near, ...(t.shared?{both:[t.exact,t.near]}:{}) })) } satisfies PuzzleDisplay,
       status: over ? (lockWon(s) ? "锁打开了" : "十次机会用完了") : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
@@ -547,6 +548,14 @@ export const lock: MiniDef<MMS> = {
   },
   act(s, seat, cmd, p) {
     if (lockOver(s)) bad();
+    if(cmd==="lens"){
+      const n=s.tries.length;
+      if(!n || n!==p?.n || seat===s.turn || !s.lenses[seat] || s.linked===n)bad();
+      s.lenses[seat]=false;
+      s.linked=n;
+      s.tries[n-1].shared=true;
+      return;
+    }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     if (cmd === "add") {
       if (s.draft.length >= 4) bad();
@@ -575,6 +584,7 @@ export const lock: MiniDef<MMS> = {
 
 // ---------- 双人数独 (6x6) ----------
 interface SD extends MiniState {
+  scans:[number,number];
   solution: number[];
   board: number[];
   given: boolean[];
@@ -620,7 +630,7 @@ const sdOver = (s: SD) => sdDone(s) || s.mistakes >= 5;
 export const sudoku: MiniDef<SD> = {
   id: "m-sudoku",
   init(seed) {
-    const s: SD = { r: seed, solution: [], board: [], given: [], sel: [-1, -1], mistakes: 0, notes: Array(36).fill(0) };
+    const s: SD = { scans:[2,2],r: seed, solution: [], board: [], given: [], sel: [-1, -1], mistakes: 0, notes: Array(36).fill(0) };
     const digits = shuffle(s, [1, 2, 3, 4, 5, 6]),
       bands = shuffle(s, [0, 1, 2]),
       stacks = shuffle(s, [0, 1]);
@@ -656,7 +666,7 @@ export const sudoku: MiniDef<SD> = {
       });
     };
     return {
-      puzzle: { kind: "sudoku", notes: s.notes, watching: s.sel[other(seat)], mistakes: s.mistakes } satisfies PuzzleDisplay,
+      puzzle: { kind: "sudoku", scans:s.scans[seat], notes: s.notes, watching: s.sel[other(seat)], mistakes: s.mistakes } satisfies PuzzleDisplay,
       status: over ? (sdDone(s) ? "填满了" : "错了五次") : "你负责" + (seat === 0 ? "上面三行" : "下面三行") + "，点一格再选数字",
       turn: null,
       blocks: [
@@ -687,6 +697,13 @@ export const sudoku: MiniDef<SD> = {
   },
   act(s, seat, cmd, p) {
     if (sdOver(s)) bad();
+    if(cmd==="scan"){
+      const i=idx(p?.i,36);
+      if(!s.scans[seat]||i!==s.sel[other(seat)]||s.board[i])bad();
+      s.scans[seat]--;
+      s.notes[i]=[1,2,3,4,5,6].reduce((mask,d)=>fits(s.board,i,d)?mask|(1<<d):mask,0);
+      return;
+    }
     if (cmd === "select") {
       const i = idx(p?.i, 36);
       if (s.given[i] || s.board[i] || sdOwner(i) !== seat) bad();
@@ -725,6 +742,7 @@ export const sudoku: MiniDef<SD> = {
 
 // ---------- 一起 2048 ----------
 interface TW extends MiniState {
+  wishes:[number,number]; target:number;
   board: number[];
   turn: Seat;
   goal: number;
@@ -755,9 +773,14 @@ function slide(board: number[], dir: number) {
   }
   return { out, gained, moved };
 }
+const twLevel=(s:TW)=>Math.max(...s.board)>=64?2:Math.max(...s.board)>=16?1:0;
 function spawn(s: TW) {
   const free = s.board.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
-  if (free.length) s.board[pick(s, free)] = rand(s) < 0.9 ? 2 : 4;
+  if(free.includes(s.target)){
+    s.board[s.target]=2;
+    s.wishes[other(s.turn)]--;
+  }else if (free.length) s.board[pick(s, free)] = rand(s) < 0.9 ? 2 : 4;
+  s.target=-1;
 }
 const twStuck = (s: TW) => [0, 1, 2, 3].every((d) => !slide(s.board, d).moved);
 const twWon = (s: TW) => s.board.some((v) => v >= s.goal);
@@ -765,7 +788,7 @@ const DIR_NAMES = ["⬆️ 上", "⬇️ 下", "⬅️ 左", "➡️ 右"];
 export const twenty48: MiniDef<TW> = {
   id: "m-2048",
   init(seed) {
-    const s: TW = { r: seed, board: Array(16).fill(0), turn: (seed % 2) as Seat, goal: 256, points: 0 };
+    const s: TW = { wishes:[1,1],target:-1,r: seed, board: Array(16).fill(0), turn: (seed % 2) as Seat, goal: 256, points: 0 };
     spawn(s);
     spawn(s);
     return s;
@@ -774,6 +797,7 @@ export const twenty48: MiniDef<TW> = {
     const over = twWon(s) || twStuck(s),
       can = !over && s.turn === seat;
     return {
+      festival:{level:twLevel(s),wishes:s.wishes,target:s.target,points:s.points,landings:[0,1,2,3].map(d=>slide(s.board,d).out)},
       status: twWon(s) ? `拼出 ${s.goal} 了` : over ? "没地方可以滑了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
@@ -794,13 +818,22 @@ export const twenty48: MiniDef<TW> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "move" || twWon(s) || twStuck(s)) bad();
+    if (twWon(s) || twStuck(s)) bad();
+    if(cmd==="wish"){
+      const i=idx(p?.i,16);
+      if(seat===s.turn||s.board[i]||!s.wishes[seat])bad();
+      s.target=s.target===i?-1:i;
+      return;
+    }
+    if(cmd!=="move")bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const r = slide(s.board, idx(p?.v, 4));
     if (!r.moved) bad();
+    const stage=twLevel(s);
     s.board = r.out;
     s.points += r.gained;
     spawn(s);
+    if(twLevel(s)>stage)s.wishes=[1,1];
     s.turn = other(seat);
   },
   end: (s) =>
@@ -816,6 +849,7 @@ export const twenty48: MiniDef<TW> = {
 
 // ---------- 双人汉诺塔 ----------
 interface HN extends MiniState {
+  lifts:[number,number]; passed:boolean;
   pegs: number[][];
   n: number;
   turn: Seat;
@@ -828,7 +862,7 @@ export const hanoi: MiniDef<HN> = {
   id: "m-hanoi",
   init(seed) {
     const n = 4 + (seed % 2);
-    return { r: seed, pegs: [[...Array(n).keys()].map((k) => n - k), [], []], n, turn: (seed % 2) as Seat, held: -1, moves: 0 };
+    return { lifts:[2,2],passed:false,r: seed, pegs: [[...Array(n).keys()].map((k) => n - k), [], []], n, turn: (seed % 2) as Seat, held: -1, moves: 0 };
   },
   view(s, seat) {
     const won = hnWon(s),
@@ -849,7 +883,7 @@ export const hanoi: MiniDef<HN> = {
         });
       }
     return {
-      puzzle: {kind: "hanoi", pegs: s.pegs, held: s.held, n: s.n, moves: s.moves} satisfies PuzzleDisplay,
+      puzzle: {kind: "hanoi", lifts:s.lifts[seat],passed:s.passed,pegs: s.pegs, held: s.held, n: s.n, moves: s.moves} satisfies PuzzleDisplay,
       status: won ? "全部搬到最右边了" : over ? "步数太多了" : s.held >= 0 ? (can ? "放到哪根柱子上？" : "TA 拿起了一块") : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       blocks: [
@@ -860,7 +894,15 @@ export const hanoi: MiniDef<HN> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "peg" || hnWon(s) || s.moves >= hnBest(s.n) * 3) bad();
+    if (hnWon(s) || s.moves >= hnBest(s.n) * 3) bad();
+    if(cmd==="lift"){
+      if(seat===s.turn||s.passed||s.held<0||!s.lifts[seat]||p?.from!==s.held||p?.step!==s.moves)bad();
+      s.lifts[seat]--;
+      s.passed=true;
+      s.turn=seat;
+      return;
+    }
+    if(cmd!=="peg")bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const peg = idx(p?.i, s.n * 3) % 3;
     if (s.held < 0) {
@@ -869,6 +911,8 @@ export const hanoi: MiniDef<HN> = {
       return;
     }
     if (peg === s.held) {
+      if(s.passed)s.turn=other(seat);
+      s.passed=false;
       s.held = -1;
       return;
     }
@@ -877,6 +921,7 @@ export const hanoi: MiniDef<HN> = {
     if (top !== undefined && top < disk) bad();
     s.pegs[s.held].pop();
     s.pegs[peg].push(disk);
+    s.passed=false;
     s.held = -1;
     s.moves++;
     s.turn = other(seat);
@@ -899,6 +944,7 @@ export const hanoi: MiniDef<HN> = {
 
 // ---------- 双人拼图滑块 (8-puzzle) ----------
 interface SL extends MiniState {
+  undo:boolean; prior:number[];
   stage:number;
   route:number[];
   offer:number;
@@ -912,6 +958,7 @@ const slWon = (s: SL) => s.tiles.every((t, i) => t === (i + 1) % 9);
 const SL_LIMIT = 80;
 const slPair=(i:number,j:number)=>Math.abs(i-j)===6||(Math.floor(i/3)===Math.floor(j/3)&&Math.abs(i-j)===2);
 function dealSlide(s:SL){
+  s.undo=true;s.prior=[];
   s.stage++;s.scene=s.route[s.stage-1];s.offer=-1;s.boost=2;
   // A self-avoiding walk from the solved photo provides a legal inverse.
   const len=[0,4,8,14][s.stage];
@@ -934,7 +981,7 @@ export const slider: MiniDef<SL> = {
   id: "m-slider",
   init(seed) {
     const size=Object.keys(landscapes).length;
-    const s:SL={r:seed,stage:0,scene:seed%size,tiles:[],route:[],offer:-1,boost:2,turn:(seed%2) as Seat,moves:0};
+    const s:SL={undo:true,prior:[],r:seed,stage:0,scene:seed%size,tiles:[],route:[],offer:-1,boost:2,turn:(seed%2) as Seat,moves:0};
     s.route=[s.scene,...shuffle(s,Array.from({length:size},(_,i)=>i).filter(i=>i!==s.scene)).slice(0,2)];
     dealSlide(s);
     return s;
@@ -944,7 +991,7 @@ export const slider: MiniDef<SL> = {
       can = !over && s.turn === seat,
       blank = s.tiles.indexOf(0);
     return {
-      voyage:{stage:s.stage,route:s.route,boost:s.boost,offer:s.offer},
+      voyage:{step:s.moves,undo:s.undo,last:s.prior.indexOf(0),stage:s.stage,route:s.route,boost:s.boost,offer:s.offer},
       scene: s.scene,
       status: slWon(s) ? "拼好了" : over ? "步数用完了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
@@ -966,6 +1013,10 @@ export const slider: MiniDef<SL> = {
   },
   act(s, seat, cmd, p) {
     if (slWon(s) || s.moves >= SL_LIMIT) bad();
+    if(cmd==="rewind"){
+      if(seat!==s.turn||!s.undo||!s.prior.length||p?.step!==s.moves)bad();
+      s.undo=false;s.tiles=s.prior;s.prior=[];s.offer=-1;s.turn=other(seat);return;
+    }
     if(cmd==="tow"){
       const i=idx(p?.i,9);
       if(seat===s.turn||!s.boost||!slPair(i,s.tiles.indexOf(0)))bad();
@@ -985,10 +1036,12 @@ export const slider: MiniDef<SL> = {
       blank = s.tiles.indexOf(0);
     if(cmd==="ride"){
       if(!s.boost||i!==s.offer||!slPair(i,blank))bad();
+      s.prior=s.tiles.slice();
       const mid=(i+blank)/2;
       s.tiles[blank]=s.tiles[mid];s.tiles[mid]=s.tiles[i];s.tiles[i]=0;s.boost--;
     }else{
       if (!nbr4(i, 3, 3).includes(blank)) bad();
+      s.prior=s.tiles.slice();
       [s.tiles[i], s.tiles[blank]] = [s.tiles[blank], s.tiles[i]];
     }
     s.offer=-1;s.moves++;
@@ -1006,6 +1059,7 @@ export const slider: MiniDef<SL> = {
 
 // ---------- 一笔画 · 灯塔接力 ----------
 interface PT extends MiniState {
+  matched:number; bridge:number;
   open: boolean[];
   path: number[];
   turn: Seat;
@@ -1039,6 +1093,7 @@ function prepareTrail(s: PT) {
   s.gates = Array.from({length:2 + s.round}, (_, k) =>
     trail[Math.floor((k+1)*size/(3 + s.round))]);
   s.goal = trail.at(-1)!;
+  s.matched=0;s.bridge=0;
   s.undo = 5;
   s.restart = true;
   s.mark = -1;
@@ -1055,7 +1110,7 @@ const ptOut = (s: PT) => !s.restart && s.undo === 0 && !ptNext(s).length;
 export const onestroke: MiniDef<PT> = {
   id: "m-onestroke",
   init(seed) {
-    const s: PT = {r: seed, open: [], path: [], turn: (seed % 2) as Seat, undo: 0, restart: false, gates: [], goal: -1, mark: -1, round: 0};
+    const s: PT = {matched:0,bridge:0,r: seed, open: [], path: [], turn: (seed % 2) as Seat, undo: 0, restart: false, gates: [], goal: -1, mark: -1, round: 0};
     prepareTrail(s);
     return s;
   },
@@ -1078,7 +1133,7 @@ export const onestroke: MiniDef<PT> = {
     });
     return {
       round:s.round,
-      puzzle: {kind:"onestroke", path:s.path, gates:s.gates, goal:s.goal, mark:s.mark, undo:s.undo, restart:s.restart, level:s.round+1,total:targets[s.round]} satisfies PuzzleDisplay,
+      puzzle: {kind:"onestroke", matched:s.matched,bridge:s.bridge,path:s.path, gates:s.gates, goal:s.goal, mark:s.mark, undo:s.undo, restart:s.restart, level:s.round+1,total:targets[s.round]} satisfies PuzzleDisplay,
       status: won ? "三座岛都点亮了" : done ? "被困在岛上了" : !next.length ? (can ? "无路可走，撤回或重走" : "无路可走，等 TA 回退") : can ? "轮到你了，走到相邻的亮点" : "轮到 TA，点亮点给 TA 指路",
       turn: done ? null : s.turn,
       blocks: [
@@ -1100,7 +1155,13 @@ export const onestroke: MiniDef<PT> = {
       return;
     }
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    if (cmd === "undo") {
+    if(cmd==="checkpoint"){
+      if(s.bridge!==1||p?.len!==s.path.length||s.path.length<=1)bad();
+      const cut=Math.max(...s.gates.map(i=>s.path.indexOf(i)));
+      if(cut<0||cut>=s.path.length-1)bad();
+      s.path.length=cut+1;
+      s.bridge=2;
+    } else if (cmd === "undo") {
       if (s.undo < 1 || s.path.length < 2) bad();
       s.path.pop();
       s.undo--;
@@ -1111,6 +1172,7 @@ export const onestroke: MiniDef<PT> = {
     } else {
       const i = idx(p?.i,s.open.length);
       if (cmd !== "step" || !ptNext(s).includes(i)) bad();
+      if(s.mark===i && !s.bridge && ++s.matched===2)s.bridge=1;
       s.path.push(i);
       if (ptWon(s) && s.round < targets.length - 1) {
         s.round++;

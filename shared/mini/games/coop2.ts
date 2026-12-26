@@ -21,6 +21,7 @@ const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
 export type TripTable =
   | {
       kind: "dateveto";
+      surprise:string;
       pin: number;
       available: boolean;
       revive: boolean;
@@ -30,6 +31,7 @@ export type TripTable =
     }
   | {
       kind: "packing";
+      pass:boolean;
       items: [string, number, number][];
       capacity: number;
       weight: number;
@@ -78,6 +80,7 @@ const DATES = [
   "⛺ 露营",
 ];
 interface DV extends MiniState {
+  surprises:number[];
   revival: [boolean, boolean];
   pair: number;
   round: number;
@@ -95,7 +98,7 @@ export const dateveto: MiniDef<DV> = {
     const s: DV = {
       r: seed,
       round: 0,
-      revival: [true, true],
+      revival: [true, true], surprises:[],
       pair: -1,
       ideas: [],
       pin: -1,
@@ -104,7 +107,7 @@ export const dateveto: MiniDef<DV> = {
       turn: (seed % 2) as Seat,
       log: [],
     };
-    s.ideas = shuffle(s, [...DATES.keys()]).slice(0, 8);
+    const deck = shuffle(s, [...DATES.keys()]); s.ideas=deck.slice(0,8);s.surprises=deck.slice(8,10);
     return s;
   },
   view(s, seat) {
@@ -113,6 +116,7 @@ export const dateveto: MiniDef<DV> = {
     return {
       social: {
         kind: "dateveto",
+        surprise: can && s.gone.length<3 && s.surprises[seat]>=0 ? DATES[s.surprises[seat]]:"",
         pin: s.pin,
         revive:
           can && s.revival[seat] && s.gone.length >= 3 && s.gone.length < 6,
@@ -154,6 +158,16 @@ export const dateveto: MiniDef<DV> = {
     const i = idx(p?.i, s.ideas.length),
       k = s.ideas[i];
     if (s.gone.includes(k) || i === s.pin) bad();
+    if (p?.reroute===true){
+      if(s.surprises[seat]<0||s.gone.length>=3||p.pin!==undefined||p.revive!==undefined||p.pair!==undefined)bad();
+      s.ideas[i]=s.surprises[seat];
+      s.surprises[seat]=-1;
+      s.pin=-1;
+      s.log.push(who(seat)+"将"+DATES[k]+"改签为"+DATES[s.ideas[i]]);
+      s.turn=other(seat);
+      s.round++;
+      return;
+    }
     if (p?.revive !== undefined) {
       const j = idx(p.revive, s.ideas.length),
         target = s.ideas[j];
@@ -249,6 +263,7 @@ const ITEMS: [string, number, number][] = [
 const PK_CAP = 15,
   PK_MAX = 60;
 interface PK extends MiniState {
+  pass:boolean[];
   pairs: number[][];
   owners: number[];
   items: number[];
@@ -288,7 +303,7 @@ export const packing: MiniDef<PK> = {
   init(seed) {
     const s: PK = {
       r: seed,
-      owners: Array(10).fill(-1),
+      owners: Array(10).fill(-1), pass:[true,true],
       pairs: [
         [0, 1],
         [2, 3],
@@ -319,6 +334,7 @@ export const packing: MiniDef<PK> = {
       social: {
         kind: "packing",
         items: s.items.map((k) => ITEMS[k]),
+        pass:s.pass[seat],
         weight: w,
         capacity: PK_CAP,
         joy: pkJoy(s),
@@ -362,6 +378,15 @@ export const packing: MiniDef<PK> = {
   act(s, seat, cmd, p) {
     if (pkOver(s)) bad();
     if (p?.revision !== undefined && p.revision !== s.moves) bad();
+    if(cmd==="pass"){
+      const i=idx(p?.i,s.items.length);
+      if(!s.pass[seat]||s.owners[i]!==seat)bad();
+      s.pass[seat]=false;
+      s.owners[i]=other(seat);
+      s.moves++;
+      s.ok=[false,false];
+      return;
+    }
     if (cmd === "swap") {
       const out = s.items[idx(p?.out, s.items.length)],
         entry = s.items[idx(p?.i, s.items.length)];
@@ -420,6 +445,10 @@ export const packing: MiniDef<PK> = {
 const MZ = 5,
   MW = MZ * 2 + 1;
 interface MZS extends MiniState {
+  route:number[];
+  tides:number[];
+  collected:number;
+  chain:number;
   walls: boolean[];
   pos: number;
   seen: number[];
@@ -476,8 +505,12 @@ const ARROWS = ["⬆️ 上", "⬇️ 下", "⬅️ 左", "➡️ 右"];
 export const mazeduo: MiniDef<MZS> = {
   id: "m-mazeduo",
   init(seed) {
-    const s: MZS = { r: seed, walls: [], pos: MW + 1, seen: [MW + 1], hint: "", steps: 0, bumps: 0 };
+    const s: MZS = { r: seed, route:[], tides:[], collected:0, chain:0, walls: [], pos: MW + 1, seen: [MW + 1], hint: "", steps: 0, bumps: 0 };
     mzBuild(s);
+    // Two mandatory waypoints on the unique path through this perfect maze.
+    const probe = {...s}, path:number[]=[];
+    while (probe.pos!==mzExit) path.push(probe.pos=mzPath(probe));
+    s.tides=[path[Math.floor(path.length/3)],path[Math.floor(2*path.length/3)]];
     return s;
   },
   view(s, seat) {
@@ -493,6 +526,7 @@ export const mazeduo: MiniDef<MZS> = {
           ? "你看全图，点箭头给 TA 指路"
           : `你只看得到走过的路。${s.hint ? `TA 说：${s.hint}` : "听 TA 指挥"}`,
       turn: null,
+      trek:{trail:s.route,tides:s.tides,level:s.collected,chain:s.chain},
       scoreLabel: `${s.steps}/${MZ_STEPS} 步 · 撞墙 ${s.bumps}/${MZ_BUMPS}`,
       blocks: [
         {
@@ -518,19 +552,42 @@ export const mazeduo: MiniDef<MZS> = {
     if (mzOver(s)) bad();
     if (cmd === "hint") {
       if (seat !== 0) bad("NOT_YOUR_TURN");
+      s.route=[];
       s.hint = ARROWS[idx(p?.v, 4)];
+      return;
+    }
+    if (cmd === "route") {
+      if (seat !== 0 || !Array.isArray(p?.trail) || p.trail.length<1 || p.trail.length>4-s.collected || p.from!==s.pos) bad();
+      let from=s.pos;
+      const route:number[]=[];
+      for(const to of p.trail){
+        if(!mzNbrs(from).includes(to)||s.walls[to]||to===s.pos||route.includes(to))bad();
+        route.push(to);
+        from=to;
+      }
+      s.route=route;
+      s.hint="按编号走";
       return;
     }
     if (cmd !== "step" || seat !== 1) bad(seat !== 1 ? "NOT_YOUR_TURN" : "INVALID");
     const i = idx(p?.i, MW * MW);
     if (!mzNbrs(s.pos).includes(i) || (s.walls[i] && s.seen.includes(i))) bad();
     if (!s.seen.includes(i)) s.seen.push(i);
+    if(s.route[0]===i){
+      s.route.shift();
+      s.chain++;
+      if(s.chain===3){
+        s.chain=0;
+        for (const j of mzNbrs(i)) if(!s.seen.includes(j))s.seen.push(j);
+      }
+    }else {s.route=[];s.chain=0}
     if (s.walls[i]) s.bumps++;
     else {
       s.pos = i;
+      if(s.tides[s.collected]===i)s.collected++;
       s.steps++;
     }
-    s.hint = "";
+    s.hint = s.route.length?"按编号走":"";
   },
   end: (s) =>
     mzOver(s)

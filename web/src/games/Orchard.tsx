@@ -125,7 +125,32 @@ export function Orchard({
   const tone = ["#f57d9b", "#54b2eb"],
     edge = ["#933c60", "#265a85"];
   return (
-    <div class="orchard-wrap">
+    <div class="orchard-wrap" data-wave={s.wave}>
+      <div class="orchard-post">
+        <svg viewBox="0 0 340 50" aria-hidden="true">
+          <circle cx="253" cy="26" r="21" fill="#ffdc87" />
+          <path
+            d="M0 38L66 5L128 46L193 14L261 47L299 20L340 42V52H0"
+            fill="#507a79"
+          />
+          <path d="M0 24Q80 11 178 40T340 30V52H0" fill="#589a61" />
+          {[12, 35, 264, 317].map((x) => (
+            <g transform={"translate(" + x + " 24)"}>
+              <path d="M0 5V25" stroke="#945539" stroke-width="6" />
+              <circle r="15" fill="#2b714a" />
+              <circle r="12" cy="-5" fill="#85b449" />
+              <circle r="4" cx="5" cy="-6" fill="#fc835b" />
+              <circle r="4" cx="-7" cy="3" fill="#ffb858" />
+            </g>
+          ))}
+          <path d="M278 46V24H308V46" fill="#c5704e" />
+          <path d="M271 25L293 6L315 25Z" fill="#ffcf77" />
+          <rect x="287" y="31" width="12" height="15" fill="#53374a" />
+        </svg>
+        <b>
+          {["晨光果林", "夕阳牧场", "月夜丰收"][s.wave]} · {s.wave + 1}/3
+        </b>
+      </div>
       <div class="orchard">
         <svg
           class="orchard-board"
@@ -158,8 +183,15 @@ export function Orchard({
               height="40"
               patternUnits="userSpaceOnUse"
             >
-              <rect width="40" height="40" fill="#dbedac" />
-              <path fill="#cce39b" d="M0 0h20v20H0zM20 20h20v20H20z" />
+              <rect
+                width="40"
+                height="40"
+                fill={["#dbedac", "#ffe5a2", "#314965"][s.wave]}
+              />
+              <path
+                fill={["#cce39b", "#f1d48a", "#344462"][s.wave]}
+                d="M0 0h20v20H0zM20 20h20v20H20z"
+              />
               <path
                 d="M4 15l2 2 1-4"
                 stroke="#aed387"
@@ -189,6 +221,18 @@ export function Orchard({
               ))}
             </g>
           </g>
+          {s.sun >= 0 && (
+            <g transform={"translate(" + x(s.sun) + " " + y(s.sun) + ")"}>
+              <circle r="13" fill="#fffa94" opacity=".75" />
+              <path
+                fill="#ffca31"
+                stroke="#b05d1e"
+                stroke-width="1.4"
+                d="M0-10L3-4L10-3L5 2L6 9L0 6L-6 9L-5 2L-10-3L-3-4Z"
+              />
+              <path stroke="#713621" stroke-width="2" d="M-2 -2v4M2-2v4" />
+            </g>
+          )}
           {s.body.map((body, q) => (
             <g key={q} data-head={body[0]}>
               {[edge[q], tone[q]].map((col, j) => (
@@ -270,7 +314,13 @@ export function Orchard({
           是你
         </span>
       </div>
-      <p>滑一下也能走 · 吃草莓变长，别撞墙或蛇身</p>
+      <p>
+        {s.growth[seat]
+          ? "金星生效 · 下一步再长一格"
+          : s.sun >= 0
+            ? "抢金星长两格，草莓长一格"
+            : "总长度达到 9、12 时刷新金星"}
+      </p>
     </div>
   );
 }

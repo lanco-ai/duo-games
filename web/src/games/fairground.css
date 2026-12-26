@@ -1,0 +1,60 @@
+.dice-room .dice-felt {
+ position:relative;overflow:hidden;padding:13px 11px;background:radial-gradient(ellipse at 50% 120%,#2d8990 0%,#153b59 68%,#192038);
+ border-radius:18px 18px 39px 39px;
+ border:3px solid #342638;box-shadow:inset 0 0 0 2px #d9a357,inset 0 0 0 5px #553628;
+}
+.dice-room .dice-felt[data-phase="1"]{background:radial-gradient(ellipse at 50% 120%,#945479,#471f45 80%)}
+.dice-room .dice-felt[data-phase="2"]{background:radial-gradient(ellipse at 50% 120%,#bf6540,#53202c 80%)}
+.dice-room .saloon-cup{position:absolute;inset:39px auto auto 10px;width:18%;max-width:68px;transform:rotate(-10deg);pointer-events:none}
+.dice-room .saloon-cup + .saloon-cup{left:auto;right:10px;transform:rotate(10deg)}
+.dice-room .dice-call {margin:auto;width:66%;height:70px;font-weight:700;color:#fff3c1;gap:5px}
+.dice-call .cube-die{--die:29px}
+.dice-room .opponent-hand i{border-radius:4px;background:#251e32;border-color:#a58b6b;line-height:18px}
+.dice-room .opponent-hand{margin-inline:3px}
+.dice-room .opponent-hand div{gap:3px}
+.dice-room .own-dice{padding:10px 2px;min-height:60px;border-radius:24px;background:#08152761;box-shadow:inset 0 2px 6px #0b0f23a6,0 1px #ffe5b955;margin-bottom:4px;gap:14px}
+.dice-room button.saloon-pick{opacity:1;background:transparent;min-width:0;min-height:0;border:0;padding:0;box-shadow:none;transition:transform .12s}
+.dice-room button.saloon-pick[aria-pressed=true]{transform:translateY(-6px);outline:3px solid #83fffb;border-radius:12px}
+.dice-room .saloon-odds{display:flex;justify-content:space-evenly;align-items:center;min-height:34px;font-weight:bold;font-size:13px;color:#fff8de}
+.dice-room .saloon-shake{padding:4px 8px;min-height:32px;background:#f6d786;border:0;color:#492935;font-size:13px}
+.dice-room .saloon-shake:disabled{background:none;color:#fdd892;opacity:1;text-decoration:underline;text-underline-offset:3px}
+.dice-room .bid-controls{padding:10px;background:#f1dbb9;border-radius:14px;gap:8px}
+.dice-room .quantity-picks {gap:2px}
+.dice-room .quantity-picks button {min-height:36px;border-radius:16px;font-size:16px}
+.dice-room .bid-actions .send-bid {background:#1a646d;color:white}
+.dice-room .bid-actions button {font-size:15px;min-height:43px}
+.dice-room .face-picks button {padding:2px 0}
+.dice-room .bid-set {gap:5px}
+.dice-room .last-roll {padding:5px 10px}
+.dice-room .last-roll div{display:inline-flex;width:50%;gap:3px}
+.dice-room .last-roll b{max-width:27px;font-size:11px}
+.dice-room .last-roll .cube-die{--die:22px}
+.dice-room .last-roll:not([open]) div{display:none}
+.word-room .word-ticket{border:2px solid #583448;padding:0 0 8px;box-shadow:0 4px #604053;background:#fff9e9}
+.mail-scene{display:block;width:100%;height:auto}
+.word-room .word-rank {margin:0 0 7px;padding:7px 11px;background:#163b53}
+.word-room .word-ticket strong{display:block;margin:6px auto 9px;letter-spacing:3px}
+.word-room .word-price {padding-inline:12px;margin-top:6px}
+.word-room .mail-tiles {display:flex;gap:10px;margin:12px auto;justify-content:center}
+.word-room .mail-tiles button{width:47px;min-height:57px;background:#2a6578;color:#fff5bb;border:2px solid #18334b;font-size:24px;box-shadow:0 4px #173851}
+.word-room .mail-tiles button:disabled{opacity:1;background:#e1e8e4;color:#22394d;border-style:dashed;box-shadow:none}
+.word-room .ban-chips{padding:4px 10px;gap:5px}
+.word-room .ban-chips span {background:#ffddc5;border:1px solid #bb6e54}
+.word-room .ban-chips span.danger {background:#af2635;color:white}
+.word-room .word-swap {min-height:35px}
+.bt-table .bay-table{padding:0;border-radius:16px 16px 10px 10px;overflow:hidden;background:#12445f;border:3px solid #20344d}
+.bay-table .c4-bay{display:block;width:100%;height:auto}
+.bay-status{display:flex;justify-content:space-between;color:#fff0c0;background:#114c67;font-size:13px;padding:2px 9px 5px;font-weight:bold}
+.bay-table .bt-columns {background:linear-gradient(#347a8e,#1f526e 62%,#233a5b);padding:0 3px;box-shadow:inset 0 2px #88d8d4}
+.bay-table .bt-columns .bt-column {gap:3px}
+.bay-table .bt-hole {width:83%;background:radial-gradient(ellipse at 64% 85%,#2c6581,#132d4d 78%);box-shadow:inset 0 3px #10243e,0 1px #89ccd4}
+.bay-table .bt-hole i {font-size:19px;color:#fff4b8}
+.bay-table .bt-hole.a i {background:radial-gradient(ellipse at 35% 22%,#ffab88,#e43f4b 62%,#941943)}
+.bay-table .bt-hole.b i {background:radial-gradient(ellipse at 35% 22%,#9aeefe,#377fe6 62%,#2b4cb9)}
+.bay-table.pull .bt-column:enabled .bt-hole:last-child {outline:2px dashed #ffdf76}
+.bay-table.pull .bt-column.aim{background:#ffd33d88}
+.bt-table .bay-controls .bay-lift {border-radius:10px;background:#28485d;color:#ffefaf;padding:0 11px;min-height:40px;font-size:14px}
+.bt-table .bay-controls .bay-lift:disabled{background:#d6d7c8;color:#5c5e57}
+.bt-table .bay-controls .bay-lift[aria-pressed=true]{color:#472e41;background:#ffcd77}
+.bt-table .bay-controls span{font-size:12px}
+@media(max-height:760px){.dice-room,.word-room{gap:7px}.dice-room .dice-call{height:59px}.dice-room .bid-controls{padding:7px}.dice-room .saloon-cup{top:36px}.word-room .word-ticket strong{font-size:24px}.word-room .word-rank{padding-block:4px}.bt-table .bay-table{max-width:307px;width:100%;margin:auto}}

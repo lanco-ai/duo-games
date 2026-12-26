@@ -1,4 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
+import "./table42.css";
+import { useEffect, useState,useRef } from "preact/hooks";
 import { memo } from "preact/compat";
 import type { Props } from "./Reflex";
 import type { ReflexData } from "../../../shared/mini/games/action";
@@ -1089,6 +1090,9 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
   const [answer, setAnswer] = useState("");
   const [course, setCourse] = useState("×");
   const [pad, setPad] = useState("");
+  const swipe=useRef<{pointer:number;digits:string}|null>(null);
+  const [path,trace]=useState("");
+  const suppress=useRef(false);
   const blocked = off || !v.blocks.some((b) => b.b === "input");
   const tap = (k: string) => {
     if (blocked) return;
@@ -1181,6 +1185,10 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
             stroke-dasharray="5 4"
           />
           <path d="M295 8l23 10-23 10Z" fill="#ff7855" />
+          {list(9).map(i=><g transform={"translate("+(53+i*26)+" 72)"}>
+            <circle r={i+1===n?10:7} fill={i+1===n?"#ffde72":i<n?"#336469":"#33506c"} stroke="#fff3ac"/>
+            <text y="3" fill={i+1===n?"#302d3e":"#fff"} text-anchor="middle" font-size="10">{i+1}</text>
+          </g>)}
           {[seat, 1 - seat].map((k, j) => (
             <g
               class="rx-boat"
@@ -1224,7 +1232,7 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
         </svg>
         <div>
           <strong>{v.blocks.find((b) => b.b === "text")?.text}</strong>
-          <output aria-label="答案">{answer || "＿"}</output>
+          <output aria-label="答案">{path? (answer+path).slice(0,5):answer || "＿"}</output>
         </div>
       </div>
       {d.blocked ? (
@@ -1251,12 +1259,32 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
       ) : null}
       <div
         class="rx-keys"
-        onPointerDown={(e) => {
-          if (e.isPrimary) setPad((e.target as Element).textContent || "");
+        onPointerDown={e=>{
+          suppress.current=false;
+          const el=(e.target as HTMLElement).closest("button");
+          const value=el?.textContent??"";
+          if(blocked||!e.isPrimary||e.button!==0||!/^\d$/.test(value))return;
+          setPad(value);swipe.current={pointer:e.pointerId,digits:value};
         }}
-        onPointerUp={() => setPad("")}
-        onPointerCancel={() => setPad("")}
-        onPointerLeave={() => setPad("")}
+        onPointerMove={e=>{
+          const s=swipe.current;
+          if(!s||s.pointer!==e.pointerId)return;
+          const value=document.elementFromPoint(e.clientX,e.clientY)?.closest("button")?.textContent??"";
+          if(!/^\d$/.test(value)||value===s.digits.at(-1)||s.digits.length>=5)return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          s.digits+=value;trace(s.digits);setPad(value)
+        }}
+        onPointerUp={e=>{
+          const s=swipe.current;
+          if(!s||e.pointerId!==s.pointer)return;
+          if(s.digits.length>1 && !blocked) {
+            suppress.current=true;
+            setAnswer((answer+s.digits).slice(0,5));
+          }
+          trace("");setPad("");swipe.current=null;
+        }}
+        onPointerCancel={()=>{trace("");setPad("");swipe.current=null}}
+        onPointerLeave={()=>{if((swipe.current?.digits.length??0)<2){setPad("");swipe.current=null}}}
       >
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "退格", "0", "确认"].map(
           (k) => (
@@ -1264,7 +1292,7 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
               type="button"
               data-depressed={pad === k}
               disabled={blocked || (k.length > 1 && !answer)}
-              onClick={() => tap(k)}
+              onClick={e => {if(!suppress.current||!e.detail)tap(k);suppress.current=false}}
             >
               {k}
             </button>
@@ -1273,7 +1301,7 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
       </div>
       <small>
         {n < 10
-          ? "橙机是你。第 3 题起，抢答成功可选下题运算，自己要逆算。"
+          ? "按住滑过数字可连输。第 3 题起，抢答成功可定下题航线。"
           : "最终站 · 双方都要逆推，先解出方框中的数即可得分。"}
       </small>
     </>

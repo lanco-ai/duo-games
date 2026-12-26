@@ -23,6 +23,30 @@ export function Loom({ v, off, act, seat }: PairProps) {
         </strong>
         <span>{guide ? "可圈 " + d.left + " 格" : "看金圈，听 TA 指挥"}</span>
       </div>
+      <div class="thread-probe">
+        {d.stripe >= 0 ? (
+          <>
+            <b>第 {d.stripe + 1} 行</b>
+            {d.lights.map((v) => (
+              <i class={v ? "on" : ""} />
+            ))}
+          </>
+        ) : guide ? (
+          <>
+            <b>送一行</b>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                disabled={off}
+                onClick={() => act("stripe", { i: n - 1 })}
+              >
+                {n}
+              </button>
+            ))}
+          </>
+        ) : (
+          <b>搭档可传一整行给你对照</b>
+        )}
+      </div>
       {grids.map((g) => (
         <div class={g.cmd === "none" ? "weave sample" : "weave fabric"}>
           <b>{g.title}</b>
@@ -50,7 +74,13 @@ export function Loom({ v, off, act, seat }: PairProps) {
               return (
                 <button
                   key={index}
-                  class={(c.k ? "woven " : "") + (marked ? "ring" : "")}
+                  class={
+                    (c.k ? "woven " : "") +
+                    (marked ? "ring" : "") +
+                    (g.cmd === "paint" && Math.floor(index / 5) === d.stripe
+                      ? " trace-row"
+                      : "")
+                  }
                   disabled={
                     off ||
                     g.cmd === "none" ||
@@ -124,7 +154,12 @@ export function Balance({ v, off, act, seat }: PairProps) {
         </span>
       </div>
       <div class="mint-pans">
-        <svg class="mint-brass" viewBox="0 0 320 130" preserveAspectRatio="none" aria-hidden="true">
+        <svg
+          class="mint-brass"
+          viewBox="0 0 320 130"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
           <defs>
             <linearGradient id="mint-gold">
               <stop stop-color="#aa6135" />
@@ -132,15 +167,49 @@ export function Balance({ v, off, act, seat }: PairProps) {
               <stop offset="1" stop-color="#cd7a32" />
             </linearGradient>
           </defs>
-          <path d="M153 112L157 10H163L167 112L182 119V124H138V119Z" fill="url(#mint-gold)" />
-          <path d="M36 128H284" stroke="#f4af55" stroke-width="2" opacity=".5" />
-          <g style={{transform:"rotate(" + angle * 5 + "deg)"}}>
-            <path d="M80 20Q117 26 160 14Q203 26 240 20" fill="none" stroke="#d9843b" stroke-width="8" />
-            <path d="M80 18Q117 24 160 12Q203 24 240 18" fill="none" stroke="#ffe69a" stroke-width="3" />
-            {[80,240].map(x=><circle cx={x} cy="19" r="5" fill="#ffd775" stroke="#985328" stroke-width="2"/>)}
+          <path
+            d="M153 112L157 10H163L167 112L182 119V124H138V119Z"
+            fill="url(#mint-gold)"
+          />
+          <path
+            d="M36 128H284"
+            stroke="#f4af55"
+            stroke-width="2"
+            opacity=".5"
+          />
+          <g style={{ transform: "rotate(" + angle * 5 + "deg)" }}>
+            <path
+              d="M80 20Q117 26 160 14Q203 26 240 20"
+              fill="none"
+              stroke="#d9843b"
+              stroke-width="8"
+            />
+            <path
+              d="M80 18Q117 24 160 12Q203 24 240 18"
+              fill="none"
+              stroke="#ffe69a"
+              stroke-width="3"
+            />
+            {[80, 240].map((x) => (
+              <circle
+                cx={x}
+                cy="19"
+                r="5"
+                fill="#ffd775"
+                stroke="#985328"
+                stroke-width="2"
+              />
+            ))}
           </g>
-          <circle cx="160" cy="15" r="10" fill="#397c75" stroke="#ffe8a1" stroke-width="4"/>
-          <circle cx="158" cy="12" r="3" fill="white"/>
+          <circle
+            cx="160"
+            cy="15"
+            r="10"
+            fill="#397c75"
+            stroke="#ffe8a1"
+            stroke-width="4"
+          />
+          <circle cx="158" cy="12" r="3" fill="white" />
         </svg>
         {[left, right].map((row, i) => (
           <div
@@ -150,8 +219,18 @@ export function Balance({ v, off, act, seat }: PairProps) {
               transform: "translateY(" + (i ? 1 : -1) * angle * 7 + "px)",
             }}
           >
-            <svg class="mint-ropes" viewBox="0 0 140 65" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M20 64L70 2L120 64" fill="none" stroke="#ffe485" stroke-width="2.5" />
+            <svg
+              class="mint-ropes"
+              viewBox="0 0 140 65"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M20 64L70 2L120 64"
+                fill="none"
+                stroke="#ffe485"
+                stroke-width="2.5"
+              />
             </svg>
             <small>
               {i ? "右盘" : "左盘"} · {row.length} 枚
@@ -443,10 +522,12 @@ export function FuseNumbers({ v, act, off, seat }: PairProps) {
       .map(Number);
   const [low, high] = bounds;
   const [twin, setTwin] = useState(false);
+  const [fork, setFork] = useState(false);
   const [num, setNum] = useState(Math.floor((low + high) / 2));
   if (!high) return null;
-  const two = twin && data.double && high > low,
-    limit = two ? high - 1 : high,
+  const bothEnds = fork && data.split && high - low >= 2,
+    two = !bothEnds && twin && data.double && high > low,
+    limit = bothEnds ? Math.floor((low + high - 2) / 2) : two ? high - 1 : high,
     chosen = Math.min(limit, Math.max(low, num)),
     mine = seat === v.turn;
   return (
@@ -457,9 +538,22 @@ export function FuseNumbers({ v, act, off, seat }: PairProps) {
         </b>
         <span>TA 双报 {data.otherDouble ? "可用" : "已用"}</span>
       </div>
+      <div class="fuse-range">
+        <i
+          style={{
+            left: ((low - 1) * 100) / data.cap + "%",
+            right: ((data.cap - high) * 100) / data.cap + "%",
+          }}
+        />
+        {bothEnds &&
+          [chosen, low + high - chosen].map((n) => (
+            <b style={{ left: ((n - 0.5) * 100) / data.cap + "%" }} />
+          ))}
+      </div>
       <Gauge
         low={low}
         high={high}
+        mirror={bothEnds}
         pair={two}
         num={chosen}
         active={mine && !off}
@@ -490,19 +584,40 @@ export function FuseNumbers({ v, act, off, seat }: PairProps) {
             <button
               disabled={off || high <= low || !data.double}
               aria-pressed={two}
-              onClick={() => setTwin(!two)}
+              onClick={() => {
+                setFork(false);
+                setTwin(!two);
+              }}
             >
               {data.double ? (two ? "改为单报" : "双报 ×1") : "已用双报"}
+            </button>
+            <button
+              class="fuse-pair"
+              aria-pressed={bothEnds}
+              disabled={off || !data.split || high - low < 2}
+              onClick={() => {
+                setTwin(false);
+                setFork(!bothEnds);
+                if (!bothEnds) setNum(low + Math.floor((high - low) / 3));
+              }}
+            >
+              {bothEnds ? "取消夹击" : "夹击 ×" + Number(data.split)}
             </button>
             <button
               class="wk-go"
               disabled={off}
               onClick={() =>
-                void act(two ? "duo" : "say", { text: String(chosen) })
+                void act(bothEnds ? "fork" : two ? "duo" : "say", {
+                  text: String(chosen),
+                })
               }
             >
               报 {chosen}
-              {two ? " 和 " + (chosen + 1) : ""}
+              {bothEnds
+                ? " 和 " + (low + high - chosen)
+                : two
+                  ? " 和 " + (chosen + 1)
+                  : ""}
             </button>
           </div>
         </>

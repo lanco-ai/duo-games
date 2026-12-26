@@ -6,6 +6,7 @@ import { Critter } from "../art/ui";
 import { hideScenes } from "../../../shared/games/hide-seek/scenes";
 import { sfx } from "./sfx";
 import "./hide-seek.css";
+import "./night42.css";
 const hintTone = (hint: string) =>
   hint.includes("呼吸")
     ? "hot"
@@ -223,7 +224,7 @@ function HideView(p: GameProps) {
                 </>
               ) : (
                 <b>
-                  {d.watch < 0
+                  {d.trace>=0?"拆机时 · "+["就在监听室","在隔壁","不在近邻"][d.trace]:d.watch < 0
                     ? "本轮未设感应器"
                     : d.rooms[d.watch].name +
                       (d.alarm ? " · 曾有人藏入" : " · 尚未触发")}
@@ -262,8 +263,20 @@ function HideView(p: GameProps) {
           )}
         </div>
       )}
+      <div class="roofline" aria-hidden="true">
+        <svg viewBox="0 0 320 40">
+          <rect width="320" height="40" fill="#1e3053"/>
+          <circle cx="283" cy="21" r="16" fill="#ffe28d"/>
+          {[0,1,2,3].map(j=><g transform={"translate("+(20+j*68)+" 4)"}>
+            <path d="M0 33V15L26 0L52 15V33" fill={d.watch===j?"#795043":"#345571"} />
+            <path d="M-5 16L26 -1L57 16" fill="none" stroke="#f0be89" stroke-width="3"/>
+            {[7,24,40].map(x=><rect x={x} y="19" width="7" height="9" fill={d.watch===j?"#ffe774":"#89a5ad"}/>)}
+          </g>)}
+        </svg>
+      </div>
       {seeking && (
         <div class="ct-tools">
+          {d.watch>=0&&<button class="detach-sensor" disabled={p.disabled||!d.searches.length} onClick={()=>act("trace")}>拆机测距</button>}
           <button
             disabled={p.disabled || !!aim}
             aria-pressed={noting}

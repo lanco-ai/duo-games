@@ -18,6 +18,8 @@ export class Survival extends BaseEngine {
   fuel = 2;
   stance = 0;
   rescues = 0;
+  retry=true;
+
   get cost() {
     return this.idx === 4 ? 2 : 1;
   }
@@ -73,7 +75,7 @@ export class Survival extends BaseEngine {
       fuel: this.fuel,
       stance: this.stance,
       cost: this.cost,
-      rescues: this.rescues,
+      rescues: this.rescues, retry:this.retry&&survivalQuestions.some((q,i)=>q.chapter===this.chapter&&!this.order.includes(i)),
       asker: this.asker,
       scene: this.level.scene,
       prompt: this.level.prompt,
@@ -188,6 +190,17 @@ export class Survival extends BaseEngine {
         throw Error("INVALID");
       this.answers[seat] = this.choice(p, seat === this.asker ? 20 : 30);
       if (this.answers.every((x) => x !== null)) this.reveal(now);
+      return true;
+    }
+    if(cmd==="retry"){
+      if(this.phase!=="rate"||seat!==this.asker||!this.retry||this.fuel<2||now>=this.deadline)throw Error("INVALID");
+      // A fresh question avoids giving away either revealed answer.
+      const next=survivalQuestions.findIndex((q,i)=>q.chapter===this.chapter&&!this.order.includes(i));
+      if(next<0)throw Error("INVALID");
+      this.order[this.idx]=next;
+      this.retry=false;this.fuel-=2;
+      this.answers=[null,null];this.phase="choose";this.deadline=now+25000;
+      this.stance=0;this.highlight=null;this.feedback="";
       return true;
     }
     if (cmd === "rate") {

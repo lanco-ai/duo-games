@@ -79,6 +79,7 @@ const kitchenThemes = [
   { id: "truck", icon: "🚚", sub: "餐车会掉头，食材位置会对调" },
   { id: "cake", icon: "🎂", sub: "纪念日，一起做一个大蛋糕" },
 ];
+import "./signal42.css";
 export default function Kitchen(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -395,6 +396,14 @@ export default function Kitchen(p: GameProps) {
             } as any
           )[item.stage];
   const chef = p.local ? pilot : p.seat;
+  const [ask,markStation]=useState(false);
+  const requested=d.flags[1-chef];
+  const go=(station:Station)=>{
+    preferred.current[chef]="";
+    const plan=route(positions.current[chef],station,d.stations,d.bar);
+    walk.current[chef]=plan;
+    warn(plan?"":"吧台隔开两边，请搭档从交接台传来");
+  };
   const theme = kitchenThemes[d.level] || kitchenThemes[0],
     mine = nearestIds(),
     left = d.endless ? null : Math.max(0, Math.ceil((d.endsAt - p.now) / 1000)),
@@ -610,6 +619,10 @@ export default function Kitchen(p: GameProps) {
           </small>
         </div>
       )}
+      <div class="order-call">
+       <button disabled={p.disabled} aria-pressed={ask} onClick={()=>markStation(!ask)}>{ask?"点工位呼叫":"请 TA 帮忙"}</button>
+       {requested?<button disabled={p.disabled} onClick={()=>{const target=d.stations.find((s:Station)=>s.id===requested);if(target)go(target)}}>去 TA 指的{stationName[requested.replace(/\d$/,"")]}</button>:<span>{d.flags[chef]?"再标同处可撤销":"标出站点，搭档可一键赶到"}</span>}
+      </div>
       <div class={"kitchen-map" + (p.local ? " shared-map" : "")}>
         <svg class="kitchen-tiles" viewBox="0 0 320 320" aria-hidden="true">
           <defs>
@@ -630,6 +643,8 @@ export default function Kitchen(p: GameProps) {
                 fill="#a77c59"
                 opacity=".42"
               />
+              <path d="M0 0H40V40H0Z" fill="#bcded5" opacity=".62"/>
+              <path d="M20 2L38 20L20 38L2 20Z" fill="#fffbda" opacity=".35"/>
               <path
                 d="M2 38V2H38"
                 stroke="#fff8db"
@@ -691,10 +706,8 @@ export default function Kitchen(p: GameProps) {
               s.id.replace(/\D/g, "")
             }
             onClick={() => {
-              preferred.current[chef] = "";
-              const plan = route(positions.current[chef], s, d.stations, d.bar);
-              walk.current[chef] = plan;
-              warn(plan ? "" : "吧台隔开两边，请搭档从交接台传来");
+              if(ask){void act(chef,"flag",{id:s.id});markStation(false);return}
+              go(s);
             }}
             class={
               "kitchen-station st-" +
@@ -713,6 +726,7 @@ export default function Kitchen(p: GameProps) {
             }}
             title={s.id}
           >
+            {(requested===s.id||d.flags[chef]===s.id)&&<em class="chef-flag">{requested===s.id?"TA":"我"}</em>}
             <span class="st-icon">
               <Pantry id={s.id} label={s.label} />
             </span>

@@ -110,7 +110,7 @@ export function ExpeditionBoards(props: Props) {
       {name === "quarto" ? (
         <Hall {...props} key={scene.hand} />
       ) : (
-        <Arena {...props} name={name} />
+        <Arena {...props} name={name} key={stage?v.turn??"end":name} />
       )}
       <details>
         <summary>展开基本规则</summary>
@@ -121,6 +121,8 @@ export function ExpeditionBoards(props: Props) {
   );
 }
 
+import "./table42.css";
+import {NightView} from "./TableSkies";
 function Arena({
   name,
   grids,
@@ -147,6 +149,8 @@ function Arena({
   const tactical = v as typeof v & {
     maneuvers?: Record<number, number[]>;
     prism?: boolean;
+    lampSwap?:boolean;
+    pearlShell?:number[];
     anchors?: Record<number, [number, number]>;
   };
   const [charged, arm] = useState(false);
@@ -158,6 +162,8 @@ function Arena({
     ...(routes?.[i] ?? []),
     ...(tactical.maneuvers?.[i] ?? []),
   ];
+  const mirrorAt=(i:number)=>!!tactical.lampSwap&&i>=0&&cells[i]?.k==="c"&&cells[i^7]?.k==="c";
+  const shellAt=(i:number)=>tactical.pearlShell?.[seat]===-1&&scene.marks.includes(i);
   const send = (i: number, origin: number) => {
     const maneuver = tactical.maneuvers?.[origin]?.includes(i);
     const anchor = charged && !!tactical.anchors;
@@ -166,14 +172,17 @@ function Arena({
     void act(cmd, {
       i,
       ...(origin >= 0 ? { from: origin } : {}),
+      ...(charged && mirrorAt(i)?{mirror:true}:{}),
+      ...(charged && shellAt(i)?{shell:true}:{}),
       ...(maneuver ? { maneuver } : {}),
       ...(anchor ? { anchor } : {}),
       ...(cross ? { cross } : {}),
     });
   };
-  const linking = scene.links?.[at] ?? [];
+  const linking = charged&&mirrorAt(at)?[at,at^7]:scene.links?.[at] ?? [];
   const choose = (i: number) => {
     if (off || (!cells[i].on && !extras.includes(i))) return;
+    if(i!==at)arm(false);
     if ((!routes || cells[i].k === "c") && i !== at) {
       set(i);
       return;
@@ -357,6 +366,7 @@ function Arena({
   };
   return (
     <>
+      {(dark || capture) && <NightView theme={dark?"festival":"ocean"} stage={scene.stage} />}
       <div
         class="ex-board"
         ref={board}
@@ -558,6 +568,7 @@ function Arena({
                 </span>
               )}
               {air?.empty.has(i) && <i class="bl-breath" aria-hidden="true" />}
+              {(tactical.pearlShell?.includes(i) || (charged&&i===at&&shellAt(i)))&&<b class="t42-shell">盾</b>}
               {norm > 0 && <small class={"ex-rank " + c.k}>{norm}</small>}
               {extras.includes(i) ? (
                 <b class="fs-special" data-special={name} aria-label="特殊走法">
@@ -599,6 +610,10 @@ function Arena({
           </div>
         )}
       </div>
+      {active && (dark || capture) && <div class="fs-choices">
+        <span>{dark?(!tactical.lampSwap?"镜灯不可用":"改翻同排镜像暗子"):tactical.pearlShell?.[seat]===-1?"金珠加盾，被吃只丢 1 分":"贝盾已用"}</span>
+        <button class="t42-mirror" aria-pressed={charged} disabled={off||!(dark?mirrorAt(at):shellAt(at))} onClick={()=>arm(!charged)}>{charged?"取消":dark?"镜像双灯":"保护金珠"}</button>
+      </div>}
       {active && (ice || six) && (
         <div class="fs-choices">
           {ice ? (
@@ -645,13 +660,13 @@ function Arena({
               <button
                 aria-label={["向左", "向上", "向下", "向右"][j] + "微调"}
                 disabled={off || adjust(d) < 0}
-                onClick={() => set(adjust(d))}
+                onClick={() => {arm(false);set(adjust(d))}}
               >
                 {["←", "↑", "↓", "→"][j]}
               </button>
             ))
           ) : (
-            <button disabled={off || at < 0} onClick={() => set(-1)}>
+            <button disabled={off || at < 0} onClick={() => {arm(false);set(-1)}}>
               取消
             </button>
           )}

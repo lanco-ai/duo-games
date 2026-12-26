@@ -113,6 +113,8 @@ it("each code lock panel receives only its own clue", () => {
   for (const seat of [0, 1] as const)
     expect(drawing(lock.view(s, seat))).toEqual({
       kind: "lock",
+      lens: true,
+      linked: -1,
       draft: [],
       history: [{ colors: [2, 2, 5, 0], hits: seat === 0 ? 2 : 1 }],
     });

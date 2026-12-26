@@ -6,6 +6,8 @@ import { stoneRun } from "./play-assist";
 import "./play-assist.css";
 import "./gomoku-lake.css";
 import "./star-river.css";
+import "./table42.css";
+import {useRef} from "preact/hooks";
 const coord = (i: number) =>
   String.fromCharCode(65 + (i % 15)) + (Math.floor(i / 15) + 1);
 function River({ stage }: { stage: number }) {
@@ -27,6 +29,7 @@ function River({ stage }: { stage: number }) {
         </radialGradient>
       </defs>
       <path fill="url(#glNight)" d="M0 0H320V320H0Z" />
+      {Array.from({length:9},(_,i)=><path d={"M-28 "+(i*5+10)+"Q140 "+(i*3+135)+" 175 "+(i*5+62)+"T360 "+(i*3+45)} fill="none" stroke={stage%2?"#ff99d8":"#68d7c0"} stroke-width="14" opacity=".08"/>)}
       <g fill="#fff8d1">
         {Array.from({ length: 58 }, (_, i) => (
           <circle
@@ -193,6 +196,10 @@ export default function Gomoku(p: GameProps) {
       setPending(null);
     }
   }
+  const drag=useRef<{id:number;x:number;y:number;slide:boolean}|null>(null);
+  const blockClick=useRef(false);
+  const [hover,look]=useState<number|null>(null);
+  const lens=hover??preview;
   return (
     <section
       class="extra-stage gomoku-stage gl-lake"
@@ -239,7 +246,35 @@ export default function Gomoku(p: GameProps) {
             : ""}
         </span>
       </div>
-      <div class="gomoku-board" role="grid" aria-label="十五乘十五棋盘">
+      <div class="gomoku-board" role="grid" aria-label="十五乘十五棋盘"
+        onPointerDown={e=>{
+          if(e.button!==0||!e.isPrimary||p.disabled||d.pending||d.turn!==p.seat)return;
+          blockClick.current=false;
+          drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,slide:false};
+        }}
+        onPointerMove={e=>{
+          const hold=drag.current;
+          if(!hold||hold.id!==e.pointerId)return;
+          if(!hold.slide&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)<8)return;
+          hold.slide=true;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const target=document.elementFromPoint(e.clientX,e.clientY)?.closest<HTMLElement>("[data-cell]");
+          const i=Number(target?.dataset.cell);
+          look(board[i]===-1&&d.board[i]===-1&&onAxis(i)?i:null);
+        }}
+        onPointerCancel={()=>{drag.current=null;look(null)}}
+        onPointerUp={e=>{
+          const hold=drag.current;
+          if(!hold||hold.id!==e.pointerId)return;
+          drag.current=null;look(null);
+          if(!hold.slide)return;
+          blockClick.current=true;
+          if(hover!==null && d.turn===p.seat && !d.pending && !p.disabled) {
+            const why=d.forbidden&&p.seat===d.blackSeat&&forbiddenMove(board,hover,p.seat);
+            if(why){setPreview(null);setWarning("禁手，换个交叉点");return}
+            setWarning("");setPreview(hover);
+          }
+        }}>
         {d.board.map((stone: number, i: number) => (
           <button
             role="gridcell"
@@ -251,7 +286,7 @@ export default function Gomoku(p: GameProps) {
               !!d.pending ||
               (stone === -1 ? !onAxis(i) : stone !== p.seat || !canShift)
             }
-            onClick={() => void place(i)}
+            onClick={(e) => {if(!blockClick.current||!e.detail)void place(i);blockClick.current=false}}
             class={
               (source === i
                 ? "gl-source "
@@ -298,6 +333,14 @@ export default function Gomoku(p: GameProps) {
           </button>
         ))}
         <River stage={d.stage ?? 0} />
+        {lens!==null&&<div class="t42-lens" style={{left:lens%15>7?"6%":"auto",right:lens%15>7?"auto":"4%"}}>
+          <div>{Array.from({length:25},(_,j)=>{
+             const x=lens%15+j%5-2,y=Math.floor(lens/15)+Math.floor(j/5)-2,k=y*15+x;
+             const stone=x<0||x>14||y<0||y>14?-2:j===12?p.seat:board[k];
+             return <i data-cellstate={stone<0?stone:stoneColor(stone)}/>;
+          })}</div>
+          <strong>{coord(lens)} · {stoneRun(board,lens,p.seat).length} 连</strong>
+        </div>}
       </div>
       <div class="gl-caption" role="status">
         {tip}
@@ -306,7 +349,7 @@ export default function Gomoku(p: GameProps) {
         <div class="gl-history">
           {recent.length === 0 ? (
             <span>
-              {touch ? "点交叉点预览，再点一次落子" : "点击交叉点落子"}
+              {touch ? "滑动放大选点，松手预览，再点落子" : "点击交叉点落子"}
             </span>
           ) : (
             <>
@@ -326,7 +369,7 @@ export default function Gomoku(p: GameProps) {
           取消移星
         </button>
       )}
-      {(touch || source !== null) && preview !== null && (
+      {preview !== null && (
         <>
           <div class="stone-nudge" aria-label="微调落点">
             <span>

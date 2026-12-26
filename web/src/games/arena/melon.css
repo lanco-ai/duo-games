@@ -73,3 +73,7 @@
   text-align: center;
   color: #6d4d4c;
 }
+
+.arena.arena-melon{width:min(100%,max(239px,calc((100svh - 362px)*.68)),350px)}
+.juice-order{display:flex;align-items:center;justify-content:space-between;padding:5px 7px;border-radius:12px;background:#1a5b59;color:#fff7e2;width:100%;box-sizing:border-box;font-size:12px}
+.juice-order button{background:#ffe0a1;border:0;border-radius:8px;font-size:12px;color:#5c3634;font-weight:bold;padding:6px}

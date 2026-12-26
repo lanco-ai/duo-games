@@ -60,6 +60,7 @@ export type Block =
     };
 
 export interface SnakeTable {
+  sun:number; wave:number; growth:number[];
   size: number;
   body: [number[], number[]];
   dir: [number, number];
@@ -94,18 +95,18 @@ export interface WordTable {
 export interface MiniView {
   weave?:{focus:number[];reveal:number;round:number;axis:number;ink:number[];clues:{target:string;fit:boolean}[]};
   panel?:{sample?:string;defuser:boolean;module:number;advise:number;strikes:number};
-  mosaic?:{phase:number;guide:Seat;marks:number[];left:number};
+  mosaic?:{stripe:number;lights:boolean[];phase:number;guide:Seat;marks:number[];left:number};
   fuseGame?:{dare:boolean;length:number;level:number;topic:string;passed:number;switches:number;next:string};
-  charge?:{cap:number;double:boolean;otherDouble:boolean;attempts:number};
+  charge?:{split:boolean;cap:number;double:boolean;otherDouble:boolean;attempts:number};
   mint?:{vote:number;peer:number;heavy:boolean;tilt:number;marks:number[];mate:number[];canGroup:boolean};
-  safari?:{focus:number;masked:number[];rivalUsed:boolean;used:boolean};
-  works?:{stage:number;helpers:number[];used:boolean;need:number;done:number};
+  safari?:{album:string[];streak:number;focus:number;masked:number[];rivalUsed:boolean;used:boolean};
+  works?:{link:number;joined:boolean;stage:number;helpers:number[];used:boolean;need:number;done:number};
   dive?:{rescue:number;depth:number; scans:number; area:number[]; count:number; ping:boolean};
   lantern?:{undo:boolean;stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
-  voyage?:{stage:number;route:number[];offer:number;boost:number};
+  voyage?:{step:number;undo:boolean;last:number;stage:number;route:number[];offer:number;boost:number};
   workbench?:{given:string;sent:string;band:number;last:number};
-  ink?:{need:number;found:number[];rival:number;miss:number};
-  cargo?:{round:number;stars:number[];loan:boolean;shapes:number[][][];carry:number};
+  ink?:{wash:boolean;row:number;need:number;found:number[];rival:number;miss:number};
+  cargo?:{bend:boolean;round:number;stars:number[];loan:boolean;shapes:number[][][];carry:number};
   flock?:{boost:boolean;wave:number;waiting:number[];chains:number;remaining:number};
   radio?:{canProbe:boolean;probe:{index:number;side:number}|null;trial:number|null; echo:string|null; chances:number; band:number; limit:number};
   scene?: number;

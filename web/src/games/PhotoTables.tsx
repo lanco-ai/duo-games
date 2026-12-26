@@ -39,8 +39,23 @@ export function WildCards({
           disabled={off || !safari.focus || !boards[1].cells.some((c) => c.on)}
           onClick={() => void act("focus")}
         >
-          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "第六轮补充"}
+          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "连中两次补充"}
         </button>
+      </div>
+      <div class="photo-strip">
+        {Array.from({ length: 9 }, (_, i) => (
+          <span>
+            {safari.album[i] ? (
+              <img
+                alt={safari.album[i]}
+                src={src(animals[safari.album[i] as keyof typeof animals])}
+              />
+            ) : (
+              i + 1
+            )}
+          </span>
+        ))}
+        <b>连中 {safari.streak}</b>
       </div>
       {boards.map((g, k) => (
         <div key={k} class={"wild-pile " + (k ? "wild-answer" : "wild-view")}>
@@ -307,6 +322,9 @@ export function TravelSlider({
                     if (!e.detail || !dragged.current) move(pos);
                   }}
                 >
+                  {trip.undo && trip.last === pos && (
+                    <em class="post-return">↶</em>
+                  )}
                   {grid.cells[pos].hl && (
                     <strong>
                       {trip.offer === pos ? (active ? "合滑" : "已选") : "牵引"}
@@ -337,6 +355,15 @@ export function TravelSlider({
         <button class="wk-go" aria-pressed={look} onClick={() => show(!look)}>
           {look ? "返回拼图" : "看完整图"}
         </button>
+        {active && trip.last >= 0 && trip.undo && (
+          <button
+            class="post-back"
+            disabled={off}
+            onClick={() => act("rewind", { step: trip.step })}
+          >
+            撤回 TA
+          </button>
+        )}
         <button onClick={() => number(!digits)}>
           {digits ? "隐藏数字" : "显示数字"}
         </button>

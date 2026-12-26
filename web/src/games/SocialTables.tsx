@@ -2,7 +2,6 @@ import {
   Bloom,
   Raceway,
   SugarLab,
-  Gavel,
   Monitor,
   Hand,
   Die,
@@ -348,11 +347,15 @@ function Slider({
   );
 }
 
+import "./table42.css";
+import "./table-showpieces.css";
+import {Spotlight,Mallet} from "./TableShowpieces";
 function Auction({ d, v, act, seat, off }: Table<"auction">) {
   const cash = d.purse[seat],
     avg = Math.floor(cash / Math.max(1, 6 - (v.round ?? 0))),
     [x, set] = useState(avg),
     [bonus, toggle] = useState(false),
+    [star,wish]=useState(false),
     n = d.bid ?? x,
     locked = d.bid !== null,
     boost = locked ? d.bonus : bonus,
@@ -364,89 +367,33 @@ function Auction({ d, v, act, seat, off }: Table<"auction">) {
         count={6}
         current={v.round ?? 0}
       />
-      <div class="lot">
-        <Gavel name={d.name} value={d.value} />
+      <div class="ts-gallery">
+        <Spotlight name={d.name} value={d.value} purse={[cash,d.purse[1-seat]]} bid={n} locked={locked}/>
+        <div class="ts-caption">{["赢家付出价","按对手出价 +1 结算，上限为我的出价","落后者出价时加 5 竞争力"][d.mode]}</div>
+      </div>
+      <div class="ts-desk">
+        <div class="ts-cash"><span>出价 <b>{n}</b></span><span>竞争力 <b>{rank}</b></span><span>预留 <b>{cash-n}</b></span></div>
+        <Slider title="出价" min={0} max={cash} value={n} set={set} disabled={off||locked}/>
         <div class="coin-tray">
-          {[1, 5, 10, 25].map((coin, i) => (
-            <button
-              disabled={locked || off || cash < n + coin}
-              aria-label={"增加" + coin}
-              onClick={() => set(n + coin)}
-            >
-              <i>{coin}</i>
-            </button>
-          ))}
-        </div>
-        <div class="bid-wallet">
-          <strong>本次出价 {n}</strong>
-          <span>
-            {seq(20).map((i) => (
-              <i data-bid={i * cash < n * 20} />
-            ))}
-          </span>
-          <strong>预留 {cash - n}</strong>
+          {[1,5,10,25].map(coin=><button disabled={locked||off||cash<n+coin} aria-label={"增加"+coin} onClick={()=>set(n+coin)}><i>+{coin}</i></button>)}
         </div>
       </div>
-      <div class="mi-caption">
-        <b>
-          我 {cash} ♥ {d.edge[seat] ? "+5" : ""}
-        </b>
-        <span>
-          {
-            [
-              "赢家付出价",
-              "赢家付对手原价 +1，上限为出价",
-              "落后者出价时加 5 竞争力",
-            ][d.mode]
-          }
-        </span>
-        <b>
-          TA {d.purse[1 - seat]} ♥ {d.edge[1 - seat] ? "+5" : ""}
-        </b>
-      </div>
-      <Slider
-        title="出价"
-        min={0}
-        max={cash}
-        set={set}
-        value={n}
-        disabled={off || locked}
-      />
-      <div class="mi-row mi-preset">
-        {["弃拍", "均摊", "全押"].map((label, i) => (
-          <button
-            disabled={off || locked}
-            onClick={() => set([0, avg, cash][i])}
-          >
-            {label}
-          </button>
-        ))}
-        <button
-          aria-pressed={boost && n > 0}
-          disabled={off || locked || !d.voucher[seat] || !n}
-          onClick={() => toggle(!bonus)}
-        >
-          {d.voucher[seat] ? "券 +8" : "券已用"}
+      <div class="ts-tickets mi-preset">
+        {["弃拍","均摊","全押"].map((label,i)=>
+          <button disabled={off||locked} onClick={()=>set([0,avg,cash][i])}>{label}</button>)}
+        <button aria-pressed={boost&&n>0} disabled={off||locked||!d.voucher[seat]||!n} onClick={()=>{toggle(!bonus);wish(false)}}>
+          <b>加价券</b><small>{d.voucher[seat]?"竞争力 +8":"已使用"}</small>
+        </button>
+        <button class="t42-wish" aria-pressed={locked?d.starred:star&&!!n} disabled={locked||off||!d.available||!n} onClick={()=>{wish(!star);toggle(false)}}>
+          <b>心愿签</b><small>{!d.available&&!d.starred?"已使用":(locked?d.starred:star)&&n?"拍中得 "+(d.value+3)+" 分":"拍中 +3 分"}</small>
         </button>
       </div>
-      <small>券只加竞争力，使用即消耗。竞争力相同则流拍</small>
-      <Confirm
-        text={
-          locked
-            ? "已密封出价 " + n
-            : n
-              ? "出价 " + n + " ♥  ·  竞争力 " + rank
-              : "确认弃拍"
-        }
-        off={off || locked}
-        onClick={() => act("bid", { v: n, bonus: boost && n > 0 })}
-      />
-      {d.next && (
-        <small>
-          下件 · {d.next.name} ♥ {d.next.value}
-        </small>
-      )}
-      {d.lots.length > 0 && <small>已拍到 {d.lots.join("、")}</small>}
+      <button type="button" class="mi-go ts-seal" disabled={off||locked} onClick={()=>act("bid",{v:n,bonus:boost&&n>0,star:star&&n>0})}>
+        <Mallet sealed={locked}/>
+        {locked?"已密封出价 "+n:n?"举牌 "+n+" ♥  ·  竞争力 "+rank:"确认弃拍"}
+      </button>
+      {d.next&&<small>下件 · {d.next.name} ♥ {d.next.value}</small>}
+      {d.lots.length>0&&<small>已拍到 {d.lots.join("、")}</small>}
     </>
   );
 }
@@ -457,6 +404,8 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
     [scan, toggle] = useState(false),
     logs = v.blocks.filter((b) => b.b === "log"),
     [marks, mark] = useState(""),
+    [pins,pin]=useState(["","","",""]),
+    [slot,chooseSlot]=useState(-1),
     [draft, note] = useState(false),
     [show, reveal] = useState(false);
   const mode = !!d.pulse && scan,
@@ -469,13 +418,23 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
         : d.own && show
           ? "自己的数字"
           : "第 " + (d.attempts + 1) + " 次推理";
-  const change = (v: string) =>
-    draft
+  const change = (v: string) => {
+    if(slot>=0){
+      const row=pins.map((x,i)=>i===slot?(x===v?"":v):x===v?"":x);
+      pin(row);chooseSlot(-1);return
+    }
+    return draft
       ? mark(marks.includes(v) ? marks.replace(v, "") : marks + v)
       : set(code.includes(v) ? code.replace(v, "") : code + v);
+  };
   return (
     <>
-      <div class="safe-wheel">
+      <div class="t42-notebook">
+        <span>{slot>=0?"再点数字记入":secret?"私密排位草稿":"我的排位推演"}</span>
+        {pins.map((x,i)=><button aria-label={"笔记第 "+(i+1)+" 位"} disabled={mode||off} aria-pressed={slot===i} onClick={()=>{chooseSlot(i===slot?-1:i);note(false)}}>{x||"·"}</button>)}
+        <button disabled={!cmd || off || mode||!pins.some(Boolean)} onClick={()=>{set(pins.join(""));chooseSlot(-1);note(false);reveal(false)}}>带入</button>
+      </div>
+      <div class="safe-wheel" data-planning={slot>=0}>
         <Monitor
           label={txt}
           code={mode ? "????" : d.own && show ? d.own : code}
@@ -511,7 +470,7 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
                 data-in={code.includes("" + i) && !draft}
                 disabled={
                   off ||
-                  (!draft &&
+                  (slot<0 && !draft &&
                     (!cmd || (code.length >= 4 && !code.includes(String(i)))))
                 }
                 onClick={() => {
@@ -537,7 +496,7 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
             退格
           </button>
           {d.own && (
-            <button aria-pressed={draft} onClick={() => note(!draft)}>
+            <button aria-pressed={draft} onClick={() => {chooseSlot(-1);note(!draft)}}>
               {draft ? "结束标记" : "划掉数字"}
             </button>
           )}
@@ -547,6 +506,8 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
             onClick={() => {
               if (cmd) {
                 act(cmd, { text: code });
+                if(secret)pin(["","","",""]);
+                chooseSlot(-1);
                 set("");
                 note(false);
                 reveal(false);
@@ -572,7 +533,7 @@ function Bulls({ d, v, act, off }: Table<"bulls">) {
             aria-pressed={mode}
             onClick={() => {
               reveal(false);
-              toggle(!scan);
+              chooseSlot(-1);toggle(!scan);
             }}
           >
             {mode
