@@ -115,8 +115,7 @@
   display: grid;
   gap: 12px;
 }
-.wk-calc output,
-.wk-dial output {
+.wk-calc output {
   display: block;
   font-size: clamp(22px, 6vw, 32px);
   line-height: 1.3;
@@ -153,62 +152,6 @@
   background: #c3f6b3;
   color: #184c38;
   box-shadow: none;
-}
-.wk-dial {
-  background: #274b51;
-  border-radius: 19px;
-  padding: 12px;
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-.wk-dial input {
-  width: 100%;
-  height: 44px;
-  accent-color: #ffbc51;
-  touch-action: pan-y;
-  margin: 0;
-}
-.wk-dial > div:first-of-type {
-  display: flex;
-  justify-content: space-between;
-  color: white;
-}
-.wk-dial button.wk-go {
-  background: var(--honey);
-  color: #5f3817;
-  box-shadow: 0 2px #bc7e35;
-}
-.wk-clue {
-  font-size: 21px;
-  overflow-wrap: anywhere;
-}
-.wk-fuse {
-  display: grid;
-  place-items: center;
-  padding: 14px;
-  border-radius: 23px;
-  gap: 6px;
-  background: #f5dfbb;
-}
-.wk-fuse.ticking {
-  background: #ffe3ce;
-  color: #8e3628;
-  border: 2px solid #b65a38;
-}
-.wk-fuse span {
-  font-size: 52px;
-  line-height: 1.28;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .wk-fuse.ticking span {
-    animation: wkTic 0.52s ease-in-out infinite alternate;
-  }
-  @keyframes wkTic {
-    to {
-      transform: rotate(-9deg) scale(1.06);
-    }
-  }
 }
 .wk-wires {
   display: grid;
@@ -259,51 +202,6 @@
   place-items: center;
   min-width: 24px;
   height: 24px;
-}
-.wk-scale {
-  display: grid;
-  grid-template-columns: 1fr 40px 1fr;
-  align-items: center;
-}
-.wk-scale div {
-  background: #f8d2cb;
-  border-bottom: 4px solid #ab6b5c;
-  border-radius: 8px 8px 25px 25px;
-  padding: 12px 4px;
-  font-weight: 800;
-}
-.wk-scale div:last-child {
-  background: #c1e3fa;
-  border-color: #527e97;
-}
-.wk-scale i {
-  color: #956939;
-  font-size: 26px;
-  line-height: 1;
-}
-.wk-coins .wk-board {
-  grid-gap: 9px;
-  max-width: 305px;
-  justify-self: center;
-  width: 100%;
-  padding: 10px;
-  background: #2d655c;
-}
-.wk-coins .wk-board .wk-cell {
-  background: #ffdf89;
-  border: 4px double #875125;
-  border-radius: 50%;
-  align-content: center;
-  gap: 2px;
-}
-.wk-coins .wk-cell.a {
-  background: #ffaca9;
-}
-.wk-coins .wk-cell.b {
-  background: #abd8ff;
-}
-.wk-coins .wk-board .wk-cell.marked {
-  outline: 3px solid white;
 }
 .wk-sweeper .wk-board,
 .wk-blockduo > .wk-board {
@@ -385,31 +283,6 @@
 .wk .wk-board i.filled {
   background: #26756c;
   color: white;
-}
-.wk-drawings {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.wk-drawings > div {
-  min-width: 0;
-  flex: 1;
-}
-.wk-drawings b {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 13px;
-}
-.wk-drawings .wk-board {
-  gap: 2px;
-  padding: 4px;
-  border-radius: 10px;
-}
-.wk-drawings .wk-board .wk-cell {
-  border-radius: 4px;
-}
-.wk-drawings .wk-cell small {
-  font-size: clamp(9px, 2.3vw, 12px);
 }
 .wk-blockduo .wk-board .wk-cell {
   background: #547580;

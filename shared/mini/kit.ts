@@ -92,6 +92,12 @@ export interface WordTable {
   last?: string;
 }
 export interface MiniView {
+  mosaic?:{phase:number;guide:Seat;marks:number[];left:number};
+  fuseGame?:{level:number;topic:string;passed:number;switches:number;next:string};
+  charge?:{cap:number;double:boolean;otherDouble:boolean;attempts:number};
+  mint?:{heavy:boolean;tilt:number;marks:number[];mate:number[];canGroup:boolean};
+  safari?:{focus:number;masked:number[];rivalUsed:boolean;used:boolean};
+  works?:{stage:number;helpers:number[];used:boolean;need:number;done:number};
   dive?:{depth:number; scans:number; area:number[]; count:number; ping:boolean};
   lantern?:{stage:number; mode:number; hint:number; invite:boolean; spent:number; total:number};
   voyage?:{stage:number;route:number[];offer:number;boost:number};

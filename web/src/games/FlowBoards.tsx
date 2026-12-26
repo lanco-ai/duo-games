@@ -258,13 +258,49 @@ function Port({
     </svg>
   );
 }
-export function PipeBoard({ grid, off, act }: Props) {
+export function PipeBoard({ grid, off, act, v, seat }: Props) {
+  const w = v.works!;
   const id = useId(),
     [ccw, setCCW] = useState(false);
   const { wet, focus, exit } = flowRun(grid);
   return (
-    <div class="fl-game">
+    <div class="fl-game pump-station" data-stage={w.stage}>
       <Plumbing id={id} />
+      <div class="pump-label">
+        <b>
+          {["", "花圃", "山谷", "梯田"][w.stage]}供水 · {w.stage}/3
+        </b>
+        <svg viewBox="0 0 104 45" aria-hidden="true">
+          {[17, 52, 87].map((x, j) => (
+            <g transform={"translate(" + x + " 0)"}>
+              <path
+                d="M0 40V20M0 37L-13 27Q0 26 0 37M0 33L12 26Q0 23 0 33"
+                fill="#91e57f"
+                stroke="#aedb6d"
+                stroke-width="2"
+              />
+              {Array.from({ length: 6 }, (_, i) => (
+                <ellipse
+                  cx="0"
+                  cy="8"
+                  rx="5.4"
+                  ry="7"
+                  transform={"rotate(" + i * 60 + " 0 16)"}
+                  fill={
+                    j + 1 < w.stage
+                      ? "#ffae82"
+                      : j + 1 === w.stage
+                        ? "#fce99e"
+                        : "#69928f"
+                  }
+                />
+              ))}
+              <circle cy="16" r="5" fill="#e58634" />
+            </g>
+          ))}
+        </svg>
+        <span>通 {wet.size} 节</span>
+      </div>
       <div class="fl-keys">
         {[false, true].map((back) => (
           <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
@@ -314,6 +350,39 @@ export function PipeBoard({ grid, off, act }: Props) {
                 }
               >
                 <Pipe id={id} t={t} reverse={wet.get(i)} ccw={ccw} />
+                {i === w.need && !w.used && (
+                  <svg class="pump-valve" viewBox="0 0 40 40">
+                    <circle
+                      r="16"
+                      cx="20"
+                      cy="20"
+                      fill="#922f24"
+                      stroke="#631720"
+                      stroke-width="5"
+                    />
+                    <path
+                      stroke="#ffbe80"
+                      stroke-width="4"
+                      d="M20 4V36M4 20H36"
+                    />
+                    <circle
+                      r="16"
+                      cx="20"
+                      cy="20"
+                      fill="none"
+                      stroke="#ff7858"
+                      stroke-width="4"
+                    />
+                    <circle
+                      r="6"
+                      cx="20"
+                      cy="20"
+                      fill="#ffe984"
+                      stroke="#5b3027"
+                      stroke-width="2"
+                    />
+                  </svg>
+                )}
               </button>
             );
           })}
@@ -324,6 +393,20 @@ export function PipeBoard({ grid, off, act }: Props) {
           ))}
         </div>
       </div>
+      <button
+        class="pump-team"
+        disabled={w.used || off}
+        aria-pressed={w.helpers[seat] >= 0}
+        onClick={() => void act("align")}
+      >
+        {w.used
+          ? "红阀已校正"
+          : w.helpers[seat] >= 0
+            ? "等 TA 合拧 · 点此撤回"
+            : w.helpers[1 - seat] >= 0
+              ? "接力合拧 · 校正红阀"
+              : "邀请 TA 合拧红阀"}
+      </button>
       <div class="fl-caption" role="status">
         <b>进水</b>
         <span>

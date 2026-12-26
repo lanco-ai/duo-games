@@ -4,6 +4,7 @@ import type { Block, MiniView, Cell } from "../../../shared/mini/kit";
 import "./workshop.css";
 import "./fieldwork.css";
 import "./depth.css";
+import { Balance, FuseNumbers, FuseRelay, Loom } from "./SignalGames";
 import { Radio } from "./Radio";
 import { PipeBoard, ArrowBoard } from "./FlowBoards";
 import { WildCards, TravelSlider } from "./PhotoTables";
@@ -31,7 +32,7 @@ export default function Workshop(props: Props) {
   const input = v.blocks.find((b) => b.b === "input"),
     text = v.blocks.find((b) => b.b === "text")?.text ?? "";
   const buttons = v.blocks.find((b) => b.b === "buttons");
-  const pair = v.blocks.find((b) => b.b === "pair");
+
   const remain = (...types: string[]) =>
     v.blocks.map((b, i) => (types.includes(b.b) ? renderBlock(b, i) : null));
   const send = (cmd: string, payload?: any) => {
@@ -116,27 +117,13 @@ export default function Workshop(props: Props) {
             {remain("buttons", "log")}
           </>
         );
-      case "m-numbomb": {
-        const [low, high] = text.split("～").map(Number);
-        if (!high) return <b>{text}</b>;
+      case "m-numbomb":
         return (
           <>
-            <b class="wk-caption">
-              第 {n} 局 · 还剩 {high - low + 1} 个数字
-            </b>
-            <Dial
-              key={text}
-              low={low}
-              high={high}
-              label="报数"
-              off={off}
-              act={act}
-              command={input?.cmd}
-            />
+            <FuseNumbers {...props} key={v.charge?.attempts} />
             {remain("log")}
           </>
         );
-      }
       case "m-wavelength":
         return v.radio ? (
           <Radio v={v} off={off} act={act}>
@@ -149,17 +136,14 @@ export default function Workshop(props: Props) {
       case "m-hotpotato":
         return (
           <>
-            <div class={"wk-fuse " + (input ? "ticking" : "")}>
-              <b>{input ? "接住！" : "传出去了"}</b>
-              <span>💣</span>
-              <small>说过的词不能重复</small>
-            </div>
+            <FuseRelay {...props} />
             {remain("input", "buttons", "log")}
           </>
         );
       case "m-spot":
         return (
           <WildCards
+            safari={v.safari!}
             boards={boards}
             round={n}
             info={text}
@@ -266,61 +250,8 @@ export default function Workshop(props: Props) {
           </>
         );
       }
-      case "m-coins": {
-        const count = (k: string) => grid.cells.filter((c) => c.k === k).length;
-        const delta = count("a") - count("b");
-        return (
-          <>
-            <div class="wk-scale">
-              <div>{pair?.left}</div>
-              <i
-                style={{
-                  transform: "rotate(" + -Math.sign(delta) * 9 + "deg)",
-                }}
-              >
-                ━
-              </i>
-              <div>{pair?.right}</div>
-            </div>
-            {toggle(["放上天平", "挑出假币"])}
-            {board(
-              grid,
-              (c, i) =>
-                cell(
-                  grid,
-                  mode ? { ...c, on: 1 } : c,
-                  i,
-                  <>
-                    {i + 1}
-                    <small>
-                      {c.k === "a" ? "左盘" : c.k === "b" ? "右盘" : "待选"}
-                    </small>
-                  </>,
-                  (chosen === i ? "marked " : "") + (c.k || ""),
-                  () => (mode ? pick(i) : tap(grid, i)),
-                  "硬币 " + (i + 1),
-                ),
-              3,
-            )}
-            {mode ? (
-              confirm(
-                chosen < 0
-                  ? "选出偏重的一枚"
-                  : "确认是 " + (chosen + 1) + " 号",
-                "guess",
-                { v: chosen },
-                chosen >= 0,
-              )
-            ) : (
-              <>
-                <small>点硬币轮换位置 · 两侧枚数必须相等</small>
-                {remain("buttons")}
-              </>
-            )}
-            {remain("log")}
-          </>
-        );
-      }
+      case "m-coins":
+        return <Balance {...props} />;
       case "m-sweeper": {
         const flag = buttons?.items[0].t.startsWith("现在：插旗");
         const d = v.dive!;
@@ -626,28 +557,7 @@ export default function Workshop(props: Props) {
         );
       }
       case "m-pixeltrace":
-        return (
-          <>
-            <div class="wk-drawings">
-              {boards.map((g) => (
-                <div>
-                  <b>{g.title}</b>
-                  {board(g, (c, i) =>
-                    cell(
-                      g,
-                      c,
-                      i,
-                      <small>{coord(i, 5)}</small>,
-                      c.k ? "filled" : "",
-                    ),
-                  )}
-                </div>
-              ))}
-            </div>
-            <small>横向 A 到 E，纵向 1 到 5。用坐标告诉对方。</small>
-            {seat === 0 && remain("buttons")}
-          </>
-        );
+        return <Loom {...props} />;
       case "m-pipes":
         return <PipeBoard grid={grid} v={v} seat={seat} act={act} off={off} />;
       case "m-blockduo": {
@@ -848,7 +758,7 @@ function MathTable({
           }
           onClick={() => act("offer", { text: expr })}
         >
-          {relay.sent ? "已传 " + relay.sent : "用两张牌传半式"}
+          {relay.sent ? "已传 " + relay.sent : "传出半式"}
         </button>
         {relay.given && (
           <button
@@ -887,73 +797,6 @@ function MathTable({
           提交算式
         </button>
       </div>
-    </div>
-  );
-}
-function Dial({
-  low,
-  high,
-  command,
-  label,
-  off,
-  act,
-  target,
-}: Tool & {
-  low: number;
-  high: number;
-  command?: string;
-  label: string;
-  target?: number;
-}) {
-  const [val, set] = useState(target ?? Math.floor((low + high) / 2));
-  const active = !!command && !off;
-  return (
-    <div class="wk-dial">
-      <output>
-        {target != null
-          ? "目标 " + target
-          : command
-            ? val
-            : low + " ～ " + high}
-      </output>
-      <input
-        type="range"
-        aria-label={label}
-        min={low}
-        max={high}
-        value={val}
-        disabled={!active}
-        onInput={(e) => set(+e.currentTarget.value)}
-      />
-      <div>
-        <span>{low}</span>
-        <span>{high}</span>
-      </div>
-      {command && (
-        <div class="wk-row">
-          <button
-            aria-label="减一"
-            disabled={!active || val <= low}
-            onClick={() => set(val - 1)}
-          >
-            −
-          </button>
-          <button
-            class="wk-go"
-            disabled={!active}
-            onClick={() => act(command, { text: String(val) })}
-          >
-            {label} {val}
-          </button>
-          <button
-            aria-label="加一"
-            disabled={!active || val >= high}
-            onClick={() => set(val + 1)}
-          >
-            ＋
-          </button>
-        </div>
-      )}
     </div>
   );
 }

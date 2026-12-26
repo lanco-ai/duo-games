@@ -106,7 +106,7 @@ const mini: Record<string, Quest> = {
   nonogram: ["一笔不改 · 不擦除画完", (s) => s.clean === 1],
   bomb: ["安全拆解 · 三关零剪错", (s) => s.defused === 3 && s.strikes === 0],
   pixeltrace: [
-    "听声画画 · 第一次核对就通过",
+    "听声画画 · 三幅均一次通过",
     (s) => !!s.done && s.checks === 1,
   ],
   hotpotato: ["词汇接力 · 传出 12 个有效词", (s) => s.words >= 12],
@@ -123,7 +123,7 @@ const mini: Record<string, Quest> = {
     (s) => s.solved === 3 && s.weighs <= 5,
   ],
   spot: sum("眼疾手快 · 共找对 8 次", 8),
-  pipes: ["一气呵成 · 10 次内接通", (s) => !!s.done && s.moves <= 10],
+  pipes: ["一气呵成 · 三站共 34 次内接通", (s) => !!s.done && s.moves <= 34],
   hanzi: sum("明察秋毫 · 共找对 8 次", 8),
   blockduo: sum("连片消除 · 总分达到 100", 100),
   arrows: ["畅行无阻 · 零碰撞清空", (s) => !!s.done && s.collisions === 0],

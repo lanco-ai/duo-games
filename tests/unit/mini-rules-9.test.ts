@@ -23,6 +23,18 @@ describe("mini games, batch 9", () => {
     if (target.b !== "grid") throw new Error();
     target.cells.forEach((c, i) => c.k && pixeltrace.act(t, 1, "paint", { i }, 0));
     pixeltrace.act(t, 0, "check", {}, 0);
+    expect(t.round).toBe(2);
+    expect(pixeltrace.end(t)).toBeNull();
+    for(const guide of [1,0] as const){
+      const ref=pixeltrace.view(t,guide).blocks[0];
+      if(ref.b!=="grid")throw Error();
+      const painter=guide===1?0:1;
+      expect(pixeltrace.view(t,painter).blocks.some(b=>b.b==="grid"&&b.cmd==="none")).toBe(false);
+      ref.cells.forEach((c,i)=>{
+        if(c.k)pixeltrace.act(t,painter,"paint",{i:guide===1?i+4-2*(i%5):i%5*5+4-Math.floor(i/5)},0)
+      });
+      pixeltrace.act(t,guide,"check",{},0);
+    }
     expect(pixeltrace.end(t)?.stats.done).toBe(1);
   });
   it("hot potato goes off in the holder's hands and refuses repeats", () => {
@@ -152,7 +164,17 @@ describe("mini games, batch 9", () => {
     for (let seed = 0; seed < 30; seed++) {
       const s = pipes.init(seed);
       expect(pipes.end(s)).toBeNull();
-      s.tile = s.tile.map((t, i) => s.sol[i] ?? t);
+      for(let stage=1;stage<=3;stage++){
+        expect(s.round).toBe(stage);
+        const shape=s.tile.map((t,i)=>s.sol[i]??t);
+        const before={...s,tile:shape};
+        const wet=pipes.view(before,0).blocks.find(b=>b.b==="grid")!;
+        expect(wet.cells.some((c,i)=>i%5===4&&c.hl&&[3,6,10].includes(shape[i]))).toBe(true);
+        for(let n=0;n<40&&s.round===stage&&!pipes.end(s);n++){
+          const [cmd,p]=pipes.bot(s,0)!;
+          pipes.act(s,0,cmd,p,0);
+        }
+      }
       expect(pipes.end(s)?.stats.done).toBe(1);
     }
   });

@@ -13,12 +13,17 @@ type Tool = {
 const places = Object.entries(landscapes);
 
 export function WildCards({
+  safari,
   boards,
   round,
   info,
   act,
   off,
-}: Tool & { boards: Grid[]; round: number }) {
+}: Tool & {
+  boards: Grid[];
+  round: number;
+  safari: NonNullable<MiniView["safari"]>;
+}) {
   const count = boards[0].cells.length;
   const [miss, setMiss] = useState(-1);
   return (
@@ -27,24 +32,55 @@ export function WildCards({
         <b>
           {round <= 2 ? "热身" : round <= 5 ? "进阶" : "决胜"} · 第 {round} 轮
         </b>
-        <span>先得 5 分</span>
+        <button
+          class="safari-lens"
+          disabled={off || !safari.focus || !boards[1].cells.some((c) => c.on)}
+          onClick={() => void act("focus")}
+        >
+          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "第六轮补充"}
+        </button>
       </div>
       {boards.map((g, k) => (
         <div key={k} class={"wild-pile " + (k ? "wild-answer" : "wild-view")}>
-          <span>{k ? "在这里选" : "看这一组"}</span>
+          <span>
+            {k
+              ? safari.rivalUsed
+                ? "TA 聚焦，也帮你排除了一张"
+                : "拍到同款 · 下方点选"
+              : round <= 2
+                ? "野外观察"
+                : round <= 5
+                  ? "镜中倒影 · 分辨反向照片"
+                  : "特写镜头 · 认局部"}
+          </span>
           <div class="wild-grid">
             {g.cells.map((c, i) => {
               const name = c.t as keyof typeof animals;
               const card = (
-                <img alt={name} src={src(animals[name])} draggable={false} />
+                <img
+                  alt={name}
+                  style={
+                    !k && round >= 3
+                      ? { transform: round < 6 ? "scaleX(-1)" : "scale(1.48)" }
+                      : undefined
+                  }
+                  src={src(animals[name])}
+                  draggable={false}
+                />
               );
               if (!k) return <div key={i}>{card}</div>;
               return (
                 <button
                   key={i}
-                  disabled={off || !c.on}
+                  disabled={off || !c.on || safari.masked.includes(i)}
                   aria-label={"选择" + name}
-                  class={miss === i && !c.on ? "wild-miss" : ""}
+                  class={
+                    safari.masked.includes(i)
+                      ? "safari-out"
+                      : miss === i && !c.on
+                        ? "wild-miss"
+                        : ""
+                  }
                   onClick={() => {
                     setMiss(i);
                     void act("tap", { i });

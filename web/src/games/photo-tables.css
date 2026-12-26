@@ -14,10 +14,10 @@
 }
 @supports (height: 1svh) {
   .wild-set {
-    --side: clamp(62px, calc((100svh - 344px) / 4), 116px);
+    --side: clamp(62px, calc((100svh - 435px) / 4), 116px);
   }
   .wild-n9 {
-    --side: clamp(43px, calc((100svh - 344px) / 6), 90px);
+    --side: clamp(43px, calc((100svh - 467px) / 6), 90px);
   }
 }
 .wild-pile {
