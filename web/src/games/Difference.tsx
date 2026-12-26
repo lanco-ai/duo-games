@@ -4,7 +4,7 @@ import { useGame, nickname, type GameProps } from "./common";
 import { spotPoint } from "./ClassicTools";
 import { sfx } from "./sfx";
 import "./difference.css";
-const RECOLOR = "#284ddf";
+import { Prop } from "./FieldObjects";
 const groups = [
   ["左上角", "右上角", "左下角", "右下角", "中间"],
   ["桌子上", "墙上", "地上", "右边", "下面"],
@@ -157,22 +157,16 @@ function Backdrop({ level }: { level: number }) {
   );
 }
 function Thing({ o, found }: { o: any; found: boolean }) {
-  const recolor = o.color === RECOLOR,
-    mirror = o.direction < 0,
-    icons = Array.from({ length: o.count }, (_, i) => i);
+  const icons = Array.from({ length: o.count }, (_, i) => i);
   return (
     <g data-id={o.id} data-found={found ? "yes" : "no"}>
       <rect x={o.x - 7} y={o.y - 7} width="14" height="14" fill="transparent" />
+      {icons.map((i) => (
+        <Prop o={o} i={i} />
+      ))}
       {o.pattern === "striped" && (
         <g>
-          <rect
-            x={o.x - 5}
-            y={o.y + 2}
-            width="10"
-            height="4"
-            rx="1"
-            fill="#fff"
-          />
+          <path d={`M${o.x - 5} ${o.y + 2}h10v4h-10Z`} fill="white" />
           {[0, 1, 2, 3].map((n) => (
             <path
               d={`M${o.x - 4 + n * 2.6},${o.y + 2}v4`}
@@ -182,19 +176,6 @@ function Thing({ o, found }: { o: any; found: boolean }) {
           ))}
         </g>
       )}
-      {icons.map((i) => (
-        <text
-          x={o.x + (o.count > 1 ? (i - 1) * o.size * 0.55 : 0)}
-          y={o.y + (o.count > 1 ? (i % 2 ? -1 : 1) : 0)}
-          text-anchor="middle"
-          dominant-baseline="middle"
-          font-size={o.size}
-          class={"spot-thing" + (recolor ? " recolor" : "")}
-          transform={mirror ? `translate(${2 * o.x} 0) scale(-1 1)` : undefined}
-        >
-          {o.icon}
-        </text>
-      ))}
     </g>
   );
 }
@@ -227,6 +208,9 @@ export default function Difference(p: GameProps) {
     mark(false);
     setZoom(false);
   }, [d.level]);
+  const [call, locate] = useState(false),
+    [compare, swap] = useState(false);
+  const pin = d.crosshair && p.now < d.crosshair.until ? d.crosshair : null;
   const focus = zoom ? note : undefined;
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
   function panel(objects: any[], label: string, mine: boolean) {
@@ -246,6 +230,11 @@ export default function Difference(p: GameProps) {
               (e.clientY - rect.top) / rect.height,
               focus,
             );
+            if (call && !pin) {
+              void send("pin", { x, y });
+              locate(false);
+              return;
+            }
             if (marking) {
               noteAt({ x, y });
               mark(false);
@@ -287,6 +276,20 @@ export default function Difference(p: GameProps) {
                   "h3"
                 }
               />
+            </g>
+          )}
+          {pin && (
+            <g stroke="#152c55" fill="none">
+              <circle cx={pin.x} cy={pin.y} r="9" stroke-width="1.7" />
+              <circle
+                cx={pin.x}
+                cy={pin.y}
+                r="9"
+                stroke="#ffe05a"
+                stroke-width="1.2"
+                stroke-dasharray="3 1"
+              />
+              <path d={"M" + pin.x + " " + (pin.y - 7) + "v-5m0 24v-5"} />
             </g>
           )}
           {d.hint && (
@@ -354,6 +357,31 @@ export default function Difference(p: GameProps) {
           ⏱ {left}s
         </span>
       </header>
+      <div class="field-link">
+        <button
+          disabled={p.disabled || !!pin}
+          aria-pressed={call}
+          onClick={() => {
+            locate(!call);
+            mark(false);
+          }}
+        >
+          {pin
+            ? (pin.by === p.seat ? "等 TA 核对" : "找协查圈内的不同") +
+              " · " +
+              Math.ceil((pin.until - p.now) / 1000) +
+              " 秒"
+            : call
+              ? "请点画面派出协查圈"
+              : "邀 TA 协查 +3秒"}
+        </button>
+        <b>联手 {d.links} 次</b>
+        {d.images && (
+          <button onClick={() => swap(!compare)}>
+            {compare ? "上下对照" : "并排看"}
+          </button>
+        )}
+      </div>
       <p class="spot-tip">
         {d.mode === "easy"
           ? "教学：两张图都给你们看，点出 " + d.total + " 处不同"
@@ -363,7 +391,10 @@ export default function Difference(p: GameProps) {
         <button
           aria-pressed={marking}
           disabled={p.disabled}
-          onClick={() => mark(!marking)}
+          onClick={() => {
+            locate(false);
+            mark(!marking);
+          }}
         >
           {marking ? "取消标记" : "圈个位置"}
         </button>
@@ -390,7 +421,7 @@ export default function Difference(p: GameProps) {
       </div>
       {marking && <small>下一次点图只做本机标记，不扣时间。</small>}
       {d.images ? (
-        <div class="spot-pair">
+        <div class={"spot-pair" + (compare ? " side" : "")}>
           {panel(d.images[0], "原图", p.seat === 0)}
           {panel(d.images[1], "修改图", p.seat === 1)}
         </div>

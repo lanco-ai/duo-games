@@ -19,6 +19,12 @@ export class Puzzle extends BaseEngine {
   counts = [0, 0];
   hands: [any, any] = [null, null];
   focus: any = null;
+  pass: { piece: number; by: Seat } | null = null;
+  links = 0;
+  last: Seat | null = null;
+  best = 0;
+  assists = 0;
+  retry = [0, 0];
   constructor(
     run: string,
     o: GameOptions,
@@ -61,6 +67,11 @@ export class Puzzle extends BaseEngine {
       groups: this.groups,
       counts: this.counts,
       hands: this.hands,
+      pass: this.pass,
+      links: this.links,
+      best: this.best,
+      assists: this.assists,
+      retry: this.retry,
       focus: this.focus,
       startAt: this.startAt,
     };
@@ -86,7 +97,7 @@ export class Puzzle extends BaseEngine {
       }
     return changed;
   }
-  act(seat: Seat, cmd: string, p: any, now: number) {
+  act(seat: Seat, cmd: string, p: any, now: number): boolean {
     if (this.result) throw new Error("INVALID");
     this.release(now);
     if (cmd === "focus") {
@@ -97,6 +108,30 @@ export class Puzzle extends BaseEngine {
     const id = integer(p?.gid, 0, 149),
       g = this.groups.find((g) => g.id === id);
     if (!g || g.placed) throw new Error("STALE");
+    if (cmd === "pass" || cmd === "fit") {
+      const anchor = integer(p?.piece, 0, 149);
+      if (
+        !g.pieces.includes(anchor) ||
+        g.lockedBy !== null ||
+        now < this.retry[seat]
+      )
+        throw Error("STALE");
+      if (cmd === "pass") {
+        if (this.pass && this.pass.by !== seat) throw Error("INVALID");
+        this.pass =
+          this.pass?.piece === anchor ? null : { piece: anchor, by: seat };
+        return true;
+      }
+      if (integer(p?.cell, 0, this.dims.cols * this.dims.rows - 1) !== anchor) {
+        this.retry[seat] = now + 1700;
+        this.links = 0;
+        this.last = null;
+        return true;
+      }
+      g.lockedBy = seat;
+      g.leaseUntil = now + 3000;
+      return this.act(seat, "drop", { gid: id, x: 0, y: 0 }, now);
+    }
     if (cmd === "grab") {
       if (g.lockedBy !== null && g.lockedBy !== seat) throw new Error("LOCKED");
       g.lockedBy = seat;
@@ -153,6 +188,16 @@ export class Puzzle extends BaseEngine {
           break;
         }
       }
+      if (placedCount) {
+        this.links =
+          this.last !== null && seat !== this.last ? this.links + 1 : 1;
+        this.best = Math.max(this.best, this.links);
+        this.last = seat;
+        if (this.pass && g.pieces.includes(this.pass.piece)) {
+          if (this.pass.by !== seat) this.assists++;
+          this.pass = null;
+        }
+      }
       this.counts[seat] += placedCount;
       if (this.groups.every((g) => g.placed)) {
         const seconds = Math.round((now - this.startAt) / 1000);
@@ -160,11 +205,14 @@ export class Puzzle extends BaseEngine {
           "拼出了我们的回忆",
           seconds + " 秒",
           [
+            `最长接力 ${this.best} 次，传片配合 ${this.assists} 次`,
             `玩家 1 拼了 ${this.counts[0]} 块 · 玩家 2 拼了 ${this.counts[1]} 块`,
           ],
           {
             seconds,
             pieces: Number(this.options.pieces),
+            assists: this.assists,
+            best: this.best,
             player0: this.counts[0],
             player1: this.counts[1],
           },
@@ -210,6 +258,7 @@ export class Puzzle extends BaseEngine {
     }
   }
   shift(ms: number) {
+    this.retry = this.retry.map((t) => (t ? t + ms : 0));
     super.shift(ms);
   }
 }
