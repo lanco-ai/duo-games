@@ -18,6 +18,28 @@ const ctx = (): EngineContext => ({
 });
 const make = (level = "1") => new CoopKitchen("r", { level }, 23, 1000, ctx());
 describe("P2 cooperative kitchen levels", () => {
+  it("sends accepted positions to the peer and explicit corrections to both screens", () => {
+    const c = ctx(),
+      g = new CoopKitchen("r", { level: "1" }, 23, 1000, c);
+    for (const seat of [0, 1] as const) {
+      const { x, y } = g.players[seat];
+      g.stream(seat, "cur", { x, y }, 1200);
+      expect(c.emit).toHaveBeenLastCalledWith(
+        "kitchen-pos",
+        { seat, x, y },
+        1 - seat,
+        true,
+      );
+      g.stream(seat, "cur", { x: x + 10, y }, 1300);
+      expect(c.emit).toHaveBeenLastCalledWith(
+        "kitchen-pos",
+        { seat, x, y, correction: true },
+        undefined,
+        false,
+      );
+    }
+  });
+
   it("defines five independent levels, two plating tables and data-driven recipes", () => {
     expect(kitchenLevels).toHaveLength(5);
     for (let i = 0; i < 5; i++)

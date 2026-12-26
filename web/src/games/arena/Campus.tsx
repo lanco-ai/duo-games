@@ -40,7 +40,11 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     them = 1 - me,
     list: Spot[] = d.list;
   const nextSpot = list.find((s) => !s.done);
-  const wrap = useRef<HTMLDivElement>(null),
+  const [photos, setPhotos] = useState<Record<string, string>>({}),
+    taken = useRef(0),
+    [inspect, choose] = useState(""),
+    bearing = useRef<HTMLSpanElement>(null),
+    wrap = useRef<HTMLDivElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     mini = useRef<HTMLCanvasElement>(null),
     tags = useRef<(HTMLSpanElement | null)[]>([]),
@@ -201,6 +205,15 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
 
     const p = pos.current;
     const destination: Spot | undefined = dd.list.find((s: Spot) => !s.done);
+    if (bearing.current && destination) {
+      const turn = turnTo(
+        mapOnly ? 0 : yaw.current,
+        Math.atan2(p.x - destination.x, p.z - destination.z),
+      );
+      bearing.current.style.transform = "rotate(" + -turn + "rad)";
+      bearing.current.hidden =
+        Math.hypot(p.x - destination.x, p.z - destination.z) <= PHOTO_R;
+    }
     if (destination && distance.current) {
       const range = (a: { x: number; z: number }) =>
         Math.hypot(a.x - destination.x, a.z - destination.z);
@@ -218,22 +231,64 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           : `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     }
     drawMap(mini.current, p, m, mapOnly ? 0 : yaw.current, dd.list, me);
-    if (!g || mapOnly) return;
+    if (!g || (mapOnly && taken.current >= dd.album.length)) return;
     const ratio = Math.min(window.devicePixelRatio || 1, 2),
       w = Math.round(c.clientWidth * ratio),
       h = Math.round(c.clientHeight * ratio);
     if (c.width !== w) c.width = w;
     if (c.height !== h) c.height = h;
+    // Capture the two selected poses with the actual landmark behind them.
+    // Read directly after drawing; WebGL may drop its buffer between frames.
+    if (dd.album.length > taken.current && w && h) {
+      const shot = dd.album[taken.current],
+        s = dd.list.find((v: Spot) => v.id === shot.id);
+      taken.current++;
+      if (s) {
+        const face = ["gate", "nanyi", "dongjiu", "xishier"].includes(s.id)
+          ? 0
+          : Math.PI;
+        // Some landmarks sit flush against a facade. Keep both subjects
+        // on open ground, in front of the building rather than inside it.
+        const z =
+          [3, 0, -3, -6]
+            .map((offset) => s.z + Math.cos(face) * offset)
+            .find(
+              (depth) =>
+                !blocked(s.x - 2, depth, 1.5) && !blocked(s.x + 2, depth, 1.5),
+            ) ?? s.z;
+        const wide = mat.mul(
+          mat.perspective(0.88, w / h, 0.5, 600),
+          mat.lookAt([s.x, 6, z - Math.cos(face) * 20], [s.x, 5.3, z]),
+        );
+        g.r.frame(w, h, wide);
+        g.r.draw(g.scene, mat.place(0, 0, 0));
+        shot.pair.forEach((pose: number, i: number) =>
+          g.r.draw(
+            g.walkers[i][pose + 1],
+            mat.place(s.x + (i ? 2 : -2), 0, z, face, 1.34),
+          ),
+        );
+        const image = c.toDataURL("image/jpeg", 0.88);
+        setPhotos((old) => ({ ...old, [s.id]: image }));
+      }
+    }
+    if (mapOnly) return;
     const y = yaw.current,
-      eye = [p.x + Math.sin(y) * 17, 11, p.z + Math.cos(y) * 17];
+      eye = [p.x + Math.sin(y) * 18.8, 9.5, p.z + Math.cos(y) * 18.8];
     const vp = mat.mul(
       mat.perspective(0.95, w / h, 0.5, 600),
-      mat.lookAt(eye, [p.x, 2.5, p.z]),
+      mat.lookAt(eye, [p.x, 5.7, p.z]),
     );
     g.r.frame(w, h, vp);
     g.r.draw(g.scene, mat.place(0, 0, 0));
-    g.r.draw(g.walkers[me][dd.poses[me] + 1], mat.place(p.x, 0, p.z, p.a));
-    g.r.draw(g.walkers[them][dd.poses[them] + 1], mat.place(m.x, 0, m.z, m.a));
+    g.r.draw(
+      g.walkers[me][dd.poses[me] + 1],
+      mat.place(p.x, 0, p.z, p.a, 1.23),
+    );
+    g.r.draw(
+      g.walkers[them][dd.poses[them] + 1],
+      mat.place(m.x, 0, m.z, m.a, 1.23),
+    );
     const nextId = dd.list.find((s: Spot) => !s.done)?.id,
       spin = t / 600;
     for (const s of dd.list as Spot[])
@@ -248,7 +303,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
       if (!el) return;
       const q = project(vp, s.x, 14, s.z, c.clientWidth, c.clientHeight);
       const far = Math.hypot(s.x - p.x, s.z - p.z);
-      if (!q || far > 170) {
+      if (!q || s.done || far > 120 || (s !== destination && far > 50)) {
         el.style.display = "none";
         return;
       }
@@ -268,14 +323,26 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     <div class="arena arena-campus cp-journal">
       <div class="cp-film">
         <b>春日胶片</b>
-        {Array.from({ length: 6 }, (_, i) => (
-          <i
-            title={list.find((l) => l.id === d.album[i]?.id)?.name}
-            class={i < d.album.length ? "cp-taken" : ""}
-          >
-            {i < d.album.length ? "✓" : i + 1}
-          </i>
-        ))}
+        {list.map((_, i) => {
+          const shot = d.album[i],
+            name = list.find((l) => l.id === shot?.id)?.name;
+          return (
+            <button
+              aria-label={name ? "回看" + name : "第" + (i + 1) + "张胶片"}
+              disabled={!shot || !photos[shot.id]}
+              onClick={() => choose(shot.id)}
+              class={shot ? "cp-taken" : ""}
+            >
+              {shot && photos[shot.id] ? (
+                <img src={photos[shot.id]} alt={name} />
+              ) : shot ? (
+                "✓"
+              ) : (
+                i + 1
+              )}
+            </button>
+          );
+        })}
       </div>
       <div
         ref={wrap}
@@ -284,7 +351,29 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
         onPointerDown={(e) => {
           const q = at(e);
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-          if (q.x < q.half && !joy.current) {
+          if (mapOnly) {
+            const box = mini.current!.getBoundingClientRect();
+            const nx = (e.clientX - box.left) / box.width,
+              nz = (e.clientY - box.top) / box.height;
+            const tapped = list.find(
+              (s) =>
+                !s.done &&
+                Math.hypot(
+                  (s.x - BOUNDS.minX) / (BOUNDS.maxX - BOUNDS.minX) - nx,
+                  (s.z - BOUNDS.minZ) / (BOUNDS.maxZ - BOUNDS.minZ) - nz,
+                ) < 0.054,
+            );
+            if (tapped && !off && d.live) {
+              if (tapped !== nextSpot) void send("guide", { id: tapped.id });
+              yaw.current = Math.atan2(
+                pos.current.x - tapped.x,
+                pos.current.z - tapped.z,
+              );
+              if (!broken) setFlat(false);
+              return;
+            }
+          }
+          if ((mapOnly || q.x < q.half) && !joy.current) {
             joy.current = { id: e.pointerId, x0: q.x, y0: q.y, x: q.x, y: q.y };
             if (knob.current) {
               knob.current.style.display = "block";
@@ -340,6 +429,25 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           </span>
         ))}
         <span class="campus-clock" ref={clockEl} />
+        <div class="cp-compass" aria-hidden="true">
+          <span ref={bearing}>▲</span>
+        </div>
+        {!mapOnly && (
+          <div class="cp-hand" aria-hidden="true">
+            <i>走</i>
+            <i>转</i>
+          </div>
+        )}
+        {inspect && photos[inspect] && (
+          <button
+            class="cp-print"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => choose("")}
+          >
+            <img src={photos[inspect]} alt="两人合影" />
+            <b>{list.find((s) => s.id === inspect)?.name} · 点击收起</b>
+          </button>
+        )}
         <canvas
           ref={mini}
           class="campus-map"
@@ -382,7 +490,9 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
         ))}
       </div>
       <div class="cp-fold">
-        <span>{d.last || "左拖走路 · 右拖转向"}</span>
+        <span>
+          {mapOnly ? "点地标集合 · 拖动走路" : d.last || "左拖走路 · 右拖转向"}
+        </span>
         <button aria-expanded={expanded} onClick={() => expand(!expanded)}>
           {expanded ? "收起" : "地标册"}
         </button>
@@ -462,6 +572,18 @@ function drawMap(
     ctx.beginPath();
     ctx.arc(X(s.x), Z(s.z), s === next ? 4 : 2.5, 0, Math.PI * 2);
     ctx.fill();
+    if (c.clientWidth > 190 && !s.done) {
+      const sx = X(s.x),
+        sy = Z(s.z);
+      ctx.font = "bold 4.5px sans-serif";
+      ctx.fillStyle = "#184e43";
+      ctx.textAlign = "center";
+      ctx.fillText(
+        s.name,
+        Math.max(13, Math.min(137, sx)),
+        sy > 90 ? sy - 6 : sy + 8,
+      );
+    }
   }
   const dot = (x: number, z: number, col: string) => {
     ctx.fillStyle = col;

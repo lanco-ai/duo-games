@@ -14,23 +14,28 @@
   border-radius: 7px;
   font-size: 13px;
 }
-.cp-film i {
+.cp-journal .cp-film button {
   display: grid;
   place-items: center;
   flex: 1;
-  height: 25px;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  overflow: hidden;
+  opacity: 1;
   background: #181a1f;
   color: #c2ac8b;
   border-radius: 3px;
   font: 600 14px Georgia;
 }
-.cp-film i.cp-taken {
+.cp-journal .cp-film button.cp-taken {
   color: #215541;
   background: #ffda7f;
 }
 .cp-journal .campus-view > canvas:first-child {
   max-height: 43svh;
-  aspect-ratio: 1.03;
+  aspect-ratio: 0.95;
 }
 .cp-journal.arena-campus .cp-trip button,
 .cp-poses button,
@@ -69,4 +74,115 @@
 }
 .cp-journal .campus-map {
   border-color: #625138;
+}
+
+.cp-film button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cp-journal .cp-film button.cp-taken {
+  border: 2px solid #f6cc86;
+}
+.cp-journal .campus-view .cp-print {
+  position: absolute;
+  z-index: 6;
+  inset: 4% 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 7px;
+  gap: 4px;
+  transform: rotate(-3deg);
+  border: none;
+  background: #fffbec;
+  box-shadow: 0 6px 16px #1a191b66;
+  color: #273740;
+}
+.cp-print img {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  flex: 1;
+  object-fit: cover;
+}
+.cp-journal .campus-view:not(.cp-flat) > canvas:first-child {
+  aspect-ratio: 0.95;
+  max-height: 44svh;
+  filter: saturate(1.15);
+}
+.cp-journal .campus-view {
+  border-color: #2b483e;
+  border-radius: 12px;
+}
+.cp-journal .campus-tag.next {
+  background: #8a3124;
+  color: white;
+  border: 2px solid #f4cc88;
+  box-shadow: 0 3px 5px #402c2177;
+}
+.cp-journal .campus-clock {
+  color: #fff5cb;
+  background: #233c3dcc;
+  border: 0;
+}
+.cp-compass,
+.cp-hand i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  border-radius: 100%;
+  background: #173a40a6;
+  color: #fff6d6;
+  pointer-events: none;
+}
+.cp-compass {
+  width: 34px;
+  height: 34px;
+  top: 41px;
+  left: 10px;
+  box-shadow: inset 0 0 0 2px #fffbcc88;
+}
+.cp-compass span {
+  display: block;
+  font: 20px/1 sans-serif;
+  color: #ffdf79;
+}
+.cp-compass span[hidden] {
+  display: none;
+}
+.cp-compass:has([hidden]) {
+  display: none;
+}
+.cp-hand i {
+  width: 54px;
+  height: 54px;
+  bottom: 13px;
+  left: 16px;
+  font: 700 14px/1 sans-serif;
+  outline: 1px dashed #fff;
+  outline-offset: 4px;
+}
+.cp-hand i + i {
+  left: auto;
+  right: 16px;
+}
+.campus-view:active .cp-hand {
+  visibility: hidden;
+}
+.cp-journal .campus-map {
+  width: 28%;
+  border: 2px solid #f5eac4;
+  box-shadow: 0 2px 5px #1a1d1444;
+}
+
+@media (max-height: 770px) {
+  .cp-journal .campus-view:not(.cp-flat) > canvas:first-child {
+    max-height: 41svh;
+  }
+  .cp-journal .cp-film button {
+    height: 30px;
+  }
 }

@@ -1,0 +1,198 @@
+.extra-stage:is(.mind-stage, .know-stage) {
+  isolation: isolate;
+  position: relative;
+  padding: 12px;
+  border-radius: 22px;
+  gap: 8px;
+  border: 2px solid #32255d;
+  box-shadow: 0 5px #221c45;
+  background:
+    radial-gradient(circle at 25% 50%, #fffbd3 0 1px, transparent 1.5px) 0
+      0/73px 48px,
+    radial-gradient(circle at 65% 10%, #ffd289 0 1px, transparent 1.5px) 0
+      0/45px 67px,
+    linear-gradient(158deg, #101c48, #504b8d 47%, #20294f);
+}
+.extra-stage.know-stage {
+  background-color: #2a315d;
+}
+.extra-stage.know-stage .sky-chart {
+  background: transparent;
+  color: #ffd796;
+}
+.know-stage .game-eyebrow {
+  color: #ffe9ba;
+  background: #131c43dd;
+  border: 1px solid #747daa;
+  align-self: center;
+}
+.know-dawn {
+  width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+.know-stage .question-board {
+  padding: 0;
+  border-radius: 15px;
+  overflow: hidden;
+  background: linear-gradient(#534f9190, #da7a84);
+  border: 1px solid #cec1ff85;
+}
+.know-stage .question-board h2 {
+  font-size: 18px;
+  background: #181f46;
+  border: 0;
+  border-radius: 0;
+  color: #fff1c9;
+  padding: 11px 7px;
+  box-shadow: none;
+}
+.know-stage .question-hero {
+  top: 14%;
+  left: 3%;
+  width: 21%;
+  height: auto;
+  max-height: 51%;
+}
+.extra-stage.know-stage .choice-grid .choice {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 65px;
+  font-size: 14px;
+  color: #fffdf3;
+  background: #1d2347;
+  padding: 3px 6px;
+  border-radius: 40px 12px 12px 40px;
+  border: 1px solid #8893c6;
+  box-shadow: 0 4px #131530;
+}
+.extra-stage.know-stage .choice-grid .choice.selected {
+  color: #38254b;
+  background: #ffe5a3;
+  outline: 3px solid #fff5ad;
+}
+.know-stage .choice svg {
+  width: 44%;
+  max-width: 60px;
+  flex-shrink: 0;
+}
+.know-stage .choice.selected svg {
+  transform: scale(1.19);
+}
+.extra-stage.know-stage fieldset {
+  gap: 9px;
+}
+.know-stage .ranking > [data-rank-pos] {
+  position: relative;
+  touch-action: none;
+  padding-left: 18px;
+}
+.know-stage .ranking > [data-rank-pos]:before {
+  content: "⠿";
+  color: #ffdb96;
+  position: absolute;
+  left: 1px;
+  top: 25%;
+}
+.extra-stage.know-stage .answer-pair article {
+  border-radius: 60px 60px 16px 16px;
+  min-height: 99px;
+  padding-top: 24px;
+  background: #2b2e64;
+  color: #fff8e6;
+  border-color: #a6e8ff;
+}
+.extra-stage.know-stage .answer-pair article:nth-child(2) {
+  border-color: #ffb57f;
+}
+.know-stage .answer-pair article :is(small, strong) {
+  color: #fff2ba;
+}
+.extra-stage.mind-stage .mind-space {
+  background: transparent;
+  padding: 1px;
+}
+.mind-stage .beam-routes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px;
+  min-height: 44px;
+  font-size: 14px;
+  background: #251a52;
+  border-radius: 24px;
+}
+.beam-routes button i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #fffdc0, #fa774d 51%, #b73175);
+}
+.beam-routes button:nth-child(2) i {
+  filter: hue-rotate(165deg);
+}
+.beam-routes button:nth-child(3) i {
+  filter: hue-rotate(81deg);
+}
+.mind-stage .mind-duo {
+  position: relative;
+  isolation: isolate;
+  min-height: 179px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-radius: 20px;
+  overflow: hidden;
+  padding: 5px 0;
+}
+.mind-stage .mind-head {
+  min-width: 0;
+}
+.thought-bridge {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  z-index: -1;
+}
+.mind-head .thought {
+  margin-bottom: 4px;
+  border-radius: 14px;
+  font-size: 15px;
+  padding: 7px 9px;
+}
+.mind-head .thought:before,
+.mind-head .thought:after {
+  display: none;
+}
+.mind-head > svg {
+  margin-bottom: 15px;
+}
+.mind-stage .mind-form {
+  background: #f2f0fc;
+  border: 2px solid #6e6aa2;
+  box-shadow: 0 3px #171c43;
+  padding: 9px;
+}
+.mind-stage .round-ribbon {
+  font-size: 14px;
+  margin: 0;
+}
+.mind-stage .mind-map {
+  height: 36px;
+}
+.mind-stage .agreement,
+.mind-stage .word-chain summary {
+  color: #ffedb8;
+}
+
+.extra-stage.know-stage
+  > :is(b, p:not(.muted), .game-actions, .ct-compare small) {
+  color: #ffefa8;
+}
+.extra-stage.know-stage .ct-compare small {
+  color: #ffe9b4;
+}
+.extra-stage.know-stage .ranking > [data-rank-pos] {
+  padding-left: 27px;
+}

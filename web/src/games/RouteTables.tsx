@@ -4,6 +4,9 @@ import type { Game, Grid } from "./StrategyTables";
 import type { MiniView, Cell } from "../../../shared/mini/kit";
 import { Cat, Crop, Koi, Photo, Postmark, Spirit } from "./RouteArt";
 import "./route.css";
+import { CityWalls, Lotus } from "./BoardLandscapes";
+import { replies } from "./board-sight";
+import "./board-scenes.css";
 
 type Table = Game & { grid: Grid };
 type Trial = {
@@ -313,15 +316,37 @@ function Lagoon(p: Table) {
     turn = v.turn === seat;
   const preview = flips[at] || [],
     mode = { shield: special };
+  const counter = replies(cells, at, preview, seat, special);
+  const projected = [0, 1].map(
+    (who) =>
+      (v.score?.[who] ?? 0) +
+      (at < 0 ? 0 : who === seat ? 1 + preview.length : -preview.length),
+  );
   return (
     <>
-      <Track
-        title={n < 24 ? "浅池开局" : n < 46 ? "两岸争夺" : "深池收官"}
-        value={n}
-        total={64}
-      >
-        黑 {v.score?.[0]} · 白 {v.score?.[1]}　你执{seat ? "白" : "黑"}
-      </Track>
+      <div class="bl-tide">
+        <b>黑 {projected[0]}</b>
+        <span>
+          {at < 0
+            ? "你执" +
+              (seat ? "白" : "黑") +
+              " · " +
+              (n < 24 ? "浅池" : n < 46 ? "两岸" : "深池")
+            : counter.refunded
+              ? "护盾返还"
+              : counter.moves.length
+                ? "TA 可回 " + counter.moves.length + " 处"
+                : "TA 无法回击"}
+        </span>
+        <b>白 {projected[1]}</b>
+        <i>
+          <u
+            style={{
+              width: (100 * projected[0]) / (projected[0] + projected[1]) + "%",
+            }}
+          />
+        </i>
+      </div>
       <div class="rt-pond">
         <div class="rt-ripples">
           <Koi red />
@@ -335,6 +360,7 @@ function Lagoon(p: Table) {
               disabled={off || !c.on}
               aria-label={
                 key(i, 8) +
+                (counter.moves.includes(i) ? "对手可能回手 " : "") +
                 (c.on
                   ? `可翻 ${c.t} 子`
                   : c.k === "a"
@@ -349,9 +375,10 @@ function Lagoon(p: Table) {
                 at === i ? "trial" : "",
                 l.last === i ? "latest" : "",
                 preview.includes(i) ? "turning" : "",
-                !k && [0, 7, 56, 63].includes(i) ? "pier" : "",
+                counter.moves.includes(i) ? "bl-reply" : "",
               ].join(" ")}
             >
+              {!k && [0, 7, 56, 63].includes(i) && <Lotus />}
               {k ? (
                 <i
                   key={k}
@@ -362,9 +389,14 @@ function Lagoon(p: Table) {
                   ].join(" ")}
                 />
               ) : c.on ? (
-                <b>{c.t}</b>
+                <b class={at >= 0 ? "bl-second" : ""}>{c.t}</b>
               ) : null}
-              {(l.shield === i || (at === i && special)) && <strong>盾</strong>}
+              {counter.moves.includes(i) && <em aria-label="对手可能落点" />}
+              {((at < 0 && l.shield === i) ||
+                (at === i &&
+                  special &&
+                  !counter.refunded &&
+                  counter.moves.length > 0)) && <strong>盾</strong>}
             </button>
           );
         })}
@@ -373,16 +405,19 @@ function Lagoon(p: Table) {
         p={p}
         tip={
           at >= 0
-            ? key(at, 8) +
+            ? (counter.moves.length ? "粉圈为 TA 回手 · " : "") +
+              key(at, 8) +
               " 翻转 " +
               preview.length +
               " 子" +
-              (special ? " · 护住新子" : "")
+              (special && !counter.refunded && counter.moves.length
+                ? " · 护住新子"
+                : "")
             : l.pass ||
               (turn
                 ? l.shield >= 0
                   ? "避开金盾，数字为可翻子数"
-                  : "点数字预览翻子，金角最难被夺"
+                  : "点数字预览翻子，莲花角位最稳"
                 : "等待 TA 落子")
         }
         label="落子"
@@ -735,6 +770,13 @@ function Keep(p: Table) {
     );
   const stage = k.taking ? "破阵" : dropping ? "列阵" : k.fly ? "飞子" : "移防";
   const canCross = !dropping && !k.fly && k.bridge[v.turn ?? seat];
+  const danger = (l: number[]) => {
+    const free = l.find((i) => !cells[i].k);
+    if (free === undefined || !cells[free].on || k.taking) return "";
+    const ally = l.filter((i) => cells[i].k === side(seat) && i !== sel);
+    const foe = l.filter((i) => cells[i].k === side(1 - seat));
+    return ally.length === 2 ? "attack" : foe.length === 2 ? "guard" : "";
+  };
   const draw = (l: number[], extra = false) => (
     <line
       x1={(l[0] % 7) + 0.5}
@@ -746,7 +788,7 @@ function Keep(p: Table) {
           ? "arch"
           : l.every((i) => !!cells[i].k && cells[i].k === cells[l[0]].k)
             ? "held " + cells[l[0]].k
-            : ""
+            : danger(l)
       }
     />
   );
@@ -763,12 +805,9 @@ function Keep(p: Table) {
       </Track>
       <div class="rt-keep">
         <svg viewBox="0 0 7 7" class="rt-tracks" aria-hidden="true">
+          <CityWalls />
           {k.paths.map((l) => draw(l))}
           {canCross && k.diagonals.map((l) => draw(l, true))}
-          <path
-            d="M3.5 3.05L3.65 3.35L3.95 3.5L3.65 3.65L3.5 3.95L3.35 3.65L3.05 3.5L3.35 3.35Z"
-            fill="#b88046"
-          />
         </svg>
         {cells.map((c, i) => {
           if (c.s === "dot") return <span />;
@@ -790,6 +829,7 @@ function Keep(p: Table) {
               onClick={() => void act("tap", { i })}
               class={[
                 "rt-tower",
+                clue === "连" ? "bl-push" : clue === "防" ? "bl-guard" : "",
                 c.k,
                 c.on ? "live" : "",
                 c.hl ? "picked" : "",
@@ -798,7 +838,26 @@ function Keep(p: Table) {
                 k.last === i ? "last" : "",
               ].join(" ")}
             >
-              <i>{c.k ? (c.k === "a" ? "赤" : "青") : clue}</i>
+              <i>
+                {c.k ? (
+                  <svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M5 6H12V11H17V6H23V11H28V6H35V16L30 20V30L34 34H6L10 30V20L5 16Z"
+                      fill="var(--color)"
+                      stroke="#322f39"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M9 16H31M10 31H30"
+                      stroke="#fff2d5"
+                      stroke-width="2"
+                    />
+                    <path d="M16 29V24Q20 16 24 24V29Z" fill="#fff2d5" />
+                  </svg>
+                ) : (
+                  clue
+                )}
+              </i>
             </button>
           );
         })}
@@ -838,9 +897,9 @@ function Keep(p: Table) {
           !mine
             ? "等待 TA " + stage
             : k.taking
-              ? "点金环内的敌子，将它移除"
+              ? "点金框内的敌塔，将它移除"
               : dropping
-                ? "点圆槽放子，连成直线就能破阵"
+                ? "点塔座布防，三座城塔连线即可破阵"
                 : sel < 0
                   ? "选一颗棋子" + (canCross ? "，虚线斜桥可用一次" : "")
                   : k.fly

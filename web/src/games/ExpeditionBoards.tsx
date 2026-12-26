@@ -5,6 +5,9 @@ import type { Cell } from "../../../shared/mini/kit";
 import type { Grid, Game } from "./StrategyTables";
 import { Icon, Crown, Jewel, Vista, ranks, names } from "./ExpeditionArt";
 import "./expedition.css";
+import { LagoonArt, Lantern, Pearl } from "./BoardLandscapes";
+import { breaths } from "./board-sight";
+import "./board-scenes.css";
 
 type Props = Game & { grids: Grid[]; scene: Expedition };
 type Event = JSX.TargetedPointerEvent<HTMLButtonElement>;
@@ -64,27 +67,37 @@ export function ExpeditionBoards(props: Props) {
   const { id, scene, v } = props,
     name = id.slice(2);
   const rule = v.blocks.find((b) => b.b === "text");
+  const stage = name === "darkchess" || name === "capturego";
   return (
     <div
       class={"ex-game ex-" + name}
       data-stage={scene.stage}
       data-expedition={name}
     >
-      <div class="ex-head">
-        <Vista name={name} />
-        <div class="ex-state">
+      {stage ? (
+        <div class="bl-marquee">
           <b>{scene.title}</b>
-          <span aria-label={"阶段 " + (scene.stage + 1)}>
-            {[0, 1, 2].map((n) => (
-              <i class={n <= scene.stage ? "done" : ""} />
-            ))}
-          </span>
+          <span>{scene.event}</span>
         </div>
-        <div>{scene.rule}</div>
-      </div>
-      <div class="ex-event" aria-live="polite">
-        {scene.event}
-      </div>
+      ) : (
+        <>
+          <div class="ex-head">
+            <Vista name={name} />
+            <div class="ex-state">
+              <b>{scene.title}</b>
+              <span aria-label={"阶段 " + (scene.stage + 1)}>
+                {[0, 1, 2].map((n) => (
+                  <i class={n <= scene.stage ? "done" : ""} />
+                ))}
+              </span>
+            </div>
+            <div>{scene.rule}</div>
+          </div>
+          <div class="ex-event" aria-live="polite">
+            {scene.event}
+          </div>
+        </>
+      )}
       {name === "quarto" ? (
         <Hall {...props} key={scene.hand} />
       ) : (
@@ -92,6 +105,7 @@ export function ExpeditionBoards(props: Props) {
       )}
       <details>
         <summary>展开基本规则</summary>
+        {stage && <p>{scene.rule}</p>}
         <p>{rule?.b === "text" ? rule.text : ""}</p>
       </details>
     </div>
@@ -206,6 +220,11 @@ function Arena({
               .filter((i) => Math.abs(i - from) >= 14)
               .map((i) => (i + from) / 2)
           : []);
+  const air =
+    capture && verdict ? breaths(cells, at, seat, verdict.removed, w) : null;
+  const rival = dark
+    ? (scene.covered ?? []).map((team) => team.reduce((a, b) => a + b, 0))
+    : [];
   const captures = moves.filter((i) => cells[i].k);
   const label = at < 0 ? "" : space(at, w) + " · ";
   let note =
@@ -291,6 +310,26 @@ function Arena({
         style={{ "--cols": w }}
         data-field={name}
       >
+        {capture && <LagoonArt />}
+        {dark && (
+          <svg
+            class="bl-links"
+            viewBox="0 0 8 4"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {linking
+              .filter((i) => i !== at)
+              .map((i) => (
+                <line
+                  x1={(at % 8) + 0.5}
+                  y1={Math.floor(at / 8) + 0.5}
+                  x2={(i % 8) + 0.5}
+                  y2={Math.floor(i / 8) + 0.5}
+                />
+              ))}
+          </svg>
+        )}
         {cells.map((c, i) => {
           const marked = scene.marks.includes(i),
             extra = scene.secondary?.includes(i),
@@ -333,6 +372,8 @@ function Arena({
               key={i}
               class={[
                 "ex-cell",
+                air?.joined.has(i) ? "bl-group" : "",
+                dark && c.k === "c" ? "bl-secret" : "",
                 ground,
                 edge,
                 marked ? "mark" : "",
@@ -349,6 +390,7 @@ function Arena({
                 " " +
                 who +
                 (marked ? " 特殊格" : "") +
+                (air?.empty.has(i) ? " 气" : "") +
                 (c.on ? " 可选" : "")
               }
               disabled={off || !c.on}
@@ -426,9 +468,10 @@ function Arena({
                   />
                 </svg>
               )}
-              {marked && (capture || six) && !k && (
-                <span class="ex-star">{capture ? "" : "✦"}</span>
-              )}
+              {marked &&
+                (capture || six) &&
+                !k &&
+                (capture ? <Pearl /> : <span class="ex-star">✦</span>)}
               {k && (
                 <span
                   class={
@@ -438,9 +481,14 @@ function Arena({
                     (last || (dark && marked) ? " just" : "")
                   }
                 >
-                  <Icon name={name} cell={c} />
+                  {dark && c.k === "c" ? (
+                    <Lantern on={highlighted.includes(i)} />
+                  ) : (
+                    <Icon name={name} cell={c} />
+                  )}
                 </span>
               )}
+              {air?.empty.has(i) && <i class="bl-breath" aria-hidden="true" />}
               {norm > 0 && <small class={"ex-rank " + c.k}>{norm}</small>}
               {path && !c.k && (
                 <span
@@ -467,6 +515,13 @@ function Arena({
       </div>
       <div class="ex-note" aria-live="polite">
         {note}
+        {capture && (
+          <div class="bl-guide">
+            {verdict
+              ? "青色气泡是这块棋剩下的气"
+              : "围住贝壳上的子得 2 分，先得 3 分获胜"}
+          </div>
+        )}
       </div>
       {active && canTry && (
         <div class="ex-tools">
@@ -496,7 +551,27 @@ function Arena({
       )}
       {dark && scene.covered && (
         <div class="ex-lamps">
-          <b>暗子推算盘</b>
+          <b class="bl-duel">
+            <span>暗红 {rival[0]}</span>
+            <span>
+              {scene.stage === 0
+                ? "翻满四枚开启连灯"
+                : scene.stage === 1
+                  ? "对称连灯"
+                  : rival[0] + rival[1]
+                    ? "四面连灯"
+                    : "明棋决战"}
+            </span>
+            <span>暗黑 {rival[1]}</span>
+          </b>
+          <div class="bl-balance" aria-hidden="true">
+            <i
+              style={{
+                width:
+                  (100 * rival[0]) / Math.max(1, rival[0] + rival[1]) + "%",
+              }}
+            />
+          </div>
           {scene.covered.map((pieces, c) => (
             <div class={c ? "black" : "red"}>
               {pieces.map((count, i) => (

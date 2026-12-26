@@ -1,0 +1,425 @@
+/* A hall of individually hung lanterns, with light paths between linked reveals. */
+.bl-marquee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: clamp(11px, 3.5cqw, 15px);
+  padding: 7px 10px;
+  border-radius: 12px;
+  color: white;
+  background: #152945;
+  gap: 7px;
+}
+.bl-marquee b {
+  white-space: nowrap;
+  font-size: 4.5cqw;
+  color: #ffe7a9;
+}
+.ex-darkchess .bl-marquee {
+  background: #392438;
+}
+.ex-game.ex-darkchess .ex-board {
+  --gap: 0;
+  --ed: 5px;
+  position: relative;
+  border: 3px solid #38203c;
+  border-top: 7px solid #9c4c41;
+  padding: var(--ed);
+  border-radius: 5px 5px 16px 16px;
+  background:
+    radial-gradient(ellipse at 45% 10%, #87374880, transparent 67%),
+    repeating-linear-gradient(
+      to bottom,
+      #3b243f 0,
+      #211831 23.5%,
+      #97614e 23.6%,
+      #97614e 24%,
+      #2e1b38 24.2%,
+      #2e1b38 25%
+    );
+  box-shadow:
+    0 -3px 0 #562537,
+    inset 0 0 0 2px #df985f,
+    0 3px #522034;
+}
+.ex-game.ex-darkchess .ex-board .ex-cell {
+  background: transparent;
+  box-shadow: none;
+  aspect-ratio: 0.68;
+  border-radius: 8%;
+}
+.ex-darkchess .ex-board .ex-piece {
+  width: 93%;
+  height: auto;
+  aspect-ratio: 1;
+  line-height: 1.2;
+  box-shadow:
+    inset 0 0 0 2px #f9c36f,
+    0 2px 0 #702c35;
+}
+.ex-darkchess .ex-board .ex-piece.c {
+  background: none;
+  box-shadow: none;
+  border: none;
+  width: 92%;
+  height: 100%;
+  outline: none;
+}
+.ex-darkchess .ex-board .ex-piece.c svg {
+  filter: drop-shadow(0 2px 2px #0b101b);
+}
+.ex-darkchess .ex-board .hot .ex-piece.c svg {
+  filter: drop-shadow(0 0 4px #ffbe4a);
+}
+.ex-darkchess .ex-board .bl-secret.hot:after {
+  border-radius: 15px;
+  background: #ffbe4221;
+  inset: 2px 0 3px;
+  box-shadow: none;
+  border: 2px dashed #ffdf8f;
+}
+.ex-darkchess .ex-board .bl-secret.picked:after {
+  border: 2px solid #fff6b6;
+  box-shadow: 0 0 8px #ed9a45;
+}
+.ex-darkchess .ex-board .ex-cell:not(.bl-secret):after {
+  inset: 14% 0;
+  border-radius: 50%;
+}
+.ex-darkchess .ex-board .bl-links {
+  position: absolute;
+  width: calc(100% - 2 * var(--ed));
+  height: calc(100% - 2 * var(--ed));
+  inset: var(--ed);
+  pointer-events: none;
+  z-index: 3;
+}
+.bl-links line {
+  stroke: #ffef9c;
+  stroke-width: 0.07;
+  stroke-dasharray: 0.14 0.11;
+  filter: drop-shadow(0 0 0.04px #731623);
+}
+.ex-lamps .bl-duel {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  font-size: 4cqw;
+}
+.ex-lamps b.bl-duel span {
+  display: block;
+  aspect-ratio: auto;
+  max-width: none;
+  width: auto;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  font-size: 3.7cqw;
+  line-height: 1.4;
+}
+.ex-lamps b.bl-duel span:first-child {
+  color: #a1293c;
+}
+.ex-lamps b.bl-duel span:last-child {
+  color: #30233b;
+}
+.ex-lamps .bl-balance {
+  display: block;
+  overflow: hidden;
+  height: 6px;
+  border-radius: 6px;
+  background: #32233d;
+}
+.ex-lamps .bl-balance i {
+  display: block;
+  height: 100%;
+  background: #d64348;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ex-darkchess .bl-secret.hot .ex-piece {
+    transform-origin: top center;
+    animation: bl-sway 0.92s ease-in-out alternate infinite;
+  }
+  @keyframes bl-sway {
+    from {
+      transform: rotate(-4deg);
+    }
+    to {
+      transform: rotate(4deg);
+    }
+  }
+}
+/* Pearl reef. Breathing points are drawn after the proposed capture. */
+.ex-capturego .bl-marquee {
+  background: #0c4961;
+}
+.ex-game.ex-capturego .ex-board {
+  position: relative;
+  overflow: hidden;
+  padding: 7px;
+  border: 3px solid #0e3a5b;
+  background: #10557a;
+  box-shadow: 0 3px #052e49;
+  --line: #adf2fb9e;
+}
+.ex-capturego .bl-reef {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.ex-capturego button.ex-cell:before {
+  position: absolute;
+  content: "";
+  width: 12%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #e7f9ff;
+  box-shadow: 0 0 4px #9fe3ff;
+}
+.ex-capturego button.ex-cell .bl-pearl {
+  width: 84%;
+  height: auto;
+  z-index: 1;
+  filter: drop-shadow(0 2px 2px #042967);
+}
+.ex-capturego button.bl-group {
+  background-color: #59ffd837;
+}
+.ex-capturego button.ex-cell .bl-breath {
+  position: absolute;
+  width: 33%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #092d51,
+    0 0 12px #19ffba,
+    inset 2px 1px 3px #ffffff;
+  background: #2bf8cc;
+  border: 2px solid #b4ffeb;
+  z-index: 6;
+  transform: translate(0, -2%);
+}
+.ex-capturego .ex-cell.hot .bl-breath {
+  transform: translate(72%, 80%);
+}
+.ex-capturego button.ex-cell .ex-piece {
+  width: 78%;
+  height: 78%;
+  box-shadow:
+    0 2px 2px #0b2a53,
+    inset 0 -2px #861542,
+    0 0 0 1px #fedfb2;
+}
+.ex-capturego button.ex-cell .ex-piece.b {
+  box-shadow:
+    0 2px 2px #0b2a53,
+    inset 0 -2px #104093,
+    0 0 0 1px #d1f6ff;
+}
+.ex-capturego .bl-guide {
+  font-size: 3.4cqw;
+  color: #346372;
+  margin-top: 3px;
+}
+/* Castle towers at intersections, double-threat and completed-mill routes. */
+.rt-morris .rt-keep {
+  overflow: hidden;
+  background: #235956;
+  border: 2px solid #213b36;
+  box-shadow: 0 3px #273e3e;
+  border-radius: 16px;
+}
+.rt-morris .rt-tracks line {
+  stroke: #4c554b;
+  stroke-width: 0.044;
+}
+.rt-morris .rt-tracks .arch {
+  stroke: #ffe66e;
+  stroke-width: 0.078;
+}
+.rt-morris .rt-tracks .held {
+  stroke: var(--color);
+  stroke-width: 0.21;
+}
+.rt-morris .rt-tracks .attack,
+.rt-morris .rt-tracks .guard {
+  stroke: #238054;
+  stroke-width: 0.132;
+  stroke-dasharray: 0.15 0.06;
+}
+.rt-morris .rt-tracks .guard {
+  stroke: #ac3634;
+}
+.rt-keep .rt-tower i {
+  background: #526658;
+  width: 64%;
+  border: 1px solid #38403e;
+  box-shadow:
+    0 2px #122d35,
+    inset 0 0 0 2px #adab85;
+  border-radius: 22%;
+  color: #603e2e;
+}
+.rt-keep .rt-tower.live i {
+  background: #ffebbe;
+  box-shadow:
+    0 2px #574b39,
+    inset 0 0 0 2px #ce9162;
+}
+.rt-keep .rt-tower.a i,
+.rt-keep .rt-tower.b i {
+  width: 90%;
+  border-radius: 22%;
+  background: #fff1d4;
+  box-shadow: 0 2px #332936;
+}
+.rt-keep .rt-tower svg {
+  width: 100%;
+  height: auto;
+}
+.rt-keep .rt-tower.bl-push i {
+  background: #246345;
+  color: white;
+  box-shadow: 0 0 0 2px #82ed9e;
+}
+.rt-keep .rt-tower.bl-guard i {
+  background: #a83632;
+  color: white;
+  box-shadow: 0 0 0 2px #ff9586;
+}
+.rt-keep .rt-tower.jump i {
+  outline-style: dashed;
+}
+.rt-keep .rt-tower.target i {
+  outline-color: #ffe25c;
+  box-shadow: 0 0 12px #ffe143;
+}
+/* Night koi pool. Dashed rings mark legal replies, not current legal moves. */
+.rt-reversi .rt-pond {
+  background: radial-gradient(
+    ellipse at 61% 38%,
+    #3c929e,
+    #125866 56%,
+    #133851 99%
+  );
+  border-radius: 6cqw;
+  box-shadow:
+    inset 0 0 0 0.8cqw #29324d,
+    inset 0 0 0 1.25cqw #d7b872,
+    0 3px #14324c;
+  overflow: hidden;
+}
+.rt-reversi .rt-ripples {
+  opacity: 0.86;
+  background: repeating-radial-gradient(
+    ellipse at 10% 11%,
+    transparent 0 3cqw,
+    #5ccdd543 3.1cqw 3.4cqw,
+    transparent 3.5cqw 6cqw
+  );
+}
+.rt-reversi .rt-ripples svg {
+  width: 40%;
+  top: 9%;
+  left: 3%;
+}
+.rt-reversi .rt-ripples svg + svg {
+  width: 38%;
+  top: 68%;
+  left: 58%;
+}
+.rt-reversi .rt-pond button.rt-water {
+  border: 0;
+  box-shadow: none;
+}
+.rt-reversi .rt-water:before {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 50%;
+  border: 1px solid #bbffff70;
+  background: #012c472b;
+  box-shadow: inset 0 1px 4px #0f284354;
+}
+.rt-pond .rt-water .rt-stone,
+.rt-pond .rt-water b {
+  position: relative;
+}
+.rt-pond .rt-water .rt-stone.a {
+  outline: 1px solid #bbe4ff88;
+}
+.rt-pond .rt-water .rt-stone {
+  display: block;
+  width: 86%;
+}
+.rt-pond .rt-water.turning i.rt-stone {
+  outline: 2px dashed #ffe576;
+  outline-offset: 1px;
+}
+.rt-pond .rt-water.trial i.rt-stone,
+.rt-pond .rt-water.latest i.rt-stone {
+  outline: 2px solid #ffdb63;
+}
+.rt-reversi .rt-water b {
+  background: #fffdea;
+  color: #004452;
+  box-shadow:
+    0 0 0 2px #3dc8bb,
+    0 0 10px #69fff9;
+}
+.rt-reversi .rt-water b.bl-second {
+  font-size: 3.55cqw;
+  width: 50%;
+  z-index: 1;
+}
+.rt-reversi .rt-water.bl-reply b.bl-second {
+  position: absolute;
+  bottom: 3%;
+  right: 3%;
+}
+.rt-water .bl-lotus {
+  position: absolute;
+  width: 92%;
+  height: auto;
+}
+.rt-pond .bl-reply em {
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: #c32c58ab;
+  box-shadow: 0 0 0 2px #902b4a;
+  border: 2px dashed #ffd1d9;
+}
+.bl-tide {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: center;
+  background: #17384b;
+  color: #ffefd4;
+  font-size: 4cqw;
+  border-radius: 12px;
+  padding: 5px 10px;
+  gap: 6px;
+}
+.bl-tide i {
+  height: 7px;
+  grid-column: 1/-1;
+  display: block;
+  overflow: hidden;
+  background: #fffee8;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px #e4cb9b;
+}
+.bl-tide u {
+  display: block;
+  height: 100%;
+  background: #161222;
+  transition: width 0.18s;
+}
+.bl-tide span {
+  color: #93eadc;
+}

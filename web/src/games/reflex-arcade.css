@@ -606,3 +606,68 @@
     width: 60px;
   }
 }
+
+.mini-stage[data-game="mathrace"] {
+  background: #172b46;
+  color: #ffefa9;
+  border-color: #0c2240;
+}
+.mini-stage[data-game="mathrace"] .mini-status,
+.rx.m-mathrace > small,
+.rx.m-mathrace .rx-head,
+.rx.m-mathrace .rx-route b {
+  color: #ffedc8;
+}
+.rx.m-mathrace .rx-flight {
+  border: 4px solid #566f86;
+  border-radius: 56px 56px 18px 18px;
+  box-shadow:
+    0 0 0 2px #122035,
+    inset 0 0 0 3px #0f263e;
+}
+.rx.m-mathrace .rx-flight svg {
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+.rx.m-mathrace .rx-flight > div {
+  padding: 8px 15px;
+  background: #0a1b2a;
+  color: #8bfae3;
+  font-variant-numeric: tabular-nums;
+}
+.rx.m-mathrace .rx-flight strong {
+  font-size: 23px;
+}
+.rx.m-mathrace .rx-keys {
+  background: #314860;
+  gap: 7px;
+  padding: 7px 10px 12px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px #6f8f9c;
+}
+.rx.m-mathrace .rx-keys button {
+  color: white;
+  background: linear-gradient(#6586a0, #335572);
+  box-shadow:
+    inset 0 1px #adc7e4,
+    0 4px #0b1a2c;
+  border: 1px solid #0a1a31;
+  min-height: 43px;
+  border-radius: 10px;
+}
+.rx.m-mathrace .rx-keys button:nth-child(10) {
+  background: #b14c29;
+}
+.rx.m-mathrace .rx-keys button:last-child {
+  background: #107465;
+}
+.rx.m-mathrace .rx-keys button[data-depressed="true"] {
+  transform: translateY(3px);
+  background: #ffd262;
+  color: #331d18;
+}
+
+.rx.m-mathrace .rx-head > span {
+  color: #133456;
+}

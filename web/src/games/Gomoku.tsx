@@ -1,36 +1,84 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { forbiddenMove, shiftTarget } from "../../../shared/games/gomoku/rules";
 import { Critter } from "../art/ui";
 import { stoneRun } from "./play-assist";
 import "./play-assist.css";
 import "./gomoku-lake.css";
+import "./star-river.css";
 const coord = (i: number) =>
   String.fromCharCode(65 + (i % 15)) + (Math.floor(i / 15) + 1);
-function Mountain() {
+function River({ stage }: { stage: number }) {
   return (
-    <svg viewBox="0 0 128 48" aria-hidden="true">
-      <circle cx="82" cy="20" r="15" fill="#ef8c63" />
+    <svg class="gl-river" viewBox="0 0 320 320" aria-hidden="true">
+      <defs>
+        <linearGradient id="glNight" x2=".28" y2="1">
+          <stop stop-color="#101c43" />
+          <stop
+            offset=".58"
+            stop-color={["#424d88", "#34488a", "#356f78", "#683560"][stage]}
+          />
+          <stop offset=".78" stop-color="#915881" />
+          <stop offset="1" stop-color="#19345c" />
+        </linearGradient>
+        <radialGradient id="glHalo">
+          <stop stop-color="#fff4ae" />
+          <stop offset="1" stop-color="#efad85" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <path fill="url(#glNight)" d="M0 0H320V320H0Z" />
+      <g fill="#fff8d1">
+        {Array.from({ length: 58 }, (_, i) => (
+          <circle
+            cx={(i * 97) % 319}
+            cy={(i * i * 71) % 217}
+            r={i % 5 === 0 ? 1.2 : 0.6}
+            opacity=".7"
+          />
+        ))}
+        <g
+          transform={
+            "translate(" + (245 - 43 * stage) + " " + (73 - stage * 6) + ")"
+          }
+        >
+          <circle r="65" fill="url(#glHalo)" opacity=".58" />
+          <path
+            d="M-9 -26A28 28 0 1 0 26 9A25 25 0 0 1 -9 -26"
+            fill="#ffd59e"
+            opacity=".8"
+          />
+        </g>
+      </g>
       <path
-        fill="#b4b89b"
-        d="M0 31L26 12L40 23L52 13L81 34L107 10L128 33V43H0Z"
+        d="M0 172L17 186L37 173L72 209L95 194L133 220L178 208L202 228L275 158L320 196V274H0Z"
+        fill="#493e71"
       />
       <path
-        fill="#598178"
-        d="M0 42L22 31L29 37L53 20L64 26L79 39L96 28L119 23L128 41Z"
-      />
-      <path fill="#245e5a" d="M0 40Q41 35 84 41L95 39L116 28L128 34V48H0Z" />
-      <path
-        fill="none"
-        stroke="#fff2cd"
-        d="M0 44H66M68 46H84M12 46H33M72 42H103"
+        d="M0 204L38 236L65 212L128 245L184 242L205 230L247 224L301 179L320 188V264H0Z"
+        fill="#242c58"
       />
       <path
-        d="M17 15Q23 9 29 15Q31 9 40 8M53 6Q58 4 61 7Q64 4 69 4"
-        stroke="#304a48"
-        fill="none"
-        stroke-width="1.4"
+        d="M0 221L35 241L70 233L106 251L169 244L187 250L214 243L246 250L300 214L320 210V265H0Z"
+        fill="#182844"
       />
+      <path d="M0 263Q89 253 160 261T320 250V320H0Z" fill="#164065" />
+      <path
+        d="M28 276H86M143 296H217M180 292H235M202 272H269M66 270H98M129 286H156M77 314H162M202 282H251"
+        stroke="#e6b2ad"
+        opacity=".46"
+        stroke-width="1.6"
+      />
+      <g fill="#161c3a">
+        {[16, 33, 42, 49, 273, 281, 295, 304, 316].map((x, i) => (
+          <path
+            d="M0 0L-10 21H-6L-15 34H-8L-19 53H-2V62H2V53H19L8 34H15L6 21H10Z"
+            transform={"translate(" + x + " " + (188 + ((i * 19) % 45)) + ")"}
+          />
+        ))}
+        <path d="M0 262L47 244L107 271L62 267L121 289L57 287L12 320H0ZM320 254L276 264L236 280L292 282L218 309L199 320H320Z" />
+        <path d="M104 272L156 272L145 279L117 279Z" />
+      </g>
+      <path fill="#cf9183" d="M133 271V232L113 268ZM137 271V242L153 269Z" />
     </svg>
   );
 }
@@ -60,6 +108,22 @@ export default function Gomoku(p: GameProps) {
       ? d.board
       : d.board.map((x: number, i: number) => (i === source ? -1 : x));
   const run = preview === null ? [] : stoneRun(board, preview, p.seat);
+  // Read only public stones. A five-in-a-row takes precedence over forbidden patterns.
+  const threats = useMemo(
+    () =>
+      d.board.map((piece: number, i: number) => {
+        if (piece !== -1 || d.move < 7) return "";
+        if (stoneRun(d.board, i, p.seat).length >= 5) return "胜";
+        if (stoneRun(d.board, i, 1 - p.seat).length >= 5)
+          return d.forbidden &&
+            p.seat === d.blackSeat &&
+            forbiddenMove(d.board, i, p.seat)
+            ? "禁"
+            : "守";
+        return "";
+      }),
+    [d.board, d.move, d.forbidden, d.blackSeat, p.seat],
+  );
   const onAxis = (i: number) => source === null || shiftTarget(source, i);
   const tip =
     warning ||
@@ -162,7 +226,7 @@ export default function Gomoku(p: GameProps) {
         })}
       </div>
       <div class="gl-bar">
-        <Mountain />
+        <b>✦ 星河</b>
         <strong>
           {["初遇", "移星", "渡江", "归峰"][d.stage || 0]} · {d.move + 1} 手
         </strong>
@@ -180,7 +244,7 @@ export default function Gomoku(p: GameProps) {
           <button
             role="gridcell"
             data-cell={i}
-            aria-label={`${(i % 15) + 1}列${Math.floor(i / 15) + 1}行${stone >= 0 ? " " + stoneName(stone) : ""}`}
+            aria-label={`${(i % 15) + 1}列${Math.floor(i / 15) + 1}行${stone >= 0 ? " " + stoneName(stone) : source === null ? threats[i] : ""}`}
             disabled={
               p.disabled ||
               d.turn !== p.seat ||
@@ -194,12 +258,32 @@ export default function Gomoku(p: GameProps) {
                 : source !== null && onAxis(i) && stone === -1
                   ? "gl-option "
                   : "") +
+              (preview !== null &&
+              (Math.floor(preview / 15) === Math.floor(i / 15) ||
+                preview % 15 === i % 15)
+                ? "gl-axis "
+                : "") +
               (d.last?.from === i ? "gl-origin " : "") +
               (d.line.includes(i) ? "winning " : "") +
               (run.includes(i) && i !== preview ? "focus-stone " : "") +
               (preview === i || pending === i ? "preview" : "")
             }
           >
+            {i < 15 && (
+              <small class="gl-col" aria-hidden="true">
+                {String.fromCharCode(65 + i)}
+              </small>
+            )}
+            {i % 15 === 0 && (
+              <small class="gl-row" aria-hidden="true">
+                {Math.floor(i / 15) + 1}
+              </small>
+            )}
+            {source === null && preview !== i && threats[i] && (
+              <b class={threats[i] === "胜" ? "gl-win" : "gl-save"}>
+                {threats[i]}
+              </b>
+            )}
             {(stone >= 0 || preview === i || pending === i) && (
               <span
                 class={
@@ -213,6 +297,7 @@ export default function Gomoku(p: GameProps) {
               d.last.y === Math.floor(i / 15) && <i />}
           </button>
         ))}
+        <River stage={d.stage ?? 0} />
       </div>
       <div class="gl-caption" role="status">
         {tip}

@@ -209,3 +209,123 @@
   padding: 1px 3px;
   pointer-events: none;
 }
+
+.spot-stage.couple-new-stage {
+  gap: 6px;
+  background: #f9edcb;
+  border-color: #214b47;
+  box-shadow: 0 4px #173d3a;
+  color: #26443f;
+  border-radius: 18px;
+}
+.spot-stage .spot-tip {
+  color: #69492c;
+  font-size: 13px;
+}
+.spot-stage .spot-panel {
+  border: 2px solid #2e554e;
+  border-radius: 8px;
+  box-shadow: 0 3px #c9ad7d;
+}
+.spot-stage .spot-panel.mine {
+  border-color: #c45733;
+}
+.spot-stage .spot-panel .spot-label {
+  display: block;
+  color: #fff5d6;
+  background: #274640;
+  position: static;
+  text-align: center;
+  border: 0;
+  border-radius: 0;
+  padding: 3px;
+  font-size: 12px;
+}
+.spot-stage .spot-panel.mine .spot-label {
+  background: #a9482c;
+}
+.spot-loupe {
+  padding: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #244741;
+  color: #fcf0d4;
+}
+.spot-loupe > div {
+  flex: 1;
+  max-width: 62%;
+  min-width: 0;
+  border: 2px solid #ffd790;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.spot-loupe svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 37/22;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.spot-loupe b {
+  font-size: 12px;
+  width: 100%;
+  text-align: center;
+}
+.spot-stage .spot-tabs button {
+  font-size: 12px;
+  padding: 7px 8px;
+}
+.spot-stage .spot-phrases button {
+  flex-basis: 30%;
+  padding: 5px;
+}
+.spot-stage .spot-tabs button.on {
+  background: #2d5e57;
+  border-color: #21443e;
+}
+.spot-stage .ct-tools button,
+.spot-stage .spot-phrases button,
+.spot-stage .spot-tabs button:not(.on) {
+  border: 1px solid #a68852;
+  border-radius: 8px;
+}
+
+@media (max-height: 770px) and (max-width: 560px) {
+  .spot-stage.couple-new-stage {
+    padding: 7px;
+    gap: 4px;
+  }
+  .spot-stage .spot-phrases {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    scrollbar-width: thin;
+  }
+  .spot-stage .spot-phrases button {
+    min-width: max-content;
+    flex: 1;
+    font-size: 13px;
+  }
+  .spot-stage .ct-tools button {
+    min-height: 35px;
+  }
+  .spot-stage .spot-tabs button {
+    padding: 5px 7px;
+  }
+  .spot-stage .spot-loupe {
+    padding: 4px;
+    gap: 3px;
+  }
+  .spot-stage .spot-slots i {
+    width: 15px;
+    height: 15px;
+  }
+  .spot-stage .field-link button {
+    padding: 7px;
+  }
+}

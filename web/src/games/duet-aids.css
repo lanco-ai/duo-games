@@ -353,7 +353,7 @@
   outline-offset: -1px;
   background: #ffe38c7d;
 }
-.ct-pin {
+.hide-stage .ct-pin {
   position: absolute;
   left: -2px;
   top: -7px;

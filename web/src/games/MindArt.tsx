@@ -288,64 +288,77 @@ export function Garden({
 }
 export function Gavel({ name, value }: { name: string; value: number }) {
   return (
-    <Panel fill="#492039">
-      {seq(12).map((i) => (
-        <path
-          d="M0 0L-18 116H18Z"
-          transform={
-            "translate(164 -26) rotate(" + (i - 6) * 8 + ") scale(1 1.3)"
-          }
-          fill={i % 2 ? "#732c47" : "#85384a"}
+    <Panel fill="#29132b">
+      {[0, 1].map((i) => (
+        <g transform={i ? "translate(320 0) scale(-1 1)" : ""}>
+          <path d="M9 0H44L156 108H70Z" fill="#ffdd9460" />
+          <path d="M0 0H91Q74 35 28 62L45 108H0Z" fill="#962240" />
+          <path d="M0 0H59Q44 47 21 53L26 108H0Z" fill="#c0434b" />
+          <path d="M0 0H28Q16 41 11 50L9 108H0Z" fill="#6a1739" />
+          <path d="M0 53L30 58" stroke="#f9ca68" stroke-width="6" />
+        </g>
+      ))}
+      {seq(11).map((i) => (
+        <circle
+          cx={60 + i * 20}
+          cy={7 + 6 * Math.sin((i * Math.PI) / 10)}
+          r="3"
+          fill="#fff9be"
         />
       ))}
-      <Sparks />
-      <rect
-        x="110"
-        y="16"
-        width="197"
-        height="71"
-        rx="8"
-        fill="#fff1d0"
-        stroke="#d99454"
-        stroke-width="3"
+      <ellipse cx="160" cy="102" rx="118" ry="11" fill="#c1803c" />
+      <path
+        d="M90 25H230V89H90Z"
+        fill="#ffffd5"
+        stroke="#e5a93c"
+        stroke-width="4"
       />
-      <path d="M119 52H296" stroke="#ce9978" stroke-dasharray="3 4" />
+      <path d="M90 62H230" stroke="#b36147" stroke-dasharray="4 4" />
       <text
-        x="208"
-        y="41"
+        x="160"
+        y="50"
+        font-size={name.length > 7 ? 14 : 17}
+        font-weight="900"
         text-anchor="middle"
-        font-size="18"
-        font-weight="850"
-        fill="#642333"
+        fill="#5d1830"
       >
         {name || "落槌"}
       </text>
       <text
-        x="208"
-        y="75"
-        text-anchor="middle"
-        font-weight="800"
-        fill="#ab333f"
+        x="160"
+        y="81"
         font-size="14"
+        font-weight="900"
+        text-anchor="middle"
+        fill="#b82f48"
       >
         ♥ 心动值 {value}
       </text>
-      <g stroke="#381c31" stroke-width="2.3" fill="#a45233">
-        <ellipse cx="52" cy="88" rx="44" ry="11" fill="#472137" />
-        <rect x="18" y="77" width="67" height="14" rx="6" />
-        <ellipse cx="52" cy="76" rx="32" ry="7" fill="#e99545" />
-        <g transform="translate(40 40) rotate(-31)">
-          <rect x="-7" y="-6" width="76" height="13" rx="6" />
-          <rect x="-14" y="-22" width="28" height="44" rx="5" fill="#d88a54" />
-          {[-23, 11].map((y) => (
-            <rect x="-19" y={y} width="38" height="12" rx="4" fill="#ffd77c" />
-          ))}
-          <path d="M-6 -7V6" stroke="#ffe1a3" stroke-width="4" />
+      {[0, 1].map((i) => (
+        <g transform={"translate(" + (i ? 263 : 57) + " 72)"}>
+          <circle
+            cy="-14"
+            r="14"
+            fill={i ? "#59d3dc" : "#ff7f79"}
+            stroke="#49183c"
+            stroke-width="3"
+          />
+          <path
+            d="M-18 20V11A18 14 0 0 1 18 11V20Z"
+            fill={i ? "#389cba" : "#d04b6d"}
+          />
+          <path
+            d="M-6 -16V-12M6 -16V-12"
+            stroke="#43193b"
+            stroke-width="3"
+            stroke-linecap="round"
+          />
         </g>
-      </g>
+      ))}
     </Panel>
   );
 }
+
 export function Monitor({ code, label }: { code: string; label: string }) {
   return (
     <Panel fill="#283655">

@@ -1,3 +1,4 @@
+import { Furniture, RoomInterior } from "./Dollhouse";
 import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
@@ -17,6 +18,7 @@ function HideView(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     scene = hideScenes[d.level],
+    [focus, setFocus] = useState(-1),
     [chosen, setChosen] = useState<number | null>(null),
     [decoys, setDecoys] = useState<number[]>([]),
     [placing, setPlacing] = useState(false),
@@ -28,12 +30,14 @@ function HideView(p: GameProps) {
     lastSound = useRef(0);
   useEffect(() => {
     setChosen(null);
+    setFocus(-1);
     note(false);
     setMarks([]);
     setDecoys([]);
     setPlacing(false);
     setAim("");
   }, [p.view.run, d.round]);
+  useEffect(() => setFocus(-1), [d.phase]);
   useEffect(() => {
     if (d.sound && d.sound.at !== lastSound.current) {
       lastSound.current = d.sound.at;
@@ -57,6 +61,20 @@ function HideView(p: GameProps) {
     cleared: number[] =
       d.tool && hideScenes[d.level].tool.id === "crystal" ? d.tool.spots : [],
     me = d.ownHide ?? chosen;
+  const positions = scene.spots.map((_, id) => {
+    const first = d.spots.findIndex((s: any) => s.room === d.spots[id].room);
+    const col = id - first,
+      six = d.spots[first + 5]?.room === d.spots[id].room;
+    return {
+      x:
+        col < 3
+          ? 17 + 33 * col
+          : six
+            ? 17 + 33 * (col - 3)
+            : 30 + 40 * (col - 3),
+      y: col < 3 ? 34 : 76,
+    };
+  });
   const click = (id: number) => {
     if (seeking && noting) {
       setMarks((list) =>
@@ -92,6 +110,8 @@ function HideView(p: GameProps) {
     }
   };
   const pickRoom = (room: number) => {
+    if (d.phase === "hide" && !hiding && !p.disabled)
+      void act("watch", { room });
     if (aim === "fake") void act("fake", { room });
     if (aim === "tool") {
       sfx.key();
@@ -188,7 +208,7 @@ function HideView(p: GameProps) {
             <div>
               {d.phase === "hide" ? (
                 <>
-                  <small>选择监听房间 · 藏好前可换</small>
+                  <small>点房间监听 · 点房名放大</small>
                   <nav>
                     {d.rooms.map((r: any, i: number) => (
                       <button
@@ -262,11 +282,13 @@ function HideView(p: GameProps) {
       <div
         ref={house}
         class={
-          "hide-apartment hide-house" +
+          "hide-apartment hide-house dollhouse" +
+          (focus >= 0 ? " focused" : "") +
           (seeking ? " seeking" : "") +
-          (aim ? " aiming" : "")
+          (aim ? " aiming" : "") +
+          (d.phase === "hide" && !hiding ? " deploying" : "")
         }
-        style={{ aspectRatio: String(scene.aspect) }}
+        style={{ aspectRatio: focus >= 0 ? "1.24" : "0.95" }}
         onPointerMove={seeking ? moveTo : undefined}
         onPointerDown={seeking ? moveTo : undefined}
       >
@@ -290,26 +312,13 @@ function HideView(p: GameProps) {
           )}
           {scene.theme === "apartment" && <i class="window-glow" />}
         </div>
-        {scene.doors
-          .filter((door) => door[2] && door[3])
-          .map(([x, y, w, h]) => (
-            <i
-              class="house-door"
-              aria-hidden="true"
-              style={{
-                left: x + "%",
-                top: y + "%",
-                width: w + "%",
-                height: h + "%",
-              }}
-            />
-          ))}
         {d.rooms.map((room: any, i: number) => {
           const r = scene.rooms[i],
             sound = d.sound?.room === i,
             tool = d.tool?.room === i;
           return (
             <section
+              hidden={focus >= 0 && focus !== i && !aim}
               class={
                 "house-room" +
                 (!hiding && d.watch === i ? " watched" : "") +
@@ -318,14 +327,18 @@ function HideView(p: GameProps) {
                 (aim ? " pickable" : "")
               }
               style={{
-                left: r.x + "%",
-                top: r.y + "%",
-                width: r.w + "%",
-                height: r.h + "%",
+                left: focus === i && !aim ? "1%" : i % 2 === 0 ? "1%" : "51%",
+                top: focus === i && !aim ? "1%" : i < 2 ? "1%" : "51%",
+                width: focus === i && !aim ? "98%" : "48%",
+                height: focus === i && !aim ? "98%" : "48%",
                 "--floor": r.floor,
                 "--wall": r.wall,
               }}
-              onClick={aim ? () => pickRoom(i) : undefined}
+              onClick={
+                aim || (d.phase === "hide" && !hiding)
+                  ? () => pickRoom(i)
+                  : undefined
+              }
             >
               <svg
                 class="room-plan"
@@ -333,51 +346,37 @@ function HideView(p: GameProps) {
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                <path
-                  d="M0 0H100V100H0Z"
-                  fill="none"
-                  stroke="#512e29"
-                  stroke-width="5"
-                />
-                <path
-                  d="M6 7H94V92H6Z"
-                  fill="none"
-                  stroke="#fff7e5"
-                  stroke-width="1.3"
-                  stroke-dasharray="3 2"
-                />
-                <path
-                  d={
-                    [
-                      "M14 62H78V78H14ZM31 28H54V48H31Z",
-                      "M12 12H65V67H12ZM13 28H64",
-                      "M9 11V67H25V26H73V11ZM52 53H86V86H52Z",
-                      "M17 27H85V71H17ZM24 34H78V64H24Z",
-                    ][i]
-                  }
-                  stroke="#684339"
-                  stroke-width="2"
-                  fill="#fff4cb"
-                  opacity=".36"
-                />
+                <RoomInterior index={i} night={scene.theme === "haunted"} />
                 {placing &&
                   d.spots[d.ownHide]?.room === i &&
                   d.spots[d.ownHide].neighbors.map((k: number) => (
                     <line
-                      x1={scene.spots[d.ownHide].x}
-                      y1={scene.spots[d.ownHide].y}
-                      x2={scene.spots[k].x}
-                      y2={scene.spots[k].y}
+                      x1={positions[d.ownHide].x}
+                      y1={positions[d.ownHide].y}
+                      x2={positions[k].x}
+                      y2={positions[k].y}
                       stroke="#116455"
                       stroke-width="2"
                       stroke-dasharray="3 2"
                     />
                   ))}
               </svg>
-              <h3>{room.name}</h3>
-              <span class="room-deco" aria-hidden="true">
-                {r.deco.join(" ")}
-              </span>
+              <button
+                class="room-name"
+                type="button"
+                aria-expanded={focus === i && !aim}
+                aria-label={focus === i ? "返回全屋" : "放大" + room.name}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (aim) pickRoom(i);
+                  else setFocus(focus === i ? -1 : i);
+                }}
+              >
+                {focus === i && !aim ? "‹ 全屋" : room.name + " ⤢"}
+              </button>
+              {!hiding && d.watch === i && (
+                <span aria-hidden="true" class="room-sensor" />
+              )}
               {sound && <em class="creak-text">吱呀……</em>}
               {d.spots
                 .filter((s: any) => s.room === i)
@@ -406,7 +405,10 @@ function HideView(p: GameProps) {
                           ? " hop"
                           : "")
                       }
-                      style={{ left: at.x + "%", top: at.y + "%" }}
+                      style={{
+                        left: positions[s.id].x + "%",
+                        top: positions[s.id].y + "%",
+                      }}
                       aria-label={
                         (d.phase === "hide"
                           ? "布置"
@@ -435,7 +437,9 @@ function HideView(p: GameProps) {
                           ⚑
                         </span>
                       )}
-                      <span class="spot-icon">{at.icon}</span>
+                      <span class="spot-icon">
+                        <Furniture name={s.name} icon={at.icon} />
+                      </span>
                       <small>{s.name}</small>
                       {(mine || reveal) && (
                         <span class="spot-critter">

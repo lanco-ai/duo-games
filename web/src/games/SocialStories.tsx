@@ -790,6 +790,67 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
         </div>
       )}
       <div class="se-dates">
+        <svg
+          class="date-park"
+          viewBox="0 0 320 328"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <rect width="320" height="328" fill="#abd293" />
+          <path
+            d="M-24 23Q130 2 116 130T120 235Q135 292 358 249"
+            fill="none"
+            stroke="#ebefad"
+            stroke-width="52"
+          />
+          <path
+            d="M-24 23Q130 2 116 130T120 235Q135 292 358 249"
+            fill="none"
+            stroke="#64c4de"
+            stroke-width="36"
+          />
+          <path
+            d="M49 26L170 67L267 34L234 164L282 280L155 262L53 294L52 159Z"
+            stroke-linejoin="round"
+            stroke="#fff1c6"
+            fill="none"
+            stroke-width="18"
+          />
+          <path
+            d="M49 26L170 67L267 34L234 164L282 280L155 262L53 294L52 159Z"
+            stroke="#c08957"
+            fill="none"
+            stroke-width="3"
+            stroke-dasharray="6 5"
+          />
+          {Array.from({ length: 34 }, (_, i) => (
+            <g
+              transform={
+                "translate(" +
+                ((i * 67 + 16) % 325) +
+                " " +
+                ((i * i * 17) % 323) +
+                ")"
+              }
+            >
+              <path stroke="#795539" stroke-width="3" d="M0 0v10" />
+              <circle r="7" fill="#499167" />
+              <circle cx="-2" cy="-3" r="5" fill="#7fb34c" />
+            </g>
+          ))}
+          <circle
+            cx="162"
+            cy="163"
+            r="33"
+            fill="#fff6d9"
+            stroke="#85ac72"
+            stroke-width="6"
+          />
+          <path
+            fill="#ed6476"
+            d="M162 184C109 145 157 136 162 156C171 133 207 151 162 184"
+          />
+        </svg>
         {grid.cells.map((c, i) => {
           const disabled = mode >= 2 ? !c.dim : !c.on;
           const mark =
@@ -804,6 +865,10 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
                     : "";
           return (
             <button
+              style={{
+                gridColumn: [1, 2, 3, 3, 3, 2, 1, 1][i],
+                gridRow: [1, 1, 1, 2, 3, 3, 3, 2][i],
+              }}
               class={c.dim ? "se-gone" : ""}
               aria-pressed={!!mark}
               disabled={off || disabled}
@@ -899,6 +964,31 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
           一换一
         </button>
       </div>
+      <div class="packed-bag" aria-label="箱内行李">
+        <div class="bag-meter">
+          {Array.from({ length: d.capacity }, (_, i) => (
+            <i data-full={i < d.weight} />
+          ))}
+        </div>
+        <div class="bag-pockets">
+          {d.owners.every((o) => o < 0) && <span>空箱 · 点下面的物品装入</span>}
+          {d.items.map(
+            ([t], i) =>
+              grid.cells[i].hl === 1 && (
+                <button
+                  aria-label={"取出" + t.split(" ")[1]}
+                  disabled={off || (!swap && !grid.cells[i].on)}
+                  onClick={() =>
+                    swap ? drop(i) : act("toggle", { i, revision })
+                  }
+                  data-who={d.owners[i] === seat ? "me" : "ta"}
+                >
+                  <Token name={t} />
+                </button>
+              ),
+          )}
+        </div>
+      </div>
       <div class="se-luggage">
         {d.items.map(([t, w, j], i) => {
           const inside = grid.cells[i].hl === 1,
@@ -906,6 +996,10 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
           return (
             <button
               key={i}
+              style={{
+                gridRow: i < 6 ? Math.floor(i / 2) + 1 : i - 5,
+                gridColumn: i < 6 ? (i % 2) + 1 : i === 9 ? "1 / 4" : 3,
+              }}
               disabled={off || (!swap && !grid.cells[i].on)}
               aria-pressed={swap ? i === entry || i === out : inside}
               onClick={() =>

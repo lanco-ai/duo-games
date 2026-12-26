@@ -1085,11 +1085,11 @@ export const pipes:MiniDef<PI>={
     return {
       round:s.round,
       works:{stage:s.round,helpers:s.helpers,used:s.used,need:s.stop,done:s.synced},
-      status: over ? (piDone(s) ? "水流过去了 🌷" : "水管没接上") : "转管通水 · 两人可合力校正一节管道",
+      status: over ? (piDone(s) ? "水流过去了 🌷" : "水管没接上") : "把水从水车引到下方任意花盆",
       turn: null,
       scoreLabel: `已转 ${s.taps} / ${PI_TAPS} 次`,
       blocks: [
-        { b: "text", text: "💧 从左边中间那一行流进来，流到最右一列的出口就成功", size: "small" },
+        { b: "text", text: "从顶部水车接到下方任意一盆花", size: "small" },
         {
           b: "grid",
           cols: PN,

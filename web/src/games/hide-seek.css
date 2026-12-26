@@ -629,3 +629,163 @@
 .house-room.watched h3 {
   background: #115947;
 }
+
+.hide-stage.couple-new-stage {
+  gap: 6px;
+  padding: 9px;
+  border-radius: 16px;
+}
+.hide-stage.theme-apartment {
+  background: #f6e6c7;
+  color: #3c2d32;
+  border-color: #513935;
+}
+.hide-stage .dollhouse {
+  background: #4a3028;
+  border: 3px solid #412e2a;
+  border-radius: 12px;
+  max-width: 420px;
+}
+.dollhouse .house-room {
+  border-radius: 4px;
+  overflow: hidden;
+}
+.dollhouse .house-spot {
+  width: 32%;
+  min-width: 0;
+  padding: 0;
+  min-height: 0;
+  height: 39%;
+  display: flex;
+  justify-content: center;
+  gap: 1px;
+}
+.dollhouse .spot-icon {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  filter: drop-shadow(0 1px #5a3d2d33);
+}
+.dollhouse .spot-icon svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dollhouse .house-spot small {
+  line-height: 1.3;
+  padding: 0 2px;
+  font-size: clamp(9px, 2.6vw, 12px);
+  letter-spacing: -0.2px;
+}
+.dollhouse .room-name {
+  font-size: 11px;
+  width: 48%;
+  padding: 1px 2px;
+  position: absolute;
+  background: #59382d;
+  border: 0;
+  color: #fff8d5;
+  top: 0;
+  left: 26%;
+  z-index: 4;
+  border-radius: 0 0 7px 7px;
+  line-height: 1.5;
+}
+.dollhouse.focused:not(.aiming) .room-name {
+  font-size: 14px;
+  padding: 6px;
+}
+.dollhouse.focused:not(.aiming) .house-spot small {
+  font-size: 13px;
+}
+.dollhouse .house-room.watched {
+  outline: 3px solid #00d799;
+  outline-offset: -3px;
+}
+.dollhouse .house-room.watched .room-name {
+  background: #176552;
+  color: #d3ffbb;
+}
+.dollhouse .room-sensor {
+  position: absolute;
+  top: 7%;
+  right: 5%;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid #03614d;
+  background: #65ffd8;
+  box-shadow:
+    0 0 0 5px #64ffe477,
+    0 0 0 10px #64ffe444;
+}
+.dollhouse.aiming .house-spot,
+.dollhouse.deploying .house-spot {
+  pointer-events: none;
+}
+.dollhouse .house-room.pickable,
+.dollhouse.deploying .house-room {
+  cursor: pointer;
+}
+.dollhouse .house-spot.chosen {
+  box-shadow: inset 0 0 0 3px #c94055;
+  background: #fff7cc80;
+}
+.dollhouse .house-spot.trap {
+  background: #ffbd566e;
+  box-shadow: inset 0 0 0 2px #f77b19;
+}
+.dollhouse .house-spot.hop {
+  box-shadow: inset 0 0 0 2px #256246;
+}
+.hide-stage .hide-panel {
+  gap: 4px;
+}
+.hide-stage .hide-panel p {
+  margin: 3px 0;
+}
+
+.hide-stage .hide-panel:has(.search-left) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+.hide-stage .hide-panel .search-left {
+  gap: 2px;
+  font-size: 17px;
+  justify-content: center;
+}
+.hide-stage .hide-panel .tool-button {
+  font-size: 13px;
+  padding: 9px 7px;
+}
+.hide-stage .hide-panel:has(.search-left) p {
+  grid-column: 1/-1;
+  font-size: 12px;
+}
+.hide-stage .sensor-strip .scope {
+  flex-basis: 33px;
+}
+.hide-stage .sensor-strip .scope svg {
+  display: block;
+}
+.hide-stage .hide-role {
+  padding: 5px 8px;
+  font-size: 14px;
+}
+.hide-stage .hide-top .hide-clock {
+  width: 43px;
+  height: 43px;
+}
+.hide-stage .hide-hint {
+  padding: 5px 8px;
+  font-size: 14px;
+}
+.hide-stage .hide-apartment {
+  max-width: min(420px, 43svh);
+}
+.hide-stage .hide-apartment.focused {
+  max-width: 420px;
+}

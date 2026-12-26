@@ -1,0 +1,128 @@
+.extra-stage.gl-lake {
+  --pine: #f6e7d2;
+  --sienna: #ffe2ac;
+  background: linear-gradient(135deg, #192640, #352944);
+  border: 2px solid #192240;
+  box-shadow:
+    inset 0 0 0 1px #ac8366,
+    0 3px #132343;
+  container-type: inline-size;
+}
+.gl-lake .gomoku-player {
+  color: #fff5e9;
+  background: #353658;
+  border-color: #635580;
+}
+.gl-lake .gomoku-player.turn {
+  background: #544368;
+  border-color: #f7c484;
+  box-shadow: inset 0 -2px #99755d;
+}
+.gl-lake .gomoku-player em.charged,
+.gl-lake .gl-bar b {
+  color: #ffe289;
+}
+.gl-lake .gl-bar {
+  font-size: clamp(12px, 3.8cqw, 16px);
+  padding-inline: 4px;
+}
+.gl-lake .gomoku-board {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 2px solid #daae83;
+  padding: 4.5cqw 1.4cqw 1.4cqw 4.5cqw;
+  background: #202f51;
+  box-shadow: 0 4px 0 #161a34;
+}
+.gl-river {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.gl-lake .gomoku-board button {
+  background-image:
+    linear-gradient(#ffefcf85, #ffefcf85), linear-gradient(#ffefcf85, #ffefcf85);
+}
+.gl-lake .gomoku-board button.gl-axis {
+  background-color: #6be9ff40;
+}
+.gl-lake .gomoku-board button:nth-child(n):before {
+  background: #ffe9be;
+  box-shadow: 0 0 5px #f9b757;
+}
+.gl-lake .gomoku-board .gomoku-stone.black {
+  border-color: #bbc4ef;
+  box-shadow: 0 1px 3px #0b102c;
+}
+.gl-lake .gomoku-board button.preview .gomoku-stone {
+  opacity: 1;
+  outline: 2px solid #ffe594;
+}
+.gl-lake .gl-origin:after {
+  border-color: #ffe6a6;
+}
+.gl-lake .gl-option:after {
+  background: #62ebc5;
+  box-shadow:
+    0 0 0 1px #1c4439,
+    0 0 4px #a6ffff;
+}
+.gl-lake .gomoku-board b,
+.gl-lake .gomoku-board small {
+  position: absolute;
+  pointer-events: none;
+  text-align: center;
+  font: 700 3cqw/1.3 system-ui;
+  color: #fff5d8;
+}
+.gl-lake .gomoku-board .gl-col {
+  bottom: 102%;
+  width: 100%;
+}
+.gl-lake .gomoku-board .gl-row {
+  right: 100%;
+  min-width: 72%;
+  font-size: 2.85cqw;
+}
+.gl-lake .gomoku-board b {
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  width: 98%;
+  aspect-ratio: 1;
+  border: 1px solid #fff4c7;
+  background: #b53752;
+  box-shadow: 0 0 6px #f96a84;
+}
+.gl-lake .gomoku-board .gl-win {
+  background: #0e715e;
+  box-shadow: 0 0 6px #48eac9;
+}
+.gl-lake .game-actions button,
+.gl-lake .agreement button,
+.gl-lake .stone-nudge button,
+.gl-lake > button.secondary {
+  color: #243052;
+  border-color: #8b759c;
+}
+.gl-lake .game-actions button.primary,
+.gl-lake .agreement button.primary {
+  background: #ffd690;
+  color: #382341;
+}
+.gl-lake .game-actions button.text-button {
+  color: #ffbabb;
+}
+.gl-lake .stone-nudge span {
+  color: #f7e5c5;
+}
+.gl-lake .agreement {
+  color: #412734;
+}
+.gl-lake .gl-history .gomoku-stone.black {
+  border-color: #b6bce5;
+}

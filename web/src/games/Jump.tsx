@@ -2,10 +2,7 @@ import { useRef, useState, useEffect } from "preact/hooks";
 import type { GameProps } from "./common";
 import { useGame, nickname } from "./common";
 import { landingAdvice } from "./play-assist";
-import {
-  jumpLevels,
-  JUMP_SCALE,
-} from "../../../shared/games/couple-jump/levels";
+import { JUMP_SCALE } from "../../../shared/games/couple-jump/levels";
 import { critterSVG, kindOf } from "../art/critter";
 import { sfx } from "./sfx";
 import "./jump.css";
@@ -13,8 +10,8 @@ const scenes = [
   {
     title: "春日野餐",
     tip: "第一段路，先熟悉彼此的力度",
-    sky: ["#bfe8ff", "#e6fbe4"],
-    below: "#5bb3e8",
+    sky: ["#54b8db", "#fff4c0"],
+    below: "#41b9b5",
     belowName: "小溪",
     pad: "#9a6a3e",
     top: "#7cc655",
@@ -51,7 +48,13 @@ const scenes = [
     other: "#b7a6ff",
   },
 ];
+type GroundControl = {
+  down: (e: PointerEvent) => void;
+  up: (e: PointerEvent) => void;
+};
 function Charge({
+  controls,
+  seat,
   label,
   disabled,
   sequence,
@@ -60,6 +63,8 @@ function Charge({
   onPreview,
   onHold,
 }: {
+  controls: { current: (GroundControl | null)[] };
+  seat: number;
   label: string;
   disabled: boolean;
   sequence: number;
@@ -68,13 +73,14 @@ function Charge({
   onPreview: (ms: number) => void;
   onHold: (held: boolean) => void;
 }) {
-  const held = useRef(false),
+  const pointer = useRef(-1),
+    held = useRef(false),
     at = useRef(0),
     n = useRef(0),
     press = useRef<Promise<boolean>>(),
     [active, setActive] = useState(false);
-  const up = () => {
-    if (!held.current) return;
+  const up = (e: PointerEvent) => {
+    if (!held.current || pointer.current !== e.pointerId) return;
     held.current = false;
     setActive(false);
     onHold(false);
@@ -98,21 +104,31 @@ function Charge({
     },
     [],
   );
+  const down = (e: PointerEvent) => {
+    if (disabled || held.current) return;
+    pointer.current = e.pointerId;
+    e.preventDefault();
+
+    (e.currentTarget as Element).setPointerCapture(e.pointerId);
+    held.current = true;
+    at.current = performance.now();
+    n.current = Math.max(n.current + 1, sequence + 1);
+    setActive(true);
+    onHold(true);
+    press.current = send("press", { n: n.current });
+  };
+  controls.current[seat] = { down, up };
+  useEffect(
+    () => () => {
+      controls.current[seat] = null;
+    },
+    [],
+  );
   return (
     <button
       class={"charge-button jump-pad" + (active ? " is-held" : "")}
       disabled={disabled}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        if (held.current) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        held.current = true;
-        at.current = performance.now();
-        n.current = Math.max(n.current + 1, sequence + 1);
-        setActive(true);
-        onHold(true);
-        press.current = send("press", { n: n.current });
-      }}
+      onPointerDown={down}
       onPointerUp={up}
       onPointerCancel={up}
       onLostPointerCapture={up}
@@ -142,24 +158,47 @@ function Platform({
     left = x - width / 2;
   if (level === 0)
     return (
-      <g>
-        <rect
-          x={x - 9}
-          y={y + 8}
-          width="18"
-          height="40"
-          fill="#f1e1c4"
-          stroke="#5B3A26"
-          stroke-width="2"
+      <g transform={"translate(" + x + " " + y + ")"}>
+        <ellipse cy="60" rx={width * 0.42} ry="8" fill="#18455544" />
+        <path
+          d="M-10 10L-15 57Q0 63 15 57L10 10Z"
+          fill="#ffdfaa"
+          stroke="#763c32"
+          stroke-width="3"
         />
         <path
-          d={`M${left},${y + 10} Q${x},${y - 18} ${left + width},${y + 10} Z`}
-          fill={index ? "#ff7a9a" : "#e8505b"}
-          stroke="#5B3A26"
-          stroke-width="2.5"
+          d={
+            "M" +
+            -width / 2 +
+            " 10Q0 -26 " +
+            width / 2 +
+            " 10Q0 28 " +
+            -width / 2 +
+            " 10"
+          }
+          fill={index ? "#f19332" : "#e95347"}
+          stroke="#6d332e"
+          stroke-width="3"
         />
-        <circle cx={x - width / 5} cy={y} r="4" fill="#fff" />
-        <circle cx={x + width / 6} cy={y + 2} r="3" fill="#fff" />
+        <ellipse cy="6" rx={width * 0.39} ry="6" fill="#ff9581" />
+        {[-1, 1].map((s) => (
+          <g>
+            <ellipse
+              cx={s * width * 0.27}
+              cy="4"
+              rx="6"
+              ry="3"
+              fill="#fff5ca"
+            />
+            <circle cx={s * 5} cy="33" r="2" fill="#673e2c" />
+          </g>
+        ))}
+        <path
+          d="M-3 37Q0 42 3 37"
+          fill="none"
+          stroke="#673e2c"
+          stroke-width="1.6"
+        />
       </g>
     );
   if (level === 1)
@@ -242,53 +281,122 @@ function Scenery({ level, time }: { level: number; time: number }) {
           <stop offset="1" stop-color={s.sky[1]} />
         </linearGradient>
       </defs>
-      <rect width="500" height="320" fill={`url(#jump-sky-${level})`} />
+      <rect y="-46" width="500" height="430" fill={`url(#jump-sky-${level})`} />
       {level === 0 && (
         <>
-          <circle cx="430" cy="52" r="26" fill="#ffe680" />
-          <path
-            d="M0 210 Q90 150 180 200 T360 190 T500 200 V320 H0Z"
-            fill="#a6e07a"
-          />
-          <path d="M0 240 Q120 200 240 235 T500 230 V320 H0Z" fill="#79cc50" />
-          <g
-            transform="translate(390 122)"
-            stroke="#725040"
-            stroke-linejoin="round"
-            stroke-width="3"
-          >
-            <path d="M-20 -4L-33 89H34L21 -4Z" fill="#fff1c6" />
-            <path d="M-32 4Q0 -64 32 4Z" fill="#f36555" />
-            <path d="M-9 88V67A9 9 0 1 1 9 67V88" fill="#96604a" />
-            <rect x="-8" y="26" width="16" height="14" rx="3" fill="#92d5dc" />
-            <g transform={"rotate(" + time * 0.025 + ")"}>
-              {[0, 90, 180, 270].map((a) => (
-                <path
-                  transform={"rotate(" + a + ")"}
-                  d="M0 0L5 -62L20 -60L15 -30H4Z"
-                  fill="#fff3db"
-                />
-              ))}
-            </g>
-            <circle r="7" fill="#ffb046" />
+          <circle cx="335" cy="53" r="58" fill="#fff3b2" opacity=".36" />
+          <circle cx="335" cy="53" r="43" fill="#fff0a6" />
+          <g opacity=".82" fill="#fffff1">
+            {[0, 1, 2, 3].map((i) => (
+              <path
+                d="M-61 0Q-51 -16 -32 -13C-25 -46 1 -41 13 -18Q45 -20 52 0Z"
+                transform={
+                  "translate(" +
+                  (((i * 176 + time * 0.009) % 690) - 90) +
+                  " " +
+                  (5 + 25 * (i % 3)) +
+                  ")"
+                }
+              />
+            ))}
           </g>
+          <path
+            d="M0 143L65 74L123 111L198 48L274 108L335 83L426 114L503 78V240H0Z"
+            fill="#83bbb0"
+          />
+          <path
+            d="M151 88L198 48L241 82L203 68L182 82L181 72Z"
+            fill="#ecf0cd"
+          />
+          <path
+            d="M0 174Q73 82 192 158T394 143T520 139V250H0Z"
+            fill="#589c82"
+          />
+          <path
+            d="M0 173Q92 149 188 194T386 170T500 181V280H0"
+            fill="#a9ce65"
+          />
+          <path d="M0 203Q96 185 213 204T500 186V281H0" fill="#5da565" />
+          <path
+            d="M300 189L310 160H464L486 209L489 248L330 236Z"
+            fill="#539459"
+          />
+          {[345, 415, 467].map((x, i) => (
+            <g
+              transform={
+                "translate(" +
+                x +
+                " " +
+                (151 - 12 * (i % 2)) +
+                ") scale(" +
+                (0.65 + i * 0.06) +
+                ")"
+              }
+              stroke="#764138"
+              stroke-width="3"
+              stroke-linejoin="round"
+            >
+              <path d="M-37 40V0L0 -39L37 0V40Z" fill="#ffebad" />
+              <path
+                d="M-47 0L-4 -55H18L49 4L0 -22Z"
+                fill={i === 1 ? "#c7503c" : "#d9783a"}
+              />
+              <path d="M-9 40V17Q0 5 9 17V40" fill="#a45431" />
+              <circle cy="-4" r="7" fill="#8fc6c1" />
+            </g>
+          ))}
           {Array.from({ length: 14 }, (_, i) => (
             <g
               transform={
-                "translate(" + i * 38 + " " + (221 + Math.sin(i) * 12) + ")"
+                "translate(" +
+                (i * 42 - 11) +
+                " " +
+                (186 + 19 * Math.sin(i * 2)) +
+                ")"
               }
             >
-              <path d="M0 9V0L-6 -3" stroke="#488451" stroke-width="2" />
-              {[0, 72, 144, 216, 288].map((a) => (
-                <circle
-                  transform={"rotate(" + a + ")"}
-                  cy="-4"
-                  r="3"
-                  fill={i % 2 ? "#fff5de" : "#ffadbe"}
-                />
-              ))}
-              <circle r="2.8" fill="#edac44" />
+              <path d="M0 -5V23" stroke="#7f5535" stroke-width="7" />
+              <path
+                d="M-23 4L0 -56L24 4Z"
+                fill={i % 2 ? "#448565" : "#2b7663"}
+              />
             </g>
+          ))}
+          <path d="M0 239Q121 186 236 232T500 221V288H0Z" fill="#418054" />
+          <path d="M0 238Q112 194 208 235L183 260H0Z" fill="#8cc351" />
+          <path
+            d="M315 268C352 166 439 178 521 238V320H470Q399 202 348 311Z"
+            fill="#944233"
+            stroke="#522f34"
+            stroke-width="3"
+          />
+          <path
+            d="M310 258C354 146 436 164 516 223"
+            stroke="#db6945"
+            stroke-width="8"
+            fill="none"
+          />
+          {Array.from({ length: 12 }, (_, i) => (
+            <path
+              d="M0 -14V16"
+              stroke-width="6"
+              stroke="#a34234"
+              transform={
+                "translate(" +
+                (315 + i * 17) +
+                " " +
+                (196 + Math.pow(i - 6, 2) * 1.45) +
+                ")"
+              }
+            />
+          ))}
+          {Array.from({ length: 15 }, (_, i) => (
+            <circle
+              cx={i * 17}
+              cy={227 + Math.sin(i * 4) * 10}
+              r={i % 3 ? 3 : 4}
+              fill={i % 2 ? "#fff4db" : "#ffcb57"}
+            />
           ))}
         </>
       )}
@@ -412,7 +520,68 @@ function Scenery({ level, time }: { level: number; time: number }) {
           </g>
         </>
       )}
-      <rect y="262" width="500" height="58" fill={s.below} opacity=".9" />
+      <rect y="262" width="500" height="122" fill={s.below} />
+      {Array.from({ length: 24 }, (_, i) => (
+        <path
+          d="M0 0q14 4 24 0"
+          stroke={level === 3 ? "#9788dc" : "#f2ffff"}
+          stroke-width={i % 3 ? 2 : 4}
+          opacity=".56"
+          fill="none"
+          transform={
+            "translate(" +
+            (((i * 77 + time * 0.035) % 566) - 35) +
+            " " +
+            (270 + ((i * 19) % 99)) +
+            ")"
+          }
+        />
+      ))}
+      {level === 0 && (
+        <>
+          {[0, 1].map((i) => (
+            <g
+              transform={
+                "translate(" +
+                (i ? 500 : 0) +
+                " 375) scale(" +
+                (i ? -1 : 1) +
+                " 1)"
+              }
+            >
+              <path d="M0 -84Q49 -72 67 -28L154 14H0" fill="#2b8060" />
+              {[0, 1, 2, 3, 4, 5].map((k) => (
+                <path
+                  transform={
+                    "translate(" + k * 20 + " 8) rotate(" + k * 6 + ")"
+                  }
+                  d="M-12 0Q-37 -41 -11 -64Q10 -47 4 0"
+                  fill={k % 2 ? "#63a953" : "#92c752"}
+                  stroke="#316c4a"
+                  stroke-width="3"
+                />
+              ))}
+              {[0, 1, 2].map((k) => (
+                <g
+                  transform={
+                    "translate(" + (30 + k * 32) + " " + (-54 + k * 16) + ")"
+                  }
+                >
+                  {[0, 72, 144, 216, 288].map((a) => (
+                    <circle
+                      transform={"rotate(" + a + ")"}
+                      cy="-10"
+                      r="6"
+                      fill={k === 1 ? "#ffd655" : "#fff4db"}
+                    />
+                  ))}
+                  <circle r="6" fill="#dc813a" />
+                </g>
+              ))}
+            </g>
+          ))}
+        </>
+      )}
       <path
         d={`M0 266 ${Array.from({ length: 26 }, (_, i) => `Q${i * 20 + 10} ${262 + Math.sin(time / 400 + i) * 4} ${(i + 1) * 20} 266`).join(" ")}`}
         fill="none"
@@ -429,6 +598,7 @@ export default function Jump(p: GameProps) {
     [flights, setFlights] = useState<(Flight | null)[]>([null, null]),
     [frame, setFrame] = useState(performance.now()),
     [holding, setHolding] = useState([false, false]),
+    controls = useRef<(GroundControl | null)[]>([null, null]),
     holdStart = useRef([0, 0]),
     clock = useRef(p.transport.now()),
     lastAttempt = useRef(d.attempt);
@@ -496,7 +666,7 @@ export default function Jump(p: GameProps) {
       const f = d.mode === "sync" ? active(flights[seat]) : flight,
         k = f ? Math.max(0, Math.min(1, (frame - f.at) / 650)) : 0,
         target = platforms[d.mode === "sync" ? seat : 0],
-        offset = (seat ? 16 : -16) * (d.mode === "sync" ? 1 - k : 1);
+        offset = (seat ? 25 : -25) * (d.mode === "sync" ? 1 - k : 1);
       return {
         x: 70 + offset + (f ? f.distance * k : 0),
         y:
@@ -528,6 +698,8 @@ export default function Jump(p: GameProps) {
         ? d.last
         : null,
     relaySeat = d.step % 2;
+  const releaseGround = (e: PointerEvent) =>
+    controls.current.forEach((c) => c?.up(e));
   return (
     <section
       class={"couple-new-stage jump-stage jump-level-" + level}
@@ -561,26 +733,74 @@ export default function Jump(p: GameProps) {
         </b>
       </div>
       <div class="jump-view">
-        <svg viewBox="0 0 500 320" role="img" aria-label="根据平台距离蓄力跳跃">
+        <svg
+          viewBox="0 -46 500 430"
+          role="img"
+          aria-label="按住场景蓄力，松手跳跃"
+          onPointerDown={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            const which = !p.local
+              ? p.seat
+              : d.mode === "relay"
+                ? relaySeat
+                : e.clientX < box.left + box.width * 0.5
+                  ? p.seat
+                  : p.local.seat;
+            controls.current[which]?.down(e);
+          }}
+          onPointerUp={releaseGround}
+          onPointerCancel={releaseGround}
+          onLostPointerCapture={releaseGround}
+        >
           <Scenery level={level} time={frame} />
+          {!result && (
+            <g transform="translate(250 -17)">
+              <rect
+                x="-123"
+                y="-18"
+                width="246"
+                height="36"
+                rx="18"
+                fill="#163c42e6"
+              />
+              <text
+                text-anchor="middle"
+                y="7"
+                font-size="20"
+                font-weight="bold"
+                fill="#fff4ce"
+              >
+                {d.mode === "sync"
+                  ? d.released[1 - p.seat]
+                    ? "TA 已松手"
+                    : d.charging[1 - p.seat]
+                      ? "TA 正在蓄力"
+                      : "各自瞄准，一起松手"
+                  : !p.local && relaySeat !== p.seat
+                    ? "等 TA 起跳 · 你可改道"
+                    : "按住画面 · 松手起跳"}
+              </text>
+            </g>
+          )}
           <g>
-            <rect
-              x="35"
-              y="225"
-              width="70"
-              height="40"
-              rx="12"
+            <ellipse cx="67" cy="289" rx="62" ry="8" fill="#28433e55" />
+            <path
+              d="M0 225H128L111 281L86 290H0Z"
               fill={scene.pad}
-              stroke="#5B3A26"
-              stroke-width="2.5"
+              stroke="#432f38"
+              stroke-width="3"
             />
-            <rect
-              x="35"
-              y="225"
-              width="70"
-              height="9"
-              rx="4"
+            {level === 0 && (
+              <path
+                d="M9 250L22 270L38 254M56 259L66 279L95 246"
+                fill="#c48046"
+              />
+            )}
+            <path
+              d="M0 222H134Q128 240 109 236Q96 256 77 238Q48 253 38 238Q15 251 0 239Z"
               fill={scene.top}
+              stroke="#345451"
+              stroke-width="3"
             />
           </g>
           {platforms
@@ -671,13 +891,40 @@ export default function Jump(p: GameProps) {
                   heart={t.heart}
                   index={i}
                 />
-                <circle
-                  cx={70 + t.x}
-                  cy={t.y + 2}
-                  r="3.5"
-                  fill="#fff"
-                  stroke="#5B3A26"
-                />
+                <g transform={"translate(" + (70 + t.x) + " " + t.y + ")"}>
+                  <path
+                    d={"M" + -t.width / 2 + " -8V0H" + t.width / 2 + "V-8"}
+                    fill="none"
+                    stroke="#fff9c9"
+                    stroke-width="7"
+                    stroke-linejoin="round"
+                  />
+                  <path
+                    d={"M" + -t.width / 2 + " -8V0H" + t.width / 2 + "V-8"}
+                    fill="none"
+                    stroke={i ? "#aa3876" : "#126951"}
+                    stroke-width="4"
+                    stroke-linejoin="round"
+                  />
+                  <rect
+                    x={-t.width * 0.08}
+                    y="-5"
+                    width={t.width * 0.16}
+                    height="9"
+                    rx="3"
+                    fill="#ffd637"
+                    stroke="#994c2c"
+                    stroke-width="1.4"
+                  />
+                  {d.trail === "wide" && (
+                    <path
+                      d={"M" + -t.width / 2 + " 10h" + t.width}
+                      stroke="#bb762d"
+                      stroke-width="8"
+                      stroke-dasharray="10 2"
+                    />
+                  )}
+                </g>
                 {d.mode === "sync" && (
                   <text
                     x={70 + t.x}
@@ -699,12 +946,14 @@ export default function Jump(p: GameProps) {
           />
           {animals.map((a, seat) => {
             const prof = p.room.profiles[seat as 0 | 1],
-              charging = holding[seat] && !a.flying,
+              charging = (holding[seat] || d.charging[seat]) && !a.flying,
               squash = charging
-                ? Math.min(
-                    0.28,
-                    (performance.now() - holdStart.current[seat]) / 6000,
-                  )
+                ? !holding[seat]
+                  ? 0.17
+                  : Math.min(
+                      0.28,
+                      (performance.now() - holdStart.current[seat]) / 6000,
+                    )
                 : 0;
             return (
               <g
@@ -714,10 +963,10 @@ export default function Jump(p: GameProps) {
                 <ellipse cx="0" cy="2" rx="14" ry="4" fill="rgba(0,0,0,.2)" />
                 <g transform={`scale(${1 + squash * 0.5} ${1 - squash})`}>
                   <svg
-                    x="-22"
-                    y="-42"
-                    width="44"
-                    height="44"
+                    x="-36"
+                    y="-69"
+                    width="72"
+                    height="72"
                     viewBox="-4 -8 108 108"
                     dangerouslySetInnerHTML={{
                       __html: critterSVG(
@@ -735,7 +984,7 @@ export default function Jump(p: GameProps) {
           })}
           {result && (
             <g class="jump-result">
-              <text x="250" y="70" text-anchor="middle">
+              <text x="250" y="17" text-anchor="middle">
                 {result.perfect
                   ? "💖 心有灵犀！"
                   : result.center
@@ -809,7 +1058,9 @@ export default function Jump(p: GameProps) {
       </div>
       <p class="jump-hint">
         {d.mode === "sync"
-          ? "各自瞄准对应平台，听口令一起松手"
+          ? p.local
+            ? "左半屏玩家一，右半屏玩家二"
+            : "各自瞄准对应平台，听口令一起松手"
           : "轮到玩家 " + (relaySeat + 1) + "，看距离蓄力"}
       </p>
       {d.iceDeadline && <p class="jump-ice">❄️ 冰面即将融化，快跳！</p>}
@@ -861,6 +1112,8 @@ export default function Jump(p: GameProps) {
         {[p.seat, ...(p.local ? [p.local.seat] : [])].map((s) => (
           <Charge
             key={s}
+            controls={controls}
+            seat={s}
             sequence={d.inputN?.[s] ?? -1}
             attempt={d.attempt}
             label={

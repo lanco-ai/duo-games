@@ -1,0 +1,375 @@
+/* A brass combination safe. Keys and dial share the same coordinate system. */
+.ct .nm-toolbox {
+  color: #ffe6ae;
+  background:
+    radial-gradient(
+      circle at 8px 8px,
+      #f9d896 2px,
+      #301823 3px,
+      transparent 4px
+    ),
+    radial-gradient(
+      circle at calc(100% - 8px) 8px,
+      #f9d896 2px,
+      #301823 3px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(3deg, #643328 0px, #713e2a 7px, #552824 11px);
+  padding: 11px 12px;
+  border: 3px solid #3a2020;
+  border-radius: 22px;
+  box-shadow:
+    inset 0 0 0 2px #ce8f52,
+    inset 0 -3px 12px #180d10,
+    0 3px #26171c;
+}
+.nm-toolbox .ct-line {
+  padding: 0 7px 4px;
+}
+.nm-toolbox .ct-other {
+  background: #261c20;
+  padding: 5px 7px;
+  border-radius: 7px;
+  gap: 3px;
+  box-shadow: 0 1px #e8b077;
+}
+.nm-toolbox .ct-other i {
+  background: #342b30;
+  color: #ab9782;
+  padding: 2px;
+}
+.nm-toolbox .ct-other i.open {
+  background: #ffdba2;
+  color: #512629;
+}
+.nm-toolbox .ct-other i.open.nm-pinned {
+  background: #78f6ce;
+  color: #073843;
+  outline: 2px solid #167763;
+  box-shadow: 0 0 8px #31d5a9;
+}
+.nm-rotor {
+  position: relative;
+  aspect-ratio: 1;
+  isolation: isolate;
+}
+.nm-rotor .nm-brass,
+.nm-keys {
+  position: absolute;
+  inset: 0;
+}
+.nm-rotor .nm-brass path,
+.nm-rotor .nm-brass circle {
+  transition:
+    transform 0.38s ease,
+    stroke-dasharray 0.38s ease;
+}
+.nm-lockscreen {
+  position: absolute;
+  inset: 33%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 5px;
+  line-height: 1;
+}
+.nm-lockscreen > div {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.nm-lockscreen .ct-die {
+  width: clamp(25px, 10cqw, 42px);
+  padding: 1.35cqw;
+}
+.nm-lockscreen b {
+  font: 700 clamp(19px, 7cqw, 33px) Georgia;
+  color: #84ecd4;
+}
+.nm-lockscreen small {
+  font: 600 4cqw system-ui;
+  color: #ffe6ae;
+}
+.ct .nm-keys button {
+  position: absolute;
+  width: 18%;
+  aspect-ratio: 1;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 20%, #fff9cc, #efb45e 69%, #ae5c2b);
+  font: 700 clamp(19px, 8cqw, 36px) Georgia;
+  border: 2px solid #58341f;
+  box-shadow:
+    0 3px #80432c,
+    0 5px 6px #100d17,
+    inset 0 0 0 2px #ffe59b;
+  color: #49281e;
+}
+.ct .nm-keys button.closed {
+  opacity: 1;
+  color: #5c5754;
+  background: #201a20;
+  box-shadow: inset 0 2px 5px #000;
+}
+.ct .nm-keys button[aria-pressed="true"] {
+  color: #dbfff8;
+  box-shadow:
+    inset 0 3px 7px #0a342c,
+    0 0 0 2px #79fbd7,
+    0 0 13px #80e9cf;
+  background: #147567;
+}
+.nm-keys .fits:after {
+  content: "";
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  bottom: 6%;
+  border-radius: 50%;
+  background: #007e60;
+  box-shadow: 0 0 0 1px #daffcb;
+}
+.nm-keys button svg {
+  position: absolute;
+  inset: 20% 10% 10% 25%;
+  width: 70%;
+  height: 70%;
+}
+.nm-keys small {
+  position: absolute;
+  left: 4%;
+  top: 2%;
+  color: white;
+  background: #342737;
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 0 3px;
+}
+.nm-equation {
+  padding: 4px 12px;
+  background: #1b252a;
+  border-radius: 8px;
+  box-shadow: 0 1px #deae76;
+  display: flex;
+  justify-content: space-between;
+  color: #a0e9dc;
+  font-weight: 700;
+  font-size: clamp(13px, 4.8cqw, 19px);
+}
+.nm-equation b {
+  color: #fdd58f;
+}
+.ct-shutbox .ct-pin {
+  justify-content: center;
+}
+.ct-shutbox .ct-pin > span {
+  font-size: 13px;
+}
+.ct.ct-shutbox .ct-caption p + p {
+  display: none;
+}
+/* Table felt and fanned hands */
+.ct .nm-rouge {
+  position: relative;
+  background:
+    repeating-radial-gradient(
+        ellipse at center,
+        #311b38 0 1px,
+        transparent 2px 4px
+      )
+      0 0/4px 4px,
+    linear-gradient(#5f2243, #38172d);
+  border-radius: 20px 20px 42% 42%/20px 20px 15% 15%;
+  box-shadow:
+    inset 0 0 0 2px #f2bc79,
+    inset 0 0 0 6px #4f152b,
+    inset 0 0 0 7px #cc804c,
+    inset 0 0 42px #110f1b,
+    0 3px #42122b;
+  border: 4px solid #532033;
+  padding: 14px 13px 25px;
+  color: #ffeab5;
+}
+.nm-round {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 2px 7px;
+  font-size: clamp(12px, 4cqw, 16px);
+}
+.nm-fan {
+  display: grid;
+  grid-template-columns: 21% 1fr 21%;
+  align-items: center;
+  text-align: center;
+  font-size: 4cqw;
+  font-weight: bold;
+}
+.nm-fan > div {
+  height: 30cqw;
+  position: relative;
+}
+.nm-fan > div > div {
+  top: 5%;
+  position: absolute;
+  width: 30%;
+  transform-origin: bottom center;
+}
+.nm-fan > span {
+  font-size: 3.75cqw;
+}
+.nm-fan b {
+  display: block;
+  color: #ffd284;
+  font-size: 5.5cqw;
+  white-space: nowrap;
+}
+.nm-fan > strong {
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 2px #2a2031,
+    0 2px 0 #2a2031;
+  aspect-ratio: 1;
+  border: 4px dashed #ffc982;
+  background: #932b49;
+  display: grid;
+  place-items: center;
+  color: #fff7cf;
+  white-space: nowrap;
+  font-size: 3.9cqw;
+}
+.nm-rouge .ct-market {
+  background: linear-gradient(#25162988, #28142caa);
+  border-radius: 14px;
+  border: 1px solid #cca474;
+  margin: 5px 0;
+  padding: 9px 6px;
+  gap: 5px;
+}
+.nm-rouge .ct-market b {
+  font-size: 4cqw;
+}
+.nm-rouge .ct-market .ct-flat {
+  width: 20%;
+  gap: 6px;
+}
+.nm-rouge .ct-market .ct-buy {
+  padding: 6px 3px;
+}
+.nm-rouge .ct-market strong {
+  font-size: 3.6cqw;
+  color: #bcf9c7;
+}
+.nm-rouge .ct-market .bust {
+  color: #ffc0bc;
+}
+.nm-rouge .ct-market .perfect {
+  color: #ffdc72;
+}
+.ct.ct-blackjack {
+  --deep: #612039;
+  --paper: #f4e4e4;
+}
+.ct-blackjack .ct-caption p + p {
+  display: none;
+}
+/* Race chart, deck and individual score pennants */
+.nm-yacht {
+  background: #112f50;
+  color: white;
+  overflow: hidden;
+  box-shadow: 0 3px #0c1d36;
+  border: 2px solid #102d50;
+  border-radius: 16px;
+}
+.nm-yacht .nm-race {
+  width: 100%;
+  height: auto;
+}
+.nm-yacht .ct-line {
+  font-size: 3.8cqw;
+  padding: 4px 10px;
+  background: #183c5c;
+  color: #ffe6b3;
+}
+.ct .nm-yacht .ct-rack {
+  padding: 9px 9px 5px;
+  margin-top: 0;
+}
+.nm-yacht .ct-rack button[aria-pressed="true"] {
+  transform: translateY(-4px);
+  color: #ffdb92;
+}
+.ct .nm-buoys {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ct .nm-buoys > div,
+.ct .nm-buoys button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  min-height: 67px;
+  padding: 3px;
+  border-radius: 7px 7px 17px 17px;
+  gap: 0;
+  background: #d9f4f4;
+  border-top: 4px solid #278b99;
+  box-shadow: 0 2px 0 #8eb4bd;
+  border-bottom: 0;
+}
+.ct .nm-buoys > div {
+  background: #164268;
+  color: white;
+  font-size: 4cqw;
+}
+.ct .nm-buoys button b {
+  font-size: 3.9cqw;
+}
+.ct .nm-buoys strong {
+  font-size: 4.3cqw;
+  color: #0b6459;
+}
+.ct .nm-buoys small {
+  font-size: 3.45cqw;
+  font-weight: 600;
+}
+.ct .nm-buoys button:disabled {
+  opacity: 0.82;
+  background: #fff5d9;
+  border-color: #ac8657;
+  box-shadow: 0 2px #d9b086;
+}
+.ct .nm-buoys button[aria-pressed="true"] {
+  background: #ffde87;
+  border-color: #cb6d27;
+  box-shadow:
+    0 2px #b37236,
+    inset 0 0 0 2px #ce8032;
+}
+.ct-yacht .ct-caption p + p {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nm-race .nm-boat {
+    transition: transform 0.54s ease-out;
+  }
+  .nm-fan .ct-poker {
+    animation: nm-deal 0.26s ease-out;
+  }
+  @keyframes nm-deal {
+    from {
+      transform: translateY(-10px) rotate(12deg);
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-rotor .nm-brass path,
+  .nm-rotor .nm-brass circle {
+    transition: none;
+  }
+}

@@ -1,0 +1,113 @@
+.drawing-stage.extra-stage .word-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  background:
+    repeating-linear-gradient(0deg, #c68953 0 2px, transparent 2px 28px),
+    linear-gradient(30deg, #eca459, #f7d09b);
+  padding: 13px 11px 22px;
+  gap: 5px;
+  box-shadow: 0 5px #7e4c35;
+}
+.drawing-stage .word-choices :is(.studio-sketch, h2, .muted) {
+  grid-column: 1/-1;
+}
+.drawing-stage .word-choices .studio-sketch {
+  background: #fff5d9;
+  box-shadow: 0 4px #442d2855;
+  transform: rotate(-2deg);
+  margin-bottom: 10px;
+}
+.drawing-stage .word-choices .studio-sketch:before,
+.drawing-stage .sketch-pad:before {
+  content: "";
+  position: absolute;
+  width: 30%;
+  height: 18px;
+  background: #fce098df;
+  left: 35%;
+  top: -9px;
+  transform: rotate(4deg);
+  z-index: 2;
+  pointer-events: none;
+}
+.drawing-stage.extra-stage .word-choices button.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px 2px 16px;
+  justify-content: flex-start;
+  align-items: center;
+  margin: 8px 0 0;
+  width: 100%;
+  min-width: 0;
+  transform: rotate(-5deg);
+  border-radius: 6px;
+  box-shadow: 0 5px 8px #39264255;
+  border: 3px solid #fff4dd;
+}
+.drawing-stage.extra-stage .word-choices button.choice:nth-of-type(2) {
+  transform: translateY(9px);
+}
+.drawing-stage.extra-stage .word-choices button.choice:nth-of-type(3) {
+  transform: rotate(5deg);
+}
+.word-choices .choice svg {
+  width: 100%;
+  height: auto;
+}
+.drawing-stage .word-choices .choice strong {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.drawing-stage .word-choices .choice small {
+  font-size: 12px;
+  white-space: normal;
+  text-align: center;
+}
+.drawing-stage .word-choices .stars {
+  display: block;
+  color: #a23c25;
+}
+.sketch-pad {
+  position: relative;
+  margin: 4px auto;
+  padding: 12px 9px 10px 16px;
+  width: min(100%, 44dvh);
+  background: linear-gradient(90deg, #954234 10px, #fff7d8 10px);
+  box-shadow: 0 4px #ad7353;
+  border-radius: 7px;
+}
+.sketch-pad:after {
+  content: "";
+  position: absolute;
+  inset: 6px auto 5px -6px;
+  width: 18px;
+  background: repeating-linear-gradient(#342738 0 4px, transparent 4px 22px);
+  pointer-events: none;
+}
+.drawing-stage .sketch-pad canvas {
+  border: 1px solid #dacbbc;
+  outline: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
+.drawing-stage .draw-tools {
+  padding: 7px 8px;
+  gap: 7px;
+  background: #f9e3af;
+}
+.drawing-stage .ct-brush {
+  gap: 3px;
+}
+.drawing-stage .ct-brush button {
+  flex-direction: column;
+  font-size: 11px;
+  gap: 2px;
+}
+.ct-brush :is(.ct-star, .ct-heart) {
+  border: none;
+  font: normal 16px/13px Georgia;
+  color: #973e3e;
+}

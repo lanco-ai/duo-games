@@ -1062,6 +1062,7 @@ function Drum({ v, seat, act, off, now, d }: Scene) {
 function Arithmetic({ v, off, act, d, seat }: Scene) {
   const [answer, setAnswer] = useState("");
   const [course, setCourse] = useState("×");
+  const [pad, setPad] = useState("");
   const blocked = off || !v.blocks.some((b) => b.b === "input");
   const tap = (k: string) => {
     if (blocked) return;
@@ -1118,56 +1119,80 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
         </span>
       </div>
       <div class="rx-flight">
-        <svg viewBox="0 0 320 63" aria-hidden="true">
+        <svg viewBox="0 0 320 145" aria-hidden="true" class="race-sky">
+          <rect
+            width="320"
+            height="145"
+            fill={n <= 3 ? "#65c8e6" : n <= 6 ? "#b287bf" : "#303861"}
+          />
+          <circle cx="246" cy="33" r="25" fill="#fff3af" />
+          {[0, 1, 2, 3].map((i) => (
+            <path
+              transform={
+                "translate(" +
+                (((i * 77 + 20 * n) % 380) - 60) +
+                " " +
+                [72, 8, 21, 88][i] +
+                ")"
+              }
+              fill="#fff9df"
+              opacity=".8"
+              d="M0 25q0-13 20-11q15-27 30 0q20-4 22 11Z"
+            />
+          ))}
           <path
-            d="M0 41Q3 27 18 33Q37 11 56 33Q73 24 81 41M229 25Q235 8 252 16Q268-5 284 13Q292 7 306 25"
-            fill="white"
-            opacity=".84"
+            d="M0 119L76 82 128 119 210 83 254 107 320 74V145H0Z"
+            fill="#487895"
           />
           <path
-            d="M0 59H320"
-            stroke="#246583"
-            stroke-width="5"
-            stroke-dasharray="12 5"
+            d="M0 99L90 138 127 108 168 133 234 106 320 125V145H0"
+            fill="#264a65"
           />
           <path
-            d="M299 4V53M299 5l18 6-18 6"
-            fill="#ff9b3a"
-            stroke="#624249"
-            stroke-width="2"
+            d="M295 7V145"
+            stroke="#fff9df"
+            stroke-width="3"
+            stroke-dasharray="5 4"
           />
+          <path d="M295 8l23 10-23 10Z" fill="#ff7855" />
           {[seat, 1 - seat].map((k, j) => (
             <g
               class="rx-boat"
               style={{
                 transform:
                   "translate(" +
-                  (3 + (v.score?.[k] ?? 0) * 24) +
+                  (6 + Math.min(10, v.score?.[k] ?? 0) * 24) +
                   "px," +
-                  (j * 25 + 14) +
+                  (40 + j * 56) +
                   "px)",
               }}
             >
               <path
-                d="M0 0H320"
-                stroke="#558295"
-                stroke-dasharray="4 5"
-                fill="none"
+                d="M-280 3H0"
+                stroke="#fff"
+                stroke-width="4"
+                stroke-dasharray="11 5"
               />
               <path
-                d="M4 0 0-10H7L17-5H37Q52-4 52 1Q51 8 23 7L8 5Z"
-                fill={j ? "#488eee" : "#ff8355"}
-                stroke="#503848"
-                stroke-width="2"
+                d="M3 -4L0-19H8L18-5H39Q53-4 55 2Q52 10 23 10L3 6Z"
+                fill={j ? "#508aff" : "#ff7a3e"}
+                stroke="#342944"
+                stroke-width="2.5"
                 stroke-linejoin="round"
               />
               <path
-                d="M33-2Q35-17 44-3M27 3 15 12H24L39 4"
-                fill="#fff8c4"
+                d="M23-5Q29-26 42-5M27 3L12 18H23L42 4"
+                fill="#fff6cc"
                 stroke="#513942"
                 stroke-width="2"
-                stroke-linejoin="round"
               />
+              <path
+                d="M55 -9V14"
+                stroke="#343553"
+                stroke-width="3"
+                stroke-linecap="round"
+              />
+              <circle cx="55" cy="2" r="4" fill="#ffe777" />
             </g>
           ))}
         </svg>
@@ -1198,11 +1223,20 @@ function Arithmetic({ v, off, act, d, seat }: Scene) {
           ))}
         </div>
       ) : null}
-      <div class="rx-keys">
+      <div
+        class="rx-keys"
+        onPointerDown={(e) => {
+          if (e.isPrimary) setPad((e.target as Element).textContent || "");
+        }}
+        onPointerUp={() => setPad("")}
+        onPointerCancel={() => setPad("")}
+        onPointerLeave={() => setPad("")}
+      >
         {["1", "2", "3", "4", "5", "6", "7", "8", "9", "退格", "0", "确认"].map(
           (k) => (
             <button
               type="button"
+              data-depressed={pad === k}
               disabled={blocked || (k.length > 1 && !answer)}
               onClick={() => tap(k)}
             >

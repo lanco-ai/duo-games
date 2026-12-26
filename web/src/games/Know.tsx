@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import "./observatory.css";
 import { SkyChart } from "./Evening";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
@@ -49,6 +50,29 @@ export default function Know(p: GameProps) {
           : `主角是 ${nickname(p, d.hero)}`}
       </span>
       <div class="question-board">
+        <svg viewBox="0 0 320 96" aria-hidden="true" class="know-dawn">
+          <circle cx="230" cy="32" r="26" fill="#fff1ab" />
+          <circle cx="240" cy="23" r="23" fill="#5a4f97" />
+          <path
+            d="M0 74L105 17 162 70 188 53 212 65 267 39 320 72V96H0"
+            fill="#574c9c"
+          />
+          <path d="M0 96L0 50 109 82 163 63 205 88 320 47V96" fill="#302f67" />
+          <path d="M0 90Q132 110 183 89T320 84V96H0" fill="#161d45" />
+          <g
+            transform="translate(101 62)"
+            stroke="#181c3d"
+            stroke-width="3"
+            stroke-linejoin="round"
+          >
+            <path d="M-20 31L0 0 17 31M0 0V33" fill="none" />
+            <g transform="rotate(-24)">
+              <path fill="#eda16d" d="M-23 -5H-8V-12H52V12H-8V5H-23Z" />
+              <rect x="46" y="-15" width="11" height="30" fill="#7bc5e4" />
+              <path d="M0-12V12M30-12V12" />
+            </g>
+          </g>
+        </svg>
         <Critter
           avatar={p.room.profiles[d.hero as 0 | 1]?.avatar}
           color={p.room.profiles[d.hero as 0 | 1]?.color || "#FF6B6B"}
@@ -178,7 +202,33 @@ export default function Know(p: GameProps) {
                     aria-pressed={answer === i}
                     onClick={() => setAnswer(i)}
                   >
-                    {String.fromCharCode(65 + i)} · {option}
+                    <svg aria-hidden="true" viewBox="0 0 60 52">
+                      <g
+                        transform={
+                          "rotate(" + [22, -27, -14, 18][i] + " 30 26)"
+                        }
+                      >
+                        <circle
+                          cx="30"
+                          cy="26"
+                          r="19"
+                          fill={["#ff986b", "#83d0f8", "#df90e9", "#88ddb1"][i]}
+                        />
+                        <path
+                          d="M12 18Q30 12 48 19L49 28Q28 21 11 29Z"
+                          fill="#fff6"
+                        />
+                        <path
+                          d="M12 23C-18 32 85 37 48 23"
+                          stroke="#fff3b7"
+                          stroke-width="3"
+                          fill="none"
+                        />
+                      </g>
+                    </svg>
+                    <span>
+                      {String.fromCharCode(65 + i)} · {option}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -217,6 +267,33 @@ export default function Know(p: GameProps) {
                 {answer.map((option: number, i: number) => (
                   <div
                     draggable
+                    data-rank-pos={i}
+                    onPointerDown={(e) => {
+                      if (
+                        e.pointerType === "touch" &&
+                        e.isPrimary &&
+                        !submitted &&
+                        !busy &&
+                        !p.disabled &&
+                        e.target === e.currentTarget
+                      ) {
+                        drag.current = i;
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      }
+                    }}
+                    onPointerCancel={() => (drag.current = null)}
+                    onPointerUp={(e) => {
+                      if (e.pointerType !== "touch" || drag.current === null)
+                        return;
+                      const dest = document
+                        .elementFromPoint(e.clientX, e.clientY)
+                        ?.closest("[data-rank-pos]")
+                        ?.getAttribute("data-rank-pos");
+                      if (dest != null && !submitted && !p.disabled && !busy)
+                        reorder(drag.current, +dest);
+                      drag.current = null;
+                    }}
+                    onDragEnd={() => (drag.current = null)}
                     onDragStart={() => (drag.current = i)}
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {

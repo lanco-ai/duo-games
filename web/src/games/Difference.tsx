@@ -15,41 +15,90 @@ function Backdrop({ level }: { level: number }) {
   if (level === 0)
     return (
       <g>
-        <rect width="100" height="58" fill="#f6dcc0" />
-        <path d="M0 6h100" stroke="#e3bf98" stroke-width="1" />
-        <rect
-          x="4"
-          y="16"
-          width="26"
-          height="22"
-          rx="2"
-          fill="#bfe6ff"
-          stroke="#9a6a3e"
-          stroke-width="1.5"
-        />
-        <path d="M17 16v22M4 27h26" stroke="#9a6a3e" stroke-width="1" />
-        <rect x="2" y="38" width="30" height="3" fill="#9a6a3e" />
-        <rect x="74" y="6" width="20" height="16" rx="1" fill="#3a2a22" />
-        <rect x="80" y="40" width="18" height="2" fill="#9a6a3e" />
-        <rect x="0" y="54" width="100" height="6" fill="#b5835a" />
-        <rect y="58" width="100" height="42" fill="#e9c9a3" />
-        {Array.from({ length: 10 }, (_, i) => (
-          <rect
-            x={i * 10}
-            y={i % 2 ? 58 : 79}
-            width="10"
-            height="21"
-            fill="#dcb88f"
+        <rect width="100" height="100" fill="#dfb885" />
+        <path d="M0 0H100V61H0" fill="#7eb5a2" />
+        <path d="M0 3H100M0 60H100" stroke="#634332" stroke-width="5" />
+        {Array.from({ length: 16 }, (_, i) => (
+          <path
+            d={"M" + i * 7 + " 4v55"}
+            stroke="#508a83"
+            opacity=".62"
+            stroke-width=".5"
           />
         ))}
-        <ellipse cx="52" cy="74" rx="40" ry="8" fill="#a8744d" />
-        <rect x="50" y="76" width="4" height="16" fill="#8a5a31" />
+        <path
+          d="M4 39V22C4 0 38 0 38 22V39Z"
+          stroke="#784337"
+          stroke-width="2"
+          fill="#86d8e5"
+        />
+        <circle cx="24" cy="16" r="6" fill="#fff6ba" />
+        <path d="M5 29L16 19L23 26L32 18L37 24V38H5" fill="#4e9283" />
+        <path
+          d="M4 20H37M21 6V38M12 9V38M30 9V38"
+          stroke="#f9db9a"
+          stroke-width="1.6"
+        />
+        <path d="M2 40H40M74 41H99" stroke="#704637" stroke-width="3" />
+        <path
+          d="M72 4H96V26H72Z"
+          fill="#244640"
+          stroke="#ce8140"
+          stroke-width="2"
+        />
+        <path d="M77 21H89M78 23H84" stroke="#f5e7bb" />
+        <path d="M47 55H100V78H47Z" fill="#b86939" stroke="#704433" />
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            d={"M" + (49 + i * 6) + " 58v18"}
+            stroke="#83482d"
+            stroke-width="2"
+          />
+        ))}
+        <path d="M45 55H100" stroke="#71402f" stroke-width="4" />
+        <path d="M45 54H100" stroke="#ffdc93" stroke-width="1.7" />
+        <path
+          d="M6 91H100M0 83H100M0 76H44M36 77L18 100M83 77L100 100"
+          stroke="#b88359"
+          stroke-width=".8"
+        />
+        <path d="M22 74L19 93M77 74L80 93" stroke="#81472e" stroke-width="4" />
+        <ellipse cx="51" cy="75" rx="45" ry="10" fill="#79462f" />
+        <ellipse
+          cx="51"
+          cy="72"
+          rx="45"
+          ry="10"
+          fill="#ffdea3"
+          stroke="#9d5e3c"
+        />
+        <path
+          d="M7 73Q36 85 95 74M22 78Q50 83 80 78"
+          fill="none"
+          stroke="#e6b275"
+          stroke-width=".7"
+        />
+        {[4, 40, 59, 96].map((x, i) => (
+          <g transform={"translate(" + x + " 0)"}>
+            <path d="M0 4V11" stroke="#544338" stroke-width=".7" />
+            <circle cy="11" r="1.7" fill="#fffac4" />
+            <path d="M-3 10Q0 4 3 10Z" fill={i % 2 ? "#ed9440" : "#cf653e"} />
+          </g>
+        ))}
       </g>
     );
   if (level === 1)
     return (
       <g>
         <rect width="100" height="100" fill="#2a2140" />
+        <path d="M0 0H13L7 49H0M100 0H87L93 49H100" fill="#a94154" />
+        {[9, 91].map((x) => (
+          <g>
+            {[6, 14, 22, 30, 38, 46].map((y) => (
+              <circle cx={x} cy={y} r="1" fill="#ffe48a" />
+            ))}
+          </g>
+        ))}
         <rect x="20" y="2" width="60" height="22" rx="2" fill="#f5f0ff" />
         <path d="M14 2v28M86 2v28" stroke="#a8243f" stroke-width="6" />
         <path d="M12 8l14 0M88 8l-14 0" stroke="#7a1a2e" stroke-width="2" />
@@ -77,6 +126,19 @@ function Backdrop({ level }: { level: number }) {
     return (
       <g>
         <rect width="100" height="58" fill="#bfe8ff" />
+        {[22, 72].map((x, i) => (
+          <g
+            transform={"translate(" + x + " 32)"}
+            fill="none"
+            stroke="#6a729988"
+          >
+            <circle r={i ? 18 : 13} stroke-width="2" />
+            {[0, 45, 90, 135].map((a) => (
+              <path transform={"rotate(" + a + ")"} d="M0 -14V14" />
+            ))}
+            <path d="M-12 23L0 0L12 23" stroke-width="2" />
+          </g>
+        ))}
         <circle cx="94" cy="6" r="6" fill="#ffe066" />
         <path d="M0 56 Q25 40 50 52 T100 48 V60 H0Z" fill="#a6e07a" />
         <rect y="56" width="100" height="44" fill="#9fd87a" />
@@ -93,6 +155,20 @@ function Backdrop({ level }: { level: number }) {
     return (
       <g>
         <rect width="100" height="56" fill="#ffe3ee" />
+        {Array.from({ length: 16 }, (_, i) => (
+          <path d={"M" + i * 7 + " 0V55"} stroke="#ffd0db" stroke-width="2.5" />
+        ))}
+        <path d="M0 8Q50 27 100 8" fill="none" stroke="#97516d" />
+        {Array.from({ length: 10 }, (_, i) => (
+          <circle
+            cx={i * 10 + 5}
+            cy={10 + Math.sin(i * 0.35) * 8}
+            r="1.8"
+            fill="#fff9c1"
+            stroke="#cc8e4a"
+            stroke-width=".45"
+          />
+        ))}
         <rect
           x="4"
           y="4"
@@ -134,7 +210,14 @@ function Backdrop({ level }: { level: number }) {
     <g>
       <rect width="100" height="36" fill="#9fdcff" />
       <circle cx="10" cy="8" r="5" fill="#ffe066" />
-      <rect y="34" width="100" height="22" fill="#3d9ae0" />
+      <path d="M0 23L27 32L45 25L68 36L87 22L100 19V42H0Z" fill="#5b9c9f" />
+      <rect y="34" width="100" height="22" fill="#249ab6" />
+      <path
+        d="M0 50Q24 57 42 54T100 51V63H0"
+        fill="#adf4db"
+        stroke="#f8fff1"
+        stroke-width="1.5"
+      />
       {[38, 44, 50].map((y) => (
         <path
           d={`M0 ${y} Q12 ${y - 2} 25 ${y} T50 ${y} T75 ${y} T100 ${y}`}
@@ -205,14 +288,63 @@ export default function Difference(p: GameProps) {
   }, [d.lastMiss?.x]);
   useEffect(() => {
     noteAt(undefined);
+    pan.current = null;
+    locate(false);
+    setLens({ x: 28, y: 65 });
     mark(false);
     setZoom(false);
   }, [d.level]);
   const [call, locate] = useState(false),
-    [compare, swap] = useState(false);
+    [compare, swap] = useState(true),
+    [lens, setLens] = useState({ x: 28, y: 65 }),
+    pan = useRef<{ id: number; x: number; y: number; drag: boolean } | null>(
+      null,
+    );
   const pin = d.crosshair && p.now < d.crosshair.until ? d.crosshair : null;
   const focus = zoom ? note : undefined;
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
+  function selectPoint(x: number, y: number) {
+    if (p.disabled) return;
+    if (call && !pin) {
+      void send("pin", { x, y });
+      locate(false);
+    } else if (marking) {
+      noteAt({ x, y });
+      mark(false);
+    } else void send("tap", { x, y });
+  }
+  function loupe(mine: boolean, label: string) {
+    const x = Math.max(0, Math.min(63, lens.x - 18.5)),
+      y = Math.max(0, Math.min(78, lens.y - 11));
+    return (
+      <div>
+        <svg
+          role="img"
+          aria-label={label + "局部放大"}
+          viewBox={[x, y, 37, 22].join(" ")}
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            selectPoint(
+              x + (37 * (e.clientX - box.left)) / box.width,
+              y + (22 * (e.clientY - box.top)) / box.height,
+            );
+          }}
+        >
+          <use href={mine ? "#spot-mine" : "#spot-other"} />
+          {d.found.map((f: any) => (
+            <circle
+              cx={f.x}
+              cy={f.y}
+              r="7"
+              fill="none"
+              stroke="#da4152"
+              stroke-width=".65"
+            />
+          ))}
+        </svg>
+      </div>
+    );
+  }
   function panel(objects: any[], label: string, mine: boolean) {
     return (
       <div class={"spot-panel" + (mine ? " mine" : "")}>
@@ -221,32 +353,76 @@ export default function Difference(p: GameProps) {
           viewBox={spotPoint(0, 0, focus).viewBox}
           aria-label={d.scene + label}
           role="img"
-          style={{ touchAction: "manipulation" }}
+          style={{ touchAction: "none" }}
           onPointerDown={(e) => {
-            if (p.disabled) return;
+            if (p.disabled || pan.current) return;
             const rect = e.currentTarget.getBoundingClientRect();
             const { x, y } = spotPoint(
               (e.clientX - rect.left) / rect.width,
               (e.clientY - rect.top) / rect.height,
               focus,
             );
-            if (call && !pin) {
-              void send("pin", { x, y });
-              locate(false);
+            setLens({ x, y });
+            pan.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              drag: false,
+            };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={(e) => {
+            const start = pan.current;
+            if (!start || start.id !== e.pointerId) return;
+            if (
+              Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5 &&
+              !start.drag
+            )
               return;
-            }
-            if (marking) {
-              noteAt({ x, y });
-              mark(false);
-              return;
-            }
-            void send("tap", { x, y });
+            start.drag = true;
+            const box = e.currentTarget.getBoundingClientRect();
+            const { x, y } = spotPoint(
+              (e.clientX - box.left) / box.width,
+              (e.clientY - box.top) / box.height,
+              focus,
+            );
+            setLens({ x, y });
+          }}
+          onPointerCancel={() => {
+            pan.current = null;
+          }}
+          onPointerUp={(e) => {
+            const start = pan.current;
+            if (!start || start.id !== e.pointerId) return;
+            pan.current = null;
+            if (start.drag || p.disabled) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const { x, y } = spotPoint(
+              (start.x - rect.left) / rect.width,
+              (start.y - rect.top) / rect.height,
+              focus,
+            );
+            selectPoint(x, y);
           }}
         >
-          <Backdrop level={d.level} />
-          {objects.map((o) => (
-            <Thing o={o} found={d.found.some((f: any) => f.id === o.id)} />
-          ))}
+          <g id={mine ? "spot-mine" : "spot-other"}>
+            <Backdrop level={d.level} />
+            {objects.map((o) => (
+              <Thing o={o} found={d.found.some((f: any) => f.id === o.id)} />
+            ))}
+          </g>
+          <path
+            d={
+              "M" +
+              (lens.x - 8) +
+              " " +
+              (lens.y - 4) +
+              "v-4h4m8 0h4v4m0 8v4h-4m-8 0h-4v-4"
+            }
+            fill="none"
+            stroke="#123c44"
+            stroke-width=".75"
+          />
           {note && (
             <g
               pointer-events="none"
@@ -428,6 +604,17 @@ export default function Difference(p: GameProps) {
       ) : (
         panel(d.objects, d.side, true)
       )}
+      <div class="spot-loupe">
+        {d.images ? (
+          <>
+            {loupe(p.seat === 0, "原图")}
+            {loupe(p.seat === 1, "修改图")}
+          </>
+        ) : (
+          loupe(true, d.side)
+        )}
+        <b>拖图移动镜头 · 点特写也能选中</b>
+      </div>
       {d.signal && (
         <p
           class={"spot-signal" + (d.signal.seat === p.seat ? " mine" : "")}

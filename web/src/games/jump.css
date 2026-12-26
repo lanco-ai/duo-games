@@ -235,3 +235,68 @@
     font-size: 16px;
   }
 }
+
+.jump-stage.couple-new-stage {
+  width: min(100%, 540px);
+  padding: 10px;
+  gap: 6px;
+  border-radius: 19px;
+  border-color: #285347;
+}
+.jump-stage.jump-level-0 {
+  background: #fbefd2;
+  color: #21473d;
+  box-shadow: 0 5px #326553;
+}
+.jump-stage .jump-view {
+  border-radius: 16px;
+  border: 3px solid #274845;
+  width: min(100%, 490px);
+  margin: auto;
+}
+.jump-stage .jump-view > svg {
+  aspect-ratio: 500/430;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+}
+.jump-stage .jump-tag {
+  font-size: 16px;
+  font-weight: bold;
+  stroke-width: 5px;
+}
+.jump-stage .jump-pad {
+  background: #1e695b;
+  border: 2px solid #174f41;
+  box-shadow: 0 5px #103e37;
+  min-height: 52px;
+  border-radius: 16px;
+}
+.jump-stage .jump-pad.is-held {
+  background: #da6538;
+  box-shadow: 0 2px #983f2c;
+}
+.jump-stage .jump-measures {
+  margin-inline: auto;
+}
+.jump-stage .jump-measure div {
+  height: 15px;
+  background: #c7ba9f;
+}
+.jump-stage .jump-measure i {
+  background: #45886c;
+}
+.jump-stage .jump-measure b {
+  height: 22px;
+}
+.jump-stage .jump-nav .jump-trail {
+  min-height: 38px;
+}
+@media (max-height: 740px) {
+  .jump-stage .jump-view {
+    width: min(100%, 43svh);
+  }
+  .jump-stage.couple-new-stage {
+    gap: 4px;
+  }
+}

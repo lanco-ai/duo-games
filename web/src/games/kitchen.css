@@ -475,3 +475,249 @@
   outline-offset: -2px;
   background-color: #dbf9e5;
 }
+
+/* Brass pass, inlaid ceramic aisles and individual counters */
+.kitchen-stage.couple-new-stage {
+  background: #fff1d0;
+  border-color: #643925;
+  box-shadow: 0 5px #97502e;
+  width: 100%;
+  --tile: #f5dca7;
+  --grout: #e3b476;
+}
+.kitchen-stage.kitchen-pub {
+  --tile: #e0b175;
+  --grout: #be8e50;
+}
+.kitchen-stage.kitchen-hotpot {
+  --tile: #edbb99;
+  --grout: #c38e6e;
+}
+.kitchen-stage.kitchen-truck {
+  --tile: #c2dfd3;
+  --grout: #75a49c;
+}
+.kitchen-stage.kitchen-cake {
+  --tile: #f6d4be;
+  --grout: #da99a6;
+}
+.kitchen-stage.couple-new-stage .kitchen-map {
+  width: clamp(240px, calc(100svh - 548px), min(100%, 420px));
+  border: 5px solid #613b2c;
+  border-radius: 12px;
+  background: #a76941;
+  box-shadow: 0 4px #ae6c44;
+  margin-bottom: 3px;
+}
+.kitchen-tiles,
+.kitchen-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.kitchen-stage .kitchen-map .kitchen-bar {
+  transform: translateX(28%);
+  border-color: #4a4437;
+  background: repeating-linear-gradient(#56897c 0 17px, #325b54 18px 21px);
+}
+.kitchen-stage button.kitchen-station {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 5px;
+  min-width: 0;
+  border: 1px solid #623826;
+  border-radius: 5px;
+  box-shadow:
+    inset 0 -7px #a35837,
+    inset 0 -8px #6b4434,
+    inset 0 3px #f8e3ac,
+    0 2px 2px #51281361;
+  background: #e7b971;
+}
+.kitchen-stage button.kitchen-station small {
+  position: absolute;
+  bottom: -1px;
+  color: white;
+  font-size: 9px;
+  line-height: 11px;
+  text-shadow:
+    0 1px #5b3323,
+    1px 0 #5b3323,
+    -1px 0 #5b3323,
+    0 -1px #5b3323;
+}
+.kitchen-stage button.st-plate,
+.kitchen-stage button.st-board,
+.kitchen-stage button.st-sink {
+  background: #97c4bb;
+  box-shadow:
+    inset 0 -8px #397065,
+    inset 0 3px #cdf1e3,
+    0 2px 2px #51281361;
+}
+.kitchen-stage button.st-pan,
+.kitchen-stage button.st-pot,
+.kitchen-stage button.st-trash {
+  background: #9299a1;
+  box-shadow:
+    inset 0 -8px #42485b,
+    inset 0 3px #c4cfdd,
+    0 2px 2px #51281361;
+}
+.kitchen-stage button.st-serve,
+.kitchen-stage button.st-handoff {
+  background: #ffb748;
+  box-shadow:
+    inset 0 -8px #a63628,
+    inset 0 3px #ffe9a5,
+    0 2px 2px #51281361;
+}
+.kitchen-stage .kitchen-map .kitchen-station.needed {
+  background: #abeb87;
+  outline: 2px solid #14784c;
+  outline-offset: -2px;
+}
+.kitchen-stage .kitchen-map .kitchen-station.near {
+  z-index: 1;
+  outline: 3px solid #fff3a3;
+  outline-offset: -3px;
+  box-shadow:
+    0 0 0 2px #a5521e,
+    0 0 10px #ffa63e,
+    inset 0 -9px #9f4f2d;
+}
+.kitchen-stage .st-icon {
+  font-size: min(5vw, 2.2svh, 22px);
+}
+.kitchen-stage .chef-ring {
+  position: absolute;
+  inset: 6%;
+  border: 2px dashed #2173ba;
+  border-radius: 100%;
+  background: #317ab031;
+}
+.kitchen-stage .chef-ring:after {
+  content: "";
+  position: absolute;
+  right: -9px;
+  top: calc(50% - 5px);
+  border: 5px solid transparent;
+  border-right: none;
+  border-left: 7px solid #234568;
+}
+.kitchen-stage .player-0 .chef-ring {
+  border-color: #cf4140;
+  background: #dd472943;
+}
+.kitchen-stage .chef.pilot .chef-ring {
+  border-style: solid;
+  box-shadow: 0 0 0 2px #fff;
+}
+.kitchen-stage .chef .critter {
+  position: relative;
+  width: 108%;
+  height: 108%;
+  margin-top: -8%;
+  filter: drop-shadow(0 2px 1px #743a2133);
+}
+.kitchen-stage .chef-hat {
+  top: -16%;
+  width: 56%;
+  background: linear-gradient(90deg, #fff 50%, #e6e9e8);
+  box-shadow:
+    0 4px white,
+    0 6px #523c47;
+}
+.kitchen-stage .shared-map .chef {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.kitchen-stage .kitchen-pad-row {
+  width: min(100%, 360px);
+  justify-content: space-around;
+  border-radius: 22px;
+  padding: 3px 6px;
+  background: #d5bf99;
+  box-shadow: inset 0 3px #67432a33;
+}
+.kitchen-stage .kitchen-dpad button {
+  background: #255951;
+  color: #ffffdc;
+  border: 0;
+  box-shadow: 0 3px #173f36;
+}
+.kitchen-stage .kitchen-dpad button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.kitchen-stage .kitchen-pad-row .kitchen-dpad {
+  gap: 4px;
+  grid-template-rows: repeat(3, 34px);
+}
+.kitchen-stage .kitchen-act {
+  box-shadow: 0 4px #89362a;
+  border: 3px double #ffe99a;
+}
+.kitchen-stage .kitchen-act:disabled {
+  opacity: 0.69;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kitchen-stage .stepping .critter {
+    animation: kitchen-step 0.23s alternate infinite;
+  }
+  @keyframes kitchen-step {
+    to {
+      transform: translateY(-3px) rotate(6deg);
+    }
+  }
+}
+
+@media (max-height: 770px) and (max-width: 560px) {
+  .kitchen-stage .kitchen-rail .kitchen-ticket {
+    padding: 5px 9px 6px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 2px 6px;
+  }
+  .kitchen-stage .kitchen-ticket small {
+    grid-column: 1/-1;
+  }
+  .kitchen-stage .ticket-foods svg {
+    width: 22px;
+    height: 22px;
+  }
+  .kitchen-stage .ticket-foods sub {
+    bottom: 0;
+  }
+  .kitchen-stage .kitchen-pad-row .kitchen-dpad {
+    grid-template-rows: repeat(3, 31px);
+    gap: 3px;
+  }
+  .kitchen-stage .kitchen-pad-row .kitchen-act {
+    width: 79px;
+    height: 79px;
+  }
+  .kitchen-stage .kitchen-pads.two .kitchen-act {
+    width: min(100%, 110px);
+    height: 45px;
+  }
+  .kitchen-stage .kitchen-pad-row {
+    padding: 2px 4px;
+  }
+  .kitchen-stage .rush-line button {
+    padding: 6px;
+  }
+  .kitchen-stage .kitchen-brief {
+    margin-block: 0;
+  }
+  .kitchen-stage .kitchen-map {
+    margin-bottom: 1px;
+  }
+  .kitchen-stage.couple-new-stage {
+    gap: 3px;
+  }
+}
