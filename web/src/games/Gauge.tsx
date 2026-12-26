@@ -8,6 +8,7 @@ export function setting(x: number, y: number, low: number, high: number) {
 export function Gauge({
   low,
   high,
+  mirror,
   pair,
   num,
   active,
@@ -15,13 +16,14 @@ export function Gauge({
 }: {
   low: number;
   high: number;
+  mirror?: boolean;
   pair: boolean;
   num: number;
   active: boolean;
   change: (n: number) => void;
 }) {
-  const max = high - Number(pair);
-  const rotate = max > low ? ((num - low) / (max - low)) * 270 - 135 : 0;
+  const max = mirror ? Math.floor((low + high - 2) / 2) : high - Number(pair);
+  const rotate = high > low ? ((num - low) / (high - low)) * 270 - 135 : 0;
   const dial = (e: JSX.TargetedPointerEvent<SVGSVGElement>) => {
     if (
       !active ||
@@ -50,17 +52,35 @@ export function Gauge({
       aria-hidden="true"
     >
       <path
-        d="M54 201C-35 112 58 158 53 60S178 78 192 17S329 90 263 145S331 195 265 225"
-        stroke="#ec4b49"
-        stroke-width="8"
-        fill="none"
+        d="M8 40L40 6H260L292 40V203L263 233H37L8 203Z"
+        stroke="#e8a34d"
+        stroke-width="3"
+        fill="#273e50"
       />
-      <path
-        d="M13 183C115 166 -26 14 93 23S286 5 275 90S259 202 219 227"
-        stroke="#3dded9"
-        stroke-width="7"
-        fill="none"
-      />
+      {[22, 278].map((x) => (
+        <g>
+          {[39, 202].map((y) => (
+            <g>
+              <circle cx={x} cy={y} r="6" fill="#ffdf90" />
+              <path
+                d={"M" + (x - 3) + " " + (y - 3) + "l6 6"}
+                stroke="#966531"
+                stroke-width="2"
+              />
+            </g>
+          ))}
+          {Array.from({ length: 8 }, (_, i) => (
+            <rect
+              x={x - 9}
+              y={66 + i * 15}
+              width="18"
+              height="9"
+              rx="2"
+              fill={i < 8 - (high - low) / 13 ? "#ff8656" : "#51717f"}
+            />
+          ))}
+        </g>
+      ))}
       <g transform="translate(150 129)">
         <circle r="104" fill="#17212f" stroke="#060e1d" stroke-width="8" />
         <circle r="98" fill="#0a1725" stroke="#476273" stroke-width="5" />
@@ -79,18 +99,31 @@ export function Gauge({
             transform={"rotate(" + rotate + ")"}
           />
         )}
+        {active && mirror && (
+          <path
+            d="M0 -89L8 -67H-8Z"
+            fill="#ff7a68"
+            transform={"rotate(" + -rotate + ")"}
+          />
+        )}
         <circle r="63" fill="#1e3043" stroke="#31475b" stroke-width="6" />
         <g fill="#e3fafa" font-size="15" text-anchor="middle">
           <text y="-23" font-size="12">
-            {active ? (pair ? "双报" : "单报") : "等 TA"}
+            {active ? (mirror ? "双端夹击" : pair ? "双报" : "单报") : "等 TA"}
           </text>
           <text
-            font-size={active && !pair ? 43 : 24}
+            font-size={mirror ? 20 : active && !pair ? 43 : 24}
             y="15"
             fill="#ffdb6c"
             font-weight="bold"
           >
-            {active ? (pair ? num + " / " + (num + 1) : num) : low + "–" + high}
+            {active
+              ? mirror
+                ? num + " / " + (low + high - num)
+                : pair
+                  ? num + " / " + (num + 1)
+                  : num
+              : low + "–" + high}
           </text>
           <text x="-45" y="82">
             {low}

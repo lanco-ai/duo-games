@@ -39,8 +39,23 @@ export function WildCards({
           disabled={off || !safari.focus || !boards[1].cells.some((c) => c.on)}
           onClick={() => void act("focus")}
         >
-          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "第六轮补充"}
+          {safari.focus ? "聚焦 ×1" : safari.used ? "已聚焦" : "连中两次补充"}
         </button>
+      </div>
+      <div class="photo-strip">
+        {Array.from({ length: 9 }, (_, i) => (
+          <span>
+            {safari.album[i] ? (
+              <img
+                alt={safari.album[i]}
+                src={src(animals[safari.album[i] as keyof typeof animals])}
+              />
+            ) : (
+              i + 1
+            )}
+          </span>
+        ))}
+        <b>连中 {safari.streak}</b>
       </div>
       {boards.map((g, k) => (
         <div key={k} class={"wild-pile " + (k ? "wild-answer" : "wild-view")}>
@@ -144,6 +159,7 @@ export function TravelSlider({
   trip: NonNullable<MiniView["voyage"]>;
 }) {
   const [look, show] = useState(false);
+  const [target, locate] = useState(-1);
   const [album, open] = useState(false);
   const [digits, number] = useState(true);
   const [place, slug] = places[scene];
@@ -155,7 +171,7 @@ export function TravelSlider({
   const correct = tiles.filter((v, i) => v === i + 1).length;
   const active = !off && grid.cells.some((c) => c.on);
   const move = (i: number) => {
-    if (off || look) return;
+    if (off || look || target >= 0) return;
     if (grid.cells[i]?.hl) void act(active ? "ride" : "tow", { i });
     else if (active && grid.cells[i]?.on) void act("slide", { i });
   };
@@ -180,8 +196,25 @@ export function TravelSlider({
             {info}　归位 {correct}/8
           </b>
           <div class="post-stamps">
+            <svg aria-hidden="true" viewBox="0 0 216 60">
+              <path
+                stroke="#ffd868"
+                stroke-width="2"
+                stroke-dasharray="4 3"
+                fill="none"
+                d="M24 30Q65 3 108 30T192 30"
+              />
+            </svg>
             {trip.route.map((img, i) => (
-              <div class={i === trip.stage - 1 ? "visit" : ""}>
+              <div
+                class={
+                  i === trip.stage - 1
+                    ? "visit"
+                    : i < trip.stage - 1
+                      ? "past"
+                      : ""
+                }
+              >
                 <img alt="" src={src(places[img][1])} />
                 {i < trip.stage - 1 ? "✓ " : i + 1 + " "}
                 {places[img][0].split("·")[1]}
@@ -191,6 +224,29 @@ export function TravelSlider({
         </div>
       </div>
       <div class="travel-desk">
+        <div class="post-index" aria-label="按住数字查看这块拼图的目标位置">
+          {Array.from({ length: 8 }, (_, i) => (
+            <button
+              aria-label={"按住查看第" + (i + 1) + "块的位置"}
+              class={tiles[i] === i + 1 ? "matched" : ""}
+              disabled={look}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                locate(i);
+              }}
+              onLostPointerCapture={() => locate(-1)}
+              onPointerUp={() => locate(-1)}
+              onPointerCancel={() => locate(-1)}
+              onKeyDown={(e) => {
+                if (e.key === " " || e.key === "Enter") locate(i);
+              }}
+              onKeyUp={() => locate(-1)}
+              onBlur={() => locate(-1)}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
         <div class="travel-caption">
           <b>
             <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
@@ -252,6 +308,19 @@ export function TravelSlider({
             if (!dx || Math.floor(i / 3) === Math.floor(blank / 3)) move(i);
           }}
         >
+          {target >= 0 && !look && (
+            <div
+              class="post-target"
+              style={{
+                left: ((target % 3) * 100) / 3 + "%",
+                top: (Math.floor(target / 3) * 100) / 3 + "%",
+                backgroundPosition:
+                  (target % 3) * 50 + "% " + Math.floor(target / 3) * 50 + "%",
+              }}
+            >
+              <b>{target + 1}</b>
+            </div>
+          )}
           {!look && correct !== 8 && (
             <div
               class="post-ghost"
@@ -281,6 +350,7 @@ export function TravelSlider({
               return (
                 <button
                   key={i}
+                  data-source={target === i ? "yes" : undefined}
                   data-slide={pos}
                   aria-disabled={(!can && !grid.cells[pos].hl) || off}
                   aria-label={"滑块 " + (i + 1) + (can ? "，可移动" : "")}
@@ -307,6 +377,9 @@ export function TravelSlider({
                     if (!e.detail || !dragged.current) move(pos);
                   }}
                 >
+                  {trip.undo && trip.last === pos && (
+                    <em class="post-return">↶</em>
+                  )}
                   {grid.cells[pos].hl && (
                     <strong>
                       {trip.offer === pos ? (active ? "合滑" : "已选") : "牵引"}
@@ -337,6 +410,15 @@ export function TravelSlider({
         <button class="wk-go" aria-pressed={look} onClick={() => show(!look)}>
           {look ? "返回拼图" : "看完整图"}
         </button>
+        {active && trip.last >= 0 && trip.undo && (
+          <button
+            class="post-back"
+            disabled={off}
+            onClick={() => act("rewind", { step: trip.step })}
+          >
+            撤回 TA
+          </button>
+        )}
         <button onClick={() => number(!digits)}>
           {digits ? "隐藏数字" : "显示数字"}
         </button>
@@ -347,10 +429,10 @@ export function TravelSlider({
           : active
             ? trip.offer >= 0
               ? "点「合滑」一次移两块，或单独移动金边拼块"
-              : "点金边拼块或朝空位滑动 · 已归位数字变绿"
+              : "按住下排数字找位置，点金边或向空位滑动"
             : grid.cells.some((c) => c.hl)
               ? "点牵引，邀请 TA 一次滑两块 · 剩 " + trip.boost + " 次"
-              : "等 TA 挪一块，下一步换你。"}
+              : "按住下排数字找位置，等 TA 移动。"}
       </small>
     </>
   );

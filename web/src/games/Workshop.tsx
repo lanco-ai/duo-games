@@ -7,6 +7,7 @@ import "./play-surface.css";
 import { Patchwork, Switchboard } from "./RelayLab";
 import "./fieldwork.css";
 import "./depth.css";
+import "./extras42.css";
 import { Balance, FuseNumbers, FuseRelay, Loom } from "./SignalGames";
 import { Radio } from "./Radio";
 import { PipeBoard, ArrowBoard } from "./FlowBoards";
@@ -207,25 +208,56 @@ export default function Workshop(props: Props) {
           >
             <div class="ink-hills" aria-hidden="true">
               <svg viewBox="0 0 320 85">
-                <circle cx="227" cy="33" r="27" fill="#e87354" />
+                <path d="M0 0H320V85H0Z" fill="#16354b" />
+                <circle cx="212" cy="37" r="28" fill="#ffebb4" />
                 <path
-                  d="M0 73L58 26L74 40 100 18 138 53 172 37 210 60 273 21 320 56V85H0"
-                  fill="#95b2a5"
+                  d="M0 71Q75 5 110 61Q133 11 213 60Q278 5 320 57V85H0Z"
+                  fill="#46647a"
                 />
                 <path
-                  d="M0 67L37 42 78 72 132 45 161 63 210 76 257 52 320 21V85H0"
-                  fill="#417571"
+                  d="M0 68L83 37L137 73L201 51L243 74L286 50L320 67V85H0Z"
+                  fill="#223c4b"
                 />
+                {[60, 128, 285].map((x, j) => (
+                  <g transform={"translate(" + x + " " + (75 - j * 4) + ")"}>
+                    {[0, 1, 2].map((i) => (
+                      <g transform={"translate(0 " + -12 * i + ")"}>
+                        <path
+                          d="M-11 0V-12H11V0M-22-10Q-6-11 0-22Q6-11 22-10Z"
+                          fill="#0c202c"
+                        />
+                        <path d="M-6-7h12" stroke="#ffb15b" stroke-width="3" />
+                      </g>
+                    ))}
+                  </g>
+                ))}
                 <path
-                  d="M0 43Q45 34 69 71L116 80H0M156 85L226 69 245 70 281 46 320 50V85"
-                  fill="#193f41"
-                />
-                <path
-                  d="M180 18q8-1 11 5q2-6 10-9M155 26q6 1 8 5q1-6 6-7M9 20Q28 33 26 70M0 24Q10 39 18 40"
-                  stroke="#243d35"
-                  stroke-width="2"
+                  d="M0 0Q160 47 320 0"
                   fill="none"
+                  stroke="#100c20"
+                  stroke-width="2"
                 />
+                {range(9).map((i) => (
+                  <g
+                    transform={
+                      "translate(" +
+                      (i * 37 + 12) +
+                      " " +
+                      (31 - (i - 4) ** 2 * 1.3) +
+                      ")"
+                    }
+                  >
+                    <rect
+                      x="-6"
+                      y="-7"
+                      width="12"
+                      height="15"
+                      rx="5"
+                      fill="#eb6041"
+                    />
+                    <path d="M0 6v8" stroke="#ffd45a" stroke-width="2" />
+                  </g>
+                ))}
                 {[14, 29, 44, 61, 22, 32, 46, 62].map((x, i) => (
                   <path
                     fill="#1e4d43"
@@ -246,7 +278,22 @@ export default function Workshop(props: Props) {
             </div>
             <div class="ink-title">
               <span>第 {n} 轮</span>
-              <b>{["", "独印", "双生", "三重影"][ink.need]}</b>
+              <button
+                class="ink-wash"
+                disabled={
+                  off ||
+                  ink.row >= 0 ||
+                  !ink.wash ||
+                  !grid.cells.some((c) => c.on)
+                }
+                onClick={() => send("wash")}
+              >
+                {ink.row >= 0
+                  ? "第 " + (ink.row + 1) + " 行"
+                  : ink.wash
+                    ? "共显一行"
+                    : "墨已用"}
+              </button>
               <button
                 aria-pressed={!!mode}
                 onClick={() => setMode(mode ? 0 : 1)}
@@ -271,6 +318,7 @@ export default function Workshop(props: Props) {
                 i,
                 c.t,
                 (mode ? "guide " : "") +
+                  (Math.floor(i / grid.cols) === ink.row ? " ink-row " : "") +
                   (ink.found.includes(i)
                     ? "stamp"
                     : i === ink.miss
@@ -644,27 +692,42 @@ export default function Workshop(props: Props) {
               }}
             >
               <svg class="star-port" viewBox="0 0 320 320" aria-hidden="true">
-                <circle cx="266" cy="82" r="78" fill="#ec8aaa" />
-                <path
-                  d="M185 86Q270 26 332 38M195 121Q270 69 346 68"
-                  stroke="#8d528a"
-                  stroke-width="17"
-                  fill="none"
-                />
-                <ellipse
-                  cx="266"
-                  cy="82"
-                  rx="144"
-                  ry="25"
-                  transform="rotate(-28 266 82)"
-                  stroke="#ffe9a3"
-                  fill="none"
-                  stroke-width="9"
+                <defs>
+                  <radialGradient id="orbitalSea" cx=".68" cy=".2" r=".76">
+                    <stop stop-color="#70e6eb" />
+                    <stop offset=".57" stop-color="#266db1" />
+                    <stop offset="1" stop-color="#081631" />
+                  </radialGradient>
+                </defs>
+                <circle
+                  cx="129"
+                  cy="381"
+                  r="211"
+                  fill="url(#orbitalSea)"
+                  stroke="#baf9fb"
+                  stroke-width="5"
                 />
                 <path
-                  d="M0 275L54 229 128 306 164 274 279 310 320 244V320H0Z"
-                  fill="#589bb3"
+                  d="M0 255L70 194L90 214L153 193L118 234L144 271L76 307L17 290ZM202 194L228 205L292 256L247 306L191 264L219 248L184 229Z"
+                  fill="#6fcea4"
+                  opacity=".65"
                 />
+                <g transform="translate(224 75) rotate(-39)">
+                  <path
+                    d="M-13 8L-32 29L-34 40L-9 31M13 8L32 29L34 40L9 31"
+                    fill="#ff6a61"
+                  />
+                  <path d="M0-54Q30-27 14 32H-14Q-30-27 0-54" fill="#ffe6b9" />
+                  <path d="M0-54Q11-44 15-29H-15Q-11-44 0-54" fill="#ff7258" />
+                  <circle
+                    cy="-8"
+                    r="11"
+                    fill="#42bdd7"
+                    stroke="#614156"
+                    stroke-width="4"
+                  />
+                  <path d="M-12 34Q-14 63 0 78Q14 63 12 34Z" fill="#ff9c43" />
+                </g>
                 {range(87).map((i) => (
                   <circle
                     cx={(i * 61) % 319}
@@ -752,8 +815,25 @@ export default function Workshop(props: Props) {
                   <i class={c.k ? "filled" : ""} />
                 ))}
                 {v.turn === seat &&
+                  cargo.bend &&
+                  piece.cells.filter((c) => c.k).length >= 2 &&
+                  piece.cells.filter((c) => c.k).length <= 4 &&
+                  (piece.cols === 1 || piece.cells.length === piece.cols) && (
+                    <button
+                      class="cargo-bend"
+                      disabled={off}
+                      onClick={() => send("bend")}
+                    >
+                      转向 ×1
+                    </button>
+                  )}
+                {v.turn === seat &&
                   confirm(
-                    picked ? "确认放在 " + coord(chosen, 8) : "点亮点预览",
+                    picked
+                      ? "确认放在 " + coord(chosen, 8)
+                      : grid.cells.some((c) => c.on)
+                        ? "点亮点预览"
+                        : "先转向",
                     "place",
                     { i: chosen },
                     !!picked,
@@ -879,13 +959,19 @@ function MathTable({
         </svg>
       </aside>
       <output>{expr || "选一张牌开始试算"}</output>
+      {relay.given && (
+        <aside class="math-link">
+          <b>TA 的半式　{relay.given}</b>
+          <span>接入后继续算，两人一起得分</span>
+        </aside>
+      )}
       <div>
         {numbers.map((num, i) => (
           <button
             disabled={off || value || parts.includes(i)}
             onClick={() => add(i)}
           >
-            <span aria-hidden="true">{["♠", "♥", "♣", "♦"][i]}</span>
+            <span aria-hidden="true">{i + 1}</span>
             {num}
           </button>
         ))}
@@ -905,6 +991,19 @@ function MathTable({
         ))}
       </div>
       <section class="math-pass">
+        <button
+          class="math-pair"
+          disabled={
+            off ||
+            !value ||
+            depth !== 0 ||
+            parts.length < 3 ||
+            parts.length > 21
+          }
+          onClick={() => set(["(", ...parts, ")"])}
+        >
+          先算这段
+        </button>
         <button
           disabled={
             off ||

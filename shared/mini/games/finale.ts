@@ -39,6 +39,7 @@ const PICS: [string, string][] = [
   ["音符", "0011100101001010111101100"],
 ];
 interface PX extends MiniState {
+  stripe:number;
   round:number;
   pages:number[];
   marks:number[];
@@ -59,7 +60,7 @@ const pxOver = (s: PX) => s.done || s.checks >= PX_CHECKS;
 export const pixeltrace: MiniDef<PX> = {
   id: "m-pixeltrace",
   init(seed) {
-    const s: PX = { r: seed,round:1,pages:[],marks:[],errors:0,pic: 0, paint: Array(25).fill(false), checks: 0, done: false };
+    const s: PX = { stripe:-1,r: seed,round:1,pages:[],marks:[],errors:0,pic: 0, paint: Array(25).fill(false), checks: 0, done: false };
     s.pages=shuffle(s,[...PICS.keys()]).slice(0,3);
     // Leave the transformations visible even for symmetric designs.
     if(pxRaw({...s,pic:s.pages[1]}).every((v,i)=>v===pxTarget({...s,pic:s.pages[1],round:2})[i]))
@@ -84,7 +85,7 @@ export const pixeltrace: MiniDef<PX> = {
     blocks.push({ b: "buttons", items: [{ t: `画好了，对一下（还剩 ${PX_CHECKS - s.checks} 次）`, cmd: "check", on: !over && guide }] });
     return {
       round:s.round,
-      mosaic:{phase:s.round,guide:pxGuide(s),marks:s.marks,left:3-s.marks.length},
+      mosaic:{stripe:s.stripe,lights:s.stripe<0?[]:pxTarget(s).slice(s.stripe*5,s.stripe*5+5),phase:s.round,guide:pxGuide(s),marks:s.marks,left:3-s.marks.length},
       status: over
         ? s.done
           ? "一模一样！"
@@ -98,6 +99,10 @@ export const pixeltrace: MiniDef<PX> = {
   },
   act(s, seat, cmd, p) {
     if (pxOver(s)) bad();
+    if(cmd==="stripe"){
+      if(seat!==pxGuide(s)||s.stripe!==-1)bad();
+      s.stripe=idx(p?.i,5);return;
+    }
     if (cmd === "paint") {
       if (seat === pxGuide(s)) bad("NOT_YOUR_TURN");
       const i = idx(p?.i, 25);
@@ -114,7 +119,7 @@ export const pixeltrace: MiniDef<PX> = {
       if(!match)s.errors++;
       else if(s.round===3)s.done=true;
       else{
-        s.pic=s.pages[s.round++];s.paint.fill(false);s.marks=[];s.checks=0;
+        s.pic=s.pages[s.round++];s.stripe=-1;s.paint.fill(false);s.marks=[];s.checks=0;
       }
     } else bad();
   },
@@ -645,6 +650,7 @@ export const cattrap: MiniDef<CT> = {
 
 // ---------- 数字炸弹 ----------
 interface NB extends MiniState {
+  split:[boolean,boolean];
   double:[boolean,boolean];
   attempts:number;
   round: number;
@@ -659,12 +665,12 @@ const nbOver = (s: NB) => Math.max(...s.score) >= 2;
 function nbSetup(s: NB) {
   s.lo = 0;
   s.hi = [0,101,151,201][s.round];
-  s.bomb=1+Math.floor(rand(s)*(s.hi-1));s.double=[true,true];s.attempts=0;
+  s.bomb=1+Math.floor(rand(s)*(s.hi-1));s.double=[true,true];s.split=[true,true];s.attempts=0;
 }
 export const numbomb: MiniDef<NB> = {
   id: "m-numbomb",
   init(seed) {
-    const s: NB = {double:[true,true],attempts:0,r: seed, round: 1, bomb: 0, lo: 0, hi: 101, turn: (seed % 2) as Seat, score: [0, 0], log: [] };
+    const s: NB = {split:[true,true],double:[true,true],attempts:0,r: seed, round: 1, bomb: 0, lo: 0, hi: 101, turn: (seed % 2) as Seat, score: [0, 0], log: [] };
     nbSetup(s);
     return s;
   },
@@ -672,7 +678,7 @@ export const numbomb: MiniDef<NB> = {
     const over = nbOver(s),
       mine = !over && s.turn === seat;
     return {
-      charge:{cap:s.round*50+50,double:s.double[seat],otherDouble:s.double[other(seat)],attempts:s.attempts},
+      charge:{split:s.split[seat],cap:s.round*50+50,double:s.double[seat],otherDouble:s.double[other(seat)],attempts:s.attempts},
       status: over ? "比完了" : mine ? `报一个 ${s.lo + 1} 到 ${s.hi - 1} 之间的数，别踩到炸弹` : "等 TA 报数…",
       turn: over ? null : s.turn,
       score: s.score,
@@ -685,11 +691,15 @@ export const numbomb: MiniDef<NB> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (nbOver(s) || (cmd !== "say"&&cmd!=="duo")) bad();
+    if (nbOver(s) || (cmd !== "say"&&cmd!=="duo"&&cmd!=="fork")) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const n = Number(words(p?.text, 3));
     if (!Number.isInteger(n) || n <= s.lo || n >= s.hi) bad();
-    const high=cmd==="duo"?n+1:n;
+    const high=cmd==="duo"?n+1:cmd==="fork"?s.lo+s.hi-n:n;
+    if(cmd==="fork"){
+      if(!s.split[seat]||high<=n+1)bad();
+      s.split[seat]=false;
+    }
     if(cmd==="duo"){
       if(!s.double[seat]||high>=s.hi)bad();
       s.double[seat]=false;
@@ -704,7 +714,8 @@ export const numbomb: MiniDef<NB> = {
         nbSetup(s);
       }
     } else {
-      if (high < s.bomb) s.lo = high;
+      if(n<s.bomb&&s.bomb<high){s.lo=n;s.hi=high;}
+      else if (high < s.bomb) s.lo = high;
       else s.hi = n;
       s.log.push(`${who(seat)}报了 ${guess}`);
     }
@@ -951,6 +962,7 @@ export const coins: MiniDef<FC> = {
 const SYMS = Object.keys(animals);
 const SPOT_WIN = 5;
 interface SP extends MiniState {
+  album:string[];streak:[number,number];
   focus:[number,number];
   masked:[number[],number[]];
   used:[boolean,boolean];
@@ -974,7 +986,7 @@ const spOver = (s: SP) => Math.max(...s.score) >= SPOT_WIN || s.round > 9;
 export const spot: MiniDef<SP> = {
   id: "m-spot",
   init(seed) {
-    const s: SP = {focus:[1,1],masked:[[],[]],used:[false,false], r: seed, round: 1, top: [], bottom: [], same: "", locked: [false, false], score: [0, 0], last: "" };
+    const s: SP = {album:[],streak:[0,0],focus:[1,1],masked:[[],[]],used:[false,false], r: seed, round: 1, top: [], bottom: [], same: "", locked: [false, false], score: [0, 0], last: "" };
     spDeal(s);
     return s;
   },
@@ -982,7 +994,7 @@ export const spot: MiniDef<SP> = {
     const over = spOver(s),
       live = !over && !s.locked[seat];
     return {
-      safari:{focus:s.focus[seat],masked:s.masked[seat],rivalUsed:s.used[other(seat)],used:s.used[seat]},
+      safari:{album:s.album,streak:s.streak[seat],focus:s.focus[seat],masked:s.masked[seat],rivalUsed:s.used[other(seat)],used:s.used[seat]},
       status: over ? "比完了" : s.locked[seat] ? "点错了，这一轮等 TA" : "下排点同款 · 聚焦帮自己也会帮 TA",
       turn: null,
       score: s.score,
@@ -1010,11 +1022,15 @@ export const spot: MiniDef<SP> = {
     const i = idx(p?.i, s.bottom.length);
     if(s.masked[seat].includes(i))bad();
     if (s.bottom[i] === s.same) {
+      s.album.push(s.same);
+      s.streak[other(seat)]=0;
+      if(++s.streak[seat]%2===0)s.focus[seat]=1;
       s.score[seat]++;
       s.last = `上一轮 ${who(seat)} 先找到了 ${s.same}`;
     } else {
       s.locked[seat] = true;
       if (!s.locked[other(seat)]) return;
+      s.streak=[0,0];
       s.last = `上一轮两人都点错了，答案是 ${s.same}`;
     }
     s.round++;
@@ -1040,6 +1056,7 @@ const DIRS = [
 const rot = (t: number) => ((t << 1) | (t >> 3)) & 15;
 const opp = (d: number) => ((d << 2) | (d >> 2)) & 15;
 interface PI extends MiniState {
+  link:number;joined:boolean;
   round:number;
   helpers:[number,number];
   used:boolean;
@@ -1077,7 +1094,7 @@ const piOver = (s: PI) => (s.round===3&&piDone(s)) || s.taps >= PI_TAPS;
 function piBuild(s:PI){
     s.round++;
     s.sol=Array(25).fill(null);
-    s.helpers=[-1,-1];s.used=false;
+    s.link=-1;s.joined=false;s.helpers=[-1,-1];s.used=false;
     // Build a continuous line through the five columns with progressively
     // deeper switchbacks. The final valve is always on the east edge.
     const plans=[
@@ -1114,7 +1131,7 @@ function piBuild(s:PI){
 export const pipes:MiniDef<PI>={
   id:"m-pipes",
   init(seed){
-    const s:PI={r:seed,round:0,helpers:[-1,-1],used:false,stop:-1,synced:0,tile:[],sol:[],taps:0};
+    const s:PI={link:-1,joined:false,r:seed,round:0,helpers:[-1,-1],used:false,stop:-1,synced:0,tile:[],sol:[],taps:0};
     piBuild(s);return s;
   },
   view(s) {
@@ -1122,7 +1139,7 @@ export const pipes:MiniDef<PI>={
       wet = piFlow(s);
     return {
       round:s.round,
-      works:{stage:s.round,helpers:s.helpers,used:s.used,need:s.stop,done:s.synced},
+      works:{link:s.link,joined:s.joined,stage:s.round,helpers:s.helpers,used:s.used,need:s.stop,done:s.synced},
       status: over ? (piDone(s) ? "水流过去了 🌷" : "水管没接上") : "把水从水车引到下方任意花盆",
       turn: null,
       scoreLabel: `已转 ${s.taps} / ${PI_TAPS} 次`,
@@ -1140,6 +1157,12 @@ export const pipes:MiniDef<PI>={
   },
   act(s,seat,cmd,p){
     if(piOver(s))bad();
+    if(cmd==="link"){
+      if(s.joined)bad();
+      const i=idx(p?.i,25);
+      s.link=s.link===i*2+seat?-1:i*2+seat;
+      return;
+    }
     if(cmd==="align"){
       if(s.used)bad();
       s.helpers[seat]=s.helpers[seat]===s.stop?-1:s.stop;
@@ -1149,6 +1172,12 @@ export const pipes:MiniDef<PI>={
     }else{
       if(cmd!=="turn")bad();
       const i=idx(p?.i,25);
+      const j=Math.floor(s.link/2);
+      if(cmd==="turn" && p?.joint!==undefined){
+        if(s.joined||s.link<0||s.link%2===seat||p.joint!==s.link||Math.abs(Math.floor(i/5)-Math.floor(j/5))+Math.abs(i%5-j%5)!==1)bad();
+        s.tile[j]=p.ccw===true?rot(s.tile[j]):rot(rot(rot(s.tile[j])));
+        s.joined=true;s.link=-1;
+      }
       s.tile[i]=p?.ccw===true?rot(rot(rot(s.tile[i]))):rot(s.tile[i]);
     }
     s.taps++;

@@ -55,6 +55,8 @@ export type MindTable =
     }
   | {
       kind: "auction";
+      starred:boolean;
+      available:boolean;
       name: string;
       value: number;
       purse: number[];
@@ -447,6 +449,8 @@ const LOTS = [
 const bidEdge = (s: AU) =>
   s.score.map((v) => (s.round >= 4 && v < Math.max(...s.score) ? 5 : 0));
 interface AU extends MiniState {
+  hearts:[boolean,boolean];
+  star:[boolean,boolean];
   voucher: boolean[];
   bonus: boolean[];
   round: number;
@@ -461,6 +465,7 @@ export const auction: MiniDef<AU> = {
   id: "m-auction",
   init(seed) {
     const s: AU = {
+      star:[false,false],hearts:[true,true],
       r: seed,
       round: 0,
       lots: [],
@@ -486,6 +491,7 @@ export const auction: MiniDef<AU> = {
     return {
       social: {
         kind: "auction",
+        starred:s.star[seat],available:s.hearts[seat],
         name: lot?.name ?? "",
         value: lot?.value ?? 0,
         purse: s.purse,
@@ -551,6 +557,8 @@ export const auction: MiniDef<AU> = {
       (p?.bonus === true && (!s.voucher[seat] || !v))
     )
       bad();
+    if(p?.star===true && (!s.hearts[seat] || !v || p?.bonus===true))bad();
+    s.star[seat]=p?.star===true;
     s.bonus[seat] = p?.bonus === true;
     s.picks[seat] = v;
     if (s.picks.some((x) => x === null)) return;
@@ -568,6 +576,9 @@ export const auction: MiniDef<AU> = {
       " · ";
     s.voucher = s.voucher.map((f, i) => f && !s.bonus[i]);
     s.bonus = [false, false];
+    const stars=s.star;
+    s.star=[false,false];
+    for(const i of [0,1]) if(stars[i])s.hearts[i]=false;
     if (rank[0] === rank[1]) s.log.push(line + "流拍");
     else {
       const w: Seat = rank[0] > rank[1] ? 0 : 1;
@@ -576,9 +587,9 @@ export const auction: MiniDef<AU> = {
           ? Math.min(bids[w], bids[other(w)] + 1)
           : bids[w];
       s.purse[w] -= fee;
-      s.score[w] += lot.value;
+      s.score[w] += lot.value + (stars[w]?3:0);
       s.won[w].push(lot.name);
-      s.log.push(line + "玩家 " + (w + 1) + " 付 " + fee + " 心");
+      s.log.push(line + "玩家 " + (w + 1) + " 付 " + fee + " 心" + (stars[w]?" · 心愿 +3":""));
     }
     s.picks = [null, null];
     s.round++;
@@ -984,6 +995,8 @@ export const morra: MiniDef<MO> = {
 
 // ---------- 吹牛骰 ----------
 interface LD extends MiniState {
+  cups: [boolean,boolean];
+  rerolled: [boolean,boolean];
   round: number;
   dice: [number[], number[]];
   count: [number, number];
@@ -1010,7 +1023,7 @@ function nextBids(s: LD) {
 export const liar: MiniDef<LD> = {
   id: "m-liar",
   init(seed) {
-    const s: LD = { r: seed, round: 0, dice: [[], []], count: [4, 4], bid: null, bidder: null, turn: (seed % 2) as Seat, last: "", reveal:null };
+    const s: LD = { cups:[true,true],rerolled:[false,false], r: seed, round: 0, dice: [[], []], count: [4, 4], bid: null, bidder: null, turn: (seed % 2) as Seat, last: "", reveal:null };
     roll(s);
     return s;
   },
@@ -1021,6 +1034,7 @@ export const liar: MiniDef<LD> = {
       status: over ? "有人的骰子输光了" : turnText(seat, s.turn),
       turn: over ? null : s.turn,
       round: s.round,
+      saloon:{cups:s.cups,rerolled:s.rerolled},
       dice:{hand:s.dice[seat],bid:s.bid,bidder:s.bidder,reveal:s.reveal},
       score: s.count,
       scoreLabel: "剩下的骰子",
@@ -1039,6 +1053,14 @@ export const liar: MiniDef<LD> = {
   act(s, seat, cmd, p) {
     if (ldOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if(cmd==="shake"){
+      const i=idx(p?.i,s.count[seat]);
+      if(!s.cups[seat])bad();
+      s.dice[seat][i]=1+Math.floor(rand(s)*6);
+      s.cups[seat]=false;
+      s.rerolled[seat]=true;
+      return;
+    }
     if (cmd === "bid") {
       if(!Number.isInteger(p?.v)) bad();
       const v = Number(p?.v),
@@ -1061,6 +1083,8 @@ export const liar: MiniDef<LD> = {
     s.bidder = null;
     s.turn = loser;
     s.round++;
+    if(s.round===3 || s.round===5) s.cups=[true,true];
+    s.rerolled=[false,false];
     if (!ldOver(s)) roll(s);
   },
   end: (s) => (ldOver(s) ? winner("吹牛骰", s.count[0] ? 0 : 1, null, [s.last]) : null),

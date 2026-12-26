@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { MiniView, DiceTable, WordTable } from "../../../shared/mini/kit";
 import { bare } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
+import { Cup, Carnival } from "./Fairground";
+import "./fairground.css";
 type Props = {
   v: MiniView;
   seat: Seat;
@@ -56,6 +58,11 @@ export function DiceRoom({
     face = bid % 10;
   const can = v.turn === seat && !off;
   const r = s.reveal;
+  const {saloon} = v as MiniView & {saloon:{cups:boolean[];rerolled:boolean[]}};
+  const [chosen,choose]=useState(-1);
+  useEffect(()=>{choose(-1);setPick(0)},[v.round,v.turn]);
+  const points=s.bid?.[1] ?? face;
+  const hints=s.hand.filter(n=>n===1 || n===points).length;
   const [open, setOpen] = useState(!!r);
   useEffect(() => {
     setOpen(!!s.reveal);
@@ -94,7 +101,8 @@ export function DiceRoom({
   }, [v.round]);
   return (
     <div class="dice-room" ref={host}>
-      <div class="dice-felt">
+      <div class="dice-felt" data-phase={Math.floor((8-v.score![0]-v.score![1])/3)}>
+        <Cup flip={false}/><Cup flip/>
         <div class="opponent-hand">
           <span>{ta}</span>
           <div>
@@ -102,7 +110,7 @@ export function DiceRoom({
               <i>?</i>
             ))}
           </div>
-          <small>第 {(v.round || 0) + 1} 轮</small>
+          <small>第 {(v.round || 0) + 1} 轮 · {saloon.rerolled[1-seat]?"TA 已摇":saloon.cups[1-seat]?"TA 可摇":"TA 无杯"}</small>
         </div>
         <div class="dice-call" aria-live="polite">
           {s.bid ? (
@@ -116,18 +124,18 @@ export function DiceRoom({
           )}
         </div>
         <div key={v.round} class="own-dice">
-          {s.hand.map((n) => (
-            <Die n={n} hit={!!s.bid && (n === 1 || n === s.bid[1])} />
+          {s.hand.map((n,i) => (
+            <button class="saloon-pick" aria-label={"选第 "+(i+1)+" 颗重摇"} disabled={!can || !saloon.cups[seat]} aria-pressed={chosen===i} onClick={()=>choose(chosen===i?-1:i)}>
+            <Die n={n} hit={n === 1 || n === points} />
+            </button>
           ))}
         </div>
-        <small>
-          我的骰子 · 1 点万能
-          {s.bid
-            ? " · 命中 " +
-              s.hand.filter((n) => n === 1 || n === s.bid![1]).length +
-              " 颗"
-            : ""}
-        </small>
+        <div class="saloon-odds">
+          <span>1 点万能 · {points} 点有 {hints} 颗</span>
+          {can && saloon.cups[seat] ?
+            <button class="saloon-shake" disabled={chosen<0} onClick={()=>{void act("shake",{i:chosen});choose(-1)}}>{chosen<0?"点骰子可重摇":"重摇第 "+(chosen+1)+" 颗"}</button>
+            : <span>{!can?"等待叫点":(v.round??0)<3?"第 4 轮补杯":(v.round??0)<5?"第 6 轮补杯":"本局已用"}</span>}
+        </div>
       </div>
       {r && (
         <details
@@ -231,6 +239,7 @@ export function WordRoom({
   const [draft, setDraft] = useState("");
   const input = v.blocks.find((b) => b.b === "input");
   const cluing = !!s.word;
+  const {mailbox:mail}=v as MiniView & {mailbox:{tiles:string[];can:boolean;left:boolean}};
   const text = draft.trim(),
     matches = s.banned?.filter((ch) => text.includes(ch)) || [];
   const duplicate =
@@ -243,6 +252,7 @@ export function WordRoom({
   return (
     <div class={"word-room chapter" + s.level}>
       <div class="word-ticket">
+        <Carnival round={v.round??0}/>
         <div class="word-rank">
           <span>
             {s.category} · ×{s.level}
@@ -278,12 +288,12 @@ export function WordRoom({
         ) : (
           <>
             <small>{ta} 正在描述</small>
-            <strong>？</strong>
-            <p>这一关每条提示最多 {s.limit} 字</p>
+            <div class="mail-tiles">{mail.tiles.map((ch,i)=><button aria-label={"揭开第 "+(i+1)+" 个字"} disabled={off||!mail.can} onClick={()=>act("reveal",{i})}>{ch||"?"}</button>)}</div>
+            <small>{mail.can?"点一格揭字，答对少得 "+s.level+" 分，最低 1 分":mail.left?"收到提示后可揭一个字":"每人一次，第 5 题补充"}</small>
           </>
         )}
         <div class="word-price">
-          <span>连中 {s.streak} 题</span>
+          <span>{mail.tiles.some(Boolean)&&cluing?"TA 揭开了「"+mail.tiles.join("")+"」":"连中 "+s.streak+" 题"}</span>
           <b>这次猜中 +{s.award} 分</b>
         </div>
       </div>

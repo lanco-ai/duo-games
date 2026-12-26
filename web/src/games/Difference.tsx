@@ -262,6 +262,7 @@ function Thing({ o, found }: { o: any; found: boolean }) {
     </g>
   );
 }
+import "./signal42.css";
 export default function Difference(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -301,6 +302,9 @@ export default function Difference(p: GameProps) {
       null,
     );
   const pin = d.crosshair && p.now < d.crosshair.until ? d.crosshair : null;
+  useEffect(()=>{
+    if(pin&&pin.by!==p.seat){setLens({x:pin.x,y:pin.y});setZoom(false);mark(false);locate(false)}
+  },[pin?.until]);
   const focus = zoom ? note : undefined;
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
   function selectPoint(x: number, y: number) {
@@ -423,6 +427,7 @@ export default function Difference(p: GameProps) {
             stroke="#123c44"
             stroke-width=".75"
           />
+          <path d="M34 0V100M66 0V100M0 34H100M0 66H100" stroke="#f9fbf1" stroke-width=".3" stroke-dasharray="1 2" fill="none" pointer-events="none"/>
           {note && (
             <g
               pointer-events="none"
@@ -558,6 +563,12 @@ export default function Difference(p: GameProps) {
           </button>
         )}
       </div>
+      <div class="field-tracker">
+        {[[20,20],[50,20],[80,20],[20,50],[50,50],[80,50],[20,80],[50,80],[80,80]].map(([x,y],i)=><button
+          aria-label={"对焦 "+(i+1)} aria-pressed={Math.abs(lens.x-x)<=15&&Math.abs(lens.y-y)<=15}
+          onClick={()=>setLens({x,y})}>{i+1}</button>)}
+        <span>{d.cushion?"联手盾 · 可免一次误点扣时":d.images?"点数字对焦下方镜头":"你看"+d.side+" · 点数字对焦，告诉搭档"}</span>
+      </div>
       <p class="spot-tip">
         {d.mode === "easy"
           ? "教学：两张图都给你们看，点出 " + d.total + " 处不同"
@@ -604,7 +615,7 @@ export default function Difference(p: GameProps) {
       ) : (
         panel(d.objects, d.side, true)
       )}
-      <div class="spot-loupe">
+      <div class="spot-loupe field-optics">
         {d.images ? (
           <>
             {loupe(p.seat === 0, "原图")}

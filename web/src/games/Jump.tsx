@@ -592,6 +592,7 @@ function Scenery({ level, time }: { level: number; time: number }) {
     </g>
   );
 }
+import "./signal42.css";
 export default function Jump(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -753,6 +754,21 @@ export default function Jump(p: GameProps) {
           onLostPointerCapture={releaseGround}
         >
           <Scenery level={level} time={frame} />
+          <g pointer-events="none">
+            <g transform={"translate("+(310+Math.sin(frame/3500)*100)+" 59)"}>
+              <path fill="#f36745" stroke="#713940" stroke-width="3" d="M-10 15C-73 -48 72 -47 10 15Z"/>
+              <path fill="#ffe18d" d="M-5 15C-35 -48 35 -47 5 15Z"/>
+              <path d="M-10 15L-8 27H8L10 15M-9 27H9V38H-9Z" fill="#97512e" stroke="#713940" stroke-width="2"/>
+            </g>
+            <g transform="translate(355 342)">
+              <path d="M-41 0L-25 18H30L51 0Z" fill="#a54932" stroke="#52392a" stroke-width="3"/>
+              <path d="M3 -2V-68L43 -7H7ZM-4 -55L-35 -7H-5Z" fill="#fff1ab"/>
+            </g>
+            {d.net&&<g stroke="#ffdf68" stroke-width="5" fill="none">
+              <path d="M95 277Q270 378 464 277M95 265Q270 351 464 265"/>
+              {Array.from({length:17},(_,i)=><path d={"M"+(100+i*22)+" "+(267+i*(16-i)*.65)+"l10 19"}/>)}
+            </g>}
+          </g>
           {!result && (
             <g transform="translate(250 -17)">
               <rect
@@ -1027,7 +1043,7 @@ export default function Jump(p: GameProps) {
       </div>
       <div class="jump-nav">
         <small>
-          {d.trail
+          {d.net?"网已架好 · 失手不扣心":d.last?.saved?"网接住了 · 再试一次":d.trail
             ? d.trail === "wide"
               ? "已加宽 · 距离缩短"
               : "金章路线 · 落地额外 +3 分"
@@ -1037,7 +1053,7 @@ export default function Jump(p: GameProps) {
           · 金章 {d.medals}
         </small>
         <div>
-          {["wide", "gold"].map((choice, i) => (
+          {["wide", "gold","net"].map((choice, i) => (
             <button
               class="jump-trail"
               aria-pressed={d.trail === choice}
@@ -1046,12 +1062,12 @@ export default function Jump(p: GameProps) {
                 p.disabled ||
                 d.charging.some(Boolean) ||
                 d.released.some(Boolean) ||
-                !!d.trail ||
+                !!d.trail || d.net || (i===2&&!d.nets) ||
                 (!i && !d.planks)
               }
               onClick={() => guide?.("trail", { attempt: d.attempt, choice })}
             >
-              {i === 0 ? "加宽板 ×" + d.planks : "挑战金章 +3"}
+              {i === 0 ? "加宽板 ×" + d.planks : i===1?"金章 +3":"救生网 ×"+d.nets}
             </button>
           ))}
         </div>

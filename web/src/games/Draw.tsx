@@ -12,6 +12,7 @@ import { api } from "../api";
 import { outlinePoints, type DrawTool } from "./ClassicTools";
 import "./studio.css";
 import "./art-desk.css";
+import "./signal42.css";
 import { paint, type Stroke } from "./drawing";
 import { Critter } from "../art/ui";
 import { canvasPoint } from "./canvas-point";
@@ -253,16 +254,21 @@ export default function Draw(p: GameProps) {
           </span>
         )}
       </div>
+      {d.requested&&<div class="spectrum-request">
+        <span style={{background:d.requested}}/>
+        {d.phase==="reveal"?"点色奖励 +"+d.paletteBonus:"用这色画一笔，猜中 +"+(1+d.chapter)}
+        {mine&&d.phase==="drawing"&&<button onClick={()=>{setColor(d.requested);chooseTool("pen")}}>蘸色</button>}
+      </div>}
       {d.phase === "choosing" ? (
         <div class="word-choices">
           <div class="studio-sketch">
             <svg viewBox="0 0 316 110" aria-hidden="true">
-              <path
-                d="M13 98Q67 45 97 59T191 48T302 63"
-                stroke="#75b6c5"
-                stroke-width="17"
-                fill="none"
-              />
+              <rect width="316" height="110" fill="#95ddd8"/>
+              <circle cx="78" cy="35" r="23" fill="#ffe69c"/>
+              <path d="M0 69L62 47L122 83L183 37L312 85V110H0Z" fill="#468379"/>
+              <path d="M0 83H316V110H0Z" fill="#2c95ad"/>
+              <path d="M0 3H316" stroke="#ed7150" stroke-width="14"/>
+              {Array.from({length:10},(_,i)=><path d="M0 0H32V8Q16 33 0 8Z" transform={"translate("+(i*32)+" 0)"} fill={i%2?"#fff2dc":"#df6345"}/>)}
               <g
                 transform="translate(177 9) rotate(6 58 49)"
                 stroke="#452952"
@@ -289,6 +295,8 @@ export default function Draw(p: GameProps) {
           <p class="muted">
             {Math.max(0, Math.ceil((d.deadline - p.now) / 1000))} 秒后自动选词
           </p>
+          {!mine&&!d.requested&&<div class="choice-spectrum"><b>给 TA 挑一个挑战色</b>
+          <div>{palette.slice(1,7).map((c,i)=><button disabled={p.disabled} aria-label={"选色 "+(i+1)} style={{background:c}} onClick={()=>send("palette",{i:i+1,round:d.round})}/>)}</div></div>}
           {mine &&
             d.choices?.map((word: any, i: number) => (
               <button

@@ -19,6 +19,12 @@ export class CoupleJump extends BaseEngine {
   points = 0;
   trail: "wide" | "gold" | null = null;
   planks = 2;
+  nets=1;
+  net=false;
+  saveLanding(){
+    if(!this.net){this.lives--;return}
+    this.net=false;this.last.saved=true;
+  }
   medals = 0;
   navigator() {
     return (1 - (this.step % 2)) as Seat;
@@ -56,7 +62,7 @@ export class CoupleJump extends BaseEngine {
     this.nextTarget();
   }
   nextTarget() {
-    this.trail = null;
+    this.trail = null;this.net=false;
     const l = jumpLevels[this.level];
     this.platforms = [0, 1].map((i) => ({
       x:
@@ -76,7 +82,7 @@ export class CoupleJump extends BaseEngine {
       step: this.step,
       points: this.points,
       trail: this.trail,
-      planks: this.planks,
+      planks: this.planks,nets:this.nets,net:this.net,
       medals: this.medals,
       navigator: this.navigator(),
       combo: this.combo,
@@ -108,11 +114,15 @@ export class CoupleJump extends BaseEngine {
       if (seat !== this.navigator()) throw Error("NOT_YOUR_TURN");
       if (
         p?.attempt !== this.attempt ||
-        this.trail !== null ||
+        this.trail !== null || this.net ||
         this.started.some((t) => t !== null) ||
         this.charges.some((t) => t !== null)
       )
         throw Error("STALE");
+      if(p.choice==="net"){
+        if(this.nets<=0)throw Error("INVALID");
+        this.net=true;this.nets--;return true;
+      }
       if (
         (p.choice !== "wide" && p.choice !== "gold") ||
         (p.choice === "wide" && !this.planks)
@@ -200,13 +210,14 @@ export class CoupleJump extends BaseEngine {
     this.releasedAt = [null, null];
     this.stoodAt = now;
     if (!landed) {
-      this.lives--;
+      this.saveLanding();
       this.combo = 0;
       if (this.lives === 0) this.finish(false);
       return;
     }
     this.step++;
     this.combo = center ? this.combo + 1 : 0;
+    if(this.combo===3)this.nets=1;
     this.bestChain = Math.max(this.combo, this.bestChain);
     this.points += perfect ? 4 : center ? 2 : 1;
     if (this.trail === "gold") {
@@ -261,7 +272,7 @@ export class CoupleJump extends BaseEngine {
     ) {
       this.last = { landed: false, at: now };
       this.attempt++;
-      this.lives--;
+      this.saveLanding();
       this.combo = 0;
       this.started = [null, null];
       this.charges = [null, null];

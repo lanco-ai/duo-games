@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { MiniView } from "../../../shared/mini/kit";
 import { Arrow } from "./Orchard";
 import { typing, useLatest } from "./common";
@@ -24,6 +24,10 @@ export function SwipeBoard({
     guide = maze && seat === 0,
     n = board.cols,
     head = board.cells.findIndex((c) => c.t === "🐥");
+  const trek=(v as MiniView & {trek:{trail:number[],tides:number[],level:number,chain:number}}).trek;
+  const [plan,setPlan]=useState<number[]>([]);
+  useEffect(()=>setPlan([]),[head]);
+  const limit=4-(trek?.level||0);
   const cells = [head - n, head + 1, head + n, head - 1];
   const allowed = (d: number) =>
     !off &&
@@ -59,8 +63,16 @@ export function SwipeBoard({
     return () => removeEventListener("keydown", press);
   }, []);
   const text = v.blocks[0];
+  function mark(i:number){
+    if(i===head){setPlan([]);return}
+    if(plan.includes(i)){setPlan(plan.slice(0,plan.indexOf(i)));return}
+    const from=plan.at(-1)??head;
+    if(plan.length>=limit||board.cells[i].bg!=="#fff8ec"||Math.abs(from%n-i%n)+Math.abs(Math.floor(from/n)-Math.floor(i/n))!==1)return;
+    setPlan([...plan,i]);
+  }
   return (
-    <div class="orchard-wrap">
+    <div class={"orchard-wrap"+(maze?" trek":"")} data-zone={trek?.level}>
+      {maze&&<div class="trail-head"><b>{["春林","秋岭","星夜"][trek.level]} · {trek.level+1}/3</b><span>{guide?"领航员":"探险家"}　探路 {trek.chain}/3</span></div>}
       {text.b === "text" && <b>{text.text}</b>}
       <div class="orchard">
         <div
@@ -89,6 +101,7 @@ export function SwipeBoard({
               .elementFromPoint(e.clientX, e.clientY)
               ?.closest<HTMLElement>("[data-maze]");
             if (hit) {
+              if(guide){mark(Number(hit.dataset.maze));return}
               const d = cells.indexOf(Number(hit.dataset.maze));
               if (d >= 0) move.current(d);
             }
@@ -98,10 +111,18 @@ export function SwipeBoard({
             maze ? (
               <span
                 data-maze={i}
-                class={c.on ? "scout" : ""}
-                style={{ background: c.bg }}
+                class={[
+                  c.on ? "scout" : "",
+                  c.bg==="#7a5c48"?"grove":c.bg==="#d9d4ea"?"mist":"",
+                  (plan.length?plan:trek.trail).includes(i)?"marked":"",
+                  i===head?"runner":""
+                ].join(" ")}
+                style={{ backgroundColor: c.bg }}
               >
-                {c.t}
+                {head===i?<svg viewBox="0 0 24 24"><g fill="#f99c58" stroke="#4c332e" stroke-width="1.5"><path d="M3 4L9 8Q12 7 15 8L21 4L21 16L12 22L3 16Z"/><path d="M4 14L12 18L20 14L12 21Z" fill="#fff3cd"/></g><circle cx="8" cy="12" r="1.5"/><circle cx="16" cy="12" r="1.5"/></svg>:
+                (plan.length?plan:trek.trail).includes(i)?(plan.length?plan:trek.trail).indexOf(i)+1:
+                c.t?<svg viewBox="0 0 24 24"><path fill="#aa543b" stroke="#522923" d="M4 10H20V22H4Z"/><path fill="#f8b543" d="M1 11L12 1L23 11Z"/><path fill="#fff4a4" d="M9 13H15V22H9Z"/></svg>:
+                trek.tides.slice(trek.level).includes(i)?<svg viewBox="0 0 24 24"><path fill="#ffd54a" stroke="#bd5522" stroke-width="2" d="M12 2L21 12L12 22L3 12Z"/><path fill="#fffad5" d="M12 5L8 11H12Z"/></svg>:null}
               </span>
             ) : (
               <span
@@ -124,12 +145,10 @@ export function SwipeBoard({
           </button>
         ))}
       </div>
-      <p>
-        {guide
-          ? "点箭头或滑动给 TA 指路"
-          : maze
-            ? "点相邻格或滑动走一步"
-            : "在棋盘上滑动，或用方向键合并数字"}
+      {guide&&<div class="trail-act"><button disabled={!plan.length||off} onClick={()=>setPlan([])}>重选</button>
+      <button class="send-trek" disabled={!plan.length||off} onClick={()=>{void act("route",{from:head,trail:plan});setPlan([])}}>发送路线 {plan.length}/{limit}</button></div>}
+      <p class="trek-note">{guide?"从小狐狸旁点路面连线，或用箭头单步提示":"按编号走或滑动探路，连续跟对三步照亮四周"}</p>
+      <p class="trek-note">沿途收两颗宝石，到达木屋。路线从四步缩到两步。
       </p>
     </div>
   );

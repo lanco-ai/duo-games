@@ -30,6 +30,7 @@ const LOOKALIKE: [string, string][] = [
 const HZ_WIN = 5,
   HZ_ROUNDS = 9;
 interface HZ extends MiniState {
+  wash:[boolean,boolean];row:number;
   extras:number[];
   found:[number[],number[]];
   miss:[number,number];
@@ -43,6 +44,7 @@ interface HZ extends MiniState {
 }
 const hzWidth = (round:number) => round<=2 ? 5 : round<=5 ? 6 : 7;
 function hzDeal(s: HZ) {
+  s.row=-1;
   s.pair = Math.floor(rand(s) * LOOKALIKE.length);
   s.odd = Math.floor(rand(s) * hzWidth(s.round)**2);
   s.flip = rand(s) < 0.5;
@@ -54,7 +56,7 @@ const hzOver = (s: HZ) => Math.max(...s.score) >= HZ_WIN || s.round > HZ_ROUNDS;
 export const hanzi: MiniDef<HZ> = {
   id: "m-hanzi",
   init(seed) {
-    const s: HZ = {extras:[],found:[[],[]],miss:[-1,-1], r: seed, round: 1, pair: 0, odd: 0, flip: false, locked: [false, false], score: [0, 0], last: "" };
+    const s: HZ = {wash:[true,true],row:-1,extras:[],found:[[],[]],miss:[-1,-1], r: seed, round: 1, pair: 0, odd: 0, flip: false, locked: [false, false], score: [0, 0], last: "" };
     hzDeal(s);
     return s;
   },
@@ -63,7 +65,7 @@ export const hanzi: MiniDef<HZ> = {
       live = !over && !s.locked[seat],
       [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
     return {
-      ink:{need:s.extras.length+1,found:s.found[seat],rival:s.found[other(seat)].length,miss:s.miss[other(seat)]},
+      ink:{wash:s.wash[seat],row:s.row,need:s.extras.length+1,found:s.found[seat],rival:s.found[other(seat)].length,miss:s.miss[other(seat)]},
       status: over ? "比完了" : s.locked[seat] ? "误盖了印，这一轮等 TA" : s.locked[other(seat)]?"TA 盖错了 · 慢慢找齐就得分":`找齐 ${s.extras.length+1} 个异字 · 误盖就让出本轮`,
       turn: null,
       score: s.score,
@@ -82,7 +84,15 @@ export const hanzi: MiniDef<HZ> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (hzOver(s) || cmd !== "tap") bad();
+    if (hzOver(s)) bad();
+    if(cmd==="wash"){
+      if(s.locked[seat]||!s.wash[seat]||s.row!==-1)bad();
+      const next=[s.odd,...s.extras].find(i=>!s.found[seat].includes(i));
+      if(next===undefined) return bad();
+      s.row=Math.floor(next/hzWidth(s.round));s.wash[seat]=false;
+      return;
+    }
+    if(cmd!=="tap")bad();
     if (s.locked[seat]) bad("NOT_YOUR_TURN");
     const i = idx(p?.i, hzWidth(s.round)**2),
       [a, b] = s.flip ? [LOOKALIKE[s.pair][1], LOOKALIKE[s.pair][0]] : LOOKALIKE[s.pair];
@@ -130,6 +140,7 @@ const PIECES: [string, number[][]][] = [
   ["九宫", [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2]]],
 ];
 interface BB extends MiniState {
+  bend:[boolean,boolean];
   cargoRound:number;
   stars:number[];
   loan:number;
@@ -149,6 +160,10 @@ const bbFits = (s: BB, piece: number, at: number) => {
   return PIECES[piece][1].every(([r, c]) => r0 + r < BN && c0 + c < BN && s.board[(r0 + r) * BN + c0 + c] === null);
 };
 const bbSpots = (s: BB, piece: number) => s.board.map((_, i) => (bbFits(s, piece, i) ? i : -1)).filter((i) => i >= 0);
+const bbFlip = (k: number) => k % 2 ? k + 1 : k - 1;
+const bbCanBend = (s: BB, k: number) =>
+  s.bend[s.turn] && k >= 1 && k <= 6 && bbSpots(s, bbFlip(k)).length > 0;
+const bbPlayable = (s: BB, k: number) => bbSpots(s, k).length > 0 || bbCanBend(s, k);
 function bbDeal(s: BB) {
   s.offer = [0, 1, 2].map(() => Math.floor(rand(s) * PIECES.length));
   if(s.loan>=0)s.offer[2]=s.loan;
@@ -159,12 +174,12 @@ function bbDeal(s: BB) {
     const free=s.board.flatMap((v,i)=>v===null&&i>=8&&i<56?[i]:[]);
     s.stars=shuffle(s,free).slice(0,s.cargoRound<7?3:s.cargoRound<15?2:1);
   }
-  if (!s.offer.some((k) => bbSpots(s, k).length)) s.stuck = s.turn;
+  if (!s.offer.some((k) => bbPlayable(s, k))) s.stuck = s.turn;
 }
 export const blockduo: MiniDef<BB> = {
   id: "m-blockduo",
   init(seed) {
-    const s: BB = {cargoRound:1,stars:[],loan:-1,carry:-1,pass:0,r:seed, board: Array(BN * BN).fill(null), offer: [], sel: -1, turn: (seed % 2) as Seat, score: [0, 0], stuck: null, log: [] };
+    const s: BB = {bend:[true,true],cargoRound:1,stars:[],loan:-1,carry:-1,pass:0,r:seed, board: Array(BN * BN).fill(null), offer: [], sel: -1, turn: (seed % 2) as Seat, score: [0, 0], stuck: null, log: [] };
     bbDeal(s);
     return s;
   },
@@ -189,7 +204,7 @@ export const blockduo: MiniDef<BB> = {
         b: "choices",
         cmd: "pick",
         title: mine ? "选一块，再点棋盘放下（点的是它的左上角）" : "TA 手里的三块",
-        items: s.offer.map((k, n) => ({ t: PIECES[k][0], v: n, on: mine && bbSpots(s, k).length > 0, hl: s.sel === n })),
+        items: s.offer.map((k, n) => ({ t: PIECES[k][0], v: n, on: mine && bbPlayable(s, k), hl: s.sel === n })),
       });
     if (!over && s.sel >= 0) {
       const cells = PIECES[s.offer[s.sel]][1],
@@ -205,9 +220,11 @@ export const blockduo: MiniDef<BB> = {
         ),
       });
     }
+    const bend = mine && s.sel >= 0 && bbCanBend(s, s.offer[s.sel]);
+    if (bend) blocks.push({b:"buttons", items:[{t:"转向",cmd:"bend",on:true}]});
     blocks.push({ b: "log", lines: s.log.slice(-3).reverse() });
     return {
-      cargo:{round:s.cargoRound,stars:s.stars,loan:s.loan>=0,shapes:s.offer.map(k=>PIECES[k][1]),carry:s.carry},
+      cargo:{bend,round:s.cargoRound,stars:s.stars,loan:s.loan>=0,shapes:s.offer.map(k=>PIECES[k][1]),carry:s.carry},
       status: over ? (s.stuck === seat ? "你的三块都放不下了" : "TA 的三块都放不下了") : mine ? "轮到你放" : "等 TA 放…",
       turn: over ? null : s.turn,
       score: s.score,
@@ -218,6 +235,13 @@ export const blockduo: MiniDef<BB> = {
   act(s, seat, cmd, p) {
     if (s.stuck !== null) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if(cmd==="bend"){
+      const piece = s.offer[s.sel];
+      if (s.sel < 0 || !bbCanBend(s, piece)) bad();
+      s.offer[s.sel] = bbFlip(piece);
+      s.bend[seat] = false;
+      return;
+    }
     if(cmd==="pass"){
       const v=idx(p?.v,3);
       if(v===s.sel)bad();
@@ -226,7 +250,7 @@ export const blockduo: MiniDef<BB> = {
     }
     if (cmd === "pick") {
       const n = idx(p?.v, 3);
-      if (!bbSpots(s, s.offer[n]).length) bad();
+      if (!bbPlayable(s, s.offer[n])) bad();
       if(s.carry===n)s.carry=-1; s.sel = n;
       return;
     }
@@ -251,6 +275,7 @@ export const blockduo: MiniDef<BB> = {
       got = PIECES[k][1].length + lines * 10 * lines+gems*(s.cargoRound<7?2:s.cargoRound<15?4:8)+(linked?3:0);
     s.score[seat] += got;
     s.cargoRound++;
+    if(s.cargoRound===7||s.cargoRound===15)s.bend=[true,true];
     s.log.push(`${linked?"接力 +3 / +2 · ":""}${gems?"采到 "+gems+" 星 · ":""}${who(seat)}放了${PIECES[k][0]}${lines ? `，消了 ${lines} 行` : ""}，得 ${got} 分`);
     s.turn = other(seat);
     bbDeal(s);
@@ -261,8 +286,9 @@ export const blockduo: MiniDef<BB> = {
       : winner("方块消消", lead(s.score), s.score, [`${who(s.stuck)}最后放不下了`,`双方接力 ${s.pass} 次`]),
   bot(s, seat) {
     if (s.stuck !== null || s.turn !== seat) return null;
-    if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbSpots(s, k).length > 0) }];
-    return ["place", { i: pick(s, bbSpots(s, s.offer[s.sel])) }];
+    if (s.sel < 0) return ["pick", { v: s.offer.findIndex((k) => bbPlayable(s, k)) }];
+    const spots = bbSpots(s, s.offer[s.sel]);
+    return spots.length ? ["place", { i: pick(s, spots) }] : ["bend", {}];
   },
 };
 
@@ -407,6 +433,7 @@ export const arrows: MiniDef<AR> = {
 const SN = 12,
   SN_TIME = 90000;
 interface SK extends MiniState {
+  sun:number; wave:number; growth:[number,number];
   body: [number[], number[]];
   dir: [number, number];
   want: [number, number];
@@ -422,16 +449,26 @@ const snWall = (from: number, d: number) => {
     n = from + [-SN, 1, SN, -1][d];
   return n < 0 || n >= SN * SN || (d === 1 && c === SN - 1) || (d === 3 && c === 0) ? -1 : n;
 };
-function snFood(s: SK) {
+function snFood(s: SK, replace = true) {
   const free = [...Array(SN * SN).keys()].filter((i) => !s.body[0].includes(i) && !s.body[1].includes(i));
-  s.food = free.length ? pick(s, free) : -1;
+  if (replace) {
+    const choices = free.filter(i => i !== s.sun);
+    s.food = choices.length ? pick(s, choices) : (free[0] ?? -1);
+  }
+  const wave=s.len[0]+s.len[1]>=12?2:s.len[0]+s.len[1]>=9?1:0;
+  if(wave!==s.wave){
+    s.wave=wave;
+    const corners=free.filter(i=>i!==s.food && i%SN>=2 && i%SN<10 && i>=SN*2 && i<SN*10);
+    s.sun=corners.length?pick(s,corners):-1;
+  }
+  if(s.sun===s.food)s.sun=-1;
 }
 // Each 100 ms room tick resolves only the inputs received in that window.
 // A resting snake keeps its entire body, including its tail.
 function snStep(s: SK) {
   const moving = s.want.map(d=>d !== -1);
   const heads = s.body.map((body,q)=>moving[q]?snWall(body[0],s.want[q]):body[0]);
-  const bodies = s.body.map((body,q)=>moving[q] && heads[q]!==s.food ? body.slice(0,-1) : body);
+  const bodies = s.body.map((body,q)=>moving[q] && !s.growth[q] && heads[q]!==s.food && heads[q]!==s.sun ? body.slice(0,-1) : body);
   for (const q of [0,1] as const) {
     if (moving[q]) s.dir[q]=s.want[q];
     s.want[q]=-1;
@@ -444,8 +481,17 @@ function snStep(s: SK) {
     return;
   }
   for (const q of [0,1] as const) {
-    if(moving[q]) s.body[q]=[heads[q],...bodies[q]];
+    if(moving[q]){
+      s.body[q]=[heads[q],...bodies[q]];
+      if(heads[q]===s.sun){
+        s.sun=-1;
+        s.growth[q]++;
+      }else if(s.growth[q]&&heads[q]!==s.food)s.growth[q]--;
+    }
     s.len[q]=s.body[q].length;
+  }
+  if(!heads.includes(s.food) && s.wave<(s.len[0]+s.len[1]>=12?2:s.len[0]+s.len[1]>=9?1:0)){
+    snFood(s, false);
   }
   if (heads.includes(s.food)) {
     snFood(s);
@@ -456,7 +502,7 @@ export const snake: MiniDef<SK> = {
   id: "m-snake",
   clock: ["start"],
   init(seed) {
-    const s: SK = {
+    const s: SK = {sun:-1,wave:-1,growth:[0,0],
       r: seed,
       body: [
         [3 * SN + 3, 3 * SN + 2, 3 * SN + 1],
@@ -478,7 +524,7 @@ export const snake: MiniDef<SK> = {
     const opp=(s.dir[seat]+2)%4;
     return {
       status: s.over ? s.why : "点一下走一格 · 长按连走，松手停",
-      snake:{size:SN,body:s.body,dir:s.dir,food:s.food,deadline:s.start===null?null:s.start+SN_TIME},
+      snake:{wave:s.wave,sun:s.sun,growth:s.growth,size:SN,body:s.body,dir:s.dir,food:s.food,deadline:s.start===null?null:s.start+SN_TIME},
       turn:null,
       score:s.len,
       scoreLabel:"长度",

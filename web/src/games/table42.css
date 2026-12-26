@@ -1,0 +1,59 @@
+.ct .t42-trade,.ct .t42-flip,.mini-stage .mi[data-social] .t42-wish,.mini-stage .mi[data-social] .t42-notebook {
+ display:flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:5px 7px;border-radius:10px;width:100%;
+ font-weight:700;font-size:13px;line-height:1.2;background:#16384f;color:#f6ebbd;border:1px solid #438685
+}
+.ct .t42-trade{color:#ffebbc;background:#6f2f3b;border:1px solid #d29a68}
+.ct .t42-trade[aria-pressed=true],.mini-stage .mi[data-social] .t42-wish[aria-pressed=true]{background:#ffda80;color:#58252e}
+.ct .t42-flip .ct-die{height:24px;width:24px;padding:3px;box-shadow:none;border-radius:5px}
+.ct .t42-flip{padding:5px 2px;background:linear-gradient(110deg,#1d4c64,#1d747a)}
+.ct .t42-combos{display:flex;gap:5px;overflow:auto;min-width:0;max-width:100%;scrollbar-width:thin;padding:2px}
+.ct .t42-combos button{display:flex;align-items:center;gap:3px;justify-content:center;min-height:36px;min-width:44px;padding:4px 6px;background:#694139;border-radius:8px;border:none}
+.ct .t42-combos button[aria-pressed=true]{background:#187365;outline:2px solid #ad6028}
+.ct .t42-combos i{display:inline-grid;place-items:center;line-height:1;font-weight:850;font-size:14px;font-style:normal;border-radius:4px;background:#f3ebda;width:19px;height:24px;color:#5e4b4d}
+.ct .t42-combos i[data-foe=true]{background:#ffcc69;color:#612a28}
+.ct-shutbox .nm-toolbox{background:repeating-linear-gradient(116deg,#173e43,#183839 4px,#133032 6px)}
+.mini-stage .mi[data-social] .t42-wish{background:#74283d;border-color:#ab6e45}
+.mini-stage .mi[data-social] .t42-wish span{color:inherit}
+.mini-stage .mi[data-social] .t42-notebook{gap:5px;padding:7px 4px;background:linear-gradient(#215862,#173551);color:#ffebbc}
+.mini-stage .mi[data-social] .t42-notebook button {display:grid;place-items:center;padding:3px 6px;min-height:34px;min-width:32px;font-size:16px;background:#102738;color:#85f7ce;border:1px solid #438f88;border-radius:5px}
+.mini-stage .mi[data-social] .t42-notebook button[aria-pressed=true]{background:#ffce71;color:#532931}
+.mini-stage .mi[data-social] .t42-notebook button:last-child{font-size:13px;color:#fff8bf}
+.mi .safe-wheel[data-planning=true]{outline:3px solid #fc9f3a}
+.mi[data-social=bulls] .safe-wheel:before {background:radial-gradient(ellipse at 50% 44%,#184044 30%,#187673 59%,#122e3c 60%)}
+.mini-stage .mi[data-social=bulls] .safe-wheel .wheel-keys button {border-radius:10px;background:linear-gradient(145deg,#effde5,#80c6b5);color:#162f3f}
+.mini-stage .mi[data-social=bulls] .safe-wheel .wheel-keys button[data-in=true]{background:#ffbd55}
+.mini-stage .mi[data-social=bulls] .safe-wheel .wheel-keys button[data-cross=true]{background:#536575;color:white}
+@media(max-height:760px){.ct .t42-trade,.ct .t42-flip,.mini-stage .mi[data-social] .t42-wish,.mini-stage .mi[data-social] .t42-notebook{min-height:30px;padding:3px 5px;font-size:12px}.mini-stage .mi[data-social] .t42-notebook button{min-width:27px}.ct-shutbox .nm-rotor{max-width:246px}.ct .t42-flip .ct-die{width:20px;height:20px}}
+
+.mini-stage .mi[data-social=bulls] .safe-wheel {width:min(86%,34dvh);background:repeating-conic-gradient(#6fc5ac 0 1deg,#182947 1deg 6deg)}
+.mini-stage .mi[data-social=bulls] .safe-wheel .wheel-keys button{box-shadow:0 3px #146356;border:2px solid #39716e}
+.mini-stage .mi[data-social] button.t42-wish{display:flex;align-items:center;justify-content:space-between;line-height:1.2;padding:5px 10px;font-size:13px}
+.mini-stage .mi[data-social] button.t42-wish[aria-pressed=true]{background:#ffdf83;color:#7c3430}
+.t42-sky{display:block;width:100%;height:auto;border-radius:11px;pointer-events:none}
+.ex-darkchess .ex-board[data-field=darkchess]{background:repeating-linear-gradient(90deg,#182750,#273d63 11%,#182750 12.5%)}
+.ex-board[data-field=capturego] .ex-cell .t42-shell {position:absolute;right:0;top:0;padding:3px;background:#fff8a7;color:#703814;font-size:11px;line-height:1;border-radius:4px;z-index:15}
+.ex-game .fs-choices button.t42-mirror:disabled{background:#cbccba;color:#5d5c4b}
+.ex-game .fs-choices button.t42-mirror[aria-pressed=true]{background:#ffc55e;color:#552d31}
+
+.rt-game .rt-tower.t42-trial i{background:#fad560;color:#5d3318}
+.rt-game .rt-tower.t42-follow i{background:#c8fad4;color:#1e544a;outline:2px solid #ffd46e}
+.rt-game .rt-water.t42-counter .rt-stone{outline:3px solid #ff9274}
+.rt-game button.t42-reset{font-size:12px;padding:2px 5px;border:0;background:#e9d1ae;color:#4a392c;min-height:27px}
+.rt-morris .rt-keep {background:radial-gradient(#3a7971,#17414b)}
+.rt-reversi .rt-pond{background:radial-gradient(ellipse at 25% 30%,#537c81,#184357)}
+@media(max-height:760px){.t42-sky{height:31px;object-fit:cover}.rt-morris .rt-keep,.rt-reversi .rt-pond,.ex-game.ex-capturego .ex-board{width:100%;max-width:280px;margin-inline:auto}}
+
+.gl-lake .gomoku-board {touch-action:none}
+.gl-lake .gomoku-board .t42-lens{pointer-events:none;position:absolute;top:6%;z-index:6;border-radius:14px;overflow:hidden;border:2px solid #ffdc8d;background:#203248;color:#feeabb;box-shadow:0 4px 20px #10183999}
+.gl-lake .gomoku-board .t42-lens div{display:grid;grid-template-columns:repeat(5,21px);background:#375873}
+.gl-lake .gomoku-board .t42-lens i{border-radius:0;border:none;display:block;position:static;width:21px;height:21px;background:linear-gradient(#fbe29a,#fbe29a) center/1px 100% no-repeat,linear-gradient(#fbe29a,#fbe29a) center/100% 1px no-repeat}
+.gl-lake .gomoku-board .t42-lens i[data-cellstate="-2"]{background:#1b3144}
+.gl-lake .gomoku-board .t42-lens i[data-cellstate=black]{background:radial-gradient(at 36% 28%,#75657c,#030720 65%);border-radius:50%}
+.gl-lake .gomoku-board .t42-lens i[data-cellstate=white]{background:radial-gradient(at 36% 28%,white,#efd5ae);border-radius:50%}
+.gl-lake .gomoku-board .t42-lens i:nth-child(13){outline:2px solid #f8835c;outline-offset:-2px}
+.gl-lake .gomoku-board .t42-lens strong{display:block;text-align:center;font-size:13px;padding:5px}
+.mini-stage .rx.m-mathrace .rx-keys{touch-action:none;user-select:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mini-stage .rx.m-mathrace .rx-keys button{touch-action:none;background:linear-gradient(180deg,#225f82,#113553);color:#fff0ca;border:1px solid #5094a8;border-radius:18px;box-shadow:0 3px #0f213b}
+.mini-stage .rx.m-mathrace .rx-keys button:last-child{background:#108574}
+.mini-stage .rx.m-mathrace .rx-keys button:nth-last-child(3){background:#9c4d3f}
+.mini-stage .rx.m-mathrace .rx-keys button[data-depressed=true]{background:#ffcd75;color:#2b2045}

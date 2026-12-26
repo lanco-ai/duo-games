@@ -1,0 +1,566 @@
+/* Public-card exchange and hands */
+.ct .ts-club {
+  background:
+    repeating-radial-gradient(
+      circle at 50% 114%,
+      #e2bc6930 0 1px,
+      transparent 1px 49px
+    ),
+    repeating-conic-gradient(
+      from -58deg at 50% 0%,
+      #051f2422 0 2deg,
+      transparent 2deg 4deg
+    ),
+    radial-gradient(ellipse at 50% 24%, #0a806e 0, #114e47 61%, #112e35 100%);
+  border: 4px solid #3f2826;
+  box-shadow:
+    inset 0 0 0 2px #f2b965,
+    inset 0 0 0 6px #613929,
+    inset 0 0 0 7px #f5c174;
+  border-radius: 28px 28px 16px 16px;
+  color: #ffebbe;
+  padding: 11px 13px 13px;
+}
+.ts-round,
+.ts-race-head,
+.ts-oracle > div:first-child,
+.ts-cash {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 13px;
+}
+.ts-round {
+  padding: 0 5px 5px;
+  border-bottom: 1px solid #f5ba7055;
+}
+.ts-hands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  text-align: center;
+  margin: 6px 0;
+}
+.ts-hands > div + div {
+  border-left: 1px dashed #ebd6909c;
+}
+.ts-hands b {
+  font-size: clamp(11px, 3.8cqw, 14px);
+  color: #fff9ec;
+}
+.ts-hand {
+  position: relative;
+  width: 88%;
+  height: clamp(57px, 19cqw, 76px);
+  margin: 3px auto;
+}
+.ts-hand > div {
+  position: absolute;
+  width: clamp(39px, 13cqw, 52px);
+  left: 50%;
+  height: auto;
+  top: 0;
+  transform: translateX(-50%);
+}
+.ts-hand > div[data-new="true"] .ct-poker {
+  outline: 3px solid #ffcd4d;
+  box-shadow: 0 0 13px #ffdc81;
+}
+.ts-market-title {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  color: #ffdc8f;
+}
+.ts-market-title:before,
+.ts-market-title:after {
+  content: "";
+  flex: 1;
+  border-top: 3px double #ffe6a880;
+}
+.ts-offer {
+  display: flex;
+  gap: 4%;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
+}
+.ct .ts-offer [data-market] {
+  width: 26%;
+  gap: 5px;
+}
+.ct .ts-offer [data-market]:disabled {
+  opacity: 0.82;
+}
+.ct .ts-offer [data-market] b {
+  color: #213e34;
+  background: #b8efd9;
+  padding: 2px;
+  width: 100%;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.ct .ts-offer [data-market] b[data-risk="true"] {
+  color: #fff8db;
+  background: #992d3c;
+}
+.ct .ts-offer [data-market][aria-pressed="true"] .ct-poker {
+  outline: 3px solid #ffcb49;
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px #ffe39d;
+}
+.ts-trade-mode {
+  display: grid;
+  gap: 6px;
+  width: 36%;
+}
+.ct .ts-trade-mode button {
+  display: grid;
+  text-align: center;
+  gap: 3px;
+  background: #0c3033;
+  color: #fff2c0;
+  border: 1px solid #dea963;
+  border-radius: 10px;
+  font-size: clamp(12px, 4cqw, 15px);
+  padding: 6px 1px;
+  min-height: 42px;
+}
+.ct .ts-trade-mode button[aria-pressed="true"],
+.ct .ts-confirm {
+  background: linear-gradient(#ffe8a4, #efad53);
+  color: #4f3118;
+  box-shadow: inset 0 0 0 2px #ffc46b;
+  border-color: #74432f;
+}
+.ts-trade-mode small {
+  font-size: 11px;
+}
+.ct .ts-confirm {
+  display: block;
+  text-align: center;
+  width: 100%;
+  font-size: 14px;
+}
+.ct .ts-confirm:disabled {
+  background: #103b38;
+  color: #fff7d6;
+  opacity: 1;
+  box-shadow: none;
+  border: 1px dashed #edcf86;
+}
+.ts-oracle > div:first-child {
+  margin-bottom: 3px;
+  color: #27504b;
+}
+.ct .ts-moves button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  color: #4d2330;
+  background: #f5dfcd;
+}
+.ct .ts-moves .ct-go {
+  color: #fff2c5;
+  background: #165750;
+}
+.ct .ts-moves .ct-go .ct-poker {
+  flex:0 0 21px; max-width:21px;
+  width: 21px;
+  transform: rotate(-12deg);
+  box-shadow: -3px 0 0 #ffe1ae;
+  border-radius: 4px;
+}
+
+/* Seven wooden scoring berths and a separate relay under each die. */
+.ts-marina {
+  background: linear-gradient(#006080, #00416b);
+  border: 2px solid #10314c;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.ts-race-head {
+  color: #fff2d0;
+  background: #103856;
+  padding: 4px 10px;
+}
+.ct .ts-harbour {
+  width: 100%;
+  height: auto;
+}
+.ts-piers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px 6px;
+  padding: 2px 6px 9px;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 9px,
+    #ffffff0a 10px 13px
+  );
+}
+.ct .ts-piers button {
+  border: 2px solid #794329;
+  border-radius: 6px;
+  box-shadow: 0 3px 0 #583c36;
+  padding: 3px 0;
+  background: repeating-linear-gradient(
+    0deg,
+    #ffe1a7 0 11px,
+    #f4ce8e 11px 12px
+  );
+  color: #60361e;
+}
+.ct .ts-piers button:before,
+.ct .ts-piers button:after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  top: 4px;
+  left: 4px;
+  background: #84532c;
+  box-shadow: 0 1px #fff5c8;
+}
+.ct .ts-piers button:after {
+  left: auto;
+  right: 4px;
+}
+.ct .ts-piers button[aria-pressed="true"] {
+  background: #fff6a8;
+  color: #663026;
+  box-shadow:
+    0 0 0 2px #fff6ad,
+    0 0 10px #ffb24f;
+  transform: translateY(-2px);
+}
+.ct .ts-piers button[data-claimed="true"] {
+  background: #addbdc;
+  color: #1b445a;
+  border-color: #36677d;
+}
+.ct .ts-piers button:disabled {
+  opacity: 0.9;
+}
+.ts-piers b {
+  font-size: 14px;
+  color: #a44126;
+}
+.ts-piers small {
+  font-size: 12px;
+  color: #234159;
+}
+.ts-berth {
+  display: grid;
+  place-content: center;
+  color: #fff5c9;
+  text-align: center;
+}
+.ts-berth b,
+.ts-berth small {
+  color: inherit;
+}
+.ts-wheelhouse {
+  background: #102d46;
+  padding: 3px 7px 7px;
+  border-radius: 14px;
+}
+.ts-wheelhouse .ts-race-head {
+  background: none;
+  padding: 2px 3px 5px;
+}
+.ts-slots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+.ct .ts-slots [data-hold] {
+  width: 100%;
+  color: white;
+  font-size: 14px;
+  gap: 4px;
+}
+.ct .ts-slots [data-hold][aria-pressed="true"] {
+  color: #ffde7d;
+}
+.ct .ts-slots [data-hold][aria-pressed="true"] .ct-die {
+  background: #ffdf82;
+}
+.ct .ts-slots [data-hold]:disabled {
+  opacity: 0.95;
+}
+.ct .ts-slots .ct-die {
+  width: clamp(36px, 13cqw, 56px);
+  padding: 10%;
+}
+.ct .ts-slots [data-pass] {
+  width: 100%;
+  border: 1px solid #4691b0;
+  min-height: 33px;
+  padding: 2px;
+  font-size: 13px;
+  background: #1f4d6e;
+  color: #eaf9ef;
+  border-radius: 8px;
+}
+.ct .ts-slots [data-pass][aria-pressed="true"] {
+  background: #ffcd67;
+  color: #4f2e15;
+}
+.ts-helm {
+  display: flex;
+  gap: 6px;
+  padding-top: 7px;
+}
+.ct .ts-helm [data-action="roll"] {
+  flex:0 0 37%;
+  padding: 4px;
+  min-height: 37px;
+  background: #daf3f1;
+  color: #103d60;
+}
+.ct .ts-helm .t42-flip {
+  flex:1;
+  width: auto;
+  background: #166369;
+  gap: 6px;
+}
+.ct .ts-helm .t42-flip .ct-die {
+  width: 22px;
+  height: 22px;
+  padding: 3px;
+}
+.ct .ts-moor {
+  background: #924325;
+  color: white;
+}
+
+/* Bidding gallery */
+.mi[data-social="auction"] {
+  container-type: inline-size;
+  gap: 7px;
+}
+.ts-gallery {
+  border-radius: 16px;
+  overflow: hidden;
+  background: #321932;
+  border: 2px solid #432036;
+}
+.ts-spot {
+  width: 100%;
+  display: block;
+  height: auto;
+}
+.ts-caption {
+  color: #ffdf9d;
+  font-size: 12px;
+  padding: 3px;
+}
+.ts-desk {
+  background: #fae9cf;
+  border: 1px solid #d5a36b;
+  border-radius: 16px;
+  padding: 4px 8px 8px;
+}
+.ts-cash {
+  color: #713049;
+  padding: 0 4px;
+}
+.ts-cash b {
+  font-size: 17px;
+}
+.ts-desk .mi-slider {
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  margin: 1px 0 5px;
+}
+.ts-desk .mi-slider output {
+  display: none;
+}
+.ts-desk .mi-slider input {
+  height: 36px;
+}
+.mini-stage .mi .ts-desk .mi-slider button {
+  border-radius: 50%;
+  min-height: 37px;
+  box-shadow: none;
+  background: #fff8e7;
+  font-size: 18px;
+}
+.mi .ts-desk .coin-tray {
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+}
+.mini-stage .mi .ts-desk .coin-tray button {
+  flex: 1;
+  min-height: 34px;
+  height: 34px;
+  width: auto;
+  aspect-ratio: auto;
+  border-radius: 14px;
+  background: #ffd286;
+  border: 1px solid #b87438;
+  box-shadow: 0 2px #b87438;
+  color: #692f2d;
+  padding: 0;
+}
+.ts-desk .coin-tray button i {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  aspect-ratio: auto;
+  font: 800 16px/1.1 var(--body);
+  color: inherit;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.ts-tickets {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.mini-stage .mi .ts-tickets button {
+  grid-column: span 2;
+  min-height: 35px;
+  border-radius: 9px;
+  padding: 3px;
+  font-size: 13px;
+  box-shadow: none;
+  border: 1px solid #cf9a82;
+}
+.mini-stage .mi[data-social="auction"] .ts-tickets button:nth-child(n + 4) {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: center;
+  background: #f9dfcb;
+  border: 1px dashed #ad6145;
+  color: #812e47;
+  grid-column: span 3;
+  min-height: 40px;
+}
+.mini-stage .mi[data-social="auction"] .ts-tickets .t42-wish {
+  background: #f7d9e3;
+}
+.mini-stage .mi[data-social="auction"] .ts-tickets button[aria-pressed="true"] {
+  color: white;
+  background: #802748;
+  border-color: #fff6c9;
+}
+.mini-stage .mi .ts-seal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(120deg, #562142, #9a294a);
+  font-size: 15px;
+}
+.ts-mallet {
+  display: block;
+  width: 46px;
+  height: 34px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ts-hand > div[data-new="true"] {
+    animation: ts-arrive 0.35s ease-out;
+  }
+  .ts-mallet[data-sealed="true"] g {
+    transform-origin: 56px 31px;
+    animation: ts-hammer 0.4s ease-in-out;
+  }
+  .ts-slots .ct-die {
+    animation: ct-dice 0.26s ease-out;
+  }
+}
+@keyframes ts-arrive {
+  from {
+    translate: -25px 68px;
+    opacity: 0.4;
+  }
+}
+@keyframes ts-hammer {
+  0% {
+    transform: rotate(31deg);
+  }
+  80% {
+    transform: rotate(-7deg);
+  }
+}
+@media (max-height: 760px) {
+  .ct.ct-yacht,
+  .ct.ct-blackjack,
+  .mi[data-social="auction"] {
+    gap: 5px;
+  }
+  .ts-race-head {
+    font-size: 12px;
+    padding-block: 2px;
+  }
+  .ct .ts-piers button {
+    padding: 0;
+    min-height: 40px;
+  }
+  .ts-piers {
+    gap: 5px;
+    padding-bottom: 6px;
+  }
+  .ct .ts-slots .ct-die {
+    width: 36px;
+    padding: 6px;
+  }
+  .ct .ts-slots [data-pass] {
+    min-height: 31px;
+  }
+  .ct .ts-helm button,
+  .ct button.ts-moor {
+    min-height: 34px;
+  }
+  .ts-helm {
+    padding-top: 4px;
+  }
+  .ts-wheelhouse {
+    padding: 1px 5px 4px;
+  }
+  .ts-hand {
+    height: 52px;
+  }
+  .ts-hand > div {
+    width: 36px;
+  }
+  .ts-hands {
+    margin: 2px 0;
+  }
+  .ts-offer {
+    padding: 6px 0;
+  }
+  .ts-offer button[data-market] {
+    width: 24%;
+  }
+  .ct .ts-confirm {
+    min-height: 36px;
+  }
+  .ts-gallery .ts-caption {
+    padding: 1px;
+  }
+  .ts-caption,
+  .ts-cash {
+    font-size: 12px;
+  }
+  .ts-desk .mi-slider {
+    margin: 0 0 3px;
+  }
+  .mini-stage .mi[data-social="auction"] .ts-tickets button:nth-child(n + 4) {
+    min-height: 35px;
+  }
+}

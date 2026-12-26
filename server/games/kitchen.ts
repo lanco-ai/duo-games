@@ -37,6 +37,7 @@ export class CoopKitchen extends BaseEngine {
   rush: { id: number; proposed: Seat; active: boolean; tier: number } | null =
     null;
   rushWon = 0;
+  flags=["",""];
   get tier() {
     // A different ticket can be served while the partner is deciding.
     return (
@@ -116,7 +117,7 @@ export class CoopKitchen extends BaseEngine {
     return {
       level: this.level,
       rush: this.rush,
-      rushWon: this.rushWon,
+      rushWon: this.rushWon,flags:this.flags,
       cost: this.cost,
       bonus: this.bonus,
       levelName: kitchenLevels[this.level].name,
@@ -214,6 +215,11 @@ export class CoopKitchen extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw Error("INVALID");
+    if(cmd==="flag"){
+      if(!this.stations.some(s=>s.id===p?.id))throw Error("INVALID");
+      this.flags[seat]=this.flags[seat]===p.id?"":p.id;
+      return true;
+    }
     if (cmd === "rush") {
       const o = this.orders.find((o) => o.id === p?.id);
       if (

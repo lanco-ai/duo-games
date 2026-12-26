@@ -19,6 +19,8 @@ const piece = (v: number): Cell =>
 
 // ---------- 四子连珠 ----------
 interface C4 extends MiniState {
+  moves:number;
+  pumps:[boolean,boolean];
   last: number;
   board: number[];
   turn: Seat;
@@ -31,6 +33,7 @@ export const connect4: MiniDef<C4> = {
   init: (seed) => ({
     r: seed,
     board: Array(42).fill(-1),
+    moves:0, pumps:[true,true],
     last: -1,
     turn: (seed % 2) as Seat,
     win: null,
@@ -39,6 +42,7 @@ export const connect4: MiniDef<C4> = {
   view(s, seat) {
     const can = !s.over && s.turn === seat;
     return {
+      pier:{moves:s.moves,pumps:s.pumps},
       status: s.over ? "这一盘结束了" : can ? "横滑选列，松手落子" : "等 TA 落子",
       turn: s.over ? null : s.turn,
       blocks: [
@@ -58,9 +62,16 @@ export const connect4: MiniDef<C4> = {
     };
   },
   act(s, seat, cmd, p) {
-    if (cmd !== "drop" || s.over) bad();
+    if ((cmd !== "drop" && cmd !== "lift") || s.over) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
     const col = idx(p?.i, 42) % 7;
+    if(cmd==="lift"){
+      if(s.moves<6 || !s.pumps[seat] || s.board[35+col]!==seat) bad();
+      for(let r=5;r>0;r--)s.board[r*7+col]=s.board[(r-1)*7+col];
+      s.board[col]=-1;
+      s.pumps[seat]=false;
+      s.last=35+col;
+    }else{
     let row = -1;
     for (let r = 5; r >= 0; r--)
       if (s.board[r * 7 + col] === -1) {
@@ -70,7 +81,12 @@ export const connect4: MiniDef<C4> = {
     if (row < 0) bad();
     s.last = row * 7 + col;
     s.board[s.last] = seat;
-    s.win = C4_LINES.find((l) => l.every((i) => s.board[i] === seat)) || null;
+    }
+    s.moves++;
+    if(s.moves===20)s.pumps=[true,true];
+    const line=(player: Seat) => C4_LINES.find((l) => l.every((i) => s.board[i] === player));
+    // Pulling the base can win for either side. Ties favour the mover.
+    s.win = line(seat) || line(other(seat)) || null;
     s.over = !!s.win || s.board.every((v) => v !== -1);
     s.turn = other(seat);
   },

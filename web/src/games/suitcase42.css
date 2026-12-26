@@ -1,0 +1,53 @@
+.se-dates[data-journey] button{border-radius:40% 40% 15px 15px;border:2px solid #874235;box-shadow:0 4px #804629;background:#fbe5b9}.se-dates[data-journey] button:nth-of-type(even){background:#e4f4ee}.se-dates[data-journey] button[aria-pressed=true]{background:#ffd059;transform:translateY(-3px)}.se-dates[data-journey=eve] svg.date-park{filter:sepia(.6) hue-rotate(-30deg)}.se-dates[data-journey=night] svg.date-park{filter:hue-rotate(125deg) brightness(.6)}.route-ticket{color:#fff8e3;background:#7f334d;border-radius:8px;border:0;padding:6px 10px;min-height:34px;font-size:13px}.route-ticket b{border-right:2px dashed #e6ac68;padding-right:12px;margin-right:10px}.route-ticket[aria-pressed=true]{background:#266f68}
+.packed-bag[data-open]{background:repeating-linear-gradient(90deg,#3d736e 0 15px,#366562 15px 30px);border:5px solid #7f542e;box-shadow:0 3px #433529,inset 0 0 0 2px #ead2a0;border-radius:17px;padding:7px}.case-tag{display:flex;justify-content:space-evenly;color:#ffe89f;font-size:12px;gap:4px;align-items:center}.case-tag span{background:#214642;border-radius:8px;padding:2px 6px}.case-tag span[data-ready=true]{background:#ffd477;color:#4e2e26}.case-grid.se-luggage{gap:4px}.case-grid.se-luggage button{background:#fdf0cf;border-radius:12px;border:1px solid #cf9959}.case-grid.se-luggage button:nth-child(3),.case-grid.se-luggage button:nth-child(4){background:#f7d3c5}.case-grid.se-luggage button:nth-child(5),.case-grid.se-luggage button:nth-child(6){background:#bbdeec}.case-grid.se-luggage button[aria-pressed=true]{background:#185b5a;color:#fff}.case-grid.se-luggage button[aria-pressed=true] small{color:#ffc}
+.mini-stage .se[data-social="dateveto"] .se-dates[data-journey] {border-color:#264b5a; box-shadow:0 3px #215467}
+.mini-stage .se[data-social="dateveto"] .se-dates[data-journey] button{background:#ffedc2;border-radius:14px;border:2px solid #e5a754;box-shadow:0 4px #8d5127}
+.mini-stage .se[data-social="dateveto"] .se-dates[data-journey] button:nth-of-type(even){background:#e2faf3;border-color:#7fcec1;box-shadow:0 4px #337575}
+.mini-stage .se[data-social="dateveto"] .se-dates[data-journey] button[aria-pressed=true]{background:#ffd356}
+.mini-stage .se[data-social="packing"] .case-grid.se-luggage button[aria-pressed=true]{color:#3c2a20}
+.mini-stage .se[data-social="packing"] .case-grid.se-luggage button[aria-pressed=true] small{color:#5a4232}
+.mini-stage .se[data-social="packing"] .case-grid.se-luggage button[aria-pressed=true] i{color:#fff}
+.mini-stage .se[data-social="dateveto"] button.route-ticket{background:#214a62;color:#fff2cd}
+.mini-stage .se[data-social="dateveto"] button.route-ticket[aria-pressed=true]{background:#ffd16e;color:#432918}
+
+.se[data-social=packing] .packed-bag[data-open] {
+  position:relative;margin:20px 4px 5px;border:5px solid #753a25;border-radius:20px;
+  box-shadow:0 4px #522f1d,inset 0 0 0 3px #e9af64, inset 0 0 0 5px #8a4620;
+  background:linear-gradient(90deg,transparent 8%,#65331ddd 8% 14%,transparent 14% 86%,#65331ddd 86% 92%,transparent 92%),#c9763f;
+  padding:9px;
+}
+.packed-bag .bag-handle{position:absolute;width:94%;height:22px;left:3%;bottom:calc(100% + 4px);overflow:visible}
+.packed-bag .case-tag{margin:0 0 3px}.packed-bag .case-tag b{color:#fff4c5;text-shadow:0 1px 2px #502513}
+.twin-cases{display:grid;grid-template-columns:1fr 1fr;gap:7px;position:relative}
+.twin-cases:before,.twin-cases:after{content:'';position:absolute;left:calc(50% - 6px);top:15%;background:#ffce68;border:2px solid #854825;border-radius:4px;width:8px;height:10px;z-index:1;box-sizing:content-box;pointer-events:none}
+.twin-cases:after{top:auto;bottom:15%}
+.twin-cases .bag-pockets{
+  position:relative;padding:20px 4px 5px;min-height:70px;border:2px solid #6d3528;
+  background:repeating-linear-gradient(45deg,#f5d4c0 0 5px,#f8e4ca 5px 10px);
+  border-radius:11px;box-shadow:inset 0 3px 4px #50281966;color:#673a29;font-size:12px;
+  gap:3px;overflow:hidden;
+}
+.twin-cases .bag-pockets[data-owner=theirs]{background:repeating-linear-gradient(45deg,#d1eae0 0 5px,#c0dedb 5px 10px)}
+.twin-cases .bag-pockets:before,.twin-cases .bag-pockets:after{content:'';position:absolute;top:58%;left:-20%;width:140%;height:6px;transform:rotate(23deg);background:#92512e;border:1px solid #643724;outline:1px dashed #fac26b;outline-offset:-2px}
+.twin-cases .bag-pockets:after{transform:rotate(-23deg)}
+.twin-cases .bag-pockets strong{position:absolute;inset:0 0 auto;line-height:19px;background:#753f33;color:#ffe1aa;z-index:1}
+.twin-cases .bag-pockets[data-owner=theirs] strong{background:#215050}
+.twin-cases .bag-pockets span{position:relative;z-index:1;line-height:22px;background:#fff6de;padding:0 5px;box-shadow:0 1px 3px #76442b77;border-radius:5px}
+.mini-stage .se .twin-cases .bag-pockets button{width:min(31%,40px);min-height:39px;position:relative;z-index:1;transform:rotate(-5deg);padding:0;border-radius:9px;box-shadow:0 2px 2px #63362266;opacity:1}
+.mini-stage .se .twin-cases .bag-pockets button:nth-of-type(even){transform:rotate(5deg)}
+.twin-cases .bag-pockets button .se-token{width:100%;height:auto}
+@media(prefers-reduced-motion:no-preference){.twin-cases button{animation:pack-case .25s ease-out}@keyframes pack-case{from{translate:0 18px;opacity:.2}}}
+
+.se[data-social=packing] .twin-cases .bag-pockets strong{font-size:13px;text-align:center;line-height:18px}
+@media(max-height:795px) and (max-width:540px){
+.mini-stage .se[data-social=packing]{gap:5px}
+.mini-stage .se[data-social=packing] .case-grid.se-luggage{gap:4px}
+.mini-stage .se[data-social=packing] .case-grid.se-luggage button{flex-direction:row;min-height:44px;gap:3px;padding:1px;font-size:12px}
+.mini-stage .se[data-social=packing] .case-grid.se-luggage button .se-token{width:23px;height:23px}
+.mini-stage .se[data-social=packing] .case-grid.se-luggage button small{font-size:11px;white-space:nowrap}
+.mini-stage .se[data-social=packing] .case-grid.se-luggage button i{top:0;right:0;font-size:10px;padding:1px 2px}
+.mini-stage .se[data-social=packing] .se-tools button{min-height:35px}
+.mini-stage .se[data-social=packing] button.se-yes{min-height:39px}
+.mini-stage .se[data-social=packing] .se-top>div{padding:3px 8px}
+.mini-stage .se[data-social=packing] .packed-bag[data-open]{padding:6px;margin-top:19px}
+}

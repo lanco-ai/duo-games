@@ -14,37 +14,8 @@ export interface Props {
   now: number;
 }
 
-function Mascot({ color }: { color: string }) {
-  return (
-    <svg class="ref-animal" viewBox="0 0 80 72" aria-hidden="true">
-      <g stroke="#50362c" stroke-width="3" fill={color}>
-        <circle cx="17" cy="17" r="12" />
-        <circle cx="63" cy="17" r="12" />
-        <rect x="6" y="10" width="68" height="58" rx="27" />
-      </g>
-      <ellipse cx="40" cy="46" rx="23" ry="17" fill="#fff4d4" />
-      <g fill="#4f342b">
-        <circle cx="25" cy="32" r="3.4" />
-        <circle cx="55" cy="32" r="3.4" />
-        <ellipse cx="40" cy="41" rx="5" ry="3.5" />
-      </g>
-      <path
-        d="M40 43v5m-8-2q4 7 8 2 4 5 8-2"
-        stroke="#50362c"
-        stroke-width="2.5"
-        fill="none"
-        stroke-linecap="round"
-      />
-      <path
-        d="M15 40h5m40 0h5"
-        stroke="#f98079"
-        stroke-width="5"
-        stroke-linecap="round"
-      />
-    </svg>
-  );
-}
-
+import {RopeField} from "./RopeField";
+import "./trail42.css";
 function Rally({ d, now, act, off, seat }: Props & { d: ReflexData }) {
   const { beat, phase, gold } = tugPhase(d.deadline ?? now + 20000, now);
   const used = beat === d.beat ? (d.used ?? 0) : 0;
@@ -54,23 +25,17 @@ function Rally({ d, now, act, off, seat }: Props & { d: ReflexData }) {
     <div class="ref-rally">
       <div class="ref-ring">
         <div class="ref-racers">
-          <b>你</b>
-          <strong>{left} 秒</strong>
-          <b>TA</b>
+          <b>我 · 余 {2-used} 拉</b>
+          <strong>{left} 秒 · {left>13?"河谷":left>6?"落日":"决战"}</strong>
+          <b>TA · 余 {2-(d.rivalBeat===beat?d.rivalUsed??0:0)} 拉</b>
         </div>
-        <div class="ref-rope">
-          <Mascot color={seat ? "#86cdf2" : "#ff9fab"} />
-          <div class="ref-ribbon">
-            <span style={{ left: 50 - 50 * (d.drag ?? 0) + "%" }}>🎀</span>
-          </div>
-          <Mascot color={seat ? "#ff9fab" : "#86cdf2"} />
-        </div>
+        <RopeField seat={seat} drift={d.drag??0} a={d.brace} b={d.rivalBrace} phase={left>13?0:left>6?1:2}/>
         <div class="ref-gauge">
           <span style={{ left: phase * 100 + "%" }} />
         </div>
         <div class="ref-hint">每拍拉两下 · 第一下落在金区拉三格</div>
       </div>
-      <button
+      <div class="rally-row"><button
         type="button"
         class={"ref-hit" + (good ? " bonus" : "")}
         disabled={off || !d.deadline || left <= 0 || used >= 2}
@@ -84,8 +49,10 @@ function Rally({ d, now, act, off, seat }: Props & { d: ReflexData }) {
               ? "补拉一次"
               : "拉！"}
       </button>
+      <button class="tug-guard" disabled={off || !d.deadline || left<=0 || used>=2 || d.brace || !d.blocksLeft} onClick={()=>void act("brace")}>{d.brace?"已扎稳":"扎马步 ×"+d.blocksLeft}</button>
+      </div>
       <div class="ref-hint" aria-live="polite">
-        {used ? "刚刚拉了 " + d.last + " 格 · " : ""}本拍还可拉 {2 - used} 次
+        {d.rivalBrace?"TA 已扎稳，下一拉会被挡下":d.brace?"等 TA 出手，下一拉会被挡下":"扎马步耗一次拉力，挡住对手下一拉"}
       </div>
     </div>
   );

@@ -371,6 +371,8 @@ function Orbit(p: Table) {
     </>
   );
 }
+import {NightView} from "./TableSkies";
+import "./table42.css";
 function Lagoon(p: Table) {
   const {
     seat,
@@ -380,11 +382,27 @@ function Lagoon(p: Table) {
   } = p;
   const { flips, lagoon: l } = details(v),
     n = sum(v);
-  const { special, toggle, at, commit, aim } = usePick(p),
+  const { special, toggle, at, commit, aim, set:clear } = usePick(p),
     turn = v.turn === seat;
   const preview = flips[at] || [],
     mode = { shield: special };
   const counter = replies(cells, at, preview, seat, special);
+  const [answer,predict]=useState(-1);
+  const response=counter.moves.includes(answer)?answer:-1;
+  const risk:number[]=[];
+  if(response>=0){
+    const placed = cells.map((c,i)=>i===at||preview.includes(i)?side(seat):c.k);
+    for(const step of [-9,-8,-7,-1,1,7,8,9]){
+      let i=response;
+      const row:number[]=[];
+      while(true){
+        const j=i+step;
+        if(!placed[j]||Math.abs(i%8-j%8)>1||(special&&!counter.refunded&&j===at))break;
+        if(placed[j]!==side(seat)){risk.push(...row);break}
+        row.push(j);i=j;
+      }
+    }
+  }
   const projected = [0, 1].map(
     (who) =>
       (v.score?.[who] ?? 0) +
@@ -415,17 +433,18 @@ function Lagoon(p: Table) {
           />
         </i>
       </div>
+      <NightView theme="pond" stage={n<24?0:n<46?1:2}/>
       <div class="rt-pond">
         <div class="rt-ripples">
           <Koi red />
           <Koi />
         </div>
         {cells.map((c, i) => {
-          const k = at === i || preview.includes(i) ? side(seat) : c.k;
+          const k = i===response||risk.includes(i)?side(1-seat):at === i || preview.includes(i) ? side(seat) : c.k;
           return (
             <button
               data-i={i}
-              disabled={off || !c.on}
+              disabled={off || (!c.on && !counter.moves.includes(i))}
               aria-label={
                 key(i, 8) +
                 (counter.moves.includes(i) ? "对手可能回手 " : "") +
@@ -437,9 +456,13 @@ function Lagoon(p: Table) {
                       ? "白"
                       : "空位")
               }
-              onClick={() => aim(i, mode)}
+              onClick={() => {
+                if(counter.moves.includes(i)){predict(response===i?-1:i);return}
+                predict(-1);aim(i, mode);
+              }}
               class={[
                 "rt-water",
+                risk.includes(i)||i===response?"t42-counter":"",
                 at === i ? "trial" : "",
                 l.last === i ? "latest" : "",
                 preview.includes(i) ? "turning" : "",
@@ -459,7 +482,7 @@ function Lagoon(p: Table) {
               ) : c.on ? (
                 <b class={at >= 0 ? "bl-second" : ""}>{c.t}</b>
               ) : null}
-              {counter.moves.includes(i) && <em aria-label="对手可能落点" />}
+              {i!==response && counter.moves.includes(i) && <em aria-label="对手可能落点" />}
               {((at < 0 && l.shield === i) ||
                 (at === i &&
                   special &&
@@ -473,7 +496,7 @@ function Lagoon(p: Table) {
         p={p}
         tip={
           at >= 0
-            ? (counter.moves.length ? "粉圈为 TA 回手 · " : "") +
+            ? response>=0?"模拟 TA 在 "+key(response,8)+" 翻 "+risk.length+" 子 · 再点收起": (counter.moves.length ? "点粉圈试走 TA · " : "") +
               key(at, 8) +
               " 翻转 " +
               preview.length +
@@ -489,13 +512,14 @@ function Lagoon(p: Table) {
                 : "等待 TA 落子")
         }
         label="落子"
-        submit={at >= 0 ? () => commit(mode) : undefined}
+        submit={at >= 0 ? () => {predict(-1);commit(mode)} : undefined}
       >
-        <Skill active={special} toggle={toggle} ready={l.charge[seat]}>
+        <Skill active={special} toggle={(x)=>{predict(-1);toggle(x)}} ready={l.charge[seat]}>
           {!l.charge[seat] ? "护盾已用" : special ? "取消保护" : "贝壳护盾"}
         </Skill>
       </Dock>
       <p>
+        {at>=0 && <button class="t42-reset" disabled={off} onClick={()=>{predict(-1);clear(-1)}}>重新选点</button>}
         护盾挡住下一手穿过新子的夹击。全盘 24、46
         子时补盾，双方都无处可下时比子数。
       </p>
@@ -1008,6 +1032,14 @@ function Keep(p: Table) {
         line.includes(i) &&
         line.every((j) => j === i || (cells[j].k === side(who) && sel !== j)),
     );
+  const [plan,simulate]=useState(false);
+  const [target,setTarget]=useState(-1);
+  const trial=plan && dropping && cells[target]?.on ? target:-1;
+  const follow = trial<0?[]:k.paths.flatMap(line=>{
+    if(!line.includes(trial))return [];
+    const rest=line.filter(x=>x!==trial);
+    return rest.some(x=>cells[x].k===side(seat))?rest.filter(x=>!cells[x].k):[];
+  });
   const stage = k.taking ? "破阵" : dropping ? "列阵" : k.fly ? "飞子" : "移防";
   const canCross = !dropping && !k.fly && k.bridge[v.turn ?? seat];
   const danger = (l: number[]) => {
@@ -1043,6 +1075,7 @@ function Keep(p: Table) {
           ? "手里　你 " + k.hand[seat] + " · TA " + k.hand[1 - seat]
           : `未吃子 ${k.quiet}/50 步`}
       </Track>
+      <NightView theme="bastion" stage={dropping?0:k.fly?2:1}/>
       <div class="rt-keep">
         <svg viewBox="0 0 7 7" class="rt-tracks" aria-hidden="true">
           <CityWalls />
@@ -1066,9 +1099,9 @@ function Keep(p: Table) {
                 key(i, 7) + desc(c) + (k.jump.includes(i) ? " 斜桥" : "") + clue
               }
               disabled={!c.on || off}
-              onClick={() => void act("tap", { i })}
+              onClick={() => plan && dropping && !k.taking?setTarget(i===target?-1:i):void act("tap",{i})}
               class={[
-                "rt-tower",
+                "rt-tower",trial===i?"t42-trial":follow.includes(i)?"t42-follow":"",
                 clue === "连" ? "bl-push" : clue === "防" ? "bl-guard" : "",
                 c.k,
                 c.on ? "live" : "",
@@ -1095,7 +1128,7 @@ function Keep(p: Table) {
                     <path d="M16 29V24Q20 16 24 24V29Z" fill="#fff2d5" />
                   </svg>
                 ) : (
-                  clue
+                  trial===i?"试":follow.includes(i)?"连":clue
                 )}
               </i>
             </button>
@@ -1138,6 +1171,7 @@ function Keep(p: Table) {
             ? "等待 TA " + stage
             : k.taking
               ? "点金框内的敌塔，将它移除"
+              : plan ? trial<0?"点塔座试放，查看可接的后路":wins(trial,seat)?"确认后可拆对方一座塔":"下一手可连 "+new Set(follow).size+" 处"
               : dropping
                 ? "点塔座布防，三座城塔连线即可破阵"
                 : sel < 0
@@ -1148,7 +1182,11 @@ function Keep(p: Table) {
                       ? "金色落点消耗斜桥"
                       : "点相邻空位移防"
         }
-      />
+        label={plan?"确认布防":undefined}
+        submit={trial<0?undefined:()=>{simulate(false);setTarget(-1);void act("tap",{i:trial})}}
+      >
+        {dropping&&!k.taking&&<Skill ready active={plan} toggle={x=>{simulate(x);setTarget(-1)}}>{plan?"取消试放":"试排阵形"}</Skill>}
+      </Dock>
       <p>
         三子横竖一线可吃一子。放完九子获得斜桥，剩四子时补一次，三子能飞，两子出局。
       </p>

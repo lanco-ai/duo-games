@@ -1,0 +1,16 @@
+.dawn-flight.extra-stage.know-stage{background:linear-gradient(160deg,#483866,#925363 40%,#432845);border-color:#512d4b}.dawn-flight .question-board .know-dawn{background:linear-gradient(#ee916a,#fbcf8c)}.dawn-flight[data-sky="2"] .know-dawn{filter:hue-rotate(-45deg)}.dawn-flight[data-sky="3"] .know-dawn{filter:hue-rotate(210deg)}.dawn-flight .omit-star{border:1px dashed #ffd69e;background:#623245;color:white;border-radius:10px;padding:6px;font-size:13px;min-height:32px}.omit-star[aria-pressed=true]{background:#b2543a}.dawn-flight.know-stage .choice-grid .choice{background:#fbead2;color:#4b2a37;border:2px solid #bf805b;border-radius:15px;min-height:56px}.dawn-flight.know-stage .choice-grid .choice.selected{background:#ffc16a}.sea-link.extra-stage.mind-stage{background:linear-gradient(#174256,#0c616f,#152b49)}.sea-link .mind-duo{overflow:hidden;border-radius:20px;border:2px solid #42bcbe}.sea-link .mind-duo .thought-bridge{opacity:1}.scenic-train .ticket-replay{background:#514436;color:#ffe7a6;border:1px dashed #deb949;padding:8px;border-radius:8px}.scenic-train .express-cabin .express-quote{position:relative;left:auto;top:auto;width:100%;border-radius:0;color:#fff6d4;background:#1e4b4c;border:none}.scenic-train .express-quote:after{display:none}
+.rail-panorama{position:relative;overflow:hidden}
+.scenic-train .rail-panorama .express-rider{width:13%;top:30%;height:24%;overflow:hidden;bottom:auto}
+.scenic-train .rail-panorama .express-rider-0{left:8.3%}
+.scenic-train .rail-panorama .express-rider-1{left:34.2%;right:auto}
+.scenic-train .rail-panorama .express-rider svg{width:100%;height:auto}
+.scenic-train .ct-rounds:before{top:16px}
+.scenic-train .ct-rounds button,.scenic-train .ct-rounds button.current{display:flex;flex-direction:column;align-items:center;justify-content:space-between;width:50px;height:43px;background:none;color:#fff4c4;border:0;border-radius:0;gap:1px}
+.scenic-train .ct-rounds button span{display:grid;place-items:center;background:#163c41;border:2px solid #edce89;border-radius:100%;height:25px;width:25px;font-size:13px}
+.scenic-train .ct-rounds button small{font-size:12px;font-weight:normal}
+.scenic-train .ct-rounds button.current span{background:#ffbd51;color:#422c18}
+.scenic-train .ct-rounds button.match span{background:#c2eda8;color:#173a38}
+.scenic-train .ct-rounds button.miss span{background:#b84a38}
+@media (max-height:770px){.scenic-train .rail-panorama{margin:-5px 0 -12px}}
+
+.scenic-train .ct-rounds button:disabled{opacity:1}

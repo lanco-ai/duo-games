@@ -71,6 +71,7 @@ const bjValue = (hand: number[]) => {
   return total;
 };
 interface BJ extends MiniState {
+  trade:[boolean,boolean];
   round: number;
   deck: number[];
   hands: [number[], number[]];
@@ -113,6 +114,7 @@ export const blackjack: MiniDef<BJ> = {
   id: "m-blackjack",
   init(seed) {
     const s: BJ = {
+      trade:[true,true],
       r: seed,
       market: [],
       bought: [false, false],
@@ -140,7 +142,10 @@ export const blackjack: MiniDef<BJ> = {
       round: s.round,
       score: s.score,
       scoreLabel: `赢的局数（共 ${BJ_ROUNDS} 局）`,
+      exchange:s.trade[seat] && !s.bought[seat] && !s.done[seat],
+      giving:cardName(mine[mine.length-1]),
       market: s.market.map((c) => ({
+        swapped:bjValue([...mine.slice(0,-1),c]),
         id: c,
         face: cardName(c),
         total: bjValue([...mine, c]),
@@ -187,7 +192,14 @@ export const blackjack: MiniDef<BJ> = {
       // Address the face, not its position. Simultaneous taps can't take the wrong card.
       const i = s.market.indexOf(p?.card);
       if (i < 0 || s.bought[seat]) bad();
-      s.hands[seat].push(s.market.splice(i, 1)[0]);
+      if(p?.swap===true){
+        if(!s.trade[seat])bad();
+        const hand=s.hands[seat];
+        const card=s.market[i];
+        s.market[i]=hand.pop()!;
+        hand.push(card);
+        s.trade[seat]=false;
+      }else s.hands[seat].push(s.market.splice(i, 1)[0]);
       s.bought[seat] = true;
       if (s.round === 4 || bjValue(s.hands[seat]) >= 21) s.done[seat] = true;
     } else if (cmd === "hit") {
@@ -635,6 +647,7 @@ function catScore(d: number[], cat: number) {
   }
 }
 interface YA extends MiniState {
+  rudder: [boolean,boolean];
   carried: number;
   sailed: number;
   dice: number[];
@@ -656,6 +669,7 @@ export const yacht: MiniDef<YA> = {
   id: "m-yacht",
   init(seed) {
     const s: YA = {
+      rudder:[true,true],
       r: seed,
       carried: 0,
       sailed: 0,
@@ -682,6 +696,7 @@ export const yacht: MiniDef<YA> = {
       score: [yaTotal(s.cats[0]), yaTotal(s.cats[1])],
       scoreLabel: "总分",
       regatta: {
+        rudder:s.rudder[seat],
         held: anchor(s),
         passed: s.carried,
         turn: s.sailed,
@@ -752,7 +767,13 @@ export const yacht: MiniDef<YA> = {
   act(s, seat, cmd, p) {
     if (yaOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
-    if (cmd === "hold") {
+    if (cmd === "flip") {
+      const i=idx(p?.i,5);
+      if(!s.rudder[seat] || (i===0 && anchor(s))) bad();
+      s.rudder[seat]=false;
+      s.dice[i]=7-s.dice[i];
+      s.held[i]=true;
+    }else if (cmd === "hold") {
       if (s.rolls <= 0) bad();
       const i = idx(p?.i, 5);
       if (i === 0 && anchor(s)) bad();
@@ -769,6 +790,7 @@ export const yacht: MiniDef<YA> = {
       if (!Number.isInteger(pass) || s.dice[pass] === undefined) bad();
       s.carried = s.dice[pass];
       s.sailed++;
+      if(s.sailed===10)s.rudder=[true,true];
       s.cats[seat][v] = catScore(s.dice, v);
       s.log.push(
         `${seat === 0 ? "玩家 1" : "玩家 2"}在${CATS[v]}记了 ${s.cats[seat][v]} 分`,
@@ -959,6 +981,13 @@ export const shutbox: MiniDef<SB> = {
   act(s, seat, cmd, p) {
     if (sbOver(s)) bad();
     if (seat !== s.turn) bad("NOT_YOUR_TURN");
+    if(cmd==="pattern"){
+      const mask=idx(p?.mask,512);
+      const chosen=sbFree(s).filter(n=>mask & (1<<(n-1)));
+      if(sum(chosen)!==sum(s.roll) || chosen.reduce((a,n)=>a|(1<<(n-1)),0)!==mask)bad();
+      s.sel=chosen;
+      return;
+    }
     if (cmd === "tile") {
       const t = idx(p?.i, 9) + 1;
       if (!sbFree(s).includes(t)) bad();

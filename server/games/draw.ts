@@ -27,6 +27,8 @@ export class DrawGuess extends BaseEngine {
   aid: "bet" | "hint" | null = null;
   strokesUsed = 0;
   inkBonus = 0;
+  requested = "";
+  paletteBonus = 0;
   get chapter() {
     return Math.floor((this.round * 3) / Number(this.options.rounds));
   }
@@ -128,7 +130,7 @@ export class DrawGuess extends BaseEngine {
       chapter: this.chapter,
       quota: this.quota,
       aid: this.aid,
-      inkBonus: this.inkBonus,
+      inkBonus: this.inkBonus,requested:this.requested,paletteBonus:this.paletteBonus,
       strokesUsed: this.strokesUsed,
       choices:
         seat === this.drawer && this.phase === "choosing"
@@ -182,6 +184,10 @@ export class DrawGuess extends BaseEngine {
       this.inkBonus = this.aid === "bet" ? this.chapter + 3 : 1;
       this.roundPoints += this.inkBonus;
     }
+    if(correct&&this.requested&&this.strokes.some(s=>s.color===this.requested&&s.points.length>=4)){
+      this.paletteBonus=1+this.chapter;
+      this.roundPoints+=this.paletteBonus;
+    }
     this.score += this.roundPoints;
     if (correct && (!this.fastest || this.roundTime < this.fastest.time))
       this.fastest = { word: this.answer!.w, time: this.roundTime };
@@ -196,6 +202,11 @@ export class DrawGuess extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (p?.round !== this.round || this.result) throw new Error("STALE");
+    if(cmd==="palette"){
+      if(this.phase!=="choosing"||seat===this.drawer||this.requested||now>=this.deadline)throw Error("INVALID");
+      this.requested=inks[integer(p.i,1,6)];
+      return true;
+    }
     if (cmd === "choose") {
       if (this.phase !== "choosing" || seat !== this.drawer)
         throw new Error("INVALID");
@@ -382,7 +393,7 @@ export class DrawGuess extends BaseEngine {
         this.guesses = [];
         this.bytes = 0;
         this.roundPoints = 0;
-        this.aid = null;
+        this.aid = null;this.requested="";this.paletteBonus=0;
         this.inkBonus = 0;
         this.strokesUsed = 0;
         this.revision++;

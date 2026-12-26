@@ -2,19 +2,27 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
 import "./mini.css";
 import "./playtables.css";
+import "./puzzle-tables.css";
+import "./puzzle-night.css";
 import { lazy, Suspense } from "preact/compat";
 import { Orchard } from "./Orchard";
 import { DiceRoom, WordRoom } from "./TableGames";
-import { PuzzleTables } from "./PuzzleTables";
-import { BoardTables } from "./BoardTables";
+
 import { Reflex } from "./Reflex";
+import { Lanterns } from "./Lanterns";
 import { SwipeBoard } from "./SwipeBoard";
 import { nickname, type GameProps } from "./common";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
 import Stack from "./arena/Stack";
-import Melon from "./arena/Melon";
-import Tiles from "./arena/Tiles";
+const PuzzleTables = lazy(() =>
+  import("./PuzzleTables").then((m) => ({ default: m.PuzzleTables })),
+);
+const BoardTables = lazy(() =>
+  import("./BoardTables").then((m) => ({ default: m.BoardTables })),
+);
+const Melon = lazy(() => import("./arena/Melon"));
+const Tiles = lazy(() => import("./arena/Tiles"));
 
 import type { ArenaProps } from "./arena/util";
 
@@ -44,7 +52,9 @@ const workshop = ids(
   "sweeper lights 24 slider nonogram bomb pixeltrace hotpotato numbomb coins spot pipes hanzi blockduo arrows wavelength",
 );
 // Only public boards where the partner can act during a turn.
-const partnerActions = ids("pig sweeper lights wordchain simon hotpotato stack");
+const partnerActions = ids(
+  "pig sweeper lights wordchain simon hotpotato stack hanoi 2048 slider onestroke",
+);
 const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles, campus: Campus };
 
 // One screen for every mini game: the rules module describes the board,
@@ -57,10 +67,12 @@ export default function MiniStage(p: GameProps) {
   const [holder, setHolder] = useState<Seat>(p.seat);
   const localSeat = p.local?.seat;
   const [visiting, visit] = useState(false);
-  const partner = shared && main.turn != null && partnerActions.has(p.view.kind);
+  const partner =
+    shared && main.turn != null && partnerActions.has(p.view.kind);
   useEffect(() => visit(false), [main.turn, main.round, p.view.run, shared]);
   const actor = main.turn ?? holder;
-  const useLocal = shared && (partner && visiting ? 1 - actor : actor) === localSeat;
+  const useLocal =
+    shared && (partner && visiting ? 1 - actor : actor) === localSeat;
   const seat: Seat = useLocal ? (localSeat as Seat) : p.seat;
   return (
     <Pane
@@ -277,7 +289,8 @@ function Pane({
     if (v.taboo) return <WordRoom {...props} s={v.taboo} />;
     if (["m-lock", "m-hanoi", "m-sudoku", "m-onestroke"].includes(id))
       return <PuzzleTables {...props} />;
-    if (id === "m-2048" || id === "m-mazeduo") return <SwipeBoard {...props} />;
+    if (id === "m-2048") return <Lanterns {...props} />;
+    if (id === "m-mazeduo") return <SwipeBoard {...props} />;
     if (
       ["m-connect4", "m-ultimate", "m-reversi", "m-boxes", "m-memory"].includes(
         id,
@@ -342,7 +355,12 @@ function Pane({
       {swap && (
         <div class="mini-buttons">
           <button disabled={off} onClick={swap}>
-            {v.turn == null ? "把手机交给 " : seat === v.turn ? "搭档操作 · " : "回到回合 · "}{ta}
+            {v.turn == null
+              ? "把手机交给 "
+              : seat === v.turn
+                ? "搭档操作 · "
+                : "回到回合 · "}
+            {ta}
           </button>
         </div>
       )}

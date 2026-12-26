@@ -54,15 +54,15 @@ export function flowRun({ cells, cols: w }: Grid) {
   return { wet, exit, focus: exit >= 0 ? -1 : i < 0 ? tail : i };
 }
 const porcelain = [
-  "#486b6c",
-  "#92bcba",
-  "#d0ebe1",
-  "#fffef5",
-  "#fffbda",
-  "#c2ded8",
-  "#a6c5be",
-  "#749391",
-  "#345861",
+  "#662c1c",
+  "#a74c2c",
+  "#f6924c",
+  "#ffd895",
+  "#fff4c9",
+  "#ffc16e",
+  "#ed8549",
+  "#ad552c",
+  "#642c20",
 ];
 const bronze = [
   "#173e3e",
@@ -127,6 +127,7 @@ function Plumbing({ id }: { id: string }) {
             stroke="#302e28"
             stroke-width="2"
           />
+          <path d="M25 16H75" stroke="#994720" stroke-width="4" />
           <path d="M24 4H76" stroke="#fffadd" opacity=".6" stroke-width="1.6" />
           {[29, 71].map((x) => (
             <g>
@@ -183,7 +184,7 @@ function Pipe({
   return (
     <svg ref={ref} viewBox="0 0 100 100" aria-hidden="true">
       <g transform={"rotate(" + a * 90 + " 50 50)"} fill="none">
-        <path d={path} stroke="#081e25" stroke-width="49" />
+        <path d={path} stroke="#081e25" stroke-width="53" />
         <path
           d={path}
           stroke={"url(#" + id + (bar ? "bar" : "bend") + Number(water) + ")"}
@@ -200,6 +201,22 @@ function Pipe({
           href={"#" + id + "band"}
           transform={"rotate(" + (bar ? 180 : 90) + " 50 50)"}
         />
+        {!water && (
+          <>
+            <path
+              d={bar ? "M50 20V80" : "M54 20A49 49 0 0 0 80 46"}
+              stroke="#622d19"
+              stroke-width="17"
+              stroke-linecap="round"
+            />
+            <path
+              d={bar ? "M50 20V80" : "M54 20A49 49 0 0 0 80 46"}
+              stroke="#8a4735"
+              stroke-width="10"
+              stroke-linecap="round"
+            />
+          </>
+        )}
         {water && (
           <g class="fl-water">
             <path d={path} stroke="#084b72" stroke-width="23" />
@@ -221,6 +238,22 @@ function Pipe({
 }
 export function PipeBoard({ grid, off, act, v, seat }: Props) {
   const w = v.works!;
+  const [gear, arm] = useState(false);
+  const linked = Math.floor(w.link / 2);
+  const pairable = (i: number) =>
+    w.link >= 0 &&
+    w.link % 2 !== seat &&
+    Math.abs((i % 5) - (linked % 5)) +
+      Math.abs(Math.floor(i / 5) - Math.floor(linked / 5)) ===
+      1;
+  const spin = (i: number, ccw: boolean) => {
+    if (gear) {
+      arm(false);
+      void act("link", { i });
+      return;
+    }
+    void act("turn", { i, ccw, ...(pairable(i) ? { joint: w.link } : {}) });
+  };
   const id = useId(),
     [ccw, setCCW] = useState(false);
   const { wet, focus, exit } = flowRun(grid);
@@ -249,7 +282,9 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
                 key={i}
                 disabled={off || !c.on}
                 class={
-                  (c.hl ? "fl-wet " : "") + (i === focus ? "fl-front" : "")
+                  (c.hl ? "fl-wet " : "") +
+                  (i === focus ? "fl-front" : "") +
+                  (linked === i ? " gear-pin" : pairable(i) ? " gear-near" : "")
                 }
                 style={{
                   gridRow: Math.floor(gardenCell(i) / 5) + 1,
@@ -286,12 +321,10 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
                   show(null);
                   const dx = e.clientX - g.x;
                   ignoreClick.current = g.dragged || Math.abs(dx) > 16;
-                  if (Math.abs(dx) > 16 && !off && c.on)
-                    void act("turn", { i, ccw: dx < 0 });
+                  if (Math.abs(dx) > 16 && !off && c.on) spin(i, dx < 0);
                 }}
                 onClick={(e) => {
-                  if (!e.detail || !ignoreClick.current)
-                    void act("turn", { i, ccw });
+                  if (!e.detail || !ignoreClick.current) spin(i, ccw);
                   ignoreClick.current = false;
                 }}
                 aria-label={
@@ -323,6 +356,36 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
                     ccw={ccw}
                   />
                 </span>
+                {i === focus && <i class="leak-drop" aria-hidden="true" />}
+                {linked === i && (
+                  <svg class="gear-lock" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="17"
+                      fill="none"
+                      stroke="#814323"
+                      stroke-width="8"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="19"
+                      fill="none"
+                      stroke="#ffcf58"
+                      stroke-width="9"
+                      stroke-dasharray="6 4"
+                    />
+                    <circle
+                      cx="24"
+                      cy="24"
+                      r="15"
+                      fill="none"
+                      stroke="#ffe493"
+                      stroke-width="4"
+                    />
+                  </svg>
+                )}
                 {i === w.need && !w.used && (
                   <svg class="pump-valve" viewBox="0 0 40 40">
                     <circle
@@ -367,6 +430,22 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
         />
       </div>
       <div class="mill-tools">
+        <button
+          class="gear-mode"
+          aria-pressed={gear}
+          disabled={w.joined || off}
+          onClick={() => arm(!gear)}
+        >
+          {w.joined
+            ? "联动已用"
+            : gear
+              ? "选一节"
+              : linked < 0
+                ? "装齿轮"
+                : w.link % 2 !== seat
+                  ? "转邻管"
+                  : "改装"}
+        </button>
         <div class="fl-keys">
           {[false, true].map((back) => (
             <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
@@ -398,18 +477,24 @@ export function PipeBoard({ grid, off, act, v, seat }: Props) {
           {w.used
             ? "红阀已校正"
             : w.helpers[seat] >= 0
-              ? "等 TA 合拧 · 点此撤回"
+              ? "撤回邀请"
               : w.helpers[1 - seat] >= 0
-                ? "接力合拧 · 校正红阀"
-                : "邀请 TA 合拧红阀"}
+                ? "确认合拧"
+                : "合拧红阀"}
         </button>
       </div>
       <small role="status">
-        {exit >= 0
-          ? "水流到花盆了！"
-          : preview
-            ? (preview.left ? "逆转" : "顺转") + "一格 · 松开落管，滑回取消"
-            : "点管道旋转 · 左右滑试转，滑回取消"}
+        {gear
+          ? "选管节，让 TA 拧相邻管，齿轮会反转。"
+          : linked >= 0
+            ? w.link % 2 === seat
+              ? "等 TA 拧邻管，联动只算一步。"
+              : "拧青框管，金齿轮会同时反转。"
+            : exit >= 0
+              ? "水流到花盆了！"
+              : preview
+                ? (preview.left ? "逆转" : "顺转") + "一格 · 松开落管，滑回取消"
+                : "点管道旋转 · 左右滑试转，滑回取消"}
       </small>
     </div>
   );

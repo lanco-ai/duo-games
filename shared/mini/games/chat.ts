@@ -899,6 +899,8 @@ const decks = [
  ]
 ];
 interface TB extends MiniState {
+  reveals:[boolean,boolean];
+  opened:number;
   order:number[][];
   round:number;
   clues:string[];
@@ -914,18 +916,20 @@ const tbLevel=(s:TB)=>Math.floor(s.round/2);
 const tbCard=(s:TB)=>decks[tbLevel(s)][s.order[tbLevel(s)][0]];
 const tbLimit=(s:TB)=>[18,12,8][tbLevel(s)];
 const tbBanned=(s:TB)=>[...new Set(chars(tbCard(s).join("")))];
-const tbAward=(s:TB,n:number)=>(TB_TRIES+1-n)*(tbLevel(s)+1)+Math.min(s.streak,3);
+const tbAward=(s:TB,n:number)=>Math.max(1,(TB_TRIES+1-n)*(tbLevel(s)+1)+Math.min(s.streak,3)-(s.opened>=0?tbLevel(s)+1:0));
 function tbNext(s:TB,hit:boolean){
  const [word]=tbCard(s), pts=hit?tbAward(s,s.clues.length):0;
  s.score[0]+=pts;s.score[1]+=pts;
  s.streak=hit?s.streak+1:0;
  s.log.push(word+(hit?" · 第 "+s.clues.length+" 条猜中 +"+pts:" · 没猜中"));
  s.order[tbLevel(s)].shift();s.round++;s.clues=[];s.guesses=[];
+ s.opened=-1;
+ if(s.round===4)s.reveals=[true,true];
 }
 export const taboo: MiniDef<TB> = {
  id:"m-taboo",
  init(seed){
-  const s:TB={r:seed,round:0,order:[],clues:[],guesses:[],score:[0,0],log:[],streak:0,skips:[1,1]};
+  const s:TB={reveals:[true,true],opened:-1,r:seed,round:0,order:[],clues:[],guesses:[],score:[0,0],log:[],streak:0,skips:[1,1]};
   s.order=decks.map(deck=>shuffle(s,[...deck.keys()]));
   return s;
  },
@@ -941,6 +945,7 @@ export const taboo: MiniDef<TB> = {
   return {
    status:me?cluing?"你来描述，避开卡片上的字":"等 TA 猜答案":cluing?"等 TA 发来提示":"你来猜，三次机会",
    turn:cluing?d:other(d),round:s.round,scoreLabel:"共同得分",score:s.score,blocks,
+   mailbox:{tiles:[...tbCard(s)[0]].map((ch,i)=>i===s.opened?ch:""),can:!me&&!cluing&&s.reveals[seat],left:s.reveals[other(d)]},
    taboo:{
     ...(me?{word:tbCard(s)[0],banned:tbBanned(s)}:{}),
     level:tbLevel(s)+1,category:["日常事物","奇妙生活","四字成语"][tbLevel(s)],limit:tbLimit(s),
@@ -960,6 +965,12 @@ export const taboo: MiniDef<TB> = {
     const t=words(p?.text,tbLimit(s));
     if(!bare(t)||tbBanned(s).some(ch=>t.includes(ch))||s.clues.some(c=>bare(c)===bare(t)))bad();
     s.clues.push(t);return;
+   }
+   if(cmd==="reveal"&&!cluing){
+     if(!s.reveals[seat])bad();
+     s.opened=idx(p?.i,[...tbCard(s)[0]].length);
+     s.reveals[seat]=false;
+     return;
    }
    if(cmd!=="guess"||cluing)bad();
    const t=bare(words(p?.text,12));if(!t)bad();

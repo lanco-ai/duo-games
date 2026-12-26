@@ -22,6 +22,7 @@ export class HideSeek extends BaseEngine {
   hint = "";
   watch = -1;
   alarm = false;
+  trace=-1;
   vent = false;
   get range() {
     return this.round < 2 ? 0 : this.round === 2 ? 1 : 2;
@@ -77,7 +78,7 @@ export class HideSeek extends BaseEngine {
       level: this.level,
       mapName: this.map.name,
       ...(seat === this.seeker
-        ? { watch: this.watch, alarm: this.alarm }
+        ? { watch: this.watch, alarm: this.alarm,trace:this.trace }
         : { tunnels: this.targets() }),
       round: this.round,
       phase: this.phase,
@@ -160,6 +161,13 @@ export class HideSeek extends BaseEngine {
       return true;
     }
     if (this.phase !== "seek") throw Error("INVALID");
+    if(cmd==="trace"){
+      if(seat!==this.seeker||this.watch<0||this.trace>=0||!this.searches.length)throw Error("INVALID");
+      const room=this.map.spots[this.hiding!].room;
+      this.trace=room===this.watch?0:this.map.rooms[this.watch].adjacent.includes(room)?1:2;
+      this.watch=-1;
+      return true;
+    }
     if (cmd === "vent") {
       const room = integer(p?.room, 0, 3);
       if (
@@ -189,6 +197,7 @@ export class HideSeek extends BaseEngine {
       if (!spot.neighbors.includes(id) || this.decoys.includes(id))
         throw Error("INVALID");
       this.hiding = id;
+      if(this.map.spots[id].room===this.watch)this.alarm=true;
       this.moves++;
       // The creak no longer pins the hider: it comes from the room left,
       // the room entered or one other room, so it is a lead, not an answer.
@@ -349,7 +358,7 @@ export class HideSeek extends BaseEngine {
     }
     this.round++;
     this.phase = "hide";
-    this.watch = -1;
+    this.watch = -1;this.trace=-1;
     this.alarm = false;
     this.vent = false;
     this.hiding = null;

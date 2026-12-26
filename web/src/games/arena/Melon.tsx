@@ -144,6 +144,13 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
 
     const ctx = fit(c, W, H);
     jarBackdrop(ctx, blade, danger.current);
+    if (d.shield) {
+      ctx.strokeStyle = "#1e9797";
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(8, 87, 284, 342, 15);
+      ctx.stroke();
+    }
     const g = stroke.current;
     const targets = g?.blade ? g.hits.filter((f) => fs.includes(f)) : [];
     const r = RAD[held.current],
@@ -305,6 +312,20 @@ export default function Melon({ d, send, off, now }: ArenaProps) {
   }
   return (
     <div class="arena arena-melon">
+      <div class="juice-order">
+        <b>
+          {d.order === 3
+            ? "订单完成"
+            : "合出" + ["葡萄", "橙子", "番茄"][d.order] + " 奖一刀"}{" "}
+          · {d.order}/3
+        </b>
+        <button
+          disabled={!ready() || !blades || !!d.shield || blade}
+          onClick={() => void send("guard", {})}
+        >
+          {d.shield ? "可拦 " + d.shield : "用一刀挡两果"}
+        </button>
+      </div>
       <div class="melon-tools" role="group" aria-label="水果操作">
         <button
           type="button"

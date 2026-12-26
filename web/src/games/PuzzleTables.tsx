@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import type { Seat } from "../../../shared/protocol";
 import type { MiniView } from "../../../shared/mini/kit";
 import type { PuzzleDisplay } from "../../../shared/mini/games/coop";
-import "./puzzle-tables.css";
 
 type Props = {
   id: string;
@@ -48,6 +47,77 @@ function CodeLock({ v, seat, d, off, act }: Table<"lock">) {
         <b>第 {Math.min(d.history.length + 1, 10)} / 10 次</b>
         <span>轮流排 4 色，可重复</span>
       </div>
+      <svg class="pt-vault" viewBox="0 0 332 124" aria-hidden="true">
+        <rect width="332" height="124" rx="15" fill="#222d46" />
+        {[0, 1].map((k) => (
+          <g transform={k ? "translate(332 0) scale(-1 1)" : ""}>
+            <path
+              d="M10 14H103L123 32V96L103 110H10Z"
+              stroke="#73859d"
+              stroke-width="3"
+              fill="#414f6a"
+            />
+            {[34, 62, 90].map((y) => (
+              <g>
+                <path
+                  d={"M27 " + y + "H130"}
+                  stroke="#162338"
+                  stroke-width="15"
+                />
+                <path
+                  d={"M42 " + y + "H130"}
+                  stroke="#b2c4d9"
+                  stroke-width="8"
+                />
+                <circle
+                  cx="25"
+                  cy={y}
+                  r="6"
+                  fill={d.draft.length >= y / 28 ? "#68efbd" : "#fcb569"}
+                />
+              </g>
+            ))}
+          </g>
+        ))}
+        <circle
+          cx="166"
+          cy="62"
+          r="57"
+          fill="#172538"
+          stroke="#9cbbce"
+          stroke-width="4"
+        />
+        {Array.from({ length: 40 }, (_, i) => (
+          <path
+            transform={"rotate(" + i * 9 + " 166 62)"}
+            d={i % 5 ? "M166 12v5" : "M166 12v10"}
+            stroke="#e6be76"
+            stroke-width="2"
+          />
+        ))}
+        <g
+          style={{
+            transformOrigin: "166px 62px",
+            transition: "transform .28s",
+            transform:
+              "rotate(" +
+              ((d.draft.at(-1) ?? 0) * 60 + d.history.length * 18) +
+              "deg)",
+          }}
+        >
+          <circle
+            cx="166"
+            cy="62"
+            r="32"
+            stroke="#ffc476"
+            stroke-width="8"
+            fill="#364360"
+          />
+          <path d="M166 27V95M136 62H196" stroke="#ffc476" stroke-width="9" />
+          <circle cx="166" cy="62" r="13" fill="#ffefd4" />
+          <path d="M158 24L166 12L174 24Z" fill="#ff7465" />
+        </g>
+      </svg>
       <div class="pt-lock-box">
         <svg viewBox="0 0 42 52" aria-hidden="true">
           <path
@@ -76,12 +146,22 @@ function CodeLock({ v, seat, d, off, act }: Table<"lock">) {
         ))}
       </div>
       <div class="pt-tools">
-        <button
-          disabled={!active || !d.draft.length}
-          onClick={() => void act("undo")}
-        >
-          退一格
-        </button>
+        {!active && d.history.length > 0 ? (
+          <button
+            class="pt-link"
+            disabled={off || !d.lens}
+            onClick={() => act("lens", { n: d.history.length })}
+          >
+            {d.lens ? "合并线索 ×1" : "线索已共享"}
+          </button>
+        ) : (
+          <button
+            disabled={!active || !d.draft.length}
+            onClick={() => void act("undo")}
+          >
+            退一格
+          </button>
+        )}
         <button
           class="pt-hot"
           disabled={!active || d.draft.length !== 4}
@@ -97,7 +177,7 @@ function CodeLock({ v, seat, d, off, act }: Table<"lock">) {
       </p>
       {d.history.length > 0 && (
         <div class="pt-guesses">
-          {[...d.history].reverse().map(({ colors, hits }, i) => (
+          {[...d.history].reverse().map(({ colors, hits, both }, i) => (
             <div key={i} class="pt-info">
               <small>#{d.history.length - i}</small>
               <span>
@@ -106,7 +186,9 @@ function CodeLock({ v, seat, d, off, act }: Table<"lock">) {
                 ))}
               </span>
               <b>
-                {seat === 0 ? "全对" : "错位"} {hits}
+                {both
+                  ? "全对 " + both[0] + " · 错位 " + both[1]
+                  : (seat === 0 ? "全对 " : "错位 ") + hits}
               </b>
             </div>
           ))}
@@ -137,6 +219,19 @@ function Sudoku({ v, d, seat, off, act }: Table<"sudoku">) {
             {"♡".repeat(d.mistakes)}
           </strong>
         </span>
+      </div>
+      <div class="pt-stamps">
+        {[0, 1, 2, 3, 4, 5].map((k) => {
+          const n = board.cells.filter(
+            (c, i) => c.t && Math.floor(i / 12) * 2 + Number(i % 6 > 2) === k,
+          ).length;
+          return (
+            <div class={n === 6 ? "complete" : ""}>
+              <b>{n === 6 ? "✓" : k + 1}</b>
+              <i style={{ width: (n * 100) / 6 + "%" }} />
+            </div>
+          );
+        })}
       </div>
       <div class="pt-square pt-number-board">
         {board.cells.map((c, i) => {
@@ -207,6 +302,15 @@ function Sudoku({ v, d, seat, off, act }: Table<"sudoku">) {
             </button>
           ))}
       </div>
+      {d.watching >= 0 && (
+        <button
+          class="pt-scan"
+          disabled={!d.scans || off}
+          onClick={() => act("scan", { i: d.watching })}
+        >
+          帮 TA 圈出这格的候选数 · {d.scans}
+        </button>
+      )}
       <p class="pt-guide">
         {pencil
           ? "标记对方也能看到。再点数字擦除，关掉铅笔正式填入。"
@@ -234,25 +338,46 @@ function Hanoi({ v, d, seat, off, act }: Table<"hanoi">) {
           preserveAspectRatio="xMidYMax slice"
           aria-hidden="true"
         >
-          <circle cx="245" cy="60" r="34" fill="#fff6c5" />
+          <defs>
+            <linearGradient id="towerSky" x2="0" y2="1">
+              <stop stop-color="#302651" />
+              <stop offset="1" stop-color="#bf5575" />
+            </linearGradient>
+          </defs>
+          <rect width="360" height="218" fill="url(#towerSky)" />
+          <circle cx="271" cy="51" r="34" fill="#ffedc0" />
+          {[12, 24, 62, 79, 113, 141, 155, 184, 200, 225, 329, 344].map(
+            (x, i) => (
+              <circle
+                cx={x}
+                cy={8 + ((i * 31) % 67)}
+                r={i % 3 ? 1 : 2}
+                fill="#fff6de"
+              />
+            ),
+          )}
           <path
-            d="M0 147L70 64Q75 59 81 64L135 116L185 85L234 129L320 45L360 74V218H0"
-            fill="#a4d4cf"
+            d="M0 135L48 87L66 105L125 50L185 107L211 91L236 110L320 59L360 99V218H0"
+            fill="#724978"
           />
           <path
-            d="M0 129Q68 96 114 146Q200 87 280 141Q330 112 360 117V218H0"
-            fill="#73b8ae"
+            d="M0 160L80 92L165 151L211 117L264 130L344 85L360 103V218H0"
+            fill="#3f315d"
           />
-          <path
-            d="M0 174Q67 121 189 164Q291 115 360 137V218H0"
-            fill="#4d8f88"
-          />
-          <path
-            d="M29 47h46M58 38h31M128 69h54M294 91h40"
-            stroke="#fff9e8"
-            strokeWidth="7"
-            strokeLinecap="round"
-          />
+          {[22, 104, 235, 333].map((x, k) => (
+            <g transform={"translate(" + x + " " + (k % 2 ? 114 : 133) + ")"}>
+              {[0, 1, 2].map((i) => (
+                <g transform={"translate(0 " + -i * 14 + ")"}>
+                  <path
+                    d="M-12 0v-15h24V0M-22-13Q-8-14 0-24Q8-14 22-13Z"
+                    fill="#211d43"
+                  />
+                  <path d="M-5-9v5M4-9v5" stroke="#ffc769" stroke-width="3" />
+                </g>
+              ))}
+            </g>
+          ))}
+          <path d="M0 156Q107 126 184 155T360 139V218H0" fill="#211d43" />
         </svg>
         {d.pegs.map((peg, i) => {
           const held = d.held === i,
@@ -297,10 +422,25 @@ function Hanoi({ v, d, seat, off, act }: Table<"hanoi">) {
           );
         })}
       </div>
+      <div class="pt-steps">
+        {Array.from({ length: d.n }, (_, i) => (
+          <span class={d.pegs[2][i] === d.n - i ? "done" : ""}>{d.n - i}</span>
+        ))}
+        <b>归塔 · 右柱</b>
+      </div>
+      {d.held >= 0 && !active && !d.passed && (
+        <button
+          class="pt-scan"
+          disabled={off || !d.lifts}
+          onClick={() => act("lift", { from: d.held, step: d.moves })}
+        >
+          接过 TA 的盘子 · {d.lifts}
+        </button>
+      )}
       <p class="pt-guide">
         {d.held >= 0 && active
           ? "点金色柱子放下，点原柱取消。"
-          : "点柱子拿最上面的圆盘。小盘放大盘上，轮流把塔搬到右边。"}
+          : "把塔搬到右柱，小盘压大盘。搭档可接力落盘，落下后由原玩家继续。"}
       </p>
     </div>
   );
@@ -314,7 +454,7 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
   const stepKey = d.level + "-" + d.path.join(",");
   const needed = d.gates.findIndex((g) => !d.path.includes(g));
   return (
-    <div class="pt-trail">
+    <div class="pt-trail" data-level={d.level}>
       <div class="pt-info">
         <b>
           {["浅滩", "月湾", "星礁"][d.level - 1]} · {d.level}/3
@@ -328,11 +468,30 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
         style={{ gridTemplateColumns: `repeat(${w},1fr)` }}
       >
         <svg viewBox={`0 0 ${w * 10} ${w * 10}`} aria-hidden="true">
+          {board.cells.map(
+            (c, i) =>
+              !c.dim &&
+              [i + 1, i + w].map((j) =>
+                board.cells[j] &&
+                !board.cells[j].dim &&
+                (j === i + w || i % w !== w - 1) ? (
+                  <line
+                    x1={(i % w) * 10 + 5}
+                    y1={Math.floor(i / w) * 10 + 5}
+                    x2={(j % w) * 10 + 5}
+                    y2={Math.floor(j / w) * 10 + 5}
+                    stroke="#ffdc96"
+                    stroke-width=".7"
+                    stroke-dasharray="1 .55"
+                  />
+                ) : null,
+              ),
+          )}
           <polyline
             points={d.path
               .map((i) => `${(i % w) * 10 + 5},${Math.floor(i / w) * 10 + 5}`)
               .join(" ")}
-            stroke="#246f75"
+            stroke="#ffe384"
             fill="none"
             strokeWidth="2.35"
             strokeLinecap="round"
@@ -344,7 +503,7 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
             gate = d.gates.indexOf(i);
           const classes = [
             "pt-step",
-            cell.dim ? "water" : "",
+            cell.dim ? "water" : i === d.goal ? "finish" : "",
             cell.on ? "available" : "",
             order >= 0 ? "used" : "",
             gate >= 0 ? "gate" : "",
@@ -371,7 +530,7 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
                         : gate >= 0
                           ? gate + 1
                           : i === d.goal
-                            ? "⚑"
+                            ? "终"
                             : cell.on
                               ? "•"
                               : ""}
@@ -381,13 +540,13 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
         })}
       </div>
       <div class="pt-info">
-        <b>{needed >= 0 ? "下一盏灯 " + (needed + 1) : "走完空格，到旗子处"}</b>
+        <b>{needed >= 0 ? "下一盏灯 " + (needed + 1) : "走完空格，到达终点"}</b>
         <span>
           {d.mark !== -1
             ? mine
               ? "虚线是 TA 的建议"
               : "再点取消建议"
-            : "按序点灯，最后到旗子"}
+            : "按序点灯，最后到终点"}
         </span>
       </div>
       <div class="pt-tools">
@@ -398,6 +557,22 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
           撤回 · {d.undo}
         </button>
         <button
+          disabled={
+            !mine ||
+            off ||
+            d.bridge !== 1 ||
+            !d.gates.some((g) => d.path.includes(g)) ||
+            d.gates.includes(d.path.at(-1)!)
+          }
+          onClick={() => act("checkpoint", { len: d.path.length })}
+        >
+          {d.bridge === 2
+            ? "已回灯"
+            : d.bridge
+              ? "回上盏灯"
+              : "默契 " + d.matched + "/2"}
+        </button>
+        <button
           disabled={!mine || off || !d.restart || d.path.length < 2}
           onClick={() =>
             confirm === stepKey ? void act("restart") : setConfirm(stepKey)
@@ -406,6 +581,7 @@ function Trail({ v, d, seat, off, act }: Table<"onestroke">) {
           {confirm === stepKey ? "确认重走" : "重走本关 · " + Number(d.restart)}
         </button>
       </div>
+      <p class="pt-guide">两次按搭档指引走，就能一起退回上盏灯一次。</p>
     </div>
   );
 }

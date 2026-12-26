@@ -1142,12 +1142,14 @@ function Reel({ v, d, off, act }: Card<"emojiguess">) {
     </>
   );
 }
+import "./suitcase42.css";
 function DateNight({ v, act, off, d }: Card<"dateveto">) {
   const { grid } = unpack(v);
   const [cut, set] = useState(-1),
     [pin, keep] = useState(-1),
     [revive, recall] = useState(-1),
     [second, visit] = useState(-1),
+    [reroute,changeTicket]=useState(false),
     [mode, choose] = useState(0);
   const live = grid.cells.some((c) => c.on);
   const name = (i: number) => grid.cells[i].t!.split(" ")[1];
@@ -1163,7 +1165,7 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
         <div class="se-tools">
           {[
             "划掉",
-            d.available ? "保留一项" : "",
+            !reroute && d.available ? "保留一项" : "",
             d.revive ? "救回一项" : "",
             d.reward ? "加第二站" : "",
           ].map(
@@ -1176,67 +1178,32 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
           )}
         </div>
       )}
-      <div class="se-dates">
+      {d.surprise&&<button class="route-ticket" disabled={off} aria-pressed={reroute} onClick={()=>{changeTicket(!reroute);keep(-1);choose(0)}}><b>改签一次</b> {d.surprise.split(" ")[1]} · {reroute?"再点取消":"替换一站"}</button>}
+      <div class="se-dates" data-journey={d.live>5?"day":d.live>2?"eve":"night"}>
         <svg
           class="date-park"
           viewBox="0 0 320 328"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <rect width="320" height="328" fill="#abd293" />
-          <path
-            d="M-24 23Q130 2 116 130T120 235Q135 292 358 249"
-            fill="none"
-            stroke="#ebefad"
-            stroke-width="52"
-          />
-          <path
-            d="M-24 23Q130 2 116 130T120 235Q135 292 358 249"
-            fill="none"
-            stroke="#64c4de"
-            stroke-width="36"
-          />
-          <path
-            d="M49 26L170 67L267 34L234 164L282 280L155 262L53 294L52 159Z"
-            stroke-linejoin="round"
-            stroke="#fff1c6"
-            fill="none"
-            stroke-width="18"
-          />
-          <path
-            d="M49 26L170 67L267 34L234 164L282 280L155 262L53 294L52 159Z"
-            stroke="#c08957"
-            fill="none"
-            stroke-width="3"
-            stroke-dasharray="6 5"
-          />
-          {Array.from({ length: 34 }, (_, i) => (
-            <g
-              transform={
-                "translate(" +
-                ((i * 67 + 16) % 325) +
-                " " +
-                ((i * i * 17) % 323) +
-                ")"
-              }
-            >
-              <path stroke="#795539" stroke-width="3" d="M0 0v10" />
-              <circle r="7" fill="#499167" />
-              <circle cx="-2" cy="-3" r="5" fill="#7fb34c" />
-            </g>
-          ))}
-          <circle
-            cx="162"
-            cy="163"
-            r="33"
-            fill="#fff6d9"
-            stroke="#85ac72"
-            stroke-width="6"
-          />
-          <path
-            fill="#ed6476"
-            d="M162 184C109 145 157 136 162 156C171 133 207 151 162 184"
-          />
+          <defs><pattern id="dateSea" patternUnits="userSpaceOnUse" width="32" height="28">
+            <rect width="32" height="28" fill="#237e94"/>
+            <path d="M3 7Q7 10 11 7T19 7M17 19Q20 22 26 19" fill="none" stroke="#74c8cf" stroke-width="1.6"/>
+          </pattern></defs>
+          <rect width="320" height="328" fill="url(#dateSea)"/>
+          <path d="M50 49H270V278H50Z" stroke="#5c3e32" stroke-width="22" fill="none"/>
+          <path d="M50 49H270V278H50Z" stroke="#ecaf6a" stroke-width="18" stroke-dasharray="7 2" fill="none"/>
+          <ellipse cx="156" cy="178" rx="51" ry="22" fill="#2c6054" stroke="#f4d281" stroke-width="6"/>
+          <path d="M104 178Q155 113 206 178Z" fill="#529553"/>
+          <path d="M141 173L148 115H167L174 173Z" fill="#ffe9ca" stroke="#624333" stroke-width="3"/>
+          <path d="M146 132H169L171 146H144Z" fill="#eb4c36"/>
+          <rect x="146" y="104" width="23" height="17" fill="#ffcf57" stroke="#673a2a" stroke-width="3"/>
+          <path d="M136 104L157 90L177 104ZM153 173V158H163V173Z" fill="#bf372b"/>
+          <path d="M145 109L93 85V129L145 118ZM170 109L225 85V129L170 118Z" fill="#ffdf804d"/>
+          {[0,1].map(j=><g transform={j?"translate(217 213) scale(-1 1)":"translate(93 220)"}>
+            <path d="M-18 0L-10 8H10L18 0Z" fill="#d85438" stroke="#fff1dd" stroke-width="2"/>
+            <path d="M0 -26L15 -3H0ZM-3 -18V-3H-13Z" fill="#ffffdf"/>
+          </g>)}
         </svg>
         {grid.cells.map((c, i) => {
           const disabled = mode >= 2 ? !c.dim : !c.on;
@@ -1288,13 +1255,14 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
           onClick={() =>
             act("veto", {
               i: cut,
+              reroute,
               ...(pin >= 0 ? { pin } : {}),
               ...(revive >= 0 ? { revive } : {}),
               ...(second >= 0 ? { pair: second } : {}),
             })
           }
         >
-          {cut < 0 ? "选一个想划掉的地方" : "划掉" + name(cut)}
+          {reroute?cut<0?"点地图选被替换的一站":name(cut)+" 改签为 "+d.surprise.split(" ")[1]:cut < 0 ? "选一个想划掉的地方" : "划掉" + name(cut)}
           {pin >= 0
             ? " · 留" + name(pin)
             : revive >= 0
@@ -1316,7 +1284,8 @@ function DateNight({ v, act, off, d }: Card<"dateveto">) {
 }
 function Luggage({ d, v, act, seat, off }: Card<"packing">) {
   const { grid } = unpack(v);
-  const [swap, exchange] = useState(false),
+  const [giving, give]=useState(false),
+    [swap, exchange] = useState(false),
     [out, drop] = useState(-1),
     [entry, pick] = useState(-1);
   const fit =
@@ -1334,9 +1303,9 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
       />
       <div class="se-tools">
         <button
-          aria-pressed={!swap}
+          aria-pressed={!swap&&!giving}
           onClick={() => {
-            exchange(false);
+            give(false);exchange(false);
             drop(-1);
             pick(-1);
           }}
@@ -1346,27 +1315,37 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
         <button
           aria-pressed={swap}
           disabled={!d.weight}
-          onClick={() => exchange(true)}
+          onClick={() => {give(false);exchange(true)}}
         >
           一换一
         </button>
+        <button disabled={off||!d.pass||!d.owners.includes(seat)} class="pass-pack" aria-pressed={giving} onClick={()=>{exchange(false);give(!giving)}}>{giving?"点我装的行李":d.pass?"交给 TA ×1":"已交接"}</button>
       </div>
-      <div class="packed-bag" aria-label="箱内行李">
+      <div class="packed-bag" aria-label="箱内行李" data-open={d.weight>0}>
+        <svg class="bag-handle" viewBox="0 0 300 22" aria-hidden="true">
+          <path d="M113 22V10Q113 5 120 5H180Q187 5 187 10V22" fill="none" stroke="#603224" stroke-width="9"/>
+          <path d="M113 18V10Q113 5 120 5H180Q187 5 187 10V18" fill="none" stroke="#c87c48" stroke-width="4"/>
+          {[29,105,179,255].map(x=><rect x={x} y="12" width="16" height="12" rx="3" fill="#f2b549" stroke="#7e492a" stroke-width="2"/>)}
+        </svg>
+        <div class="case-tag"><b>登机箱</b>{d.pairs.map(([a,b],j)=><span data-ready={d.owners[a]>=0&&d.owners[b]>=0&&d.owners[a]!==d.owners[b]}>{["A","B","C"][j]} · {[a,b].filter(i=>d.owners[i]>=0).length}/2</span>)}</div>
         <div class="bag-meter">
           {Array.from({ length: d.capacity }, (_, i) => (
             <i data-full={i < d.weight} />
           ))}
         </div>
-        <div class="bag-pockets">
-          {d.owners.every((o) => o < 0) && <span>空箱 · 点下面的物品装入</span>}
+        <div class="twin-cases">
+        {[seat,1-seat].map(person=><div class="bag-pockets" data-owner={person===seat?"mine":"theirs"}>
+          <strong>{person===seat?"我的":"TA 的"} · {d.owners.filter(o=>o===person).length} 件</strong>
+          {!d.owners.includes(person) && <span>{person===seat?"点物品装入":"等待装箱"}</span>}
           {d.items.map(
             ([t], i) =>
-              grid.cells[i].hl === 1 && (
+              d.owners[i] === person && (
                 <button
-                  aria-label={"取出" + t.split(" ")[1]}
-                  disabled={off || (!swap && !grid.cells[i].on)}
+                  key={i}
+                  aria-label={(giving?"转交":swap?"换出":"取出") + t.split(" ")[1]}
+                  disabled={off || (giving?d.owners[i]!==seat:!swap && !grid.cells[i].on)}
                   onClick={() =>
-                    swap ? drop(i) : act("toggle", { i, revision })
+                    giving ? (give(false),act("pass",{i,revision})):swap ? drop(i) : act("toggle", { i, revision })
                   }
                   data-who={d.owners[i] === seat ? "me" : "ta"}
                 >
@@ -1374,9 +1353,10 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
                 </button>
               ),
           )}
+        </div>)}
         </div>
       </div>
-      <div class="se-luggage">
+      <div class="se-luggage case-grid">
         {d.items.map(([t, w, j], i) => {
           const inside = grid.cells[i].hl === 1,
             owner = d.owners[i];
@@ -1387,10 +1367,10 @@ function Luggage({ d, v, act, seat, off }: Card<"packing">) {
                 gridRow: i < 6 ? Math.floor(i / 2) + 1 : i - 5,
                 gridColumn: i < 6 ? (i % 2) + 1 : i === 9 ? "1 / 4" : 3,
               }}
-              disabled={off || (!swap && !grid.cells[i].on)}
+              disabled={off || (giving?owner!==seat:!swap && !grid.cells[i].on)}
               aria-pressed={swap ? i === entry || i === out : inside}
               onClick={() =>
-                swap
+                giving ? (give(false),act("pass",{i,revision})):swap
                   ? inside
                     ? drop(i)
                     : pick(i)

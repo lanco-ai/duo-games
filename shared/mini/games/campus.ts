@@ -13,6 +13,7 @@ export const CAMPUS_TIME = 6 * 60_000,
   WALK = 14;
 
 interface CP extends MiniState {
+  stamps:number;
   poses:[number,number];
   album:{id:string;pair:number[]}[];
   pos: [number[], number[]];
@@ -32,6 +33,7 @@ function checkPhoto(s:CP){
   if(!id)return;
   const stage=Math.floor(s.done.length/2);
   if(stage&&(s.poses.includes(-1)||(s.poses[0]===s.poses[1])!==(stage===1)))return;
+  if(s.poses[0]===s.done.length%3&&s.poses[1]===(s.done.length+(stage===1?0:1))%3)s.stamps++;
   s.done.push(id);s.album.push({id,pair:[...s.poses]});s.poses=[-1,-1];
   s.last="已收录 · "+spot(id).name;
 }
@@ -48,7 +50,7 @@ export const campus: MiniDef<CP> = {
       [...START[1], Math.PI],
     ];
     s.seen = [null, null];
-    s.done = [];s.poses=[-1,-1];s.album=[];
+    s.done = [];s.stamps=0;s.poses=[-1,-1];s.album=[];
     s.start = null;
     s.over = false;
     s.last = "";
@@ -80,7 +82,7 @@ export const campus: MiniDef<CP> = {
             pos: s.pos,
             list: s.list.map((id) => ({ ...spot(id), done: s.done.includes(id) })),
             start: s.start,
-            dur: CAMPUS_TIME,
+            stamps:s.stamps,dur: CAMPUS_TIME+s.stamps*10000,
             live: !over && s.start !== null,
             over,
             last: s.last,
@@ -91,7 +93,7 @@ export const campus: MiniDef<CP> = {
   },
   act(s, seat, cmd, p, now) {
     if (cpOver(s) || !["move","guide","pose"].includes(cmd)) bad();
-    if (s.start !== null && now >= s.start + CAMPUS_TIME) {
+    if (s.start !== null && now >= s.start + CAMPUS_TIME+s.stamps*10000) {
       s.over = true;
       return;
     }
@@ -131,7 +133,7 @@ export const campus: MiniDef<CP> = {
       s.start = now + 1500;
       return true;
     }
-    if (now >= s.start + CAMPUS_TIME) {
+    if (now >= s.start + CAMPUS_TIME+s.stamps*10000) {
       s.over = true;
       return true;
     }

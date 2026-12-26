@@ -39,6 +39,7 @@ export class SpotDifference extends BaseEngine {
   hintUsed = false;
   crosshair: { x: number; y: number; by: Seat; until: number } | null = null;
   links = 0;
+  cushion=false;
   get span() {
     return [12, 10, 8, 7, 6][this.level];
   }
@@ -112,7 +113,7 @@ export class SpotDifference extends BaseEngine {
       hintUsed: this.hintUsed,
       crosshair: this.crosshair,
       span: this.span,
-      links: this.links,
+      links: this.links,cushion:this.cushion,
     };
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
@@ -174,14 +175,14 @@ export class SpotDifference extends BaseEngine {
         Math.hypot(hit.x - c.x, hit.y - c.y) <= 9
       ) {
         this.deadline += 3000;
-        this.links++;
+        this.links++;this.cushion=true;
         this.crosshair = null;
       }
       this.lastFinder = seat;
       this.found.push(hit.id);
       if (this.found.length === this.scene.count) this.end(now);
     } else {
-      this.deadline -= 3000;
+      if(this.cushion)this.cushion=false;else this.deadline -= 3000;
       this.misses++;
       this.lastMiss = { x: p.x, y: p.y, at: now };
       if (now >= this.deadline) this.end(now);

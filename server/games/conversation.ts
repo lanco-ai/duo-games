@@ -20,6 +20,7 @@ export class MindMeld extends BaseEngine {
   beacons = [2, 2];
   clue = 0;
   axis = -1;
+  lens=-1;
 
   constructor(
     run: string,
@@ -35,6 +36,7 @@ export class MindMeld extends BaseEngine {
     return {
       round: this.history.length,
       axis: this.axis,
+      lens:this.lens,
       beacons: this.beacons,
       clue: this.clue,
       topic: this.options.topic || "自由联想",
@@ -46,7 +48,7 @@ export class MindMeld extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw new Error("INVALID");
-    if (cmd === "axis" || cmd === "beam") {
+    if (cmd === "axis" || cmd === "beam" || cmd==="lens") {
       if (
         p?.round !== this.history.length ||
         this.history.length >= 10 ||
@@ -63,6 +65,9 @@ export class MindMeld extends BaseEngine {
         )
           throw Error("INVALID");
         this.axis = integer(p.i, 0, 2);
+      } else if(cmd==="lens"){
+        if(this.axis<0||this.lens!==-1||seat===this.history.length%2||this.pending.answers.some(a=>a!==null))throw Error("INVALID");
+        this.lens=integer(p.i,0,2);
       } else {
         const word = this.pending.answers[1 - seat];
         if (!word || !this.beacons[seat] || this.clue) throw Error("INVALID");
@@ -153,7 +158,7 @@ export class MindMeld extends BaseEngine {
       const pair = this.pending.answers as [string, string];
       this.history.push(pair);
       this.clue = 0;
-      this.axis = -1;
+      this.axis = -1;this.lens=-1;
       this.pending = commitment();
       this.agrees = [false, false];
       this.extended = false;
@@ -224,6 +229,8 @@ export function score(q: Question, a: Answer, b: Answer) {
 export class KnowMe extends BaseEngine {
   order: Question[];
   tokens = [2, 2];
+  omit=-1;
+  charts=[true,true];
   stakes = [false, false];
   stars = 0;
   lastGain = 0;
@@ -281,6 +288,7 @@ export class KnowMe extends BaseEngine {
       total: this.order.length,
       hero: this.idx % 2,
       tier: this.tier,
+      omit:this.omit,chart:this.charts[seat],
       stars: this.stars,
       lastGain: this.lastGain,
       tokens: this.tokens[seat],
@@ -297,10 +305,18 @@ export class KnowMe extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (p?.idx !== this.idx || this.result) throw new Error("STALE");
+    if(cmd==="omit"){
+      const q=this.order[this.idx];
+      if(this.options.mode==="blind"||q.type!=="choice"||!q.options||q.options.length<3||!this.charts[seat]||this.omit!==-1||this.phase!=="answer"||seat!==this.idx%2||this.pending.answers.some(a=>a!==null))throw Error("INVALID");
+      this.omit=integer(p.i,0,q.options.length-1);
+      this.charts[seat]=false;
+      return true;
+    }
     if (cmd === "submit") {
       if (
         this.phase !== "answer" ||
         !answerValid(this.order[this.idx], p.answer) ||
+        (this.omit>=0&&(p.answer===this.omit||p.star===true)) ||
         (this.options.mode === "blind" && now >= this.deadline)
       )
         throw new Error("INVALID");
@@ -367,7 +383,7 @@ export class KnowMe extends BaseEngine {
           },
         );
       } else {
-        this.idx++;
+        this.idx++;this.omit=-1;
         this.stakes = [false, false];
         this.lastGain = 0;
         this.phase = "answer";

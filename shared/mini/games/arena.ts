@@ -203,6 +203,7 @@ export const MAX_CUT = 4;
 export const cutReward = (hits: number) => ({ points: hits * (hits + 1) / 2, attack: Math.max(0, hits - 2) });
 export const MELON_POINTS = [0, 1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 100];
 interface ML extends MiniState {
+  shields:[number,number];orders:[number,number];
   ready: boolean;
   start: number | null;
   score: [number, number];
@@ -219,7 +220,7 @@ const mlOver = (s: ML) => s.out !== null || s.done;
 export const melon: MiniDef<ML> = {
   id: "m-melon",
   clock: ["start"],
-  init: (seed) => ({ r: seed, ready: false, start: null, score: [0, 0], junk: [0, 0], top: [0, 0],
+  init: (seed) => ({ r: seed, shields:[0,0],orders:[0,0],ready: false, start: null, score: [0, 0], junk: [0, 0], top: [0, 0],
     charge: [BLADE_COST, BLADE_COST], cuts: [0, 0], best: [0, 0], out: null, done: false, last: "" }),
   view(s, seat) {
     const over = mlOver(s);
@@ -240,8 +241,8 @@ export const melon: MiniDef<ML> = {
         {
           b: "arena",
           kind: "melon",
-          cmds: ["merge", "slice", "over"],
-          data: { seed: s.r, charge: s.charge[seat], cuts: s.cuts[seat],
+          cmds: ["merge", "slice", "over","guard"],
+          data: { shield:s.shields[seat],enemy:s.shields[other(seat)],order:s.orders[seat],seed: s.r, charge: s.charge[seat], cuts: s.cuts[seat],
             start: s.start, live: !over && s.ready, junk: s.junk[seat], top: s.top[other(seat)], dur: MELON_TIME, over },
         },
         ...(s.last ? [{ b: "text" as const, text: s.last, size: "small" as const }] : []),
@@ -254,6 +255,19 @@ export const melon: MiniDef<ML> = {
       s.done = true;
       return;
     }
+    if(cmd==="guard"){
+      if(s.shields[seat]||s.charge[seat]<BLADE_COST)bad();
+      s.charge[seat]-=BLADE_COST;
+      s.shields[seat]=2;
+      s.last=who(seat)+"架起果篮，可挡两个水果";
+      return;
+    }
+    const deliver=(n:number)=>{
+      const to=other(seat), blocked=Math.min(s.shields[to],n);
+      s.shields[to]-=blocked;
+      s.junk[to]+=n-blocked;
+      return blocked;
+    };
     if (cmd === "over") {
       s.out = seat;
       s.last = `${who(seat)}的罐子满了`;
@@ -270,8 +284,8 @@ export const melon: MiniDef<ML> = {
       s.cuts[seat]++;
       s.best[seat] = Math.max(s.best[seat], count);
       s.score[seat] += points;
-      s.junk[other(seat)] += attack;
-      s.last = `${who(seat)}一刀切了 ${count} 个，+${points} 分` + (attack ? `，送给 TA ${attack} 个水果` : "");
+      const blocked=deliver(attack);
+      s.last = `${who(seat)}一刀切了 ${count} 个，+${points} 分` + (attack ? `，送出 ${attack} 个水果` : "")+(blocked?"，拦下 "+blocked+" 个":"");
       return;
     }
     if (cmd !== "merge" || !Array.isArray(p?.lvs) || !p.lvs.length || p.lvs.length > 40) bad();
@@ -281,11 +295,15 @@ export const melon: MiniDef<ML> = {
     let sent = 0;
     for (const lv of p.lvs) {
       s.score[seat] += MELON_POINTS[lv];
+      if(lv===[2,3,5][s.orders[seat]]){
+        s.orders[seat]++;
+        s.charge[seat]=Math.min(BLADE_COST*2,s.charge[seat]+BLADE_COST);
+      }
       s.top[seat] = Math.max(s.top[seat], Math.min(lv, 10));
       if (lv >= 5) sent += lv - 4;
     }
     if (sent) {
-      s.junk[other(seat)] += sent;
+      deliver(sent);
       s.last = `${who(seat)}合出了${FRUITS[Math.min(10, Math.max(...p.lvs.map(Number)))]}，送了 TA ${sent} 个水果`;
     }
   },

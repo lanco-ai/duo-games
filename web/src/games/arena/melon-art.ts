@@ -50,17 +50,63 @@ export function jarBackdrop(c: Ctx, blade: boolean, danger: number) {
     ])
       oval(c, "#fffef1", x + dx, y + dy, r);
   }
-  for (const [x, y, r] of [
-    [48, 351, 77],
-    [280, 312, 113],
-    [111, 370, 102],
-  ])
-    oval(c, "#7ccb88", x, y, r, r * 0.6);
-  c.fillStyle = "#b4dc82";
-  c.fillRect(0, 351, W, H - 351);
+  oval(c, "#ffd36a", 213, 155, 39);
+  c.fillStyle = "#4ec6ca";
+  c.fillRect(0, 236, W, 204);
+  c.fillStyle = "#20a2ae";
+  c.fillRect(0, 278, W, 180);
+  for (let i = 0; i < 14; i++) {
+    c.fillStyle = "#ecffef";
+    c.fillRect((i * 71) % 285, 246 + i * 7, 19, 2);
+  }
+  c.fillStyle = "#ffce84";
+  c.beginPath();
+  c.moveTo(0, 356);
+  c.quadraticCurveTo(124, 277, W, 358);
+  c.lineTo(W, H);
+  c.lineTo(0, H);
+  c.fill();
+  c.fillStyle = "#ff785e";
+  c.beginPath();
+  c.moveTo(121, 268);
+  c.lineTo(152, 268);
+  c.lineTo(152, 215);
+  c.fill();
+  c.fillStyle = "#fcfff0";
+  c.beginPath();
+  c.moveTo(156, 268);
+  c.lineTo(179, 268);
+  c.lineTo(156, 234);
+  c.fill();
+  c.fillStyle = "#9b5334";
+  c.fillRect(116, 272, 69, 7);
+  for (const [x, y] of [
+    [29, 210],
+    [267, 264],
+  ]) {
+    c.strokeStyle = "#905437";
+    c.lineWidth = 9;
+    c.beginPath();
+    c.moveTo(x, 350);
+    c.quadraticCurveTo(x + 31, y + 44, x, y);
+    c.stroke();
+    for (let j = 0; j < 7; j++) {
+      c.save();
+      c.translate(x, y);
+      c.rotate(j * 0.92);
+      oval(c, j % 2 ? "#348557" : "#74ac53", 26, 0, 36, 9);
+      c.restore();
+    }
+    oval(c, "#b36a32", x, y + 6, 10);
+  }
+  for (let i = 0; i < 12; i++) {
+    c.fillStyle = i % 2 ? "#fff1cf" : "#ff815b";
+    c.fillRect(i * 25, 30, 25, 10);
+    oval(c, c.fillStyle as string, i * 25 + 12, 40, 13, 7);
+  }
   c.beginPath();
   c.roundRect(LEFT, DANGER - 12, RIGHT - LEFT, FLOOR - DANGER + 12, 14);
-  c.fillStyle = blade ? "#f1fff7ae" : "#fffce9b0";
+  c.fillStyle = blade ? "#082d4260" : "#fffce950";
   c.fill();
   c.lineWidth = 4;
   c.strokeStyle = "#ffffffae";

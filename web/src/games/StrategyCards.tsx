@@ -12,6 +12,7 @@ import {
   suits,
 } from "./CardArt";
 import "./card-gallery.css";
+import "./table42.css";
 import {
   LanternBack,
   Swell,
@@ -23,7 +24,9 @@ import {
   Chart,
 } from "./CardJourneys";
 import "./card-journeys.css";
-import { Regatta, Vault, Fan } from "./NightMarket";
+import { Vault } from "./NightMarket";
+import { Speedboats } from "./TableShowpieces";
+import "./table-showpieces.css";
 type Table = Game & { grids: Grid[] };
 const view = <T,>(v: MiniView, key: string): T => Reflect.get(v, key);
 function Banner({
@@ -48,100 +51,65 @@ function Banner({
 function TwentyOne({ v, grids, act, off }: Table) {
   const values = view<number[]>(v, "drawValues"),
     round = v.round ?? 0;
-  const market = view<
-    { id: number; face: string; total: number; open: boolean }[]
+  let market = view<
+    { id: number; face: string; total: number; swapped:number; open: boolean }[]
   >(v, "market");
   const moves = v.blocks.find((b) => b.b === "buttons")?.items;
   const [pick, select] = useState(-1);
+  const trade=view<boolean>(v,"exchange");
+  const [barter,setTrade]=useState(false);
+  const swapping=trade && barter;
+  if(swapping)market=market.map(c=>({...c,total:c.swapped}));
   const current = market.find((x) => x.id === pick && x.open);
   if (!moves || grids.length !== 2) return null;
   const own = Number(grids[1].title?.match(/\d+/)?.[0] ?? 0);
+
+  const giving=view<string>(v,"giving");
+  const cards=grids[1].cells.map(c=>c.t!);
+  const ownCards=current?[...cards.slice(0,swapping?-1:cards.length),current.face]:cards;
+  const rack=(faces:string[],local=false)=>
+    <div class="ts-hand" >
+      {faces.map((face,i)=><div key={face+":"+i} style={{left:50+(i-(faces.length-1)/2)*Math.min(31,62/Math.max(1,faces.length-1))+"%"}} data-new={local&&!!current&&i===faces.length-1}><Card face={face}/></div>)}
+    </div>;
+  const open=market.some(c=>c.open);
   return (
     <>
-      <div class="nm-rouge">
-        <div class="nm-round">
-          <span>◆ 第 {round + 1} / 5 局</span>
-          <b>
-            {round < 2 ? "双牌开场" : round < 4 ? "最后一张" : "拿明牌即停"}
-          </b>
+      <div class="ts-club">
+        <div class="ts-round"><b>♦ 第 {round+1} / 5 局</b><span>{round < 2 ? "双牌开场" : round < 4 ? "最后一张" : "拿明牌即停"}</span></div>
+        <div class="ts-hands">
+          <div><b>{grids[0].title}</b>{rack(grids[0].cells.map(c=>c.t!))}</div>
+          <div><b>我 · {own} 点 {current?"→ "+current.total:own===21?"满点":own>21?"爆牌":"差 "+(21-own)}</b>{rack(ownCards,true)}</div>
         </div>
-        <Fan grid={grids[0]} />
-        <div class="ct-market">
-          <div>
-            <b>公共牌</b>
-            <small>
-              {!market.length
-                ? "已取完"
-                : view<boolean>(v, "bought")
-                  ? "你已取过"
-                  : "先到先得"}
-            </small>
-          </div>
-          {market.map((c) => (
-            <button
-              class="ct-flat"
-              aria-label={
-                "选明牌" +
-                c.face +
-                (c.total > 21 ? "会爆牌" : "将到" + c.total + "点")
-              }
-              data-market={c.id}
-              disabled={!c.open || off}
-              aria-pressed={pick === c.id}
-              onClick={() => select(c.id === pick ? -1 : c.id)}
-            >
-              <Card face={c.face} />
-              <strong
-                class={c.total > 21 ? "bust" : c.total === 21 ? "perfect" : ""}
-              >
-                {c.total > 21 ? "爆牌" : c.total + " 点"}
-              </strong>
-            </button>
-          ))}
-          <button
-            class="ct-buy"
-            data-action="take"
-            disabled={!current || off}
-            onClick={() => current && act("take", { card: current.id })}
-          >
-            {current
-              ? current.total > 21
-                ? "会爆牌"
-                : "到 " + current.total + " 点"
-              : "选明牌"}
-            <small>{current ? "确认拿牌" : "再确认"}</small>
-          </button>
+        <div class="ts-market-title"><span>♠</span> 公共牌 · {open?"先到先得":!market.length?"已取完":view<boolean>(v,"bought")?"本局已取":"已停牌"} <span>♣</span></div>
+        <div class="ts-offer">
+          {market.map(c=>
+            <button class="ct-flat" aria-label={"选明牌"+c.face+(c.total>21?"会爆牌":"将到"+c.total+"点")} data-market={c.id} disabled={!c.open||off}
+             aria-pressed={current?.id===c.id} onClick={()=>select(c.id===pick?-1:c.id)}>
+              <Card face={c.face}/>
+              {open&&<b data-risk={c.total>21}>{c.total>21?"爆牌":c.total===21?"满 21 点":c.total+" 点"}</b>}
+            </button>)}
+          {!market.length&&<span>明牌已被取走</span>}
+          {open&&<div class="ts-trade-mode">
+            <button disabled={off} aria-pressed={!swapping} onClick={()=>setTrade(false)}>直接拿牌</button>
+            {trade&&<button class="t42-trade" data-action="barter" disabled={off} aria-pressed={swapping} onClick={()=>setTrade(!barter)}>
+              <b>⇄ 换末牌</b><small>{giving} · 仅一次</small>
+            </button>}
+          </div>}
         </div>
-        <Fan grid={grids[1]} own={own} projected={current?.total} />
+        {open&&<button class="ts-confirm" data-action="take" disabled={!current||off} onClick={()=>current&&act("take",{card:current.id,swap:swapping})}>
+          {current?<>{swapping?giving+" ⇄ "+current.face+" · 确认换牌":"确认拿 "+current.face} · {current.total>21?"会爆牌":current.total+" 点"}</>:
+            swapping?"点明牌预览 · "+giving+" 将留在桌上":"点一张明牌预览手牌"}</button>}
       </div>
-      {values.length > 0 && (
-        <>
-          <div class="ct-buttons">
-            {moves.slice(0, 2).map((m) => (
-              <button
-                data-action={m.cmd}
-                class={m.cmd === "hit" ? "ct-go" : ""}
-                disabled={off || !m.on}
-                onClick={() => {
-                  select(-1);
-                  void act(m.cmd);
-                }}
-              >
-                {m.cmd === "hit" ? "暗抽一张" : m.t}
-              </button>
-            ))}
-          </div>
-          <div class="ct-odds">
-            {values.map((n, i) => (
-              <span class={n > 21 ? "bust" : n === 21 ? "best" : ""}>
-                <small>{i ? i + 1 : "A"}</small>
-                {n > 21 ? "爆" : n}
-              </span>
-            ))}
-          </div>
-          <p>暗抽后总点数 · 10 也代表 J、Q、K</p>
-        </>
-      )}
+      {values.length>0&&<>
+        <div class="ts-oracle">
+          <div><b>暗抽后点数</b><small>10 包括 J、Q、K</small></div>
+          <div class="ct-odds">{values.map((n,i)=><span class={n>21?"bust":n===21?"best":""}><small>{i?i+1:"A"}</small>{n>21?"爆":n}</span>)}</div>
+        </div>
+        <div class="ct-buttons ts-moves">{moves.slice(0,2).map(m=>
+          <button data-action={m.cmd} class={m.cmd==="hit"?"ct-go":""} disabled={off||!m.on} onClick={()=>{select(-1);setTrade(false);void act(m.cmd)}}>
+            {m.cmd==="hit"?<><Card face="🎴"/> 暗抽一张</>:m.t+" · "+own+" 点"}
+          </button>)}</div>
+      </>}
     </>
   );
 }
@@ -486,6 +454,7 @@ type Tally = {
   labels: string[];
 };
 type RaceView = {
+  rudder:boolean;
   held: boolean;
   passed: number;
   turn: number;
@@ -512,113 +481,45 @@ function Yacht({ grids, v, act, seat, off }: Table) {
   };
   return (
     <>
-      <div class="nm-yacht">
-        <Regatta
-          turns={race.turn}
-          scores={[v.score?.[seat] ?? 0, v.score?.[1 - seat] ?? 0]}
-          trial={sheet.available[chosen] ?? 0}
-        />
-        <div class="ct-line">
-          <b>
-            {race.passed ? "接到 " + race.passed + " 点" : "首手起航"} · 余{" "}
-            {race.rolls} 摇
-          </b>
-          <span>
-            {race.turn < 4
-              ? "点骰保留"
-              : race.turn < 10
-                ? "接力骰锁到第二摇"
-                : "接力骰锁整手"}
-          </span>
+      <div class="ts-marina">
+        <div class="ts-race-head"><b>{race.turn<4?"晴湾":race.turn<10?"晚潮":"夜航"} · 第 {Math.min(7,Math.floor(race.turn/2)+1)} / 7 轮</b>
+          <span>{race.passed?"接到 "+race.passed+" 点":"首手启航"}{race.held?(race.turn<10?" · 暂锁":" · 整手锁"):""}</span>
         </div>
-        <div class="ct-rack" key={race.rolls}>
-          {grids[0].cells.map((c, i) => (
-            <button
-              class="ct-flat"
-              data-hold={i}
-              aria-label={
-                "第 " +
-                (i + 1) +
-                " 颗 " +
-                race.dice[i] +
-                " 点" +
-                (i === 0 && race.held ? " 已锁" : "")
-              }
-              disabled={!c.on || off}
-              aria-pressed={!!c.hl}
-              onClick={() => act("hold", { i })}
-            >
-              <Die n={race.dice[i]} />
-              <small>{i === 0 && race.held ? "锁" : c.hl ? "留" : "摇"}</small>
+        <Speedboats turn={race.turn} scores={[v.score?.[seat]??0,v.score?.[1-seat]??0]} trial={sheet.available[chosen]??0}/>
+        <div class="ts-piers">
+          <div class="ts-berth"><b>选泊位</b><small>我 / TA</small></div>
+          {sheet.labels.map((label,i)=>
+            <button data-category={i} disabled={off||!active||sheet.mine[i]!==null} data-claimed={sheet.mine[i]!==null} aria-pressed={chosen===i}
+              onClick={()=>chosen===i?score():set(i)}>
+              <span>{label}</span><b>{sheet.mine[i]===null?(active?"+"+sheet.available[i]:"—"):sheet.mine[i]}<small> / {sheet.theirs[i]??"—"}</small></b>
             </button>
-          ))}
+          )}
         </div>
       </div>
-      {active && (
-        <div class="ct-pass">
-          <span>传给 TA</span>
-          {race.dice.map((n, i) => (
-            <button
-              data-pass={i}
-              aria-label={"传第 " + (i + 1) + " 颗给 TA，" + n + " 点"}
-              disabled={off}
-              aria-pressed={pass === i}
-              onClick={() => send(i)}
-            >
-              {n}
-            </button>
-          ))}
-          <button
-            data-action="roll"
-            disabled={off || !race.rolls || grids[0].cells.every((c) => c.hl)}
-            onClick={() => {
-              set(-1);
-              void act("roll");
-            }}
-          >
-            再摇
-          </button>
+      <div class="ts-wheelhouse">
+        <div class="ts-race-head"><b>{active?"点骰保留 · 下排选接力":"TA 的骰组"}</b><span>剩 {race.rolls} 摇</span></div>
+        <div class="ts-slots" key={race.rolls}>
+          {grids[0].cells.map((c,i)=>
+            <div>
+              <button class="ct-flat" data-hold={i} aria-label={"第 "+(i+1)+" 颗 "+race.dice[i]+" 点"+(!i&&race.held?" 已锁":"")}
+                disabled={!c.on||off} aria-pressed={!!c.hl} onClick={()=>act("hold",{i})}>
+                <Die n={race.dice[i]}/><small>{!i&&race.held?"锁定":c.hl?"保留":race.rolls?"可摇":"定骰"}</small>
+              </button>
+              {active&&<button data-pass={i} aria-label={"传第 "+(i+1)+" 颗给 TA，"+race.dice[i]+" 点"} disabled={off} aria-pressed={pass===i}
+                 onClick={()=>send(i)}>{pass===i?"传 "+race.dice[i]:"接力"}</button>}
+            </div>
+          )}
         </div>
-      )}
-      <div class="nm-buoys">
-        <div>
-          <b>选牌型</b>
-          <span>{Math.floor(race.turn / 2) + 1} / 7</span>
-        </div>
-        {sheet.labels.map((t, i) => (
-          <button
-            data-category={i}
-            disabled={off || !active || sheet.mine[i] !== null}
-            aria-pressed={chosen === i}
-            onClick={() => (chosen === i ? score() : set(i))}
-          >
-            <b>{t}</b>
-            <strong>
-              {sheet.mine[i] === null
-                ? "+" + sheet.available[i]
-                : "已记 " + sheet.mine[i]}
-            </strong>
-            <small>TA {sheet.theirs[i] ?? "—"}</small>
-          </button>
-        ))}
+        {active&&<div class="ts-helm">
+          {race.rudder&&<button class="t42-flip" disabled={off||(pass===0&&race.held)} onClick={()=>{set(-1);void act("flip",{i:pass})}}>
+            <span>{pass===0&&race.held?"锁定中":"翻面留骰"}</span><Die n={race.dice[pass]}/><b>→</b><Die n={7-race.dice[pass]}/>
+          </button>}
+          <button data-action="roll" disabled={off||!race.rolls||grids[0].cells.every(c=>c.hl)} onClick={()=>{set(-1);void act("roll")}}>再摇 {grids[0].cells.filter(c=>!c.hl).length} 颗</button>
+        </div>}
       </div>
-      {active && (
-        <button
-          data-action="score"
-          class="ct-go"
-          disabled={chosen < 0 || off}
-          onClick={score}
-        >
-          {chosen < 0
-            ? "选一格记分"
-            : cats[chosen] +
-              " · 记 " +
-              sheet.available[chosen] +
-              " 分 · 传 " +
-              race.dice[pass] +
-              " 点"}
-        </button>
-      )}
+      {active&&<button data-action="score" class="ct-go ts-moor" disabled={chosen<0||off} onClick={score}>
+        {chosen<0?"选一个泊位计分":cats[chosen]+" · 靠港 +"+sheet.available[chosen]+" 分 · 传 "+race.dice[pass]+" 点"}
+      </button>}
     </>
   );
 }
@@ -647,6 +548,16 @@ function Shut({ v, seat, act, grids, off }: Table) {
   counts[0] = 1;
   for (const n of box.fits)
     for (let j = remaining; j >= n; j--) counts[j] += counts[j - n];
+  const sets:number[][]=[];
+  if(active){
+    const nums=grids[0].cells.flatMap((c,i)=>!c.dim&&!box.locks.includes(i+1)?[i+1]:[]);
+    const combine=(from:number,left:number,used:number[])=>{
+      if(!left){sets.push(used);return}
+      for(let k=from;k<nums.length&&nums[k]<=left;k++) combine(k+1,left-nums[k],[...used,nums[k]]);
+    };
+    combine(0,box.need,[]);
+    sets.sort((a,b)=>a.length-b.length);
+  }
   const toggle = (n: number) =>
     lock(
       chosen.includes(n)
@@ -735,6 +646,11 @@ function Shut({ v, seat, act, grids, off }: Table) {
       </div>
       {active && (
         <>
+          {sets.length>1 && <div class="t42-combos" aria-label="可关闭的组合">
+            {sets.map(set=><button data-pattern={set.join("+")} aria-pressed={set.length===box.chosen.length&&set.every(n=>box.chosen.includes(n))} disabled={off} onClick={()=>{lock([]);void act("pattern",{mask:set.reduce((a,n)=>a|(1<<(n-1)),0)})}}>
+              {set.map(n=><i data-foe={box.foe.includes(n)}>{n}</i>)}
+            </button>)}
+          </div>}
           <div class="ct-pin">
             <span>
               {box.finished
@@ -1419,7 +1335,7 @@ export function StrategyCards(p: Table) {
           <Emblem game={name} />
         </div>
       )}
-      <Component {...p} />
+      <Component key={name==="blackjack"?p.v.round:name==="yacht"?p.v.turn??"done":name==="shutbox"?view<Box>(p.v,"chest").tries:name} {...p} />
       {!!log?.lines.length && (
         <div class="ct-caption" aria-live="polite">
           {log.lines.slice(0, 2).map((t) => (

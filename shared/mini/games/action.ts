@@ -21,6 +21,11 @@ const lead = (score: number[]) =>
 const who = (seat: Seat) => (seat === 0 ? "玩家 1" : "玩家 2");
 
 export type ReflexData = {
+  brace?: boolean;
+  rivalBrace?:boolean;
+  blocksLeft?:number;
+  rivalUsed?:number;
+  rivalBeat?:number;
   resource?: boolean;
   beacon?: number;
   chain?: number[];
@@ -336,6 +341,8 @@ export const stopwatch: MiniDef<SW> = {
 // ---------- 拔河 ----------
 const TUG_END = 12;
 interface TG extends MiniState {
+  brace:[boolean,boolean];
+  blocksLeft:[number,number];
   rope: number; // negative toward seat 0
   deadline: number | null;
   timeUp: boolean;
@@ -347,7 +354,7 @@ const tgOver = (s: TG) => Math.abs(s.rope) >= TUG_END || s.timeUp;
 export const tug: MiniDef<TG> = {
   id: "m-tug",
   clock: ["deadline"],
-  init: (seed) => ({ r: seed, rope: 0, deadline: null, timeUp: false, beat:[-1,-1],used:[0,0],last:[0,0] }),
+  init: (seed) => ({ r: seed, brace:[false,false],blocksLeft:[2,2], rope: 0, deadline: null, timeUp: false, beat:[-1,-1],used:[0,0],last:[0,0] }),
   view(s, seat) {
     const over = tgOver(s),
       mine = seat === 0 ? -s.rope : s.rope;
@@ -360,7 +367,7 @@ export const tug: MiniDef<TG> = {
       return pos === -mine ? { t: "🎀", k: "x" } : { k: pos < 0 ? you : them, dim: 1 };
     });
     return {
-      reflex:{deadline:s.deadline,beat:s.beat[seat],used:s.used[seat],drag:mine/TUG_END,last:s.last[seat]},
+      reflex:{brace:s.brace[seat],rivalBrace:s.brace[1-seat],rivalBeat:s.beat[1-seat],rivalUsed:s.used[1-seat],blocksLeft:s.blocksLeft[seat],deadline:s.deadline,beat:s.beat[seat],used:s.used[seat],drag:mine/TUG_END,last:s.last[seat]},
       status: over ? "拔河结束" : s.deadline === null ? "准备…" : mine > 0 ? "你占上风，继续拉！" : mine < 0 ? "快拉！要被拉过去了" : "使劲拉！",
       turn: null,
       blocks: [
@@ -371,7 +378,7 @@ export const tug: MiniDef<TG> = {
     };
   },
   act(s, seat, cmd, _p, now) {
-    if (cmd !== "pull" || tgOver(s) || s.deadline === null) bad();
+    if ((cmd !== "pull" && cmd !== "brace") || tgOver(s) || s.deadline === null) bad();
     if (now >= (s.deadline as number)) {
       s.timeUp = true;
       return;
@@ -379,7 +386,17 @@ export const tug: MiniDef<TG> = {
     const {beat,gold}=tugPhase(s.deadline!,now);
     if(s.beat[seat]!==beat){s.beat[seat]=beat;s.used[seat]=0;}
     if(s.used[seat]>=2) return;
-    const power = gold && s.used[seat]===0?3:1;
+    if(cmd==="brace"){
+      if(s.brace[seat] || s.blocksLeft[seat]<=0)bad();
+      s.brace[seat]=true;
+      s.blocksLeft[seat]--;
+      s.last[seat]=0;
+      s.used[seat]++;
+      return;
+    }
+    const target=1-seat;
+    const power = s.brace[target]?0:gold && s.used[seat]===0?3:1;
+    s.brace[target]=false;
     s.last[seat]=power;
     s.used[seat]++;
     s.rope = Math.max(-TUG_END,Math.min(TUG_END,s.rope+(seat===0?-power:power)));
