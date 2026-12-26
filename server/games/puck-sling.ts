@@ -81,6 +81,10 @@ export class PuckSling extends BaseEngine {
     return true;
   }
   finish(state: sling.State) {
+    // Inputs accepted during the settle window can belong to a later frame.
+    for (const shot of this.shots)
+      if (shot.tick >= state.tick) this.fired[shot.seat]--;
+    this.shots = [];
     const [a, b] = sling.counts(state),
       winner = a === b ? -1 : a < b ? 0 : 1;
     this.done(
@@ -93,7 +97,7 @@ export class PuckSling extends BaseEngine {
         player1: b,
         shots0: this.fired[0],
         shots1: this.fired[1],
-        seconds: Math.round(state.tick / sling.HZ),
+        seconds: Math.ceil(state.tick / sling.HZ),
       },
     );
   }

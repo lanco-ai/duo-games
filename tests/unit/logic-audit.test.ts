@@ -196,6 +196,8 @@ it("a half-second puck clear wins at every room tick offset", () => {
     [184, 1, 4, -24, -78],
     [214, 0, 4, 21, 75],
     [242, 1, 2, 0, -70],
+    [265, 1, 0, 0, -40],
+    [290, 1, 0, 0, -40],
   ] as const;
   for (let offset = 0; offset < 6; offset++) {
     const g = new PuckSling("r", { minutes: "1" }, 1, 0, ctx());
@@ -207,5 +209,17 @@ it("a half-second puck clear wins at every room tick offset", () => {
     }
     expect(g.result?.stats.winner).toBe(0);
     expect(g.base.tick).toBe(259);
+    expect(g.result?.stats.shots1).toBe(2);
+    expect(stamp(g.id, g.result!.stats).star).toBe(false);
+  }
+});
+
+it("uses the true 30-second boundary for the fast-clear quest", () => {
+  for (const tick of [1800, 1801]) {
+    const g = new PuckSling("r", { minutes: "1" }, 1, 0, ctx());
+    g.base.tick = tick;
+    for (const puck of g.base.pucks) puck.y = 0;
+    g.finish(g.base);
+    expect(quests[g.id][1](g.result!.stats)).toBe(tick === 1800);
   }
 });

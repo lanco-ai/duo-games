@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { games } from "../../shared/catalog";
 import { goals, stamp } from "../../shared/postcard";
@@ -77,3 +78,11 @@ for (const g of games)
       store.db.close();
     }
   });
+
+it("publishes the same gold requirements in the two-player guide", () => {
+  const guide = readFileSync("web/public/together.html", "utf8");
+  for (const g of games) {
+    const card = guide.split(" " + g.name + "</h3>")[1]?.split("</article>")[0];
+    expect(card, g.id).toContain("金章 · " + goals[g.id][0] + "</b>");
+  }
+});
