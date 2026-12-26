@@ -15,6 +15,12 @@ export class Survival extends BaseEngine {
   lives = 3;
   points = 0;
   hints = 3;
+  fuel = 2;
+  stance = 0;
+  rescues = 0;
+  get cost() {
+    return this.idx === 4 ? 2 : 1;
+  }
   highlight: number | null = null;
   deadline: number;
   phase: "choose" | "rate" | "reveal" | "revive" = "choose";
@@ -64,6 +70,10 @@ export class Survival extends BaseEngine {
       lives: this.lives,
       points: this.points,
       hints: this.hints,
+      fuel: this.fuel,
+      stance: this.stance,
+      cost: this.cost,
+      rescues: this.rescues,
       asker: this.asker,
       scene: this.level.scene,
       prompt: this.level.prompt,
@@ -98,6 +108,15 @@ export class Survival extends BaseEngine {
     }
   }
   score(value: number, now: number) {
+    if (value < 0 && this.stance === 1) {
+      value = 0;
+      this.rescues++;
+    }
+    if (value > 0 && this.stance === 2) {
+      value += this.idx === 4 ? 15 : 5;
+      this.fuel = Math.min(4, this.fuel + 1);
+    }
+    if (value < 0 && this.stance === 2) this.fuel = Math.max(0, this.fuel - 1);
     this.points += value;
     if (value < 0) this.lives--;
     this.history.push({
@@ -128,11 +147,30 @@ export class Survival extends BaseEngine {
     if (this.phase === "choose" && now >= this.deadline) {
       return this.tick(now);
     }
+    if (cmd === "gear") {
+      if (
+        this.phase !== "choose" ||
+        this.answers[seat] !== null ||
+        seat === this.asker ||
+        this.stance
+      )
+        throw Error("INVALID");
+      const gear = integer(p.gear, 1, 2);
+      if (
+        (gear === 1 && this.fuel < this.cost) ||
+        (gear === 2 && this.highlight !== null)
+      )
+        throw Error("INVALID");
+      if (gear === 1) this.fuel -= this.cost;
+      this.stance = gear;
+      return true;
+    }
     if (cmd === "hint") {
       if (
         seat !== this.asker ||
         this.phase !== "choose" ||
         !this.hints ||
+        this.stance === 2 ||
         this.highlight !== null
       )
         throw Error("INVALID");
@@ -196,6 +234,7 @@ export class Survival extends BaseEngine {
     this.idx++;
     this.answers = [null, null];
     this.phase = "choose";
+    this.stance = 0;
     this.highlight = null;
     this.feedback = "";
     this.deadline = now + 40000;
@@ -211,6 +250,7 @@ export class Survival extends BaseEngine {
         ...this.history.slice(0, 3).map((h) => "TA想听：" + h.wanted),
       ],
       {
+        rescues: this.rescues,
         points: this.points,
         stars,
         chapter: this.chapter + 1,

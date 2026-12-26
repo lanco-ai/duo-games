@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import { SkyChart } from "./Evening";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { Critter } from "../art/ui";
@@ -12,6 +13,7 @@ export default function Know(p: GameProps) {
     q = d.question,
     send = useGame(p),
     [answer, setAnswer] = useState<any>(null),
+    [star, bet] = useState(false),
     [busy, setBusy] = useState(false),
     drag = useRef<number | null>(null);
   useEffect(() => {
@@ -27,6 +29,7 @@ export default function Know(p: GameProps) {
               ? ""
               : null),
     );
+    bet(false);
     setBusy(false);
   }, [d.idx]);
   const submitted = d.submitted[p.seat],
@@ -38,6 +41,7 @@ export default function Know(p: GameProps) {
   };
   return (
     <section class="extra-stage know-stage" data-testid="know-stage">
+      <SkyChart stars={d.stars} total={d.total} i={d.idx} />
       <span class="game-eyebrow">
         第 {d.idx + 1} / {d.total} 题 ·{" "}
         {d.mode === "blind"
@@ -121,6 +125,11 @@ export default function Know(p: GameProps) {
             )
           ) : d.phase === "revealed" ? (
             <>
+              <b>
+                {d.bets?.filter(Boolean).length} 人押星 · 星图{" "}
+                {d.lastGain > 0 ? "+" : ""}
+                {d.lastGain}
+              </b>
               <p class="round-score">
                 这一题 +{d.history.at(-1)?.score || 0} 分 ·{" "}
                 {(d.history.at(-1)?.score || 0) === 10
@@ -143,11 +152,23 @@ export default function Know(p: GameProps) {
           onSubmit={async (e) => {
             e.preventDefault();
             setBusy(true);
-            await send("submit", { idx: d.idx, answer });
+            await send("submit", { idx: d.idx, answer, star });
             setBusy(false);
           }}
         >
           <fieldset disabled={p.disabled || submitted || busy}>
+            <button
+              type="button"
+              class="star-switch"
+              aria-pressed={submitted ? d.stake : star}
+              disabled={!d.tokens || submitted}
+              onClick={() => bet(!star)}
+            >
+              {(submitted ? d.stake : star)
+                ? "★ 已押星"
+                : "☆ 押星 · 余 " + d.tokens + " 次"}
+              　满分 {d.tier} 星 · 单押翻倍 / 双押五倍
+            </button>
             {q.type === "choice" && (
               <div class="choice-grid">
                 {q.options.map((option: string, i: number) => (

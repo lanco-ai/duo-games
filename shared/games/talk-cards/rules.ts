@@ -10,6 +10,7 @@ import type {
 import { cards } from "../../content/cards";
 import { shuffled, mulberry32 } from "../../rng";
 export interface TalkState {
+  relay?: { cue: number; links: number; complete: boolean };
   order: string[];
   idx: number;
   turn: Seat;
@@ -46,6 +47,7 @@ export function init(
       available.map((c) => c.id),
       seed,
     ),
+    relay: { cue: -1, links: 0, complete: false },
     idx: 0,
     turn: 0,
     phase: "draw",
@@ -62,6 +64,7 @@ export function init(
 }
 export function view(s: TalkState): TalkView {
   return {
+    relay: s.relay,
     idx: s.idx,
     turn: s.turn,
     phase: s.phase,
@@ -88,6 +91,28 @@ export function apply(
   changed?: boolean;
 } {
   const fail = (error: ErrCode) => ({ s, error });
+  if (a.type === "echo") {
+    const r = s.relay;
+    if (
+      !r ||
+      s.phase !== "shown" ||
+      s.idx !== a.idx ||
+      now < s.flipAt ||
+      s.pro?.pool === "dare" ||
+      r.complete
+    )
+      return fail("INVALID");
+    if (r.cue < 0) {
+      if (seat !== s.turn || !Number.isInteger(a.cue) || a.cue < 0 || a.cue > 2)
+        return fail("INVALID");
+      return { s: { ...s, relay: { ...r, cue: a.cue } }, changed: true };
+    }
+    if (seat === s.turn || a.cue !== r.cue) return fail("INVALID");
+    return {
+      s: { ...s, relay: { ...r, complete: true, links: r.links + 1 } },
+      changed: true,
+    };
+  }
   if (a.type === "pro-draw") {
     if (
       s.mode !== "pro" ||
@@ -161,6 +186,7 @@ export function apply(
     return {
       s: {
         ...s,
+        relay: { links: s.relay?.links ?? 0, cue: -1, complete: false },
         idx: s.idx + 1,
         turn: a.type === "next" ? ((1 - s.turn) as Seat) : s.turn,
         phase: "draw",
@@ -215,11 +241,13 @@ export function result(s: TalkState): GameResult | null {
   return {
     primary: { label: "本局聊了", value: s.played + " 张" },
     highlights: [
+      ...(s.relay?.links ? ["一起听完了 " + s.relay.links + " 段追问"] : []),
       common
         ? "你们都收藏了：「" + cards.find((c) => c.id === common)!.text + "」"
         : "每一次认真倾听，都让我们更靠近一点。",
     ],
     stats: {
+      links: s.relay?.links ?? 0,
       played: s.played,
       favorites: new Set(
         [...s.favorites[0], ...s.favorites[1]].filter((id) =>

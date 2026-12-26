@@ -517,6 +517,7 @@ export class RoomManager {
         "skip",
         "fav",
         "answer",
+        "echo",
         "pro-draw",
         "pro-resolve",
       ].includes(a.type)

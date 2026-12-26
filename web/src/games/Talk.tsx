@@ -10,57 +10,12 @@ import type {
 } from "../../../shared/protocol";
 import { chime } from "../ui/common";
 import { Critter } from "../art/ui";
-const prompts = {
-  轻松: [
-    "先说脑海里冒出的第一个画面",
-    "把你的答案换成一个表情，让 TA 猜猜",
-    "换你猜，TA 会选什么？",
-  ],
-  走心: [
-    "慢慢想，这件事最难开口的是哪部分？",
-    "讲一个你记得的细节",
-    "换一边听。你希望 TA 怎么回应？",
-  ],
-  未来: [
-    "想象一下那天的早晨",
-    "你希望我们分别做些什么？",
-    "明天能先试一件什么小事？",
-  ],
-  小挑战: [
-    "先说好彼此舒服的范围",
-    "要不要换个角色再试一次？",
-    "说一句你对 TA 的鼓励",
-  ],
-};
-function FollowUp({ deck, now }: { deck: keyof typeof prompts; now: number }) {
-  const [i, turn] = useState(-1),
-    [until, timer] = useState(0);
-  const promptsForCard = prompts[deck] ?? prompts.轻松;
-  const left = Math.max(0, Math.ceil((until - now) / 1000));
-  return (
-    <div class="ct-follow">
-      <div class="ct-tools">
-        <button onClick={() => turn((i + 1) % promptsForCard.length)}>
-          {i === -1 ? "想个追问" : "换个角度"}
-        </button>
-        <button
-          aria-pressed={left > 0}
-          onClick={() => timer(left > 0 ? 0 : now + 30000)}
-        >
-          {left
-            ? "停表 · " + left + "s"
-            : until
-              ? "换人再说 30 秒"
-              : "轮流说 30 秒"}
-        </button>
-      </div>
-      {until > 0 && (
-        <small>{left ? "本机计时，另一人先听" : "轮到另一人说啦"}</small>
-      )}
-      {i >= 0 && <p aria-live="polite">{promptsForCard[i]}</p>}
-    </div>
-  );
-}
+import { Camp } from "./Evening";
+const prompts = [
+  ["先说一个画面", "当时怎么想", "如果换成我"],
+  ["讲一个细节", "最在意什么", "想我怎么做"],
+  ["互换角色演一遍", "约好一个小行动", "留给明年的我们"],
+];
 export default function Talk({
   view,
   seat,
@@ -87,10 +42,21 @@ export default function Talk({
   useEffect(() => {
     if (visible) chime();
   }, [visible, view.idx]);
-  const drawer = profiles[view.turn];
+  const drawer = profiles[view.turn],
+    relay = view.relay,
+    links = relay?.links ?? 0,
+    chapter = Math.min(2, Math.floor(links / 2));
+  const echo = (cue: number, who: number) =>
+    void (who === seat ? send : sendLocal || send)({
+      type: "echo",
+      idx: view.idx,
+      cue,
+    });
   return (
     <div class="talk-stage">
-      <div class="talk-overline">☾ 今晚，认真听你说</div>
+      <div class="talk-overline">
+        {["林间初遇", "围炉夜话", "约定天明"][chapter]} · 营火 {links}
+      </div>
       <div class="talk-turn">
         {drawer && (
           <Critter
@@ -137,8 +103,7 @@ export default function Talk({
           </>
         ) : (
           <>
-            <span class="card-moon" aria-hidden="true" />
-            <span class="card-stars">✦ · ✧ · ✦</span>
+            <Camp links={links} />
             <span class="card-back-title">深夜聊天卡</span>
             <span class="card-foot">
               {view.phase === "shown"
@@ -256,11 +221,41 @@ export default function Talk({
               聊好了，下一张 →
             </button>
             {view.pro?.pool !== "dare" && (
-              <FollowUp
-                key={view.card.id + "-" + view.idx}
-                deck={view.card.deck}
-                now={now}
-              />
+              <div class="echo-options">
+                {relay?.complete ? (
+                  "营火已点亮 · 下次轮到对方追问"
+                ) : relay && relay.cue >= 0 ? (
+                  <>
+                    <b>{prompts[chapter][relay.cue]}</b>
+                    {!mine || sendLocal ? (
+                      <button
+                        onClick={() => echo(relay.cue, 1 - view.turn)}
+                        disabled={busy}
+                      >
+                        讲完了，点亮营火
+                      </button>
+                    ) : (
+                      "等对方讲完，点亮营火"
+                    )}
+                  </>
+                ) : mine ? (
+                  <>
+                    <small>选一个角度追问</small>
+                    <div>
+                      {prompts[chapter].map((t, i) => (
+                        <button
+                          disabled={busy}
+                          onClick={() => echo(i, view.turn)}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  "先说你的答案，等搭档追问"
+                )}
+              </div>
             )}
             <div class="talk-tools">
               <button
