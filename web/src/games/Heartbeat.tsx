@@ -38,9 +38,12 @@ export default function Heartbeat(p: GameProps) {
     canvas = useRef<HTMLCanvasElement>(null),
     flashes = useRef([0, 0]),
     pops = useRef<{ lane: number; text: string; at: number }[]>([]),
+    coach = useRef({ chain: 0, label: "" }),
     judged = useRef(new Map<number, number>(d.own)),
-    pending = useRef<[number, number][]>([]),
-    held = useRef(new Map<number, { id: number; grade: number }>()),
+    pending = useRef<number[][]>([]),
+    held = useRef(
+      new Map<number, { id: number; grade: number; delta: number }>(),
+    ),
     pointers = useRef(new Map<number, number>()),
     anchor = useRef<number | null>(null),
     nextSound = useRef(0),
@@ -130,10 +133,26 @@ export default function Heartbeat(p: GameProps) {
       setTimeout(() => setSync(false), 450);
     }
   });
-  function judge(id: number, g: number) {
+  // delta is how far the tap landed from the beat, in ms; the server
+  // compares both players' deltas to decide whether a shared beat was
+  // really hit together.
+  function judge(id: number, g: number, delta?: number) {
     if (judged.current.has(id)) return;
     judged.current.set(id, g);
-    pending.current.push([id, g]);
+    const drift = Math.round(delta ?? 0);
+    coach.current = {
+      chain: g ? coach.current.chain + 1 : 0,
+      label: !g
+        ? delta === undefined
+          ? "漏拍"
+          : "未按满"
+        : Math.abs(drift) <= 15
+          ? "正拍"
+          : (drift < 0 ? "早 " : "晚 ") + Math.abs(drift) + "ms",
+    };
+    pending.current.push(
+      g > 0 && delta !== undefined ? [id, g, Math.round(delta)] : [id, g],
+    );
     setScore((v) => v + g);
   }
   function release(lane: number, eventTime = performance.now()) {
@@ -151,20 +170,32 @@ export default function Heartbeat(p: GameProps) {
       time >= n.ms + (n.duration || 0) - 135
         ? Math.min(holding.grade, grade(time - n.ms - (n.duration || 0)))
         : 0,
+      holding.delta,
     );
+  }
+  function finishPointer(e: PointerEvent) {
+    const lane = pointers.current.get(e.pointerId);
+    pointers.current.delete(e.pointerId);
+    if (lane !== undefined && ![...pointers.current.values()].includes(lane))
+      release(lane, e.timeStamp);
   }
   function hit(lane: number, eventTime = performance.now()) {
     if (held.current.has(lane)) return;
     if (latest.current.disabled || document.hidden) return;
     const ctx = audioContext();
-    if (!ctx || ctx.state !== "running") {
+    if (
+      typeof AudioContext !== "undefined" &&
+      (!ctx || ctx.state !== "running")
+    ) {
+      // Try to bring the music back, but still judge this tap: elapsed()
+      // falls back to the shared clock while the audio is not running, and
+      // dropping the tap left notes missing with no feedback at all.
       unlockMusic();
       if (ctx)
         anchor.current =
           ctx.currentTime +
           (latest.current.view.data.startAt - latest.current.transport.now()) /
             1000;
-      return;
     }
     const offset = Number(localStore.getItem("duo.inputOffset")) || 0,
       ts =
@@ -185,8 +216,12 @@ export default function Heartbeat(p: GameProps) {
     if (candidate) {
       const g = grade(time - candidate.ms);
       if (candidate.kind === "hold")
-        held.current.set(lane, { id: candidate.id, grade: g });
-      else judge(candidate.id, g);
+        held.current.set(lane, {
+          id: candidate.id,
+          grade: g,
+          delta: time - candidate.ms,
+        });
+      else judge(candidate.id, g, time - candidate.ms);
       const label = ["Miss", "Good", "Great", "Perfect"][g];
       setFeedback(label);
       pops.current.push({ lane, text: label, at: performance.now() });
@@ -225,7 +260,7 @@ export default function Heartbeat(p: GameProps) {
     for (const [lane, h] of held.current) {
       const n = song.notes[h.id];
       if (time >= n.ms + (n.duration || 0)) {
-        judge(n.id, h.grade);
+        judge(n.id, h.grade, h.delta);
         held.current.delete(lane);
       }
     }
@@ -373,7 +408,7 @@ export default function Heartbeat(p: GameProps) {
           : e.text === "Perfect"
             ? "#FFE066"
             : "#FFFFFF",
-        "#3A2618",
+        "#5B3A26",
       );
       g.globalAlpha = 1;
     }
@@ -390,13 +425,39 @@ export default function Heartbeat(p: GameProps) {
     if (time < 0) {
       const count = Math.ceil(-time / song.beat);
       if (count <= 4)
-        chunkyText(g, String(count), w / 2, 200, 64, "#FFFFFF", "#3A2618");
+        chunkyText(g, String(count), w / 2, 200, 64, "#FFFFFF", "#5B3A26");
     }
     g.fillStyle = "rgba(255,255,255,.75)";
     g.font = '13px "DuoLatin", "DuoDisplay", sans-serif';
     g.textAlign = "center";
-    g.fillText("F · 左", 90, 380);
-    g.fillText("J · 右", 270, 380);
+    for (const lane of [0, 1]) {
+      const hold = held.current.get(lane);
+      const x = 90 + 180 * lane;
+      g.fillStyle = hold ? "#ffe680" : "#fff";
+      g.fillText(hold ? "按住" : lane === 0 ? "F · 左" : "J · 右", x, 380);
+      if (hold) {
+        const note = song.notes[hold.id];
+        const progress = Math.max(
+          0,
+          Math.min(1, (time - note.ms) / (note.duration || 1)),
+        );
+        g.fillStyle = "#422e53";
+        g.fillRect(x - 32, 385, 64, 5);
+        g.fillStyle = "#ffe680";
+        g.fillRect(x - 32, 385, 64 * progress, 5);
+      }
+    }
+    const { chain, label } = coach.current;
+    if (label)
+      chunkyText(
+        g,
+        label + "  ·  " + chain + " 连击",
+        180,
+        414,
+        16,
+        "#fffce8",
+        "#422e53",
+      );
   });
   return (
     <section class="extra-stage heartbeat-stage" data-testid="heartbeat-stage">
@@ -434,16 +495,9 @@ export default function Heartbeat(p: GameProps) {
             e.currentTarget.setPointerCapture(e.pointerId);
             hit(lane, e.timeStamp);
           }}
-          onPointerUp={(e) => {
-            const lane = pointers.current.get(e.pointerId);
-            if (lane !== undefined) release(lane, e.timeStamp);
-            pointers.current.delete(e.pointerId);
-          }}
-          onPointerCancel={(e) => {
-            const lane = pointers.current.get(e.pointerId);
-            if (lane !== undefined) release(lane, e.timeStamp);
-            pointers.current.delete(e.pointerId);
-          }}
+          onPointerUp={finishPointer}
+          onPointerCancel={finishPointer}
+          onLostPointerCapture={finishPointer}
         />
         <div class="rhythm-feedback sr-only" aria-live="polite">
           {sync ? "♥ 心跳同步！" : feedback}
@@ -459,26 +513,27 @@ export default function Heartbeat(p: GameProps) {
         onClick={() => {
           setMuted(!muted);
           localStore.setItem("duo.sound", muted ? "on" : "off");
-          unlockMusic();
+          if (typeof AudioContext !== "undefined") unlockMusic();
         }}
       >
         {muted ? "开启音乐" : "静音，只看画面"}
       </button>
-      {audioContext()?.state !== "running" && (
-        <button
-          class="secondary"
-          onClick={() => {
-            const ctx = unlockMusic();
-            anchor.current =
-              ctx.currentTime +
-              (latest.current.view.data.startAt -
-                latest.current.transport.now()) /
-                1000;
-          }}
-        >
-          点一下开启声音
-        </button>
-      )}
+      {typeof AudioContext !== "undefined" &&
+        audioContext()?.state !== "running" && (
+          <button
+            class="secondary"
+            onClick={() => {
+              const ctx = unlockMusic();
+              anchor.current =
+                ctx.currentTime +
+                (latest.current.view.data.startAt -
+                  latest.current.transport.now()) /
+                  1000;
+            }}
+          >
+            点一下开启声音
+          </button>
+        )}
     </section>
   );
 }

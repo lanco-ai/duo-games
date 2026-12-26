@@ -23,6 +23,8 @@ export interface StoredRoom {
   seen: string[];
   favorites: [string[], string[]];
   active: boolean;
+  stamps?: Record<string, number>;
+  journeys?: import("../shared/quests").Journeys;
   seenQuestions?: string[];
 }
 export class Store {

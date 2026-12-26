@@ -101,7 +101,7 @@ describe("room state and reconnect", () => {
     expect(r.view.settings.limit).toBe(20);
     m.close();
   });
-  it("replays aid idempotently, rejects stale draw, and preserves card across 30s outage", () => {
+  it("replays aid idempotently, accepts a draw after unrelated room activity, and preserves card across 30s outage", () => {
     vi.useFakeTimers();
     const { m, r, messages } = setup();
     m.act(r, 0, "propose-001", { type: "propose", gameId: "talk-cards" });
@@ -110,13 +110,13 @@ describe("room state and reconnect", () => {
     m.act(r, 1, "ready-00001", { type: "ready" });
     vi.advanceTimersByTime(3500);
     expect(r.view.phase).toBe("playing");
-    m.act(r, 0, "stale-draw1", { type: "draw" }, r.view.seq - 1);
-    expect(messages.at(-1)).toMatchObject({
-      t: "ack",
-      ok: false,
-      err: "STALE",
-    });
-    m.act(r, 0, "draw-00001", { type: "draw" }, r.view.seq);
+    // A chat line bumps seq between render and tap; the draw still lands once.
+    const before = r.view.seq;
+    m.chat(r, 1, "hi");
+    m.act(r, 0, "draw-00001", { type: "draw" }, before);
+    expect(messages.at(-1)).toMatchObject({ t: "ack", ok: true });
+    m.act(r, 0, "draw-00002", { type: "draw" }, before);
+    expect(messages.at(-1)).toMatchObject({ t: "ack", ok: false });
     const original = structuredClone(r.game),
       seq = r.view.seq;
     m.act(r, 0, "draw-00001", { type: "draw" }, seq - 1);

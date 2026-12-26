@@ -26,17 +26,33 @@ export interface AsyncMatch {
   ended?: "abandoned";
   /** 两人各从半途岛带来几张牌 */
   brought?: [number, number];
+  /** 带来的是哪些牌：中途结束时把没用上的退回半途岛 */
+  broughtCards?: [Card[], Card[]];
+  /** 中途结束时两人各退回几张 */
+  returned?: [number, number];
   /** 下完后两人各拿到的奖励 */
   rewards?: [Reward, Reward];
 }
 /** 和半途岛的连接：开局取牌、下完发奖励 */
 export interface IslandLink {
   takeCards(code: string, seat: Seat): Card[];
+  returnCards?(code: string, seat: Seat, cards: Card[]): void;
   reward(code: string, seat: Seat, won: boolean): Reward;
 }
 export interface TideStore {
   tideLatest(code: string): AsyncMatch | null;
   tideSave(code: string, match: AsyncMatch): void;
+}
+
+/** 带来的岛上牌里还剩几张没用：每种牌取「带来的数量」和「手里加牌堆剩下的数量」的较小值 */
+export function unplayed(brought: Card[], left: Card[]): Card[] {
+  const out: Card[] = [];
+  for (const card of new Set(brought)) {
+    const had = brought.filter((c) => c === card).length,
+      still = left.filter((c) => c === card).length;
+    for (let i = 0; i < Math.min(had, still); i++) out.push(card);
+  }
+  return out;
 }
 
 const WATCH_MS = 20_000,
@@ -86,6 +102,7 @@ export class AsyncTides {
       updatedAt: m.updatedAt,
       brought: m.brought?.[seat] ?? 0,
       reward: m.rewards?.[seat] ?? null,
+      returned: m.returned?.[seat] ?? 0,
     };
   }
 
@@ -121,6 +138,7 @@ export class AsyncTides {
         state: newGame(randomInt(2 ** 31), own),
         picks: [null, null],
         brought: [own[0].length, own[1].length],
+        broughtCards: own,
       };
       this.store.tideSave(code, m);
       this.live.delete(code);
@@ -140,9 +158,22 @@ export class AsyncTides {
       m.finishedAt = now;
       m.updatedAt = now;
       m.ended = "abandoned";
+      // 没用上的岛上牌退回背包：已经打出或弃掉的牌先算作基础牌
+      const back = ([0, 1] as Seat[]).map((p) =>
+        unplayed(m!.broughtCards?.[p] ?? [], [
+          ...m!.state.hands[p],
+          ...m!.state.decks[p],
+        ]),
+      ) as [Card[], Card[]];
+      m.returned = [back[0].length, back[1].length];
+      for (const p of [0, 1] as Seat[])
+        if (back[p].length) this.island?.returnCards?.(code, p, back[p]);
       this.store.tideSave(code, m);
       this.live.delete(code);
-      tell(`${mine}结束了这局潮汐棋`);
+      tell(
+        `${mine}结束了这局潮汐棋` +
+          (m.returned[partner] ? `，你没用上的 ${m.returned[partner]} 张岛上牌已退回` : ""),
+      );
       this.changed(code);
       return;
     }

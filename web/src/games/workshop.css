@@ -1,0 +1,445 @@
+.wk {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  text-align: center;
+  grid-template-columns: minmax(0, 1fr);
+  color: #503728;
+  --fir: #20685f;
+  --honey: #ffce69;
+}
+.wk button {
+  min-width: 0;
+  font-weight: 750;
+  padding: 8px;
+  border: 1.5px solid #9b6647;
+  border-radius: 14px;
+  min-height: 42px;
+  background: #fff1d9;
+  line-height: 1.25;
+  color: #5c3928;
+}
+.wk button[aria-pressed="true"],
+.wk button.wk-go {
+  background: var(--fir);
+  color: #fff9e5;
+  border-color: #174a42;
+  box-shadow: 0 2px #144e48;
+}
+.wk button.wk-go:disabled {
+  background: #dde6de;
+  color: #53665d;
+  opacity: 1;
+  box-shadow: none;
+  border: 1px solid #c4d0c6;
+}
+.wk .wk-caption,
+.wk .wk-poles {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  gap: 8px;
+}
+.wk-poles b {
+  background: #d0ebe5;
+  padding: 6px 12px;
+  border-radius: 24px;
+}
+.wk-poles b + b {
+  background: #ffd7cd;
+}
+.wk small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.wk-board {
+  display: grid;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #644739;
+}
+.wk .wk-board .wk-cell {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  box-shadow: inset 0 -3px #6e3a2528;
+  font-size: clamp(17px, 5.6vw, 26px);
+  line-height: 1;
+}
+.wk .wk-cell:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.wk .wk-cell:enabled:active {
+  transform: scale(0.94);
+}
+.wk-tabs,
+.wk-row,
+.wk-pieces {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 7px;
+}
+.wk-tabs button,
+.wk-row button,
+.wk-pieces button {
+  flex: 1;
+  font-size: 14px;
+}
+.wk-row button.wk-go {
+  flex: 3;
+}
+.wk-hanzi .wk-board {
+  background: #34665b;
+  gap: 3px;
+}
+.wk-hanzi .wk-cell {
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  background: #fffae3;
+}
+.wk-calc {
+  background: #215850;
+  color: white;
+  padding: 12px;
+  border-radius: 18px;
+  border: 3px solid #835534;
+  display: grid;
+  gap: 12px;
+}
+.wk-calc output,
+.wk-dial output {
+  display: block;
+  font-size: clamp(22px, 6vw, 32px);
+  line-height: 1.3;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  background: #163c40;
+  color: #ffedb1;
+  padding: 14px;
+  border-radius: 12px;
+}
+.wk-calc > div {
+  display: flex;
+  gap: 5px;
+}
+.wk-calc button {
+  flex: 1;
+  font-size: 19px;
+  padding: 6px 2px;
+  border-width: 1px;
+  border-radius: 10px;
+  background: #fff9e6;
+}
+.wk-calc > div:first-of-type button {
+  height: 69px;
+  background: var(--honey);
+  font-size: 26px;
+  box-shadow: inset 0 -5px #dd963c;
+}
+.wk-calc > div:last-child button {
+  font-size: 14px;
+}
+.wk-calc button.wk-go {
+  flex: 2;
+  background: #c3f6b3;
+  color: #184c38;
+  box-shadow: none;
+}
+.wk-dial {
+  background: #274b51;
+  border-radius: 19px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.wk-dial input {
+  width: 100%;
+  height: 44px;
+  accent-color: #ffbc51;
+  touch-action: pan-y;
+  margin: 0;
+}
+.wk-dial > div:first-of-type {
+  display: flex;
+  justify-content: space-between;
+  color: white;
+}
+.wk-dial button.wk-go {
+  background: var(--honey);
+  color: #5f3817;
+  box-shadow: 0 2px #bc7e35;
+}
+.wk-clue {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+.wk-fuse {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  border-radius: 23px;
+  gap: 6px;
+  background: #f5dfbb;
+}
+.wk-fuse.ticking {
+  background: #ffe3ce;
+  color: #8e3628;
+  border: 2px solid #b65a38;
+}
+.wk-fuse span {
+  font-size: 52px;
+  line-height: 1.28;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wk-fuse.ticking span {
+    animation: wkTic 0.52s ease-in-out infinite alternate;
+  }
+  @keyframes wkTic {
+    to {
+      transform: rotate(-9deg) scale(1.06);
+    }
+  }
+}
+.wk-wires {
+  display: grid;
+  padding: 12px;
+  gap: 6px;
+  border: 4px solid #644638;
+  border-radius: 20px;
+  background: #34414b;
+}
+.wk-wires button {
+  display: grid;
+  grid-template-columns: 76px 1fr 24px;
+  gap: 5px;
+  align-items: center;
+  color: white;
+  font-size: 14px;
+  background: transparent;
+  border: 2px solid transparent;
+}
+.wk-wires button[aria-pressed="true"] {
+  border: 2px solid #ffce65;
+}
+.wk-wires i {
+  height: 12px;
+  box-shadow: inset 0 -3px #3e262144;
+  border: 1px solid #111;
+  border-radius: 6px;
+}
+.wk-manual {
+  padding: 12px;
+  background: #f6e5bb;
+  border: 2px solid #b08a50;
+  display: grid;
+  gap: 9px;
+  border-radius: 15px;
+}
+.wk-manual button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+}
+.wk-manual b {
+  color: #67371f;
+  background: #ffc164;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+}
+.wk-scale {
+  display: grid;
+  grid-template-columns: 1fr 40px 1fr;
+  align-items: center;
+}
+.wk-scale div {
+  background: #f8d2cb;
+  border-bottom: 4px solid #ab6b5c;
+  border-radius: 8px 8px 25px 25px;
+  padding: 12px 4px;
+  font-weight: 800;
+}
+.wk-scale div:last-child {
+  background: #c1e3fa;
+  border-color: #527e97;
+}
+.wk-scale i {
+  color: #956939;
+  font-size: 26px;
+  line-height: 1;
+}
+.wk-coins .wk-board {
+  grid-gap: 9px;
+  max-width: 305px;
+  justify-self: center;
+  width: 100%;
+  padding: 10px;
+  background: #2d655c;
+}
+.wk-coins .wk-board .wk-cell {
+  background: #ffdf89;
+  border: 4px double #875125;
+  border-radius: 50%;
+  align-content: center;
+  gap: 2px;
+}
+.wk-coins .wk-cell.a {
+  background: #ffaca9;
+}
+.wk-coins .wk-cell.b {
+  background: #abd8ff;
+}
+.wk-coins .wk-board .wk-cell.marked {
+  outline: 3px solid white;
+}
+.wk-sweeper .wk-board,
+.wk-blockduo > .wk-board {
+  gap: 3px;
+  background: #405761;
+}
+.wk-sweeper .wk-board .wk-cell,
+.wk-blockduo .wk-board .wk-cell {
+  border-radius: 5px;
+  font-size: 16px;
+}
+.wk-sweeper .earth {
+  background: #a9e5b3;
+}
+.wk-sweeper .open {
+  background: #f3e4c9;
+  box-shadow: none !important;
+  color: #455e88;
+}
+.wk-sweeper .count2 {
+  color: #087455;
+}
+.wk-sweeper .count3 {
+  color: #c64134;
+}
+.wk-sweeper .flag {
+  background: #ffd675;
+}
+.wk-lights .wk-board {
+  background: #272846;
+  gap: 5px;
+  padding: 8px;
+}
+.wk-lights .wk-cell {
+  background: #46476a;
+}
+.wk-lights .wk-cell i {
+  height: 51%;
+  width: 51%;
+  border-radius: 50%;
+  border: 2px solid #8583a9;
+}
+.wk-lights .wk-cell.lit i {
+  background: #fff09e;
+  border-color: #ffd882;
+  box-shadow: 0 0 11px #ffd05c;
+}
+.wk-lights .mine {
+  border: 1.5px dashed #fffbda !important;
+}
+.wk-lights .ghost {
+  background: #1e786f;
+}
+.wk-lights .focus {
+  outline: 3px solid #ffca5f;
+}
+.wk-nonogram .wk-board {
+  background: #a0846b;
+  gap: 2px;
+}
+.wk-nonogram .wk-board b {
+  background: #f5e8cc;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  line-height: 1;
+  text-align: center;
+}
+.wk-nonogram .wk-board b.fit {
+  background: #aee4b7;
+}
+.wk-nonogram .wk-board button.wk-cell {
+  border-radius: 4px;
+  background: #fffbec;
+}
+.wk .wk-board .wk-cell.filled,
+.wk .wk-board i.filled {
+  background: #26756c;
+  color: white;
+}
+.wk-drawings {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.wk-drawings > div {
+  min-width: 0;
+  flex: 1;
+}
+.wk-drawings b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+.wk-drawings .wk-board {
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+}
+.wk-drawings .wk-board .wk-cell {
+  border-radius: 4px;
+}
+.wk-drawings .wk-cell small {
+  font-size: clamp(9px, 2.3vw, 12px);
+}
+.wk-blockduo .wk-board .wk-cell {
+  background: #547580;
+}
+.wk-blockduo .wk-board .legal:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #deefe5;
+}
+.wk-blockduo .wk-board .a {
+  background: #ffacb0;
+}
+.wk-blockduo .wk-board .b {
+  background: #a2d9ff;
+}
+.wk-blockduo .wk-board .projected {
+  background: #e5f292;
+}
+.wk-blockduo .wk-board .burn {
+  background: #ffcb5b;
+}
+.wk-blockduo .wk-row .wk-board {
+  width: 92px;
+  gap: 2px;
+  height: 52px;
+  border-radius: 10px;
+  background: #ece0c1;
+}
+.wk-blockduo .wk-row .wk-board i {
+  border-radius: 3px;
+}

@@ -238,7 +238,7 @@ export function drawBounceHud(
   g.lineWidth = 6;
   g.strokeStyle = night ? "#1B1A3F" : "#FFFFFF";
   g.strokeText(String(combo), W / 2, 62);
-  g.fillStyle = combo >= 10 ? "#FF4D6A" : "#3A2618";
+  g.fillStyle = combo >= 10 ? "#FF4D6A" : "#5B3A26";
   g.fillText(String(combo), W / 2, 62);
   g.font = '13px "DuoDisplay", sans-serif';
   g.fillStyle = night ? "#FFFFFF" : "#6B4F3A";

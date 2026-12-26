@@ -6,12 +6,23 @@ import {
   type RoomView,
   type Seat,
 } from "./protocol";
+// Games whose clock keeps running: they pause while a player is away.
+const FOREGROUND = new Set([
+  "red-thread",
+  "heart-bounce",
+  "puck-sling",
+  "m-quickdraw",
+  "m-stopwatch",
+  "m-tug",
+  "m-whack",
+  "m-pat7",
+  "m-hotpotato",
+  "m-snake",
+  "m-melon",
+  "m-campus",
+]);
 export function requiresForeground(gameId: string | undefined) {
-  return (
-    gameId === "red-thread" ||
-    gameId === "heart-bounce" ||
-    gameId === "puck-sling"
-  );
+  return !!gameId && FOREGROUND.has(gameId);
 }
 
 export function readyBlockReason(room: RoomView) {
@@ -30,6 +41,7 @@ export function transition(
     fail = (error: ErrCode) => ({ room, error });
   const reset = () => {
     r.phase = r.profiles[1] ? "lobby" : "waiting";
+    delete r.series;
     r.proposal = null;
     r.ready = [false, false];
     r.rematch = [false, false];
@@ -38,6 +50,16 @@ export function transition(
     r.result = null;
   };
   switch (a.type) {
+    case "nextStop":
+      // A proposal is tied to one result. Two players choosing simultaneously
+      // must never replace the first invitation or skip the other player's consent.
+      if (r.phase !== "result" || !r.result?.endedAt || r.result.endedAt !== a.endedAt ||
+          r.result.aborted || !r.result.stats.postmark) return fail("STALE");
+      if (a.gameId !== "talk-cards" && !isExtra(a.gameId)) return fail("UNAVAILABLE");
+      reset();
+      r.phase = "proposed";
+      r.proposal = { gameId: a.gameId, by: seat };
+      break;
     case "propose":
       if (a.gameId !== "talk-cards" && !isExtra(a.gameId))
         return fail("UNAVAILABLE");
@@ -95,6 +117,11 @@ export function transition(
       if (r.phase !== "result") return { room };
       r.rematch[seat] = true;
       if (r.rematch.every(Boolean)) {
+        if (
+          r.series &&
+          (r.series.rounds >= 3 || Math.max(...r.series.wins) >= 2)
+        )
+          delete r.series;
         r.phase = "intro";
         r.ready = [false, false];
         r.rematch = [false, false];

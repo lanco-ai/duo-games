@@ -21,6 +21,8 @@ import { CoopKitchen, HideSeek } from "./couple-action";
 import { PuckSling } from "./puck-sling";
 import { LoveSlots } from "./slots";
 import { TideChess } from "./tide";
+import { MiniEngine } from "./mini";
+import { isMini } from "../../shared/mini/meta";
 export function createGame(
   id: ExtraId,
   run: string,
@@ -29,6 +31,7 @@ export function createGame(
   at: number,
   ctx: EngineContext,
 ): Engine {
+  if (isMini(id)) return new MiniEngine(id, run, options, seed, at, ctx);
   const constructor = {
     "mind-meld": MindMeld,
     "know-me": KnowMe,
@@ -48,6 +51,6 @@ export function createGame(
     "puck-sling": PuckSling,
     "love-slots": LoveSlots,
     "tide-chess": TideChess,
-  }[id];
+  }[id as Exclude<ExtraId, `m-${string}`>];
   return new constructor(run, options, seed, at, ctx);
 }

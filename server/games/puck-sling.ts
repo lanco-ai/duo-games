@@ -76,10 +76,11 @@ export class PuckSling extends BaseEngine {
     const [a, b] = sling.counts(state),
       winner = a === b ? -1 : a < b ? 0 : 1;
     this.done(
-      winner < 0 ? "旗鼓相当" : "清台成功",
+      winner < 0 ? "旗鼓相当" : Math.min(a, b) === 0 ? "清台成功" : "时间到",
       winner < 0 ? "平局" : `玩家 ${winner + 1} 获胜`,
       [`剩余冰球 ${a} : ${b}`, `弹射次数 ${this.fired[0]} : ${this.fired[1]}`],
       {
+        winner,
         player0: a,
         player1: b,
         shots0: this.fired[0],

@@ -70,7 +70,7 @@ test("matched players can interact in all six new games", async ({
 
     await start("求生欲·双人版");
     await one
-      .getByRole("button", { name: /^高亮线索/ })
+      .getByRole("button", { name: /暗示第 1 个选项/ })
       .first()
       .click();
     await expect(two.locator(".survival-objects .chosen")).toHaveCount(1);
@@ -112,7 +112,7 @@ test("matched players can interact in all six new games", async ({
       2,
     );
     await one
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(two.getByTestId("ludo-stage")).toHaveAttribute(
       "data-turn",
@@ -122,7 +122,7 @@ test("matched players can interact in all six new games", async ({
       .getByRole("button", { name: "🎲 投掷两颗骰子", exact: true })
       .click();
     await two
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(one.getByTestId("ludo-stage")).toHaveAttribute(
       "data-turn",

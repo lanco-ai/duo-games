@@ -42,14 +42,14 @@ test("local seats can choose dice and pass turns with separate authority", async
       .click();
     await expect(p.getByRole("button", { name: /^选 \d 点$/ })).toHaveCount(2);
     await p
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(p.getByTestId("ludo-stage")).toHaveAttribute("data-turn", "1");
     await p
       .getByRole("button", { name: "🎲 投掷两颗骰子", exact: true })
       .click();
     await p
-      .getByRole("button", { name: "让一步 · 两颗都给 TA", exact: true })
+      .getByRole("button", { name: "让一步 · 把大的那颗给 TA", exact: true })
       .click();
     await expect(p.getByTestId("ludo-stage")).toHaveAttribute("data-turn", "0");
   } finally {
@@ -137,9 +137,15 @@ test("same device opens both kitchen and jumping controls with separate seat aut
   await p.screenshot({ path: "test-results/new-kitchen.png", fullPage: true });
   await expect(p.getByRole("group", { name: "玩家1摇杆" })).toBeVisible();
   await expect(p.getByRole("group", { name: "玩家2摇杆" })).toBeVisible();
-  expect(await p.locator(".kitchen-act").evaluateAll((buttons) =>
-    buttons.every((button) => button.getBoundingClientRect().right <= innerWidth),
-  )).toBe(true);
+  expect(
+    await p
+      .locator(".kitchen-act")
+      .evaluateAll((buttons) =>
+        buttons.every(
+          (button) => button.getBoundingClientRect().right <= innerWidth,
+        ),
+      ),
+  ).toBe(true);
   const before = await p.locator(".chef.player-1").boundingBox();
   expect(before).not.toBeNull();
   await p.keyboard.down("ArrowRight");

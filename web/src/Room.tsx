@@ -1,10 +1,15 @@
 import { localStore, sessionStore } from "./storage";
+const Expedition = lazy(()=>import("./ui/Expedition"));
+import { goals } from "../../shared/postcard";
+import "./post.css";
+import { RuleList } from "./ui/rules";
 import { isExtra, type ExtraView } from "../../shared/games/types";
 import { lazy, Suspense } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { games, type GameMeta } from "../../shared/catalog";
 import { readyBlockReason } from "../../shared/room";
 import {
+  AVATARS,
   COLORS,
   DECKS,
   errors,
@@ -27,6 +32,7 @@ import {
   roomAppearances,
   roomLink,
   roomStorageKey,
+  sideRoom,
 } from "./api";
 import { Transport } from "./net/transport";
 import { Catalog, GameInfo } from "./ui/catalog";
@@ -167,8 +173,12 @@ export function Room({ code }: { code: string }) {
           setRoom(m.room);
           current.current = m.room;
           setGame(m.game);
-          localStore.setItem(roomStorageKey("lastRoom"), code);
-          void bindDevice(code, token).catch(() => {});
+          // A reconnect resets "away" on the server; tell it if we are hidden.
+          if (document.hidden) t.send({ t: "vis", hidden: true });
+          if (!sideRoom(code)) {
+            localStore.setItem(roomStorageKey("lastRoom"), code);
+            void bindDevice(code, token).catch(() => {});
+          }
           void resyncPush(code, token).catch(() => {});
         }
         if (m.t === "room") {
@@ -187,6 +197,14 @@ export function Room({ code }: { code: string }) {
               })
               .catch(() => setFatal(m.msg));
             return;
+          }
+          if (m.code === "ROOM_NOT_FOUND") {
+            // Expired or dissolved while we were away: forget it so Home
+            // stops offering a way back into a room that no longer exists.
+            localStore.removeItem(roomStorageKey("token." + code));
+            localStore.removeItem(roomStorageKey("localPeer." + code));
+            if (localStore.getItem(roomStorageKey("lastRoom")) === code)
+              localStore.removeItem(roomStorageKey("lastRoom"));
           }
           if (
             ["REPLACED", "BAD_TOKEN", "ROOM_NOT_FOUND", "VERSION"].includes(
@@ -418,8 +436,9 @@ export function Room({ code }: { code: string }) {
     try {
       setBusy(true);
       const color = COLORS.find((c) => c !== room.profiles[0]?.color)!;
+      const avatar = AVATARS.find((a) => a !== room.profiles[0]?.avatar)!;
       const data = await api("rooms/" + code + "/join", "POST", {
-        profile: { nickname: "同屏玩家", avatar: "🐻", color },
+        profile: { nickname: "同屏玩家", avatar, color },
       });
       localStore.setItem(roomStorageKey("localPeer." + code), data.token);
       await bindDevice(code, data.token, "local").catch(() => {});
@@ -726,7 +745,14 @@ export function Room({ code }: { code: string }) {
             {!p1 && (
               <div class="invite-box panel">
                 <h3>等 TA 加入…</h3>
-                <p>把链接发给 TA，TA 打开就会出现在这里。</p>
+                <p>把链接发给 TA，或点下面的房间号复制给 TA。</p>
+                <button
+                  class="post-code"
+                  onClick={copyRoomCode}
+                  aria-label="复制邀请房间号"
+                >
+                  {code}
+                </button>
                 <button class="go wide" onClick={copyInvite}>
                   复制邀请链接 ↗
                 </button>
@@ -851,8 +877,11 @@ export function Room({ code }: { code: string }) {
               </Suspense>
             )}
             <Catalog
+              stamps={room.stamps || {}}
+              journeys={room.journeys}
               pick={setSelected}
               pair={pair}
+              sameDevice={!!localToken}
               wanted={
                 room.phase === "proposed" && proposer !== seat
                   ? room.proposal?.gameId
@@ -874,7 +903,11 @@ export function Room({ code }: { code: string }) {
             </button>
             <div class="hud-title">
               <b>{activeGame.name}</b>
-              <small>{activeGame.tagline}</small>
+              <small title={activeGame.tagline}>
+                <Suspense fallback={goals[activeGame.id]?.[0] || activeGame.tagline}>
+                  <Expedition mode="hud" game={activeGame} room={room}/>
+                </Suspense>
+              </small>
             </div>
             <button class="hud-net" onClick={() => setPanel("net")}>
               <i class={pair > 250 ? "red" : pair >= 120 ? "yellow" : ""} />
@@ -953,18 +986,21 @@ export function Room({ code }: { code: string }) {
                   size={92}
                 />
                 <h2>
-                  {room.online[other]
-                    ? "正在恢复连接…"
-                    : "TA 掉线了，等 TA 回来…"}
+                  {!room.online[other]
+                    ? "TA 掉线了，等 TA 回来…"
+                    : room.away[other]
+                      ? "TA 切到别的应用了，等 TA 回来…"
+                      : room.away[seat]
+                        ? "回到这里就能继续"
+                        : "正在恢复连接…"}
                 </h2>
                 <strong class="pause-timer">
-                  0:
-                  {String(
+                  {clock(
                     Math.max(
                       0,
                       Math.ceil(((room.pauseDeadline || now) - now) / 1000),
                     ),
-                  ).padStart(2, "0")}
+                  )}
                 </strong>
                 <p>这一局已暂停，等你们回来接着玩。</p>
                 <button
@@ -1032,6 +1068,42 @@ export function Room({ code }: { code: string }) {
                 </p>
               ))}
             </div>
+            {!!room.result.stats.postmark && (
+              <div role="status" class="post-note">
+                <b>
+                  {room.result.stats.challenge
+                    ? "♥♥ 挑战达成"
+                    : room.result.stats.newStamp
+                      ? "♥ 新印章"
+                      : "♥ 又见面啦"}{" "}
+                  · {activeGame.name}
+                </b>
+                <div>
+                  {room.result.stats.challenge ? "一起做到了！" : "再试试 · "}
+                  {goals[activeGame.id]?.[0]}
+                </div>
+                {room.series && (
+                  <div class="post-series">
+                    {room.series.rounds === 3 ||
+                    Math.max(...room.series.wins) >= 2
+                      ? "这组结束啦"
+                      : "第 " + room.series.rounds + " / 3 局"}{" "}
+                    ·{" "}
+                    {room.series.wins.some(Boolean)
+                      ? "你 " +
+                        room.series.wins[seat] +
+                        " ∶ " +
+                        room.series.wins[other] +
+                        " TA · "
+                      : ""}
+                    金章 {room.series.stars}
+                  </div>
+                )}
+                <Suspense fallback={null}>
+                  <Expedition mode="result" game={activeGame} room={room} shared={!!localToken} disabled={busy || status !== "已连接"} go={id=>void send({type:"nextStop",gameId:id,endedAt:room.result!.endedAt!})}/>
+                </Suspense>
+              </div>
+            )}
             <div class="result-buttons">
               <button
                 class="primary big"
@@ -1113,6 +1185,7 @@ export function Room({ code }: { code: string }) {
       {selected && (
         <GameInfo
           game={selected}
+          sameDevice={!!localToken}
           close={() => setSelected(null)}
           start={() => {
             const gameId = selected.id;
@@ -1124,6 +1197,7 @@ export function Room({ code }: { code: string }) {
       {room.phase === "intro" && (
         <Modal
           title={activeGame.name}
+          dismissable={false}
           close={() => void send({ type: "cancel" })}
         >
           <div class="intro-art">
@@ -1136,12 +1210,29 @@ export function Room({ code }: { code: string }) {
               </p>
             </div>
           </div>
+          <div class="post-note">
+            <small>
+              第 {(room.series?.rounds || 0) + 1} 局 ·
+              连玩三局或一方先赢两局，回大厅重置
+            </small>
+            <br />
+            <b>
+              双人挑战 ·{" "}
+              {room.stamps?.[activeGame.id] === 3 ? "已点亮" : "金色印章"}
+            </b>
+            <div>{goals[activeGame.id]?.[0]}</div>
+            <Suspense fallback={null}>
+              <Expedition mode="intro" game={activeGame} room={room}/>
+            </Suspense>
+            {activeGame.id === "draw-guess" && (
+              <small>从连续猜中第二题起，每题多 1 分</small>
+            )}
+            {activeGame.id === "spot-difference" && (
+              <small>换个人找到下一处，多 2 秒</small>
+            )}
+          </div>
           <p class="intro-text">{activeGame.intro}</p>
-          <ol class="rules">
-            {activeGame.rules.map((r) => (
-              <li>{r}</li>
-            ))}
-          </ol>
+          <RuleList game={activeGame} />
           {activeGame.id === "talk-cards" ? (
             <>
               <p class="muted">
@@ -1342,11 +1433,8 @@ export function Room({ code }: { code: string }) {
       )}
       {panel === "rules" && (
         <Modal title="怎么玩" close={() => setPanel("")}>
-          <ol class="rules">
-            {activeGame.rules.map((r) => (
-              <li>{r}</li>
-            ))}
-          </ol>
+          <RuleList game={activeGame} />
+          <p class="post-note">双人挑战 · {goals[activeGame.id]?.[0]}</p>
           <p>{activeGame.intro}</p>
         </Modal>
       )}
@@ -1720,4 +1808,7 @@ function Journal({
       ) : null}
     </Modal>
   );
+}
+function clock(seconds: number) {
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }

@@ -1,5 +1,7 @@
+import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
+import { spotPoint } from "./ClassicTools";
 import { sfx } from "./sfx";
 import "./difference.css";
 const RECOLOR = "#284ddf";
@@ -200,6 +202,9 @@ export default function Difference(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     [tab, setTab] = useState(0),
+    [marking, mark] = useState(false),
+    [note, noteAt] = useState<{ x: number; y: number } | undefined>(undefined),
+    [zoom, setZoom] = useState(false),
     [pop, setPop] = useState<{ x: number; y: number; key: number } | null>(
       null,
     ),
@@ -217,29 +222,73 @@ export default function Difference(p: GameProps) {
     if (d.lastMiss && d.lastMiss.x !== lastMiss.current) sfx.bump();
     lastMiss.current = d.lastMiss?.x;
   }, [d.lastMiss?.x]);
+  useEffect(() => {
+    noteAt(undefined);
+    mark(false);
+    setZoom(false);
+  }, [d.level]);
+  const focus = zoom ? note : undefined;
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
   function panel(objects: any[], label: string, mine: boolean) {
     return (
       <div class={"spot-panel" + (mine ? " mine" : "")}>
         <b class="spot-label">{label}</b>
         <svg
-          viewBox="0 0 100 100"
+          viewBox={spotPoint(0, 0, focus).viewBox}
           aria-label={d.scene + label}
           role="img"
           style={{ touchAction: "manipulation" }}
           onPointerDown={(e) => {
             if (p.disabled) return;
             const rect = e.currentTarget.getBoundingClientRect();
-            void send("tap", {
-              x: ((e.clientX - rect.left) / rect.width) * 100,
-              y: ((e.clientY - rect.top) / rect.height) * 100,
-            });
+            const { x, y } = spotPoint(
+              (e.clientX - rect.left) / rect.width,
+              (e.clientY - rect.top) / rect.height,
+              focus,
+            );
+            if (marking) {
+              noteAt({ x, y });
+              mark(false);
+              return;
+            }
+            void send("tap", { x, y });
           }}
         >
           <Backdrop level={d.level} />
           {objects.map((o) => (
             <Thing o={o} found={d.found.some((f: any) => f.id === o.id)} />
           ))}
+          {note && (
+            <g
+              pointer-events="none"
+              aria-hidden="true"
+              stroke="#006678"
+              stroke-width=".9"
+              fill="none"
+            >
+              <circle
+                cx={note.x}
+                cy={note.y}
+                r="6"
+                stroke="white"
+                stroke-width="1.6"
+              />
+              <circle cx={note.x} cy={note.y} r="6" stroke-dasharray="2 1" />
+              <path
+                d={
+                  "M" +
+                  note.x +
+                  " " +
+                  (note.y - 9) +
+                  "v3 M" +
+                  (note.x + 6) +
+                  " " +
+                  note.y +
+                  "h3"
+                }
+              />
+            </g>
+          )}
           {d.hint && (
             <circle cx={d.hint.x} cy={d.hint.y} r="13" class="spot-hint" />
           )}
@@ -310,6 +359,36 @@ export default function Difference(p: GameProps) {
           ? "教学：两张图都给你们看，点出 " + d.total + " 处不同"
           : `你只能看「${d.side}」，把看到的说给 ${nickname(p, 1 - p.seat)} 听`}
       </p>
+      <div class="ct-tools">
+        <button
+          aria-pressed={marking}
+          disabled={p.disabled}
+          onClick={() => mark(!marking)}
+        >
+          {marking ? "取消标记" : "圈个位置"}
+        </button>
+        <button
+          aria-pressed={zoom}
+          disabled={!note}
+          onClick={() => {
+            setZoom(!zoom);
+            mark(false);
+          }}
+        >
+          {zoom ? "返回全图" : "对照 ×2"}
+        </button>
+        <button
+          disabled={!note}
+          onClick={() => {
+            noteAt(undefined);
+            setZoom(false);
+            mark(false);
+          }}
+        >
+          清除标记
+        </button>
+      </div>
+      {marking && <small>下一次点图只做本机标记，不扣时间。</small>}
       {d.images ? (
         <div class="spot-pair">
           {panel(d.images[0], "原图", p.seat === 0)}

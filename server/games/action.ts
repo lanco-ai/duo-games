@@ -302,7 +302,7 @@ export class HeartBounce extends BaseEngine {
       if (!next) throw new Error("INVALID");
       this.combo++;
       this.best = Math.max(this.best, this.combo);
-      this.score += this.combo;
+      this.score += this.combo + (this.combo % 5 === 0 ? 5 : 0);
       this.counts[seat]++;
       this.hit = next;
       if (this.combo % 15 === 0) {

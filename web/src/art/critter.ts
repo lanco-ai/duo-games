@@ -3,7 +3,10 @@
 export type Kind = "bunny" | "bear" | "cat" | "dog" | "fox" | "penguin";
 export type Mood = "normal" | "joy" | "wow" | "sad";
 export type Pose = "stand" | "up";
-export const INK = "#3A2618";
+// Pencil brown: the hand-drawn look uses one soft line colour everywhere.
+export const INK = "#5B3A26";
+// Default outline weight for the pencil line (was 2.6 in the old thick-outline look).
+export const LINE = 2.1;
 export const KINDS: Record<string, Kind> = {
   "🐰": "bunny",
   "🐻": "bear",
@@ -88,9 +91,52 @@ const FUR: Record<
     foot: "#FFAA33",
   },
 };
+// Hand-drawn look: fills are a touch paler, like coloured pencil on paper.
+function pale(c: string): string {
+  if (!/^#[0-9a-fA-F]{6}$/.test(c) || c === INK) return c;
+  const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  return (
+    "#" +
+    v
+      .map((x) => Math.round(x + (250 - x) * 0.16))
+      .map((x) => Math.max(0, Math.min(255, x)).toString(16).padStart(2, "0"))
+      .join("")
+  );
+}
+// Deterministic wobble so outlines look drawn by hand but never flicker.
+function wobble(d: string, seed: number, amount: number): string {
+  let i = 0;
+  return d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) => {
+    i++;
+    const a = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453;
+    const b = Math.sin(i * 39.3468 + seed * 11.135) * 24634.6345;
+    const dx = (a - Math.floor(a) - 0.5) * 2 * amount;
+    const dy = (b - Math.floor(b) - 0.5) * 2 * amount;
+    return n(Number(x) + dx) + "," + n(Number(y) + dy);
+  });
+}
+function sketch(list: Layer[]): Layer[] {
+  const out: Layer[] = [];
+  list.forEach((l, k) => {
+    const outline = l.stroke === INK && !!l.fill;
+    const big = outline && !l.width;
+    const d = big ? wobble(l.d, k + 1, 0.9) : l.d;
+    out.push({ ...l, d, fill: l.fill ? pale(l.fill) : l.fill });
+    // A second, lighter pencil pass slightly off the first one.
+    if (big)
+      out.push({
+        d: wobble(l.d, k + 41, 1.5),
+        stroke: INK,
+        width: LINE * 0.5,
+        alpha: 0.5,
+      });
+  });
+  return out;
+}
 const mirror = (d: string) =>
-  d.replace(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g, (_, x, y) =>
-    n(100 - Number(x)) + "," + y,
+  d.replace(
+    /(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g,
+    (_, x, y) => n(100 - Number(x)) + "," + y,
   );
 function ears(kind: Kind): { back: Layer[]; front: Layer[] } {
   const f = FUR[kind],
@@ -133,7 +179,8 @@ function face(kind: Kind, mood: Mood): Layer[] {
       stroke: INK,
       width: 1.8,
     });
-  if (kind === "dog") out.push({ d: ellipse(61, 38.5, 7, 7.6), fill: "#EBC79C" });
+  if (kind === "dog")
+    out.push({ d: ellipse(61, 38.5, 7, 7.6), fill: "#EBC79C" });
   if (kind === "cat") {
     out.push({ d: ellipse(50, 51.5, 10.5, 7.2), fill: f.light });
     out.push({
@@ -193,7 +240,10 @@ function face(kind: Kind, mood: Mood): Layer[] {
       width: 1.3,
     });
   else
-    out.push({ d: ellipse(50, kind === "dog" ? 47 : 47.6, 3.8, 2.7), fill: INK });
+    out.push({
+      d: ellipse(50, kind === "dog" ? 47 : 47.6, 3.8, 2.7),
+      fill: INK,
+    });
   if (kind !== "penguin") {
     if (mood === "wow")
       out.push({
@@ -254,11 +304,12 @@ export function layers(
   const foot = f.foot || f.fur;
   // Arms start at the shoulders and legs tuck under the torso. Draw their
   // roots behind the body so the joints stay connected in both poses.
-  const arm = pose === "up"
-    ? "M36,68C29,65 23,59 22,52C21,48 16,48 16,53C17,64 24,72 34,76Z"
-    : kind === "penguin"
-      ? "M36,67C28,69 22,76 23,83C28,84 34,79 37,73Z"
-      : "M36,67C30,68 26,72 24,77C22,82 26,85 29,81L37,73Z";
+  const arm =
+    pose === "up"
+      ? "M36,68C29,65 23,59 22,52C21,48 16,48 16,53C17,64 24,72 34,76Z"
+      : kind === "penguin"
+        ? "M36,67C28,69 22,76 23,83C28,84 34,79 37,73Z"
+        : "M36,67C30,68 26,72 24,77C22,82 26,85 29,81L37,73Z";
   out.push(
     { d: arm, fill: f.fur, stroke: INK },
     { d: mirror(arm), fill: f.fur, stroke: INK },
@@ -268,10 +319,7 @@ export function layers(
   );
   if (kind !== "bunny")
     out.push({
-      d:
-        kind === "penguin"
-          ? ellipse(50, 77, 11, 10)
-          : ellipse(50, 78, 10, 8),
+      d: kind === "penguin" ? ellipse(50, 77, 11, 10) : ellipse(50, 78, 10, 8),
       fill: f.light,
     });
   out.push(
@@ -293,8 +341,9 @@ export function layers(
   out.push({ d: ellipse(50, 41, 29, 25.5), fill: f.fur, stroke: INK });
   out.push(...e.front);
   out.push(...face(kind, mood));
-  cache.set(key, out);
-  return out;
+  const drawn = sketch(out);
+  cache.set(key, drawn);
+  return drawn;
 }
 export function critterSVG(
   kind: Kind,
@@ -315,7 +364,7 @@ export function critterSVG(
           ? ' stroke="' +
             l.stroke +
             '" stroke-width="' +
-            (l.width || 2.6) +
+            (l.width || LINE) +
             '" stroke-linejoin="round" stroke-linecap="round"'
           : "") +
         (l.alpha !== undefined ? ' opacity="' + l.alpha + '"' : "") +
@@ -365,7 +414,7 @@ export function drawCritter(
     }
     if (l.stroke) {
       ctx.strokeStyle = l.stroke;
-      ctx.lineWidth = l.width || 2.6;
+      ctx.lineWidth = l.width || LINE;
       ctx.stroke(p);
     }
   }

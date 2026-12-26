@@ -11,6 +11,7 @@ import {
 import { Critter } from "../art/ui";
 import { sfx } from "./sfx";
 import "./kitchen.css";
+import { prepGuide } from "./kitchen-assist";
 import {
   walkable,
   recipes,
@@ -46,6 +47,7 @@ export default function Kitchen(p: GameProps) {
     moving = useRef([false, false]),
     [, render] = useState(0),
     [pops, setPops] = useState<{ id: number; value: number }[]>([]),
+    [ticket, setTicket] = useState<number | null>(null),
     lastScore = useRef(d.score);
   useEffect(() => {
     const gain = d.score - lastScore.current;
@@ -340,6 +342,24 @@ export default function Kitchen(p: GameProps) {
     }
     return "";
   };
+  const orders = d.orders as { id: number; kind: Recipe; deadline: number }[];
+  const order =
+    orders.find((o) => o.id === ticket && o.deadline > p.now) ??
+    orders.find((o) => o.deadline > p.now);
+  const guide = order
+    ? prepGuide(
+        order.kind,
+        d.plates,
+        d.players[p.seat].held,
+        d.boards,
+        d.handoffs,
+        d.bar
+          ? positions.current[p.seat].x < 4
+            ? "left"
+            : "right"
+          : undefined,
+      )
+    : null;
   const busy = (s: any) =>
     (s.id.startsWith("pan") && d.pans[Number(s.id.at(-1))]) ||
     (s.id === "pot" && d.pot);
@@ -369,7 +389,7 @@ export default function Kitchen(p: GameProps) {
             "kitchen-clock" + (left !== null && left <= 20 ? " urgent" : "")
           }
         >
-          {left === null ? "∞ 无尽" : "⏱ " + left + "s"}
+          {left === null ? "∞ 超时 " + d.missed + "/5" : "⏱ " + left + "s"}
         </span>
       </header>
       <div class="kitchen-rail">
@@ -377,7 +397,12 @@ export default function Kitchen(p: GameProps) {
           const r = recipes[o.kind as keyof typeof recipes],
             k = Math.max(0, Math.min(1, (o.deadline - p.now) / 60000));
           return (
-            <div class={"kitchen-ticket" + (k < 0.25 ? " late" : "")}>
+            <button
+              class={"kitchen-ticket" + (k < 0.25 ? " late" : "")}
+              aria-pressed={order?.id === o.id}
+              onClick={() => setTicket(ticket === o.id ? null : o.id)}
+              disabled={o.deadline <= p.now}
+            >
               <b>{r.name}</b>
               <span class="ticket-foods">
                 {r.foods.map((f) => {
@@ -416,11 +441,23 @@ export default function Kitchen(p: GameProps) {
                   .join(" + ")}
               </small>
               <em style={{ width: k * 100 + "%" }} />
-            </div>
+            </button>
           );
         })}
         {!d.orders.length && <p class="muted">订单马上来…</p>}
       </div>
+      {order && guide && (
+        <div class="kitchen-brief">
+          <b>
+            {recipes[order.kind].name} ·{" "}
+            {Math.max(0, Math.ceil((order.deadline - p.now) / 1000))}s
+          </b>
+          <span>{guide.task}</span>
+          <small>
+            装盘 {guide.done}/{recipes[order.kind].foods.length}
+          </small>
+        </div>
+      )}
       {d.cakeLabel && !d.cakeDone && (
         <div class="kitchen-cake">
           <span>🎂 纪念日大订单</span>
@@ -444,6 +481,11 @@ export default function Kitchen(p: GameProps) {
               "kitchen-station st-" +
               s.id.replace(/\d$/, "") +
               (mine.has(s.id) ? " near" : "") +
+              (guide?.stations.includes(s.id) &&
+              (!d.bar || (positions.current[p.seat].x - 4) * (s.x - 4) >= 0) &&
+              !interactionHint(p.seat, s)
+                ? " needed"
+                : "") +
               (busy(s) ? " busy" : "")
             }
             style={{

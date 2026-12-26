@@ -1,0 +1,654 @@
+import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
+import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
+import "./flow-boards.css";
+type Grid = Extract<Block, { b: "grid" }>;
+type Props = {
+  grid: Grid;
+  v: MiniView;
+  seat: 0 | 1;
+  off: boolean;
+  act: (cmd: string, payload?: any) => Promise<void>;
+};
+const coord = (i: number, w: number) =>
+  String.fromCharCode(65 + (i % w)) + (1 + Math.floor(i / w));
+const directions = ["上", "右", "下", "左"];
+const angle: Record<string, number> = {
+  "┃": 0,
+  "━": 1,
+  "┗": 0,
+  "┏": 1,
+  "┓": 2,
+  "┛": 3,
+};
+const straight = (t: string) => t === "┃" || t === "━";
+function step(i: number, d: number, w: number) {
+  const n = i + [-w, 1, w, -1][d];
+  return n < 0 ||
+    n >= w * w ||
+    (d === 1 && i % w === w - 1) ||
+    (d === 3 && i % w === 0)
+    ? -1
+    : n;
+}
+// The pressure follows one unbranched run. Use the server's wet flags,
+// never a solution, to orient the current and locate the open end.
+export function flowRun({ cells, cols: w }: Grid) {
+  let i = w * Math.floor(w / 2),
+    entry = 3,
+    exit = -1,
+    tail = -1;
+  const wet = new Map<number, boolean>();
+  while (i >= 0 && cells[i]?.hl && !wet.has(i)) {
+    const t = cells[i].t!,
+      a = angle[t],
+      b = (a + (straight(t) ? 2 : 1)) % 4;
+    const reverse = entry === b;
+    wet.set(i, reverse);
+    tail = i;
+    const out = reverse ? a : b;
+    if (out === 1 && i % w === w - 1) exit = i;
+    i = step(i, out, w);
+    entry = (out + 2) % 4;
+  }
+  return { wet, exit, focus: exit >= 0 ? -1 : i < 0 ? tail : i };
+}
+const copper = [
+  "#5b321e",
+  "#be6334",
+  "#f5a15c",
+  "#ffe1a6",
+  "#f5b066",
+  "#ce703b",
+  "#a7512c",
+  "#6e331f",
+  "#bf7846",
+];
+const bronze = [
+  "#173e3e",
+  "#37857d",
+  "#61c8af",
+  "#d6fff0",
+  "#8dd9c2",
+  "#3c9a93",
+  "#206f72",
+  "#10464d",
+  "#469188",
+];
+const steel = [
+  "#2a343a",
+  "#758790",
+  "#dbe5e7",
+  "#fffdee",
+  "#e6d4b5",
+  "#b69e7f",
+  "#857460",
+  "#56483e",
+  "#dbccb2",
+];
+const stops = (palette: string[]) =>
+  palette.map((s, i) => <stop offset={i / 8} stop-color={s} />);
+function Plumbing({ id }: { id: string }) {
+  return (
+    <svg width="0" height="0" class="fl-defs" aria-hidden="true">
+      <defs>
+        {[copper, bronze, steel].map((colors, i) => (
+          <g>
+            <linearGradient
+              id={id + "bar" + i}
+              gradientUnits="userSpaceOnUse"
+              x1={i === 2 ? 21 : 28}
+              x2={i === 2 ? 79 : 72}
+            >
+              {stops(colors)}
+            </linearGradient>
+            <radialGradient
+              id={id + "bend" + i}
+              gradientUnits="userSpaceOnUse"
+              cx="100"
+              cy="0"
+              r="72"
+            >
+              {colors.map((s, j) => (
+                <stop offset={(28 + (44 * j) / 8) / 72} stop-color={s} />
+              ))}
+            </radialGradient>
+          </g>
+        ))}
+        <g id={id + "band"}>
+          <path d="M25 0H75V18H25Z" fill="#152c32" opacity=".68" />
+          <rect
+            x="22"
+            y="1"
+            width="56"
+            height="13"
+            rx="2.5"
+            fill={"url(#" + id + "bar2)"}
+            stroke="#302e28"
+            stroke-width="2"
+          />
+          <path d="M24 4H76" stroke="#fffadd" opacity=".6" stroke-width="1.6" />
+          {[29, 71].map((x) => (
+            <g>
+              <circle cx={x} cy="7.5" r="3.9" fill="#423d37" />
+              <circle cx={x} cy="7" r="2.7" fill="#e8dbb8" />
+              <path
+                d={"M" + (x - 2) + " 9l4 -4"}
+                stroke="#4a4741"
+                stroke-width="1.7"
+              />
+            </g>
+          ))}
+        </g>
+      </defs>
+    </svg>
+  );
+}
+function Pipe({
+  id,
+  t,
+  reverse,
+  ccw,
+}: {
+  id: string;
+  t: string;
+  reverse?: boolean;
+  ccw: boolean;
+}) {
+  const ref = useRef<SVGSVGElement>(null),
+    prev = useRef(t);
+  const a = angle[t],
+    bar = straight(t),
+    water = reverse !== undefined;
+  useLayoutEffect(() => {
+    const before = prev.current;
+    prev.current = t;
+    if (t === before || matchMedia("(prefers-reduced-motion: reduce)").matches)
+      return;
+    const turn = bar ? (ccw ? -1 : 1) : ((a - angle[before] + 5) % 4) - 1;
+    const anim = ref.current?.animate?.(
+      [
+        { transform: "rotate(" + -turn * 90 + "deg) scale(.93)" },
+        { transform: "rotate(0deg) scale(1)" },
+      ],
+      { duration: 240, easing: "cubic-bezier(.21,.8,.3,1.2)" },
+    );
+    return () => anim?.cancel();
+  }, [t]);
+  const path = bar ? "M50 0V100" : "M50 0 A50 50 0 0 0 100 50";
+  return (
+    <svg ref={ref} viewBox="0 0 100 100" aria-hidden="true">
+      <g transform={"rotate(" + a * 90 + " 50 50)"} fill="none">
+        <path d={path} stroke="#081e25" stroke-width="49" />
+        <path
+          d={path}
+          stroke={"url(#" + id + (bar ? "bar" : "bend") + Number(water) + ")"}
+          stroke-width="44"
+        />
+        <path
+          d={bar ? "M41 16V84" : "M41 16A61 61 0 0 0 84 59"}
+          stroke="#fff6cb"
+          stroke-opacity=".47"
+          stroke-width="3.5"
+        />
+        <use href={"#" + id + "band"} />
+        <use
+          href={"#" + id + "band"}
+          transform={"rotate(" + (bar ? 180 : 90) + " 50 50)"}
+        />
+        {water && (
+          <g class="fl-water">
+            <path d={path} stroke="#084b72" stroke-width="23" />
+            <path d={path} stroke="#00a7ed" stroke-width="18" />
+            <path d={path} stroke="#4edfff" stroke-width="11" />
+            <path
+              class={"fl-stream" + (reverse ? " fl-back" : "")}
+              d={path}
+              stroke="#efffff"
+              stroke-linecap="round"
+              stroke-width="5"
+              stroke-dasharray="11 11 1 9"
+            />
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+}
+function Port({
+  id,
+  inlet,
+  live,
+}: {
+  id: string;
+  inlet?: boolean;
+  live: boolean;
+}) {
+  return (
+    <svg
+      viewBox="0 0 38 100"
+      aria-hidden="true"
+      class="fl-port"
+      preserveAspectRatio="none"
+    >
+      <g transform={inlet ? "translate(38 0) scale(-1 1)" : ""}>
+        <path
+          d="M0 25H25L36 36V64L25 75H0Z"
+          fill="#17313b"
+          stroke="#0c252a"
+          stroke-width="2"
+        />
+        <g transform="translate(0 100) rotate(-90)">
+          <rect x="29" width="42" height="27" fill={"url(#" + id + "bar2)"} />
+          <use href={"#" + id + "band"} />
+        </g>
+        <path
+          d="M0 37H28L36 50L28 63H0Z"
+          fill={live ? "#16c6fc" : "#447067"}
+          stroke="#113b43"
+          stroke-width="2"
+        />
+        <path
+          d={inlet ? "M23 42L13 50L23 58" : "M14 42L24 50L14 58"}
+          stroke={live ? "#f1ffff" : "#c6e998"}
+          stroke-width="5"
+          fill="none"
+          stroke-linejoin="round"
+        />
+      </g>
+    </svg>
+  );
+}
+export function PipeBoard({ grid, off, act }: Props) {
+  const id = useId(),
+    [ccw, setCCW] = useState(false);
+  const { wet, focus, exit } = flowRun(grid);
+  return (
+    <div class="fl-game">
+      <Plumbing id={id} />
+      <div class="fl-keys">
+        {[false, true].map((back) => (
+          <button aria-pressed={ccw === back} onClick={() => setCCW(back)}>
+            <svg
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              style={{ transform: back ? "scaleX(-1)" : "" }}
+            >
+              <path
+                d="M21 10A9 9 0 1 0 18 19M21 3V10H14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+                stroke-linecap="round"
+              />
+            </svg>
+            {back ? "逆时针" : "顺时针"}
+          </button>
+        ))}
+      </div>
+      <div class="fl-machine">
+        <div class="fl-ports fl-in">
+          <Port id={id} inlet live />
+        </div>
+        <div class="fl-pipes">
+          {grid.cells.map((c, i) => {
+            const t = c.t!,
+              a = angle[t],
+              b = (a + (straight(t) ? 2 : 1)) % 4;
+            return (
+              <button
+                key={i}
+                disabled={off || !c.on}
+                class={
+                  (c.hl ? "fl-wet " : "") + (i === focus ? "fl-front" : "")
+                }
+                onClick={() => void act("turn", { i, ccw })}
+                aria-label={
+                  coord(i, 5) +
+                  " " +
+                  directions[a] +
+                  directions[b] +
+                  (straight(t) ? "直管" : "弯管") +
+                  (c.hl ? " 已通水" : "") +
+                  (i === focus ? " 水流断点" : "")
+                }
+              >
+                <Pipe id={id} t={t} reverse={wet.get(i)} ccw={ccw} />
+              </button>
+            );
+          })}
+        </div>
+        <div class="fl-ports">
+          {Array.from({ length: 5 }, (_, j) => (
+            <Port id={id} live={exit === j * 5 + 4} />
+          ))}
+        </div>
+      </div>
+      <div class="fl-caption" role="status">
+        <b>进水</b>
+        <span>
+          {exit >= 0
+            ? "水流接通了！"
+            : !wet.size
+              ? "先把黄框里的管口转向左边"
+              : wet.has(focus)
+                ? "水流到了边缘，转弯试试"
+                : "已接通 " + wet.size + " 节 · 黄框处还没接上"}
+        </span>
+        <b>出口</b>
+      </div>
+    </div>
+  );
+}
+
+const arrowDir = (c: Cell) => ["⬆", "➡", "⬇", "⬅"].indexOf(c.t?.[0] ?? "");
+export function arrowRay({ cells, cols }: Grid, i: number) {
+  const d = arrowDir(cells[i]),
+    path: number[] = [];
+  let hit = step(i, d, cols);
+  while (hit >= 0 && !cells[hit].t) {
+    path.push(hit);
+    hit = step(hit, d, cols);
+  }
+  return { d, path, hit };
+}
+// Scanning follows the dependency chain to the first arrow that can leave.
+// Re-evaluate after the partner moves, without spending another probe.
+export function arrowOrder(grid: Grid, i: number) {
+  const result: number[] = [];
+  // Several arrows can obstruct a single lane. Remove each one on a local
+  // copy and recheck the lane, including perpendicular dependencies.
+  const board = { ...grid, cells: grid.cells.slice() };
+  const stack = [i];
+  while (stack.length) {
+    const current = stack[stack.length - 1];
+    const next = arrowRay(board, current).hit;
+    if (next >= 0) {
+      if (stack.includes(next)) return [];
+      stack.push(next);
+    } else {
+      result.push(current);
+      board.cells[current] = {};
+      stack.pop();
+    }
+  }
+  return result;
+}
+function Dart({ c }: { c: Cell }) {
+  const shape =
+    "M50 4 Q53 4 55 8 L89 48 Q93 55 85 54 L65 50 V69 L77 85 Q81 94 72 92 L50 85 L28 92 Q19 94 23 85 L35 69 V50 L15 54 Q7 55 11 48 L45 8 Q47 4 50 4Z";
+  return (
+    <svg class={"fl-dart fl-" + c.k} viewBox="0 0 100 100" aria-hidden="true">
+      <g transform={"rotate(" + arrowDir(c) * 90 + " 50 50)"}>
+        <path
+          d={shape}
+          fill="var(--rim)"
+          stroke="var(--rim)"
+          stroke-width="7"
+          transform="translate(0 3)"
+        />
+        <path
+          d={shape}
+          fill="var(--paint)"
+          stroke="var(--rim)"
+          stroke-width="5"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M50 7L50 42L12 51Z M38 49L50 42V77L27 88L38 70Z"
+          fill="var(--glint)"
+        />
+        <path d="M50 42L87 51L63 48V70L74 88L50 77Z" fill="var(--shade)" />
+        <path
+          d="M23 45L49 14M42 52V65"
+          stroke="#fff9db"
+          stroke-width="5"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <path d="M28 88L50 77L72 88L50 82Z" fill="var(--rim)" />
+      </g>
+    </svg>
+  );
+}
+function Flight({ c, i }: { c: Cell; i: number }) {
+  const d = arrowDir(c),
+    x = i % 6,
+    y = Math.floor(i / 6),
+    dx = d === 1 ? 6 - x : d === 3 ? -1 - x : 0,
+    dy = d === 0 ? -1 - y : d === 2 ? 6 - y : 0;
+  return (
+    <div
+      class="fl-flight"
+      style={{
+        left: (x * 100) / 6 + "%",
+        top: (y * 100) / 6 + "%",
+        "--dx": dx * 100 + "%",
+        "--dy": dy * 100 + "%",
+      }}
+    >
+      <Dart c={c} />
+    </div>
+  );
+}
+function Route({ i, hit, d }: { i: number; hit: number; d: number }) {
+  const x = (i % 6) * 100 + 50,
+    y = Math.floor(i / 6) * 100 + 50;
+  const bx =
+    hit < 0
+      ? d === 1
+        ? 614
+        : d === 3
+          ? -14
+          : x
+      : (hit % 6) * 100 + 50 + [0, -45, 0, 45][d];
+  const by =
+    hit < 0
+      ? d === 0
+        ? -14
+        : d === 2
+          ? 614
+          : y
+      : Math.floor(hit / 6) * 100 + 50 + [45, 0, -45, 0][d];
+  const color = hit < 0 ? "#098456" : "#d02f38";
+  return (
+    <svg class="fl-route" viewBox="0 0 600 600" fill="none" aria-hidden="true">
+      <path
+        d={"M" + x + " " + y + "L" + bx + " " + by}
+        stroke="#fff"
+        stroke-width="14"
+      />
+      <path
+        d={"M" + x + " " + y + "L" + bx + " " + by}
+        stroke={color}
+        stroke-width="9"
+        stroke-dasharray="16 8"
+        class="fl-trail"
+      />
+      <g transform={"translate(" + bx + " " + by + ") rotate(" + d * 90 + ")"}>
+        {hit < 0 ? (
+          <path
+            d="M-18 15L0 -10L18 15Z"
+            fill={color}
+            stroke="#fff"
+            stroke-width="4"
+          />
+        ) : (
+          <>
+            <circle r="21" fill={color} stroke="white" stroke-width="4" />
+            <path
+              d="M-8 -8L8 8M8 -8L-8 8"
+              stroke="white"
+              stroke-width="6"
+              stroke-linecap="round"
+            />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+export function ArrowBoard({ grid, v, seat, off, act }: Props) {
+  const [choice, select] = useState(-1),
+    [flights, setFlights] = useState<{ i: number; c: Cell }[]>([]);
+  const prev = useRef(grid.cells);
+  const chart = useRef<HTMLDivElement>(null);
+  const lastScore = useRef(v.scoreLabel);
+  const { cells } = grid,
+    mine = seat ? "b" : "a",
+    own = cells.filter((c) => c.k === mine).length;
+  const key = cells.map((c) => c.t || "-").join("");
+  useLayoutEffect(() => {
+    const gone = prev.current.flatMap((c, i) =>
+      c.t && !cells[i]?.t ? [{ i, c }] : [],
+    );
+    prev.current = cells;
+    if (gone.length) setFlights((old) => [...old, ...gone]);
+    else if (
+      v.scoreLabel !== lastScore.current &&
+      v.blocks.some((b) => b.b === "text" && b.text.includes("撞")) &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      chart.current?.animate?.(
+        [0, -5, 5, -3, 2, 0].map((x) => ({
+          transform: "translateX(" + x + "px)",
+        })),
+        { duration: 290 },
+      );
+    }
+    lastScore.current = v.scoreLabel;
+  }, [key, v.scoreLabel]);
+  useLayoutEffect(() => {
+    if (!flights.length) return;
+    const timer = setTimeout(() => setFlights([]), 560);
+    return () => clearTimeout(timer);
+  }, [flights]);
+  const origin = cells[choice]?.on ? choice : -1,
+    ray = origin >= 0 ? arrowRay(grid, origin) : null;
+  const hit = ray?.hit ?? -1,
+    probe = origin >= 0 && v.probe === origin;
+  const order = probe ? arrowOrder(grid, origin) : [],
+    lead = order[0] ?? -1;
+  const opens =
+    probe && hit < 0
+      ? cells.flatMap((c, j) =>
+          c.t && arrowRay(grid, j).hit === origin ? [j] : [],
+        )
+      : [];
+  const position = (i: number) => coord(i, 6);
+  const whose = (i: number) => (cells[i].k === mine ? "你" : "TA");
+  const free = cells.some((c, i) => c.on && arrowRay(grid, i).hit < 0);
+  const last = v.blocks.find((b) => b.b === "text")?.text;
+  const hint = ray
+    ? hit >= 0
+      ? "前方 " + position(hit) + " 有" + whose(hit) + "的箭挡路"
+      : position(origin) + " 向" + directions[ray.d] + "，可以飞出"
+    : !own
+      ? "你的箭已清空，帮 TA 看看路线"
+      : !free
+        ? "你的箭都被挡住了，等 TA 先拔"
+        : seat
+          ? "点蓝箭看路线，再确认拔出"
+          : "点橙箭看路线，再确认拔出";
+  return (
+    <div class="fl-game">
+      <div class="fl-legend">
+        {[mine, seat ? "a" : "b"].map((k, n) => (
+          <b class={"fl-" + k}>
+            <Dart c={{ k: k as Cell["k"], t: "➡" }} />
+            {n ? "TA" : "我"} · {k === "a" ? "橙" : "蓝"}箭{" "}
+            {cells.filter((c) => c.k === k).length}
+          </b>
+        ))}
+      </div>
+      <div class="fl-sky">
+        <div class="fl-chart" ref={chart}>
+          {cells.map((c, i) => (
+            <button
+              key={i}
+              data-col={String.fromCharCode(65 + (i % 6))}
+              aria-pressed={origin === i}
+              disabled={off || !c.on}
+              aria-label={
+                position(i) +
+                (c.t
+                  ? " " + whose(i) + "的箭 向" + directions[arrowDir(c)]
+                  : " 空位")
+              }
+              class={
+                (c.on ? "fl-own " : "") +
+                (origin === i ? "fl-picked " : "") +
+                (i === hit ? "fl-hit " : "") +
+                (probe && (hit >= 0 ? i === lead : opens.includes(i))
+                  ? "fl-lead"
+                  : "")
+              }
+              onClick={() => select(i === origin ? -1 : i)}
+            >
+              {c.t ? <Dart c={c} /> : <i />}
+            </button>
+          ))}
+          {ray && <Route i={origin} hit={hit} d={ray.d} />}
+          {flights.map((f) => (
+            <Flight key={f.i} {...f} />
+          ))}
+        </div>
+      </div>
+      <div role="status" class={"fl-hint " + (hit >= 0 ? "fl-stop" : "")}>
+        <b>{hint}</b>
+        {probe && (
+          <small>
+            {hit >= 0
+              ? lead < 0
+                ? "换一条路线试试"
+                : "先" +
+                  (whose(lead) === "TA" ? "请 TA 拔 " : "拔 ") +
+                  position(lead) +
+                  "，顺序 " +
+                  (order.length > 4
+                    ? order.slice(0, 3).map(position).join(" → ") +
+                      "…共 " +
+                      order.length +
+                      " 步"
+                    : order.map(position).join(" → "))
+              : opens.length
+                ? "拔出后，给 " + opens.map(position).join("、") + " 让路"
+                : "这支箭后面没有等着通行的箭"}
+          </small>
+        )}
+        {!probe && hit >= 0 && (
+          <small>
+            {v.scan
+              ? "点探路查清障顺序，或换一支箭"
+              : "先移开红叉处的箭，或换一支箭"}
+          </small>
+        )}
+        {!ray && last?.includes("撞") && <small>{last}</small>}
+      </div>
+      <div class="fl-keys fl-fire">
+        <button
+          disabled={off || !ray || !v.scan || probe}
+          onClick={() => void act("scan", { i: origin })}
+        >
+          探路 ×{v.scan}
+        </button>
+        <button
+          disabled={off || !ray || (probe && hit >= 0)}
+          class={hit >= 0 ? "fl-caution" : "fl-launch"}
+          onClick={() => {
+            if (hit >= 0) select(-1);
+            void act("pull", { i: origin });
+          }}
+        >
+          {!ray
+            ? "先选自己的箭"
+            : hit >= 0
+              ? probe
+                ? "先清障，再拔箭"
+                : "强拔会撞 · 记 1 次"
+              : "拔出 " + position(origin)}
+        </button>
+      </div>
+    </div>
+  );
+}

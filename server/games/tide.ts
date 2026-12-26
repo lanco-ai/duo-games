@@ -91,7 +91,14 @@ export class TideChess extends BaseEngine {
           ]
         }`,
       ],
-      { winner: w, score0: s.scores[0], score1: s.scores[1] },
+      {
+        variety: new Set(
+          s.history.flatMap((h) => h.plays.map((p) => p?.card).filter(Boolean)),
+        ).size,
+        winner: w,
+        score0: s.scores[0],
+        score1: s.scores[1],
+      },
     );
   }
   tick(now: number) {

@@ -1,0 +1,99 @@
+.hud-title button.quest-hud {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  padding: 2px 3px;
+  background: transparent;
+  color: #183e58;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.25;
+  white-space: normal;
+  cursor: pointer;
+  text-wrap: balance;
+  text-shadow: 0 1px #ffffff94;
+}
+.hud-title small:has(.quest-hud) {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow: visible;
+  text-shadow: none;
+}
+.quest-gem,
+.quest-after {
+  font-size: 13px;
+  margin-top: 7px;
+  background: #efeeff;
+  color: #43477c;
+  border-radius: 12px;
+  border: 1px solid #c0bcee;
+  padding: 9px;
+  line-height: 1.45;
+}
+.quest-after b,
+.quest-gem b {
+  color: #474587;
+}
+.quest-counts {
+  margin: 5px 0;
+  display: flex;
+  justify-content: center;
+  gap: 13px;
+  color: #514868;
+  font-size: 12px;
+  font-weight: 700;
+}
+.quest-path {
+  border-top: 1px dashed #c8bfda;
+  padding-top: 6px;
+  font-weight: 800;
+}
+.quest-path > div {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin-block: 7px;
+}
+.quest-path span {
+  width: 23px;
+  display: grid;
+  place-items: center;
+  background: #fffbfd;
+  border-radius: 9px;
+  border: 1px solid #b9b4dc;
+  font-size: 13px;
+  aspect-ratio: 1;
+}
+.quest-path .here {
+  background: #ffdc79;
+  border-color: #a07646;
+  color: #6a3a18;
+}
+.quest-after button {
+  color: white;
+  background: #235f55;
+  border: 1px solid #1a4b42;
+  box-shadow: 0 2px #14372f;
+  border-radius: 13px;
+  width: 100%;
+  min-height: 43px;
+  font-weight: 800;
+  padding: 7px;
+  font-size: 14px;
+}
+.quest-after button:disabled {
+  opacity: 0.5;
+}
+.post-count > small {
+  white-space: nowrap;
+}
+@media (max-width: 400px) {
+  .post-count {
+    flex-wrap: wrap;
+  }
+  .post-count progress {
+    min-width: 50px;
+    max-width: 32vw;
+  }
+}

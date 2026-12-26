@@ -1,3 +1,4 @@
+import {photoUrl} from "./album";
 import { useEffect, useState } from "preact/hooks";
 import { BASE } from "../api";
 export function usePicture(id: string, code: string, token: string) {
@@ -12,7 +13,7 @@ export function usePicture(id: string, code: string, token: string) {
       try {
         let src: string;
         if (id.startsWith("scene:"))
-          src = BASE + "scenes/" + id.slice(6) + ".svg";
+          src = photoUrl(id.slice(6)) || BASE + "scenes/" + id.slice(6) + ".svg";
         else {
           const r = await fetch(BASE + "api/rooms/" + code + "/images/" + id, {
             headers: { Authorization: "Bearer " + token },

@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { Critter } from "../art/ui";
@@ -19,12 +20,16 @@ function HideView(p: GameProps) {
     [chosen, setChosen] = useState<number | null>(null),
     [decoys, setDecoys] = useState<number[]>([]),
     [placing, setPlacing] = useState(false),
+    [noting, note] = useState(false),
+    [marks, setMarks] = useState<number[]>([]),
     [aim, setAim] = useState<"" | "fake" | "tool">(""),
     [light, setLight] = useState({ x: 50, y: 50 }),
     house = useRef<HTMLDivElement>(null),
     lastSound = useRef(0);
   useEffect(() => {
     setChosen(null);
+    note(false);
+    setMarks([]);
     setDecoys([]);
     setPlacing(false);
     setAim("");
@@ -53,6 +58,12 @@ function HideView(p: GameProps) {
       d.tool && hideScenes[d.level].tool.id === "crystal" ? d.tool.spots : [],
     me = d.ownHide ?? chosen;
   const click = (id: number) => {
+    if (seeking && noting) {
+      setMarks((list) =>
+        list.includes(id) ? list.filter((n) => n !== id) : [...list, id],
+      );
+      return;
+    }
     if (d.phase === "hide" && hiding) {
       sfx.step();
       if (chosen === null) {
@@ -75,6 +86,7 @@ function HideView(p: GameProps) {
         setPlacing(false);
       } else if (!hiding) {
         sfx.stop();
+        setMarks((list) => list.filter((n) => n !== id));
         void act("search", { id });
       }
     }
@@ -128,10 +140,10 @@ function HideView(p: GameProps) {
         <div class="hide-title">
           <b>{d.mapName}</b>
           <span>
-            {[0, 1, 2].map((r) => (
+            {[0, 1, 2, 3].map((r) => (
               <i class={r < d.round ? "done" : r === d.round ? "now" : ""} />
             ))}
-            第 {d.round + 1}/3 轮
+            第 {d.round + 1}/4 轮
           </span>
         </div>
         <div
@@ -156,6 +168,23 @@ function HideView(p: GameProps) {
               : "本轮已结束"}
         </small>
       </div>
+      {seeking && (
+        <div class="ct-tools">
+          <button
+            disabled={p.disabled || !!aim}
+            aria-pressed={noting}
+            onClick={() => note(!noting)}
+          >
+            {noting ? "回到搜查" : "标记嫌疑点"}
+          </button>
+          <button disabled={!marks.length} onClick={() => setMarks([])}>
+            清除 {marks.length} 处
+          </button>
+        </div>
+      )}
+      {seeking && noting && (
+        <small>只在本机标记，不扣搜查次数。切回搜查后再行动。</small>
+      )}
       <div
         ref={house}
         class={
@@ -245,6 +274,7 @@ function HideView(p: GameProps) {
                           : "") +
                         (traps.includes(s.id) ? " trap" : "") +
                         (d.suspicious.includes(s.id) ? " sus" : "") +
+                        (seeking && marks.includes(s.id) ? " ct-flagged" : "") +
                         (found ? " searched " + hintTone(found.hint) : "") +
                         (cleared.includes(s.id) ? " cleared" : "") +
                         (reveal ? " reveal" : "") +
@@ -256,7 +286,11 @@ function HideView(p: GameProps) {
                       }
                       style={{ left: at.x + "%", top: at.y + "%" }}
                       aria-label={
-                        (d.phase === "hide" ? "布置" : "搜查") +
+                        (d.phase === "hide"
+                          ? "布置"
+                          : seeking && noting
+                            ? "标记"
+                            : "搜查") +
                         s.name +
                         " " +
                         s.id
@@ -274,6 +308,11 @@ function HideView(p: GameProps) {
                       }
                       onClick={() => click(s.id)}
                     >
+                      {seeking && marks.includes(s.id) && (
+                        <span aria-hidden="true" class="ct-pin">
+                          ⚑
+                        </span>
+                      )}
                       <span class="spot-icon">{at.icon}</span>
                       <small>{s.name}</small>
                       {(mine || reveal) && (
@@ -361,13 +400,23 @@ function HideView(p: GameProps) {
             已选 {chosen === null ? "0" : "1"} 个藏身点、{decoys.length}/2
             个干扰
           </p>
-          <button
-            class="primary"
-            disabled={chosen === null || decoys.length !== 2 || p.disabled}
-            onClick={() => void act("hide", { id: chosen, decoys })}
-          >
-            藏好了
-          </button>
+          <div class="ct-tools">
+            <button
+              disabled={p.disabled || (chosen === null && !decoys.length)}
+              onClick={() =>
+                decoys.length ? setDecoys(decoys.slice(0, -1)) : setChosen(null)
+              }
+            >
+              撤回布置
+            </button>
+            <button
+              class="primary"
+              disabled={chosen === null || decoys.length !== 2 || p.disabled}
+              onClick={() => void act("hide", { id: chosen, decoys })}
+            >
+              藏好了
+            </button>
+          </div>
         </div>
       )}
       {d.phase === "hide" && !hiding && (
@@ -403,7 +452,7 @@ function HideView(p: GameProps) {
           {placing && <p>选择同一房间内相邻的藏身点</p>}
           <p class="muted">
             TA 已经搜了 {d.searches.length}/6
-            次。换位会在房间里发出吱呀声，声东击西可以在别的房间假装有动静。
+            次。换位会让某个房间发出吱呀声（不一定是你待过的），声东击西可以在别的房间假装有动静。
           </p>
         </div>
       )}
@@ -420,7 +469,10 @@ function HideView(p: GameProps) {
           <button
             class="tool-button"
             disabled={d.toolUsed || p.disabled}
-            onClick={() => setAim(aim === "tool" ? "" : "tool")}
+            onClick={() => {
+              note(false);
+              setAim(aim === "tool" ? "" : "tool");
+            }}
           >
             {scene.tool.icon} {scene.tool.name}
             {d.toolUsed ? " · 已用" : " · 一次"}
@@ -449,7 +501,7 @@ function HideView(p: GameProps) {
             {d.lastRound.points}分
           </p>
           <button class="primary" onClick={() => void act("next")}>
-            {d.round === 2 ? "查看结算" : "交换身份，下一轮"}
+            {d.round === 3 ? "查看结算" : "交换身份，下一轮"}
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useEffect, useState } from "preact/hooks";
 import "./couple.css";
 import type {
@@ -9,6 +10,57 @@ import type {
 } from "../../../shared/protocol";
 import { chime } from "../ui/common";
 import { Critter } from "../art/ui";
+const prompts = {
+  轻松: [
+    "先说脑海里冒出的第一个画面",
+    "把你的答案换成一个表情，让 TA 猜猜",
+    "换你猜，TA 会选什么？",
+  ],
+  走心: [
+    "慢慢想，这件事最难开口的是哪部分？",
+    "讲一个你记得的细节",
+    "换一边听。你希望 TA 怎么回应？",
+  ],
+  未来: [
+    "想象一下那天的早晨",
+    "你希望我们分别做些什么？",
+    "明天能先试一件什么小事？",
+  ],
+  小挑战: [
+    "先说好彼此舒服的范围",
+    "要不要换个角色再试一次？",
+    "说一句你对 TA 的鼓励",
+  ],
+};
+function FollowUp({ deck, now }: { deck: keyof typeof prompts; now: number }) {
+  const [i, turn] = useState(-1),
+    [until, timer] = useState(0);
+  const promptsForCard = prompts[deck] ?? prompts.轻松;
+  const left = Math.max(0, Math.ceil((until - now) / 1000));
+  return (
+    <div class="ct-follow">
+      <div class="ct-tools">
+        <button onClick={() => turn((i + 1) % promptsForCard.length)}>
+          {i === -1 ? "想个追问" : "换个角度"}
+        </button>
+        <button
+          aria-pressed={left > 0}
+          onClick={() => timer(left > 0 ? 0 : now + 30000)}
+        >
+          {left
+            ? "停表 · " + left + "s"
+            : until
+              ? "换人再说 30 秒"
+              : "轮流说 30 秒"}
+        </button>
+      </div>
+      {until > 0 && (
+        <small>{left ? "本机计时，另一人先听" : "轮到另一人说啦"}</small>
+      )}
+      {i >= 0 && <p aria-live="polite">{promptsForCard[i]}</p>}
+    </div>
+  );
+}
 export default function Talk({
   view,
   seat,
@@ -203,11 +255,18 @@ export default function Talk({
             >
               聊好了，下一张 →
             </button>
+            {view.pro?.pool !== "dare" && (
+              <FollowUp
+                key={view.card.id + "-" + view.idx}
+                deck={view.card.deck}
+                now={now}
+              />
+            )}
             <div class="talk-tools">
               <button
                 class="secondary"
                 disabled={busy || !mine}
-                onClick={() => void send({ type: "skip", idx: view.idx })}
+                onClick={() => void sendTurn({ type: "skip", idx: view.idx })}
               >
                 ↻ 换一张
               </button>

@@ -1,3 +1,6 @@
+import {isLandscape} from "../shared/mini/album";
+import { award } from "../shared/quests";
+import { stamp } from "../shared/postcard";
 import { levelProgress } from "../shared/games/progress";
 import { createGame } from "./games/index";
 import {
@@ -157,7 +160,7 @@ export class RoomManager {
     if (
       r.view.phase === "paused" &&
       r.view.online.every(Boolean) &&
-      !r.view.away.some(Boolean)
+      !this.awayBlocks(r)
     ) {
       clearTimeout(r.timer);
       r.view.phase = "countdown";
@@ -214,6 +217,8 @@ export class RoomManager {
   snapshot(r: LiveRoom): RoomView {
     const view = {
       ...r.view,
+      stamps: r.data.stamps || {},
+      journeys: r.data.journeys || {},
       progress: levelProgress(r.data.seenQuestions || []),
       journal: [...r.view.journal],
       chat: r.view.chat.slice(-10),
@@ -250,7 +255,13 @@ export class RoomManager {
   pause(r: LiveRoom) {
     if (!["playing", "countdown"].includes(r.view.phase)) return;
     clearTimeout(r.timer);
-    r.pausedAt = Date.now();
+    // Paused again during the resume countdown: the game clock was already
+    // moved to the countdown's end, so count the pause from there.
+    const now = Date.now();
+    r.pausedAt =
+      r.view.phase === "countdown" && r.view.startAt
+        ? Math.max(now, r.view.startAt)
+        : now;
     r.extra?.pause?.(r.pausedAt);
     r.view.phase = "paused";
     r.view.pauseDeadline = r.pausedAt + 60000;
@@ -271,11 +282,16 @@ export class RoomManager {
     }
     r.pausedAt = undefined;
   }
+  // Only realtime games need both players looking at the screen; a partner
+  // who switched to another app must not hold a turn-based game paused.
+  awayBlocks(r: LiveRoom) {
+    return requiresForeground(r.extra?.id) && r.view.away.some(Boolean);
+  }
   resume(r: LiveRoom) {
     if (
       r.view.phase !== "paused" ||
       !r.view.online.every(Boolean) ||
-      r.view.away.some(Boolean)
+      this.awayBlocks(r)
     )
       return;
     clearTimeout(r.timer);
@@ -289,7 +305,7 @@ export class RoomManager {
     const id = r.view.proposal!.gameId;
     if (!isExtra(id)) return;
     const options = gameOptions(id, r.view.settings.games?.[id]);
-    let imageRatio = 1.5;
+    let imageRatio = id==="puzzle-us" && isLandscape(String(options.image)) ? 1 : 1.5;
     if (id === "puzzle-us" && !String(options.image).startsWith("scene:"))
       imageRatio = this.store.imageMeta(
         r.data.code,
@@ -392,6 +408,7 @@ export class RoomManager {
   finish(r: LiveRoom, aborted = false, result?: GameResult) {
     if (r.view.phase === "result") return;
     clearTimeout(r.timer);
+    r.pausedAt = undefined;
     r.view.phase = "result";
     r.view.pauseDeadline = null;
     r.view.startAt = null;
@@ -420,6 +437,22 @@ export class RoomManager {
     r.view.result.highlights = r.view.result.highlights.map(named);
     r.view.result.gameId = r.view.proposal?.gameId || "talk-cards";
     r.view.result.endedAt = Date.now();
+    if (!aborted && !r.view.result.aborted && result) {
+      const book = (r.data.stamps ??= {}),
+        id = r.view.result.gameId;
+      const old = book[id] || 0,
+        { star, mark } = stamp(id, result.stats, old);
+      const series = (r.view.series ??= { wins: [0, 0], rounds: 0, stars: 0 });
+      series.rounds++;
+      if (star) series.stars++;
+      const winner = result.stats.winner;
+      if (winner === 0 || winner === 1) series.wins[winner]++;
+      book[id] = mark;
+      result.stats.postmark = mark;
+      result.stats.challenge = Number(star);
+      result.stats.newStamp = Number(mark !== old);
+      Object.assign(result.stats, award(r.data.journeys ??= {}, id, result.stats, star));
+    }
     this.store.match(r.data.code, r.view.result);
     this.persist(r);
   }
@@ -494,8 +527,6 @@ export class RoomManager {
         !r.game
       )
         error = r.game && r.view.phase === "paused" ? "GAME_PAUSED" : "STALE";
-      else if ((a.type === "draw" || a.type === "skip") && seq !== r.view.seq)
-        error = "STALE";
       else {
         const out = talk.apply(r.game, seat, a, Date.now());
         error = out.error;
@@ -530,6 +561,8 @@ export class RoomManager {
         r.view = out.room;
         changed = true;
         if (out.start) {
+          r.pausedAt = undefined;
+          r.view.restartNotice = false;
           try {
             if (isExtra(r.view.proposal!.gameId)) this.startExtra(r);
             else {
@@ -552,8 +585,9 @@ export class RoomManager {
             r.game = null;
           }
         }
-        if (a.type === "lobby") {
+        if (a.type === "lobby" || a.type === "nextStop") {
           clearTimeout(r.timer);
+          r.pausedAt = undefined;
           r.game = null;
           r.extra = null;
         }

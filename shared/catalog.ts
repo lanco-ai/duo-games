@@ -1,3 +1,4 @@
+import { miniMeta } from "./mini/meta";
 export interface GameMeta {
   devices?: "pair" | "both";
   id: string;
@@ -90,7 +91,7 @@ export const games: GameMeta[] = [
         [
           "选藏身点并布置干扰，寻找者有六次搜查",
           "躲藏者可换位两次、装死一次，注意房间声音",
-          "三轮交换身份，解锁三张地图；同屏交接遮挡",
+          "四轮交换身份，各躲两次；解锁三张地图；同屏交接遮挡",
         ],
         "较量",
       ],
@@ -346,10 +347,28 @@ export const games: GameMeta[] = [
     gradient: "#FF6FB5,#9B3CFF",
     milestone: "M4",
   },
+  ...miniMeta.map(
+    (m): GameMeta => ({
+      id: m.id,
+      devices: m.devices,
+      name: m.name,
+      emoji: m.emoji,
+      tagline: m.tagline,
+      intro: m.tagline,
+      rules: [],
+      tags: [m.group],
+      duration: m.duration,
+      net: "延迟友好",
+      gradient: "#FFE9B8,#FFB38A",
+      milestone: "mini",
+    }),
+  ),
 ];
 
 export const gameGroups = ["聊天", "合作", "较量", "动作"] as const;
 export function gameGroup(game: GameMeta) {
+  const mini = miniMeta.find((m) => m.id === game.id);
+  if (mini) return mini.group;
   if (
     ["talk-cards", "mind-meld", "know-me", "survival", "love-slots"].includes(
       game.id,

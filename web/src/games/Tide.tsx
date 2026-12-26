@@ -17,6 +17,7 @@ import {
   hasTarget,
   netTargets,
   placeTargets,
+  resolve,
   side,
   type Card,
   type Outcome,
@@ -148,11 +149,16 @@ export function TideBoard(p: TideBoardProps) {
     seat === me ? "你" : p.profiles[seat]?.nickname || "TA";
   const color = (seat: Seat) => p.profiles[seat]?.color || "#FF6B6B";
   const chosen: Card | null = card !== null ? d.hand[card] : null;
-  const state = {
+  // Forecast from public pieces, known tides and our own hand only.
+  const state: TideState = {
     board,
-    hands: [d.hand, d.hand],
     turn: d.turn,
-  } as unknown as TideState;
+    tides: d.tides,
+    hands: me === 0 ? [d.hand, []] : [[], d.hand],
+    decks: [[], []],
+    scores: [0, 0],
+    history: [],
+  };
 
   const options = useMemo(() => {
     if (!chosen || d.pick) return new Set<number>();
@@ -179,6 +185,21 @@ export function TideBoard(p: TideBoardProps) {
     chosen === "wave" ||
     discard ||
     (chosen === "boat" ? from !== null && target !== null : target !== null);
+  const plan: Play | null =
+    !chosen || !ready || d.pick || finished
+      ? null
+      : discard || chosen === "wave"
+        ? { card: chosen }
+        : chosen === "boat"
+          ? { card: chosen, at: from!, to: target! }
+          : { card: chosen, at: target! };
+  const trial = plan
+    ? resolve(state, me === 0 ? [plan, null] : [null, plan])
+    : null;
+  const next =
+    trial && trial.turn < TURNS
+      ? resolve(trial, [null, null]).history.at(-1)
+      : null;
   const reveal = !!last && !chosen && !d.pick;
 
   // 结算后：哪些棋子刚得了分（按结算时的潮位）
@@ -209,11 +230,8 @@ export function TideBoard(p: TideBoardProps) {
   }, [d.scores[0], d.scores[1]]);
 
   async function play() {
-    if (!chosen || !ready || busy) return;
-    const payload: Play & { turn: number } = { turn: d.turn, card: chosen };
-    if (!discard && chosen === "boat")
-      Object.assign(payload, { at: from, to: target });
-    else if (!discard && chosen !== "wave") payload.at = target!;
+    if (!plan || busy || p.disabled) return;
+    const payload = { turn: d.turn, ...plan };
     setBusy(true);
     try {
       await send("play", payload);
@@ -224,7 +242,6 @@ export function TideBoard(p: TideBoardProps) {
   function tap(i: number) {
     if (!options.has(i)) return;
     if (chosen === "boat" && from === null) setFrom(i);
-    else if (chosen === "boat" && i === from) setFrom(null);
     else setTarget(i === target ? null : i);
   }
   const hint = !chosen
@@ -496,6 +513,28 @@ export function TideBoard(p: TideBoardProps) {
                   </span>
                 )}
               </div>
+              {(trial || (from !== null && chosen === "boat")) && (
+                <div class="tide-future" role="status">
+                  {trial && (
+                    <span>
+                      仅算你这手 · 你 +{trial.scores[me]} / TA +
+                      {trial.scores[other]}
+                      {next && <strong> · 下轮不动 +{next.gained[me]}</strong>}
+                    </span>
+                  )}
+                  {from !== null && chosen === "boat" && (
+                    <button
+                      disabled={busy || p.disabled}
+                      onClick={() => {
+                        setFrom(null);
+                        setTarget(null);
+                      }}
+                    >
+                      重选起点
+                    </button>
+                  )}
+                </div>
+              )}
               <button
                 class={"tide-go" + (busy ? " busy" : "")}
                 disabled={p.disabled || !ready || busy}

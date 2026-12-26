@@ -110,6 +110,7 @@ export interface Plot {
   plantedAt: number;
   readyAt: number;
   wateredAt: number | null;
+  twin?: boolean;
 }
 export interface Boat {
   id: string;
@@ -170,6 +171,19 @@ export function withdrawCards(s0: Island, seat: Seat, max = 12) {
       if (!bag[item]) delete bag[item];
     }
   return { island: s, cards };
+}
+
+/** 潮汐棋中途结束时，把还没用上的岛上牌放回背包 */
+export function depositCards(s0: Island, seat: Seat, cards: string[]): Island {
+  const s = normalize(structuredClone(s0)),
+    bag = s.bags[seat];
+  for (const c of cards) {
+    const item = (Object.keys(CARD_OF) as CardItem[]).find(
+      (k) => CARD_OF[k] === c,
+    );
+    if (item) bag[item] = (bag[item] ?? 0) + 1;
+  }
+  return s;
 }
 
 export type Reward =
@@ -264,6 +278,7 @@ export function apply(
   a: IslandAction,
   now: number,
   newId: () => string = () => crypto.randomUUID(),
+  bloom = false,
 ): ActionResult {
   const s = clone(s0),
     bag = s.bags[seat],
@@ -285,7 +300,8 @@ export function apply(
     case "harvest": {
       const plot = plotOf(s, seat, a.plot);
       if (!plot.crop || plot.readyAt > now) fail();
-      give(bag, { [plot.crop]: CROPS[plot.crop].yield });
+      give(bag, { [plot.crop]: CROPS[plot.crop].yield + (plot.twin ? 1 : 0) });
+      delete plot.twin;
       Object.assign(plot, emptyPlot());
       return { island: s };
     }
@@ -293,10 +309,14 @@ export function apply(
       const plot = plotOf(s, other, a.plot);
       if (!plot.crop || plot.wateredAt !== null || plot.readyAt <= now) fail();
       plot.wateredAt = now;
+      if (bloom && s.plots[seat].some((p) => p.crop === plot.crop))
+        plot.twin = true;
       plot.readyAt = now + Math.ceil((plot.readyAt - now) / 2);
       return {
         island: s,
-        tell: `帮你的${CROPS[plot.crop].name}浇了水`,
+        tell:
+          (plot.twin ? "双生花开，收成 +1 · " : "") +
+          `帮你的${CROPS[plot.crop].name}浇了水`,
       };
     }
     case "craft": {

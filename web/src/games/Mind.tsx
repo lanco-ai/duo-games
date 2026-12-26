@@ -1,15 +1,20 @@
+import "./duet-aids.css";
 import { useEffect, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
+import { wordIssue } from "./ClassicTools";
 import { Critter } from "../art/ui";
 export default function Mind(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     [word, setWord] = useState(""),
+    [ideas, save] = useState<string[]>([]),
     [busy, setBusy] = useState(false);
   useEffect(() => {
     setWord("");
+    save([]);
     setBusy(false);
   }, [d.round]);
+  const issue = wordIssue(word, d.history);
   const revealed = d.answers && p.now >= d.revealAt,
     seats = [p.seat, 1 - p.seat],
     last = d.history.at(-1) as string[] | undefined,
@@ -62,11 +67,23 @@ export default function Mind(p: GameProps) {
         })}
       </div>
       <div class="word-chain">
-        {d.history.map((pair: string[], i: number) => (
+        {d.history.length > 1 && (
+          <details class="ct-fold">
+            <summary>之前的 {d.history.length - 1} 轮</summary>
+            {d.history.slice(0, -1).map((pair: string[], i: number) => (
+              <div class="word-pair" key={i}>
+                <span>{pair[p.seat]}</span>
+                <i>♡</i>
+                <span>{pair[1 - p.seat]}</span>
+              </div>
+            ))}
+          </details>
+        )}
+        {d.history.slice(-1).map((pair: string[], i: number) => (
           <div class="word-pair" key={i}>
-            <span>{pair[0]}</span>
+            <span>{pair[p.seat]}</span>
             <i>♡</i>
-            <span>{pair[1]}</span>
+            <span>{pair[1 - p.seat]}</span>
           </div>
         ))}
       </div>
@@ -87,6 +104,7 @@ export default function Mind(p: GameProps) {
           class="mind-form"
           onSubmit={async (e) => {
             e.preventDefault();
+            if (issue || busy || p.disabled || d.submitted[p.seat]) return;
             setBusy(true);
             await send("submit", { round: d.round, word });
             setBusy(false);
@@ -105,10 +123,53 @@ export default function Mind(p: GameProps) {
               }
             />
           </label>
-          <p class="muted">1–8 个汉字或 16 个英文字母，不能重复之前的词。</p>
+          {!d.submitted[p.seat] && (
+            <>
+              <p class="muted" role="status">
+                {issue ||
+                  (last
+                    ? "想想两个词会在哪里相遇。候选词只有你能看到。"
+                    : "可以先留两个候选词，再挑一个提交。")}
+              </p>
+              <div class="ct-tools">
+                <button
+                  type="button"
+                  disabled={
+                    p.disabled ||
+                    busy ||
+                    !word.trim() ||
+                    !!issue ||
+                    ideas.includes(word.trim())
+                  }
+                  onClick={() => {
+                    save([...ideas.slice(-1), word.trim()]);
+                    setWord("");
+                  }}
+                >
+                  ＋ 留作候选
+                </button>
+                {ideas.map((t) => (
+                  <button
+                    type="button"
+                    disabled={p.disabled || busy}
+                    aria-pressed={word === t}
+                    onClick={() => setWord(t)}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           <button
             class="primary big wide"
-            disabled={p.disabled || busy || !word.trim() || d.submitted[p.seat]}
+            disabled={
+              p.disabled ||
+              busy ||
+              !word.trim() ||
+              !!issue ||
+              d.submitted[p.seat]
+            }
           >
             {d.submitted[p.seat]
               ? "你写好了，等 TA 一起揭晓"

@@ -1,0 +1,541 @@
+/* ---------- gomoku ---------- */
+.gomoku-stage {
+  align-items: center;
+}
+.gomoku-stage > .stage-score,
+.gomoku-stage > .muted,
+.gomoku-stage > .game-actions,
+.gomoku-stage > .agreement {
+  align-self: stretch;
+}
+.gomoku-stage > .muted {
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-family: var(--display);
+  text-shadow: 0 2px 0 rgba(20, 40, 90, 0.45);
+}
+.gomoku-players {
+  width: min(100%, 420px);
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.gomoku-player {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 3px solid transparent;
+}
+.gomoku-player .critter {
+  grid-row: span 2;
+}
+.gomoku-player.turn {
+  background: #fff;
+  border-color: #ffb020;
+  box-shadow: 0 4px 0 #b8860b;
+}
+.gomoku-player b {
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gomoku-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.gomoku-stone {
+  display: inline-block;
+  border: 1px solid #342a24;
+  border-radius: 50%;
+}
+.gomoku-stone.black {
+  background: #222;
+}
+.gomoku-stone.white {
+  background: #fff;
+}
+.gomoku-side .gomoku-stone {
+  width: 15px;
+  height: 15px;
+}
+.gomoku-board {
+  width: min(100%, 440px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  padding: 10px;
+  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
+  background:
+    repeating-linear-gradient(
+      100deg,
+      rgba(140, 85, 30, 0.07) 0 3px,
+      transparent 3px 13px
+    ),
+    linear-gradient(135deg, #f9d9a2, #e8b467);
+  border: 2.5px solid var(--pencil);
+  box-shadow:
+    inset 0 0 0 4px #ffe7b8,
+    0 8px 0 #8a5a31,
+    0 14px 24px rgba(30, 30, 70, 0.25);
+}
+.gomoku-board button {
+  --hs: 100% 1.6px;
+  --hp: center;
+  --vs: 1.6px 100%;
+  --vp: center;
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#9a6233, #9a6233) var(--hp) / var(--hs) no-repeat,
+    linear-gradient(#9a6233, #9a6233) var(--vp) / var(--vs) no-repeat;
+}
+.gomoku-board button:nth-child(-n + 15) {
+  --vs: 1.6px 50%;
+  --vp: center bottom;
+}
+.gomoku-board button:nth-child(n + 211) {
+  --vs: 1.6px 50%;
+  --vp: center top;
+}
+.gomoku-board button:nth-child(15n + 1) {
+  --hs: 50% 1.6px;
+  --hp: right center;
+}
+.gomoku-board button:nth-child(15n) {
+  --hs: 50% 1.6px;
+  --hp: left center;
+}
+.gomoku-board
+  button:is(
+    :nth-child(49),
+    :nth-child(57),
+    :nth-child(113),
+    :nth-child(169),
+    :nth-child(177)
+  )::before {
+  content: "";
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #9a6233;
+}
+.gomoku-board button:disabled {
+  cursor: default;
+}
+.gomoku-board .gomoku-stone {
+  position: relative;
+  z-index: 1;
+  width: 83%;
+  aspect-ratio: 1;
+}
+.gomoku-board button.preview .gomoku-stone {
+  opacity: 0.6;
+  outline: 2px dashed #793f12;
+}
+@keyframes beat-plain {
+  50% {
+    transform: scale(1.2);
+  }
+}
+.gomoku-board button.winning span {
+  filter: drop-shadow(0 0 5px #fff36b);
+  animation: beat-plain 0.9s ease-in-out 4;
+}
+.gomoku-board i {
+  position: absolute;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--pencil);
+}
+
+/* ---------- my eyes ---------- */
+.eyes-stage {
+  align-items: center;
+}
+.eyes-stage > .stage-score {
+  align-self: stretch;
+}
+.eyes-stage > .muted {
+  margin: 0;
+  text-align: center;
+  color: #fff;
+  font-family: var(--display);
+  text-shadow: 0 2px 0 rgba(20, 40, 90, 0.45);
+}
+.maze-board {
+  position: relative;
+  width: min(100%, 400px, calc(50vh * var(--ratio, 0.8)));
+  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
+  border: 2.5px solid var(--pencil);
+  background: #b9e88f;
+  overflow: hidden;
+  box-shadow:
+    0 8px 0 #2f6b1f,
+    0 14px 24px rgba(30, 30, 70, 0.25);
+  touch-action: none;
+}
+@supports (height: 1svh) {
+  .maze-board {
+    width: min(100%, 400px, calc(50svh * var(--ratio, 0.8)));
+  }
+}
+.maze-board.bump {
+  animation: shake 0.25s;
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+.maze-cells {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.maze-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0;
+  background: #b9e88f;
+}
+.maze-cell:disabled {
+  cursor: default;
+}
+.maze-cell i {
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+}
+.maze-cell.wall {
+  background:
+    radial-gradient(circle at 28% 32%, #6fd157 0 22%, transparent 23%),
+    radial-gradient(circle at 70% 64%, #57b844 0 26%, transparent 27%), #3f9a33;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px #2b6e21;
+}
+.maze-cell.fog {
+  background:
+    radial-gradient(circle at 30% 38%, #fff 0 30%, transparent 31%),
+    radial-gradient(circle at 70% 62%, #fff 0 33%, transparent 34%), #d4e2f3;
+}
+.maze-cell.trap::before,
+.maze-cell.key::before,
+.maze-cell.door::before,
+.maze-cell.exit::before {
+  font-size: min(5.4vw, 22px);
+  line-height: 1;
+}
+.maze-cell.trap::before {
+  content: "";
+  width: 70%;
+  height: 48%;
+  border-radius: 50%;
+  background: #4a2c17;
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 2px #6b4423;
+}
+.maze-cell.key::before {
+  content: "🔑";
+}
+.maze-cell.door::before {
+  content: "🚪";
+}
+.maze-cell.exit::before {
+  content: "🏁";
+}
+.maze-cell.lit {
+  box-shadow: inset 0 0 0 3px #ffd23f;
+}
+.maze-cell.lit::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  border: 3px solid #ffd23f;
+  animation: beat-plain 0.7s ease-in-out 4;
+}
+.maze-player {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition:
+    left 0.18s ease,
+    top 0.18s ease;
+  z-index: 2;
+}
+.maze-player .critter {
+  width: 140%;
+  height: 140%;
+  margin-top: -40%;
+}
+.maze-signal {
+  position: absolute;
+  z-index: 3;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: #fff;
+  border: 2px solid var(--pencil);
+  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
+  font-family: var(--display);
+  font-size: 26px;
+  white-space: nowrap;
+  animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.maze-signal.reply {
+  top: auto;
+  bottom: 12px;
+  background: #ffe3ef;
+}
+/* Six scenes: tint the floor and hedges per level. */
+.maze-board.scene-1 .maze-cell:not(.wall):not(.fog) {
+  background: #a6dd8a;
+}
+.maze-board.scene-1 .maze-cell.wall {
+  background:
+    radial-gradient(circle at 30% 30%, #fff59a 0 8%, transparent 9%), #2f7a3a;
+}
+.maze-board.scene-2 .maze-cell:not(.wall):not(.fog) {
+  background: #ffe1ef;
+}
+.maze-board.scene-2 .maze-cell.wall {
+  background: repeating-linear-gradient(45deg, #ff8fb8 0 6px, #fff 6px 12px);
+  box-shadow: inset 0 0 0 2px #d9578a;
+}
+.maze-board.scene-3 .maze-cell:not(.wall):not(.fog) {
+  background: #c8c3ef;
+}
+.maze-board.scene-3 .maze-cell.wall {
+  background:
+    radial-gradient(circle at 70% 30%, #fff 0 6%, transparent 7%), #3c3577;
+  box-shadow: inset 0 0 0 2px #241f52;
+}
+.maze-board.scene-4 .maze-cell:not(.wall):not(.fog) {
+  background: #dfe6f7;
+}
+.maze-board.scene-4 .maze-cell.wall {
+  background: linear-gradient(#9aa6c4 0 30%, #7a86a6 30%);
+  box-shadow: inset 0 0 0 2px #4c5675;
+}
+.maze-board.scene-5 .maze-cell:not(.wall):not(.fog) {
+  background: #ffefd2;
+}
+.maze-board.scene-5 .maze-cell.wall {
+  background:
+    radial-gradient(circle at 50% 50%, #fff 0 40%, transparent 41%), #8fd0ff;
+  box-shadow: inset 0 0 0 2px #4d9be0;
+}
+.maze-board.spooked {
+  animation:
+    shake 0.3s,
+    spook 0.6s;
+}
+@keyframes spook {
+  40% {
+    filter: hue-rotate(200deg) brightness(0.7);
+  }
+}
+.maze-cell.heart::before {
+  content: "💗";
+  font-size: min(5.4vw, 22px);
+  animation: beat-plain 0.9s ease-in-out infinite;
+}
+.maze-cell.fog.heart,
+.maze-cell.heart {
+  background: radial-gradient(circle, #fff6 0 40%, transparent 70%);
+}
+.maze-ghost {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  font-size: min(6vw, 26px);
+  transition:
+    left 0.35s ease,
+    top 0.35s ease;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(98, 70, 190, 0.55) 0 45%,
+    transparent 72%
+  );
+  animation: ghost-float 1.2s ease-in-out infinite alternate;
+  filter: drop-shadow(0 2px 2px rgba(40, 30, 90, 0.4));
+}
+@keyframes ghost-float {
+  to {
+    transform: translateY(-12%);
+  }
+}
+.maze-pops {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.maze-pop {
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 2px solid var(--pencil);
+  background: #fff;
+  font-family: var(--display);
+  font-size: 18px;
+  white-space: nowrap;
+  animation: maze-pop 1.3s ease-out forwards;
+}
+.maze-pop.good {
+  background: #fff3b0;
+}
+.maze-pop.love {
+  background: #ffd1e4;
+}
+.maze-pop.bad {
+  background: #e6ecf6;
+}
+@keyframes maze-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-20px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+}
+.maze-combo {
+  position: absolute;
+  z-index: 3;
+  right: 8px;
+  top: 8px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 2px solid var(--pencil);
+  background: linear-gradient(#ffd23f, #ff8c1a);
+  color: #fff;
+  font-family: var(--display);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+  animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.maze-win {
+  position: relative;
+  overflow: hidden;
+}
+.maze-sweet {
+  margin: 0;
+  font-family: var(--display);
+  color: #e8436d;
+}
+.maze-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.maze-confetti i {
+  position: absolute;
+  top: -20px;
+  left: calc(var(--i) * 7%);
+  font-style: normal;
+  animation: confetti-fall 1.8s ease-in calc(var(--i) * 0.07s) both;
+}
+@keyframes confetti-fall {
+  to {
+    transform: translateY(260px) rotate(320deg);
+    opacity: 0;
+  }
+}
+.maze-replies {
+  justify-content: center;
+}
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 58px);
+  grid-template-rows: repeat(2, 58px);
+  gap: 6px 10px;
+  justify-content: center;
+}
+.dpad .direction {
+  width: 58px;
+  height: 58px;
+  font-size: 26px;
+}
+.dpad .dir-0 {
+  grid-column: 2;
+  grid-row: 1;
+}
+.dpad .dir-3 {
+  grid-column: 1;
+  grid-row: 2;
+}
+.dpad .dir-2 {
+  grid-column: 2;
+  grid-row: 2;
+}
+.dpad .dir-1 {
+  grid-column: 3;
+  grid-row: 2;
+}
+.guide-controls {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+}
+.signal-button {
+  min-width: 52px;
+  font-size: 20px;
+}
+.guide-controls .muted {
+  margin: 0;
+  color: #fff;
+  font-family: var(--display);
+  text-shadow: 0 2px 0 rgba(20, 40, 90, 0.45);
+}

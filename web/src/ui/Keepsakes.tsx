@@ -81,7 +81,7 @@ function Artwork({
           const x = k ? 690 - inset : 310 + inset;
           ctx.fillStyle =
             profiles[k as 0 | 1]?.color || (k ? "#4D9DFF" : "#FF6B6B");
-          ctx.strokeStyle = "#3A2618";
+          ctx.strokeStyle = "#5B3A26";
           ctx.lineWidth = 5;
           ctx.beginPath();
           ctx.roundRect(x - 140, y - 32, 280, 64, 32);

@@ -40,10 +40,10 @@ describe("P5 cooperative decision board", () => {
     a.act(0, "choose", { index: 0 }, 1200);
     expect(a.positions[0]).toBe(n);
   });
-  it("gifts both dice, uses the bank only on the recipient next move and saves memories in the journal", () => {
+  it("gifts the bigger die, uses the bank only on the recipient next move and saves memories in the journal", () => {
     const g = make();
     g.act(0, "roll", {}, 1000);
-    const sum = g.dice[0] + g.dice[1];
+    const sum = Math.max(g.dice[0], g.dice[1]);
     g.act(0, "gift", {}, 1100);
     expect(g.turn).toBe(1);
     expect(g.bank[1]).toBe(sum);

@@ -439,7 +439,7 @@ describe("shared platform with all games", () => {
       m.close();
     },
   );
-  it("recovers non-action games when one player returns from background after the partner reconnects", () => {
+  it("resumes turn-based games on reconnect even while the partner is in another app", () => {
     vi.useFakeTimers();
     const { m, r, peer } = platform();
     m.act(r, 0, "propose-x1", { type: "propose", gameId: "gomoku" });
@@ -449,11 +449,28 @@ describe("shared platform with all games", () => {
     vi.advanceTimersByTime(3500);
     m.visibility(r, 0, true);
     m.disconnect(r, 1, r.peers[1]!);
-    m.connect(r, 1, peer([]));
     expect(r.view.phase).toBe("paused");
-    m.visibility(r, 0, false);
+    m.connect(r, 1, peer([]));
+    expect(r.view.phase).toBe("countdown");
     vi.advanceTimersByTime(3500);
     expect(r.view.phase).toBe("playing");
+    m.visibility(r, 0, false);
+    expect(r.view.phase).toBe("playing");
+    m.close();
+  });
+  it("clears a stale pause clock when a paused game times out", () => {
+    vi.useFakeTimers();
+    const { m, r } = platform();
+    m.act(r, 0, "propose-p1", { type: "propose", gameId: "gomoku" });
+    m.act(r, 1, "accept-pp1", { type: "accept" });
+    m.act(r, 0, "ready-ppp0", { type: "ready" });
+    m.act(r, 1, "ready-ppp1", { type: "ready" });
+    vi.advanceTimersByTime(3500);
+    m.disconnect(r, 1, r.peers[1]!);
+    expect(r.pausedAt).toBeDefined();
+    vi.advanceTimersByTime(60000);
+    expect(r.view.phase).toBe("result");
+    expect(r.pausedAt).toBeUndefined();
     m.close();
   });
   it("does not launch realtime games in background and pauses the rhythm epoch on disconnect", () => {

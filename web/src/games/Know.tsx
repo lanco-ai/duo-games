@@ -1,3 +1,4 @@
+import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { Critter } from "../art/ui";
@@ -16,10 +17,12 @@ export default function Know(p: GameProps) {
   useEffect(() => {
     setAnswer(
       d.own ??
+        // No ready-made answer: two untouched sliders or rankings used to
+        // match each other and score free points.
         (q.type === "slider"
-          ? 50
+          ? null
           : q.type === "rank"
-            ? [0, 1, 2, 3]
+            ? [0, 1, 2, 3].map((_, i) => (i + 1 + p.seat * 2) % 4)
             : q.type === "text"
               ? ""
               : null),
@@ -75,6 +78,27 @@ export default function Know(p: GameProps) {
               </article>
             ))}
           </div>
+          {d.answers.every((a: unknown) => a !== null) &&
+            q.type === "slider" && (
+              <div class="ct-compare">
+                <b>相差 {Math.abs(d.answers[0] - d.answers[1])} 格</b>
+                <div>
+                  {d.answers.map((a: number, i: number) => (
+                    <i style={{ left: a + "%", top: i ? 8 : -8 }} />
+                  ))}
+                </div>
+                <small>相差 15 格内得满分，30 格内得 5 分</small>
+              </div>
+            )}
+          {d.answers.every((a: unknown) => a !== null) && q.type === "rank" && (
+            <div class="ct-bands">
+              {d.answers[p.seat].map((a: number, i: number) => (
+                <b class={a === d.answers[1 - p.seat][i] ? "match" : ""}>
+                  第 {i + 1} 名 {a === d.answers[1 - p.seat][i] ? "✓" : "—"}
+                </b>
+              ))}
+            </div>
+          )}
           {d.phase === "grade" ? (
             p.seat === d.hero ? (
               <div class="game-actions">
@@ -98,7 +122,10 @@ export default function Know(p: GameProps) {
           ) : d.phase === "revealed" ? (
             <>
               <p class="round-score">
-                这一题 +{d.history.at(-1)?.score || 0} 分
+                这一题 +{d.history.at(-1)?.score || 0} 分 ·{" "}
+                {(d.history.at(-1)?.score || 0) === 10
+                  ? "这次想到一起了"
+                  : "聊聊为什么选这个？"}
               </p>
               <button
                 class="primary"
@@ -136,20 +163,33 @@ export default function Know(p: GameProps) {
               </div>
             )}
             {q.type === "slider" && (
-              <label class="range-answer">
-                <strong>{answer ?? 50}</strong>
-                <input
-                  type="range"
-                  aria-label="你的评分"
-                  min="0"
-                  max="100"
-                  value={answer ?? 50}
-                  onInput={(e) => setAnswer(Number(e.currentTarget.value))}
-                />
-                <span>
-                  完全不 <i /> 非常
-                </span>
-              </label>
+              <>
+                <label class="range-answer">
+                  <strong>{answer ?? "拖一下"}</strong>
+                  <input
+                    type="range"
+                    aria-label="你的评分"
+                    min="0"
+                    max="100"
+                    value={answer ?? 50}
+                    onInput={(e) => setAnswer(Number(e.currentTarget.value))}
+                  />
+                  <span>
+                    完全不 <i /> 非常
+                  </span>
+                </label>
+                <div class="ct-tools">
+                  {[0, 25, 50, 75, 100].map((n) => (
+                    <button
+                      type="button"
+                      aria-pressed={answer === n}
+                      onClick={() => setAnswer(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
             {q.type === "rank" && Array.isArray(answer) && (
               <div class="ranking">
@@ -164,9 +204,16 @@ export default function Know(p: GameProps) {
                       drag.current = null;
                     }}
                   >
-                    <span>
-                      ☰ {i + 1}. {q.options[option]}
-                    </span>
+                    <button
+                      type="button"
+                      class="ct-rank"
+                      aria-label={"移到第一名 " + q.options[option]}
+                      disabled={i === 0}
+                      onClick={() => reorder(i, 0)}
+                    >
+                      {i + 1}. {q.options[option]}
+                      {i > 0 ? " ↑顶" : ""}
+                    </button>
                     <button
                       type="button"
                       aria-label={"上移" + q.options[option]}
@@ -193,7 +240,11 @@ export default function Know(p: GameProps) {
                 maxLength={120}
                 rows={3}
                 value={answer || ""}
-                onInput={(e) => setAnswer(e.currentTarget.value)}
+                onInput={(e) =>
+                  setAnswer(
+                    e.currentTarget.value.replace(/[\u0000-\u001f]/g, " "),
+                  )
+                }
                 placeholder="写下心里的答案…"
               />
             )}

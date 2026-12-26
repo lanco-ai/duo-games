@@ -64,7 +64,7 @@
   max-height: none;
   margin: 0;
   position: relative;
-  border-radius: 18px;
+  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
   overflow: hidden;
   border: 3px solid #523c47;
   box-shadow: 0 5px 0 rgba(82, 60, 71, 0.25);

@@ -1,3 +1,5 @@
+import {photoUrl} from "./album";
+import {landscapes} from "../../../shared/mini/album";
 import { useState } from "preact/hooks";
 import type { Action, RoomView, Seat } from "../../../shared/protocol";
 import {
@@ -348,6 +350,7 @@ export default function Setup({
             <p>选择一张风景，或上传你们的合照</p>
             <div class="scene-picker">
               {[
+                ...Object.entries(landscapes).map(([title,slug])=>[slug,title.split("·")[1]]),
                 ["sunset", "海边日落"],
                 ["sakura", "樱花"],
                 ["stars", "星空"],
@@ -360,7 +363,7 @@ export default function Setup({
                   aria-pressed={opts.image === "scene:" + id}
                   onClick={() => void update({ image: "scene:" + id })}
                 >
-                  <img src={BASE + "scenes/" + id + ".svg"} alt={label} />
+                  <img src={photoUrl(id) || BASE + "scenes/" + id + ".svg"} loading="lazy" alt={label} />
                   <span>{label}</span>
                 </button>
               ))}

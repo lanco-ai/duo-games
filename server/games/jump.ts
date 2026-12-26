@@ -9,10 +9,15 @@ import {
 } from "../../shared/games/couple-jump/levels";
 import type { GameOptions, EngineContext } from "../../shared/games/types";
 import type { Seat } from "../../shared/protocol";
+// On ice you slide off unless someone starts charging in time. The clock
+// starts at landing, and the client spends 650 ms of that on the flight
+// animation, so the window covers the flight plus about two seconds.
+const ICE_MS = 2650;
 export class CoupleJump extends BaseEngine {
   rand: () => number;
   step = 0;
   points = 0;
+  bestChain = 0;
   combo = 0;
   lives = 3;
   level: number;
@@ -79,7 +84,11 @@ export class CoupleJump extends BaseEngine {
       released: this.charges.map((x) => x !== null),
       last: this.last,
       attempt: this.attempt,
-      iceDeadline: jumpLevels[this.level].ice ? this.stoodAt + 2000 : null,
+      iceDeadline: jumpLevels[this.level].ice
+        ? this.started.every((x) => x === null)
+          ? this.stoodAt + ICE_MS
+          : null
+        : null,
     };
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
@@ -104,7 +113,15 @@ export class CoupleJump extends BaseEngine {
       (p?.n !== undefined && p.n !== this.inputN[seat])
     )
       throw Error("INVALID");
-    this.charges[seat] = Math.min(2200, Math.max(0, now - this.started[seat]!));
+    // The phone measured the hold itself; network delay must not change the
+    // jump. Trust it only within 150 ms of what the server saw, so a client
+    // can't claim a hold it never made.
+    const seen = now - this.started[seat]!,
+      held = Number(p?.heldMs),
+      charge = Number.isFinite(held)
+        ? Math.min(seen + 150, Math.max(seen - 150, held))
+        : seen;
+    this.charges[seat] = Math.min(2200, Math.max(0, charge));
     this.started[seat] = null;
     this.releasedAt[seat] = now;
     if (this.options.mode === "relay" || this.charges.every((x) => x !== null))
@@ -149,8 +166,11 @@ export class CoupleJump extends BaseEngine {
     }
     this.step++;
     this.combo = center ? this.combo + 1 : 0;
+    this.bestChain = Math.max(this.combo, this.bestChain);
     this.points += perfect ? 4 : center ? 2 : 1;
-    if (perfect && this.platforms[0].heart)
+    // Relay jumps are never "perfect" (that needs both players), so a
+    // centred relay landing collects the heart instead.
+    if ((sync ? perfect : center) && this.platforms[0].heart)
       this.lives = Math.min(3, this.lives + 1);
     if (!this.endless && this.step >= jumpLevels[this.level].jumps)
       this.finish(true);
@@ -166,6 +186,7 @@ export class CoupleJump extends BaseEngine {
         "下一段路，也要牵着你。",
       ],
       {
+        chain: this.bestChain,
         score: this.points,
         steps: this.step,
         stars,
@@ -186,11 +207,14 @@ export class CoupleJump extends BaseEngine {
     const pending = this.releasedAt.filter((x): x is number => x !== null);
     if (
       (pending.length === 1 && now - pending[0] > 300) ||
-      (jumpLevels[this.level].ice && now - this.stoodAt >= 2000)
+      (jumpLevels[this.level].ice &&
+        this.started.every((x) => x === null) &&
+        now - this.stoodAt >= ICE_MS)
     ) {
       this.last = { landed: false, at: now };
       this.attempt++;
       this.lives--;
+      this.combo = 0;
       this.started = [null, null];
       this.charges = [null, null];
       this.releasedAt = [null, null];

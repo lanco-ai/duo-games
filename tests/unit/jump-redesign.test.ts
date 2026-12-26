@@ -57,8 +57,8 @@ describe("P1 server-authoritative platform journeys", () => {
     expect(a.started[0]).toBe(6200);
     const ice = make("relay", "2");
     ice.shift(5000);
-    expect(ice.tick(7999)).toBe(false);
-    expect(ice.tick(8000)).toBe(true);
+    expect(ice.tick(8649)).toBe(false);
+    expect(ice.tick(8650)).toBe(true);
     expect(ice.lives).toBe(2);
   });
   it("finishes a level with stars and a gallery keepsake after ten legal jumps", () => {
