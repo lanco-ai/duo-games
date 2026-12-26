@@ -22,6 +22,7 @@ export interface Piece {
 export interface Play {
   card: Card;
   at?: number; // 放置、网的目标格；船的起点
+  trim?: -1 | 1; // real-time matches only: one tide adjustment per stage
   to?: number; // 船的终点
 }
 export type Outcome =
@@ -32,6 +33,7 @@ export type Outcome =
   | "timeout" // 超时，弃掉一张牌
   | "discard"; // 这张牌没有可用目标，直接弃掉
 export interface TurnRecord {
+  pearls?: [number, number];
   turn: number;
   plays: [Play | null, Play | null];
   outcomes: [Outcome, Outcome];
@@ -41,6 +43,7 @@ export interface TurnRecord {
   board: (Piece | null)[]; // 结算后的棋盘
 }
 export interface TideState {
+  helm?: [boolean, boolean];
   turn: number; // 0..TURNS，等于 TURNS 时结束
   tides: number[];
   board: (Piece | null)[];
@@ -210,8 +213,15 @@ export function hasTarget(s: TideState, seat: Seat, card: Card) {
 export function validPlay(s: TideState, seat: Seat, play: Play): boolean {
   if (!play || !s.hands[seat].includes(play.card) || s.turn >= TURNS)
     return false;
+  if (
+    play.trim !== undefined &&
+    (!s.helm?.[seat] || (play.trim !== -1 && play.trim !== 1))
+  )
+    return false;
   if (!hasTarget(s, seat, play.card))
-    return play.at === undefined && play.to === undefined;
+    return (
+      play.at === undefined && play.to === undefined && play.trim === undefined
+    );
   const cell = (v: unknown) =>
     Number.isInteger(v) && (v as number) >= 0 && (v as number) < COLS * ROWS;
   switch (play.card) {
@@ -259,6 +269,43 @@ export function flooded(
   return true;
 }
 
+/** Live play has three four-turn races. Public buoys move at each checkpoint. */
+export function tideRace(turn: number) {
+  const stage = Math.min(2, Math.floor(turn / 4));
+  const x = [1, 4, 2][stage],
+    y = [1, 2, 0][stage];
+  return {
+    title: ["灯塔湾", "双礁岛", "极光港"][stage],
+    task: ["金标上得分", "金标与邻子一起得分", "金标得分且灯和珊瑚都得分"][
+      stage
+    ],
+    bonus: stage + 1,
+    cells: [
+      y * COLS + x,
+      (ROWS - 1 - y) * COLS + x,
+      FLAT * COLS + (COLS - 1 - x),
+    ],
+  };
+}
+function racePoints(
+  turn: number,
+  seat: Seat,
+  active: number[],
+  board: (Piece | null)[],
+) {
+  const { cells, bonus } = tideRace(turn);
+  const mine = active.filter((i) => board[i]?.owner === seat);
+  const goals = mine.filter((i) => cells.includes(i));
+  if (!goals.length) return 0;
+  if (
+    bonus === 2 &&
+    !goals.some((i) => neighbors(i).some((j) => mine.includes(j)))
+  )
+    return 0;
+  if (bonus === 3 && new Set(mine.map((i) => board[i]!.kind)).size < 2)
+    return 0;
+  return bonus;
+}
 /**
  * 结算一回合。plays[seat] 为 null 表示超时：弃掉手里最左边一张牌。
  * 顺序：船 → 浪 → 石 → 灯、珊瑚 → 网 → 潮水 → 计分 → 摸牌。
@@ -334,22 +381,42 @@ export function resolve(
   // 潮水与计分
   const level = s.tides[s.turn];
   const tide: [number, number] = [
-    Math.min(3, level + bonus[0]),
-    Math.min(3, level + bonus[1]),
+    ...(([0, 1] as const).map((x) =>
+      Math.max(
+        0,
+        Math.min(
+          3,
+          level + bonus[x] + (s.helm?.[x] ? (plays[x]?.trim ?? 0) : 0),
+        ),
+      ),
+    ) as [number, number]),
   ];
   const gained: [number, number] = [0, 0];
+  const active: number[] = [];
   board.forEach((p, i) => {
     if (!p || p.kind === "stone") return;
     const wet = flooded(board, i, tide);
-    if ((p.kind === "lamp" && !wet) || (p.kind === "coral" && wet))
+    if ((p.kind === "lamp" && !wet) || (p.kind === "coral" && wet)) {
       gained[p.owner]++;
+      active.push(i);
+    }
   });
+  const pearls: [number, number] = [0, 0];
+  const helm: [boolean, boolean] = [false, false];
+  if (s.helm)
+    for (const seat of seats) {
+      pearls[seat] = racePoints(s.turn, seat, active, board);
+      gained[seat] += pearls[seat];
+      helm[seat] =
+        (s.turn + 1) % 4 === 0 || (s.helm[seat] && !plays[seat]?.trim);
+    }
 
   for (const seat of seats) {
     const card = decks[seat].shift();
     if (card) hands[seat].push(card);
   }
   return {
+    ...(s.helm ? { helm } : {}),
     turn: s.turn + 1,
     tides: s.tides,
     board,
@@ -358,7 +425,16 @@ export function resolve(
     scores: [s.scores[0] + gained[0], s.scores[1] + gained[1]],
     history: [
       ...s.history,
-      { turn: s.turn, plays, outcomes, captured, tide, gained, board },
+      {
+        turn: s.turn,
+        plays,
+        outcomes,
+        captured,
+        tide,
+        gained,
+        board,
+        ...(s.helm ? { pearls } : {}),
+      },
     ],
   };
 }

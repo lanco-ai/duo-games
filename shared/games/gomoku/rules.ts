@@ -70,3 +70,29 @@ export function forbiddenMove(
     }
   return threes.size >= 2 ? "double-three" : null;
 }
+
+// One optional move of an existing stone per stage. A shift is a whole turn.
+export function shiftStage(move: number) {
+  return move < 6 ? 0 : move < 20 ? 1 : move < 36 ? 2 : 3;
+}
+export function shiftReady(
+  moves: readonly { seat: number; from?: number }[],
+  seat: number,
+) {
+  const stage = shiftStage(moves.length);
+  return (
+    stage > 0 &&
+    !moves.some(
+      (m, i) =>
+        m.seat === seat && m.from !== undefined && shiftStage(i) === stage,
+    )
+  );
+}
+export function shiftTarget(from: number, to: number) {
+  return (
+    Math.max(
+      Math.abs((from % 15) - (to % 15)),
+      Math.abs(Math.floor(from / 15) - Math.floor(to / 15)),
+    ) === 1
+  );
+}

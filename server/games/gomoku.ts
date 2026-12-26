@@ -5,7 +5,12 @@ import type { Consent } from "../../shared/consent";
 import { respond } from "../../shared/consent";
 import { integer } from "../../shared/text";
 import { mulberry32 } from "../../shared/rng";
-import { forbiddenMove } from "../../shared/games/gomoku/rules";
+import {
+  forbiddenMove,
+  shiftReady,
+  shiftTarget,
+  shiftStage,
+} from "../../shared/games/gomoku/rules";
 export function winningLine(board: number[], x: number, y: number, seat: Seat) {
   for (const [dx, dy] of [
     [1, 0],
@@ -34,7 +39,7 @@ export function winningLine(board: number[], x: number, y: number, seat: Seat) {
 }
 export class Gomoku extends BaseEngine {
   board = new Array<number>(225).fill(-1);
-  moves: { x: number; y: number; seat: Seat }[] = [];
+  moves: { x: number; y: number; seat: Seat; from?: number }[] = [];
   revision = 0;
   turn: Seat;
   blackSeat: Seat;
@@ -72,6 +77,9 @@ export class Gomoku extends BaseEngine {
       forbidden: !!this.options.forbidden,
       turn: this.turn,
       move: this.moves.length,
+      shift: [shiftReady(this.moves, 0), shiftReady(this.moves, 1)],
+      stage: shiftStage(this.moves.length),
+      recent: this.moves.slice(-6),
       revision: this.revision,
       last: this.moves.at(-1) || null,
       line: this.line,
@@ -80,22 +88,33 @@ export class Gomoku extends BaseEngine {
       wager: this.options.wager,
     };
   }
-  place(seat: Seat, x: number, y: number, now: number) {
+  place(seat: Seat, x: number, y: number, now: number, from?: number) {
     if (this.turn !== seat) throw new Error("NOT_YOUR_TURN");
     if (this.board[y * 15 + x] !== -1 || this.pending)
       throw new Error("INVALID");
+    const board = this.board.slice();
+    if (from !== undefined) {
+      if (
+        board[from] !== seat ||
+        !shiftReady(this.moves, seat) ||
+        !shiftTarget(from, y * 15 + x)
+      )
+        throw new Error("INVALID");
+      board[from] = -1;
+    }
     if (
       this.options.forbidden &&
       seat === this.blackSeat &&
-      forbiddenMove(this.board, y * 15 + x, seat)
+      forbiddenMove(board, y * 15 + x, seat)
     )
       throw new Error("INVALID");
-    this.board[y * 15 + x] = seat;
-    this.moves.push({ x, y, seat });
+    board[y * 15 + x] = seat;
+    this.board = board;
+    this.moves.push(from === undefined ? { x, y, seat } : { x, y, seat, from });
     this.revision++;
     this.line = winningLine(this.board, x, y, seat);
     if (this.line.length) this.end(seat);
-    else if (this.moves.length === 225) this.end(-1);
+    else if (!this.board.includes(-1)) this.end(-1);
     else {
       this.turn = (1 - seat) as Seat;
       this.nextDeadline(now);
@@ -134,7 +153,8 @@ export class Gomoku extends BaseEngine {
         (p.revision !== undefined && p.revision !== this.revision)
       )
         throw new Error("STALE");
-      this.place(seat, integer(p.x, 0, 14), integer(p.y, 0, 14), now);
+      const from = p.from === undefined ? undefined : integer(p.from, 0, 224);
+      this.place(seat, integer(p.x, 0, 14), integer(p.y, 0, 14), now, from);
       return true;
     }
     if (cmd === "undo" || cmd === "draw") {
@@ -155,6 +175,7 @@ export class Gomoku extends BaseEngine {
       else if (cmd === "accept" && pending?.kind === "undo") {
         const m = this.moves.pop()!;
         this.board[m.y * 15 + m.x] = -1;
+        if (m.from !== undefined) this.board[m.from] = m.seat;
         this.turn = m.seat;
         this.revision++;
       }
