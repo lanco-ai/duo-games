@@ -21,6 +21,10 @@ export class MindMeld extends BaseEngine {
   clue = 0;
   axis = -1;
   lens=-1;
+  chord=[-1,-1];
+  duets=0;
+  get tuned(){return !this.chord.includes(-1) && this.chord[0]===this.chord[1]}
+  get band(){return this.history.length<3?4:this.history.length<6?5:6}
 
   constructor(
     run: string,
@@ -35,6 +39,8 @@ export class MindMeld extends BaseEngine {
   view(seat: Seat) {
     return {
       round: this.history.length,
+      chord: this.chord.map((x,i)=>i===seat||!this.chord.includes(-1)?x:-1),
+      voted:this.chord.map(n=>n!==-1),tuned:this.tuned,band:this.band,duets:this.duets,
       axis: this.axis,
       lens:this.lens,
       beacons: this.beacons,
@@ -48,6 +54,13 @@ export class MindMeld extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw new Error("INVALID");
+    if(cmd==="chord"){
+      if(p?.round!==this.history.length||this.history.length>=10||this.pending.answers.some(x=>x!==null)||this.chord[seat]!==-1||(this.deadline&&now>=this.deadline))throw Error("STALE");
+      this.chord[seat]=integer(p.i,0,this.band-1);
+      // Matching symbols win another sound probe. A miss gives the partners a concrete pair of prompts.
+      if(this.tuned){this.duets++;this.beacons=this.beacons.map(n=>Math.min(n+1,3))}
+      return true;
+    }
     if (cmd === "axis" || cmd === "beam" || cmd==="lens") {
       if (
         p?.round !== this.history.length ||
@@ -83,6 +96,7 @@ export class MindMeld extends BaseEngine {
         this.pending.revealAt
       )
         throw new Error("STALE");
+      if (this.chord.includes(-1)) throw Error("INVALID");
       const word = text(p.word, 16),
         norm = normalize(word);
       if (
@@ -142,6 +156,7 @@ export class MindMeld extends BaseEngine {
           : "每一步联想，都是靠近彼此的路。",
       ],
       {
+        duets:this.duets,
         rounds: this.history.length,
         success: success ? 1 : 0,
         ...this.radar(success),
@@ -158,7 +173,7 @@ export class MindMeld extends BaseEngine {
       const pair = this.pending.answers as [string, string];
       this.history.push(pair);
       this.clue = 0;
-      this.axis = -1;this.lens=-1;
+      this.axis = -1;this.lens=-1;this.chord=[-1,-1];
       this.pending = commitment();
       this.agrees = [false, false];
       this.extended = false;
@@ -231,6 +246,8 @@ export class KnowMe extends BaseEngine {
   tokens = [2, 2];
   omit=-1;
   charts=[true,true];
+  lane=-1;
+  get offers(){return this.options.mode==="blind"?[]:this.order.slice(this.idx,this.idx+3)}
   stakes = [false, false];
   stars = 0;
   lastGain = 0;
@@ -294,6 +311,8 @@ export class KnowMe extends BaseEngine {
       tokens: this.tokens[seat],
       stake: this.stakes[seat],
       bets: this.phase === "revealed" ? this.stakes : null,
+      lane:this.lane,
+      offers:this.offers.map((q,i)=>({name:q.cat,kind:q.type,bounty:(i+1)*this.tier})),
       question: this.order[this.idx],
       phase: this.phase,
       ...visible,
@@ -305,6 +324,15 @@ export class KnowMe extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (p?.idx !== this.idx || this.result) throw new Error("STALE");
+    if(cmd==="deal"){
+      if(this.phase!=="answer"||seat!==this.idx%2||this.lane!==-1||this.pending.answers.some(x=>x!==null)||this.omit!==-1||!this.offers.length)throw Error("INVALID");
+      const i=integer(p.i,0,this.offers.length-1);
+      const [choice]=this.order.splice(this.idx+i,1);
+      this.order.splice(this.idx,0,choice);
+      this.lane=i;
+      return true;
+    }
+    if ((cmd === "submit" || cmd === "omit") && this.lane < 0 && this.offers.length) throw Error("INVALID");
     if(cmd==="omit"){
       const q=this.order[this.idx];
       if(this.options.mode==="blind"||q.type!=="choice"||!q.options||q.options.length<3||!this.charts[seat]||this.omit!==-1||this.phase!=="answer"||seat!==this.idx%2||this.pending.answers.some(a=>a!==null))throw Error("INVALID");
@@ -383,7 +411,7 @@ export class KnowMe extends BaseEngine {
           },
         );
       } else {
-        this.idx++;this.omit=-1;
+        this.idx++;this.omit=-1;this.lane=-1;
         this.stakes = [false, false];
         this.lastGain = 0;
         this.phase = "answer";
@@ -400,6 +428,7 @@ export class KnowMe extends BaseEngine {
       points === 10
         ? this.tier * (1 + count * count)
         : -Math.min(this.stars, count);
+    if(this.lane>0)this.lastGain=points===10?this.lastGain+this.lane*this.tier:Math.max(-this.stars,this.lastGain-this.lane);
     this.stars += this.lastGain;
     this.points += points;
     this.history.push({

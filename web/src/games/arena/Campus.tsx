@@ -193,7 +193,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     if (!c) return;
     const dt = Math.min(0.05, (t - (last.current ?? t)) / 1000);
     last.current = t;
-    if (!dd.over && !off && dd.live && now() >= dd.start && !document.hidden) {
+    if (dd.lock && !dd.over && !off && dd.live && now() >= dd.start && !document.hidden) {
       walk(dt);
       report(t);
     }
@@ -322,7 +322,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
   };
 
   return (
-    <div class="arena arena-campus cp-journal">
+    <div class={"arena arena-campus cp-journal "+(d.lock?"cp-track":"cp-focus")}>
       <div class="cp-film">
         <b>邮戳 ×{d.stamps}</b>
         {list.map((_, i) => {
@@ -351,6 +351,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
         class={"campus-view" + (mapOnly ? " cp-flat" : "")}
         style={{ touchAction: "none" }}
         onPointerDown={(e) => {
+          if(!d.lock)return;
           const q = at(e);
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
           if (mapOnly) {
@@ -522,6 +523,27 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           ))}
         </ol>
       )}
+      {!d.lock && <details open class="focus-station">
+        <summary class="focus-label"><b>光圈 {d.album.length+1}/6</b><span>{d.gear?"齿轮联动 · 镜像":d.mirror?"镜像取景":"双轴取景"} · 收放</span></summary>
+        <svg viewBox="0 0 330 152" aria-label="取景校准">
+          <rect x="6" y="24" width="318" height="121" fill="#d5af75" rx="12"/>
+          <path d="M84 27L107 3H219L243 27H106" fill="#c99653"/>
+          <rect x="13" y="33" width="303" height="102" rx="7" fill="#22443d"/>
+          <circle cx="289" cy="52" r="11" fill="#e88354"/>
+          <path d="M21 47H98M21 54H98M21 61H98" stroke="#619788" stroke-width="3"/>
+          <circle cx="165" cy="80" r="71" fill="#e5d5b1" stroke="#784a2e" stroke-width="3"/>
+          <circle cx="165" cy="80" r="61" fill="#153032" stroke="#3d786c" stroke-width="7"/>
+          {Array.from({length:5},(_,i)=><g stroke="#cce8cd" stroke-opacity=".38"><path d={"M"+(129+i*18)+" 44V116"}/><path d={"M129 "+(44+i*18)+"h72"}/></g>)}
+          {d.shutter[0]>=0&&<path d={"M"+(129+18*d.shutter[0])+" 40V120"} stroke="#fc8657" stroke-width="3"/>}
+          {d.shutter[1]>=0&&<path d={"M125 "+(44+18*d.shutter[1])+"h80"} stroke="#70d8f7" stroke-width="3"/>}
+          <circle cx={129+18*d.focus[0]} cy={44+18*d.focus[1]} r="9" fill="none" stroke="#fdda70" stroke-width="3"/>
+          <text x="46" y="105" fill="#fc8657" font-size="21">横 {d.shutter[0]>=0?d.shutter[0]+1:"·"}</text>
+          <text x="252" y="105" fill="#70d8f7" font-size="21">竖 {d.shutter[1]>=0?d.shutter[1]+1:"·"}</text>
+        </svg>
+        <strong>{me===0?"你调横向 · 红线":"你调纵向 · 蓝线"} · 对准金圈</strong>
+        <div class="focus-dial">{[0,1,2,3,4].map(i=><button aria-pressed={d.shutter[me]===(d.mirror?4-i:i)} disabled={off||!d.live} onClick={()=>send("frame",{i,n:d.album.length})}>{i+1}</button>)}</div>
+        <small>{d.gear?"未对齐的另一轴会前进一格，镜像数值反向":d.mirror?"刻度反向，最左调到第五格":"两人对准后打开镜头，去地标合影"}</small>
+      </details>}
     </div>
   );
 }

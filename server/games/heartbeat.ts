@@ -33,6 +33,9 @@ export class Heartbeat extends BaseEngine {
   stars = new Set<number>();
   encore = [-1, -1];
   bonus = 0;
+  chorus=[0,0,0];
+  targets=[0,0,0];
+  festival=0;
   constructor(
     run: string,
     o: GameOptions,
@@ -45,6 +48,10 @@ export class Heartbeat extends BaseEngine {
       o.track as TrackId,
       o.difficulty as RhythmDifficulty | undefined,
     );
+    this.targets=this.targets.map((_,chapter)=>{
+      const count=this.song.notes.filter(n=>n.sync&&Math.min(2,Math.floor(3*n.ms/this.song.duration))===chapter).length
+      return Math.min(count,Math.max(2,Math.ceil(count*(chapter+1)/4)))
+    })
   }
   view(seat: Seat) {
     return {
@@ -53,6 +60,7 @@ export class Heartbeat extends BaseEngine {
       relays: [...this.relays],
       stars: [...this.stars],
       encore: this.encore,
+      chorus:this.chorus,festival:this.festival,targets:this.targets,
       bonus: this.bonus,
       startAt: this.startAt,
       duration: this.song.duration,
@@ -125,6 +133,9 @@ export class Heartbeat extends BaseEngine {
         )
       ) {
         this.synced.add(id);
+        const chapter=Math.min(2,Math.floor(3*this.song.notes[id].ms/this.song.duration));
+        this.chorus[chapter]++;
+        if(this.chorus[chapter]===this.targets[chapter])this.festival+=10*(1+chapter);
         const gate = this.song.notes[id].crossing;
         if (gate) {
           this.stars.add(gate);
@@ -156,12 +167,12 @@ export class Heartbeat extends BaseEngine {
       this.synced.size * 3 +
       this.stars.size * 10 +
       this.bonus +
-      this.relays.size * 4;
+      this.relays.size * 4 + this.festival;
     this.done(
       "我们的心跳同步率",
       percent + "%",
       [
-        `总分 ${total} · 安可 +${this.bonus} · 交叉星 ${this.stars.size}/4 · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
+        `总分 ${total} · 花灯 +${this.festival} · 安可 +${this.bonus} · 交叉星 ${this.stars.size}/4 · 合拍 ${this.synced.size}/${syncCount} · 接力 ${this.relays.size} · 副歌连打 ${burstSync}%`,
         `玩家 1 准确率 ${accuracy([...this.grades[0].values()], this.song.notes.filter((n) => n.seats.includes(0)).length)}% · 玩家 2 准确率 ${accuracy([...this.grades[1].values()], this.song.notes.filter((n) => n.seats.includes(1)).length)}%`,
       ],
       {

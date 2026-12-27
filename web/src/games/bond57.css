@@ -1,0 +1,326 @@
+.bond57 {
+  width: 100%;
+  max-width: 480px;
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  gap: 10px;
+  background: #5a2c3e;
+  color: #fff2d4;
+  padding: 11px;
+  font-size: 14px;
+  font-weight: bold;
+  text-align: center;
+  box-shadow: inset 0 0 0 2px #351b2488;
+}
+.bond57 header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.bond57 svg {
+  display: block;
+  width: 100%;
+  border-radius: 11px;
+}
+.bond57 p {
+  color: inherit;
+  margin: 0;
+  font-size: 14px;
+}
+.gallery-entrances,
+.camp-stock,
+.shell-options {
+  display: flex;
+  gap: 6px;
+}
+.bond57 button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 3px;
+  font-size: 14px;
+  line-height: 1.42;
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  background: #ffedc5;
+  color: #592f27;
+  box-shadow: inset 0 -4px #ad734f69;
+}
+.bond57 button[aria-pressed="true"] {
+  background: #f9be5c;
+  outline: 2px solid white;
+}
+.bond57 button:disabled {
+  opacity: 0.72;
+}
+.gallery-entrances button {
+  display: grid;
+  gap: 4px;
+  border-radius: 72px 72px 9px 9px;
+  padding: 16px 3px 10px;
+  border: 3px solid #cf944f;
+}
+.gallery-entrances em {
+  font: italic 700 21px Georgia;
+  color: #b25531;
+}
+.gallery-entrances strong {
+  background: #edd2a0;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.know-stage.portrait-game {
+  background: #f6dfc5;
+  border-color: #683d41;
+  color: #482836;
+}
+.know-stage.portrait-game .question-board {
+  min-height: 0;
+  padding: 7px 6px 7px 64px;
+  background: #fff9eb;
+  color: #532838;
+}
+.know-stage.portrait-game .question-hero {
+  left: 0;
+  bottom: 3px;
+  width: 55px;
+  height: 55px;
+}
+.know-stage.portrait-game .choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.know-stage.portrait-game .star-switch {
+  font-size: 12px;
+  min-height: 30px;
+}
+.seashell {
+  background: #135467;
+}
+.shell-scene {
+  position: relative;
+}
+.shell-label {
+  position: absolute;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  padding: 2px 6px;
+  background: #fff0cc;
+  border-radius: 18px;
+  color: #7b4035;
+  white-space: nowrap;
+}
+.seat0 {
+  left: 33%;
+}
+.seat1 {
+  left: 67%;
+}
+.shell-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.shell-options button {
+  border-radius: 24px 24px 12px 12px;
+  background: #ffda99;
+}
+.bond57.camp {
+  background: #14363b;
+  color: #fff3d5;
+}
+.camp b {
+  font-size: 17px;
+}
+.camp-stock button {
+  display: grid;
+  gap: 7px;
+  padding: 18px 4px;
+  background: #b6d8bf;
+  color: #194635;
+}
+.camp-stock button:nth-child(2) {
+  background: #f2d89a;
+  color: #735332;
+}
+.camp-stock button:last-child {
+  background: #f2b294;
+  color: #703725;
+}
+.camp-stock small {
+  font-size: 12px;
+}
+.trail-camp .camp-scene {
+  max-height: 135px;
+  overflow: hidden;
+}
+.trail-camp .camp-scene svg {
+  height: 100%;
+}
+.trail-camp .express-tickets .answer-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.trail-camp .express-tickets .answer-options button {
+  grid-row: auto !important;
+  min-height: 61px;
+  padding: 5px;
+}
+
+.gesture-studio {
+  padding: 14px;
+  background: #96533d;
+  color: #fff6d0;
+  border: 4px solid #794132;
+  width: 100%;
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+  font-size: 16px;
+}
+.seed-inks,
+.word-strip {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  justify-content: space-between;
+}
+.gesture-studio .seed-inks button,
+.drawing-stage .word-strip button {
+  padding: 5px;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+  color: #57352d;
+  background: #ffeac3;
+  box-shadow: 0 4px #69332e;
+  border-radius: 5px;
+}
+.gesture-studio .seed-inks button:nth-child(1) {
+  transform: rotate(-4deg);
+}
+.gesture-studio .seed-inks button:nth-child(3) {
+  transform: rotate(4deg);
+}
+.gesture-studio .seed-inks button:disabled {
+  opacity: 1;
+}
+.gesture-studio .seed-inks button[aria-pressed="true"] {
+  background: #9cf6c0;
+  outline: 3px solid #318865;
+}
+.gesture-studio svg {
+  width: 100%;
+  display: block;
+  max-height: 80px;
+}
+.drawing-stage .word-strip button {
+  display: grid;
+  gap: 10px;
+  padding: 12px 5px;
+  background: #fff0a8;
+  align-content: center;
+}
+.drawing-stage .word-strip button:nth-child(2) {
+  background: #aadbc4;
+}
+.drawing-stage .word-strip button:nth-child(3) {
+  background: #f5b5a5;
+}
+.drawing-stage .word-strip strong {
+  font-size: 17px;
+}
+
+.drawing-stage.extra-stage .ink-workshop.word-choices {
+  grid-template-columns: minmax(0, 1fr);
+  place-items: stretch;
+  gap: 8px;
+  padding: 10px;
+  background: repeating-linear-gradient(
+    0deg,
+    #16414a 0px 2px,
+    #1d525d 2px 26px
+  );
+}
+.ink-workshop .muted {
+  color: #ffdb91;
+}
+.ink-workshop .word-strip button {
+  gap: 3px;
+  border: 2px solid #fff5cd;
+  box-shadow: 0 5px #113339;
+  white-space: normal;
+}
+.ink-workshop .word-strip button svg {
+  width: 100%;
+  max-height: 55px;
+}
+.ink-workshop .gesture-studio {
+  background: linear-gradient(130deg, #984833, #ba764e);
+  border: 3px solid #713c2f;
+}
+.mind-stage.sea-link > small,
+.mind-stage.sea-link > .muted {
+  color: #ffefcb;
+}
+.sea-pearls {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  color: #fff0c2;
+  gap: 4px;
+}
+.sea-pearls i {
+  height: 12px;
+  width: 12px;
+  border-radius: 50%;
+  background: #0e404c;
+  border: 1px solid #78beb4;
+}
+.sea-pearls i.done {
+  background: #ffcb82;
+}
+.sea-pearls i.now {
+  border: 3px solid #f48754;
+  background: white;
+  box-shadow: 0 0 4px #ffd683;
+}
+
+.know-stage.portrait-game,
+.mind-stage.sea-link,
+.survival-stage.trail-camp,
+.drawing-stage.extra-stage {
+  max-height: calc(100dvh - 152px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.know-stage.portrait-game:has(.question-board) .portraits {
+  gap: 4px;
+  padding: 6px;
+}
+.know-stage.portrait-game:has(.question-board) .portrait-scene {
+  max-height: 12dvh;
+}
+.know-stage.portrait-game:has(.question-board) .portraits header {
+  display: none;
+}
+.know-stage.portrait-game .game-eyebrow {
+  margin-block: 1px;
+}
+.know-stage.portrait-game .question-board h2 {
+  font-size: 17px;
+}
+.know-stage.portrait-game .muted {
+  margin: 0;
+  font-size: 12px;
+}
+.know-stage.portrait-game .choice-grid button {
+  min-height: 46px;
+}
+.know-stage.portrait-game {
+  gap: 6px;
+}

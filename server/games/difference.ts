@@ -40,6 +40,9 @@ export class SpotDifference extends BaseEngine {
   crosshair: { x: number; y: number; by: Seat; until: number } | null = null;
   links = 0;
   cushion=false;
+  probe:{by:Seat;x:number;y:number;until:number;seq:number}|null=null;
+  seq=0;
+  verdict="";
   get span() {
     return [12, 10, 8, 7, 6][this.level];
   }
@@ -111,6 +114,7 @@ export class SpotDifference extends BaseEngine {
       signal: this.signal && now - this.signal.at < 2000 ? this.signal : null,
       hint: this.hint && now - this.hint.at < 4000 ? this.hint : null,
       hintUsed: this.hintUsed,
+      probe:this.probe, verdict:this.verdict,
       crosshair: this.crosshair,
       span: this.span,
       links: this.links,cushion:this.cushion,
@@ -118,6 +122,26 @@ export class SpotDifference extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result || now >= this.deadline) throw Error("INVALID");
+    if(cmd==="release"||cmd==="verify"){
+      const q=this.probe;
+      if(!q||q.seq!==p?.seq||q.until<=now)throw Error("STALE")
+      if(cmd==="release"){
+        if(seat!==q.by)throw Error("INVALID")
+        this.probe=null;this.verdict="";return true
+      }
+      if(seat===q.by||!Number.isInteger(p.kind)||p.kind<0||p.kind>=6)throw Error("INVALID")
+      const obj=this.scene.objects.find(o=>this.selected.includes(o.id)&&Math.hypot(o.x-q.x,o.y-q.y)<=7)
+      this.probe=null;
+      if(!obj||this.found.includes(obj.id)||(obj.id+this.seed)%6!==p.kind){
+        this.verdict=this.cushion?"判错 · 联手盾生效":"判错 · 扣 3 秒"
+        if(this.cushion)this.cushion=false;else this.deadline-=3000
+        this.misses++;this.lastMiss={x:q.x,y:q.y,at:now}
+        if(now>=this.deadline)this.end(now)
+        return true
+      }
+      this.verdict=["颜色变了","少了物件","多了物件","朝向翻转","物件放大","出现条纹"][p.kind]+" · 归档成功"
+      return this.score(q.by,q,now)
+    }
     if (cmd === "signal") {
       if (!spotSignals.includes(p?.text)) throw Error("INVALID");
       if (this.signal && now - this.signal.at < 700)
@@ -140,7 +164,7 @@ export class SpotDifference extends BaseEngine {
       return true;
     }
     if (
-      (cmd !== "tap" && cmd !== "pin") ||
+      (cmd !== "inspect" && cmd !== "pin") ||
       !Number.isFinite(p?.x) ||
       !Number.isFinite(p?.y) ||
       p.x < 0 ||
@@ -159,6 +183,13 @@ export class SpotDifference extends BaseEngine {
       };
       return true;
     }
+    if(this.probe&&this.probe.until>now)throw Error("INVALID")
+    if(this.scene.objects.some(o=>this.found.includes(o.id)&&Math.hypot(o.x-p.x,o.y-p.y)<=7))return false
+    this.probe={by:seat,x:p.x,y:p.y,until:now+this.span*1000,seq:++this.seq};
+    this.verdict="";
+    return true;
+  }
+  private score(seat:Seat,p:{x:number;y:number},now:number){
     const hit = this.scene.objects.find(
       (o) =>
         this.selected.includes(o.id) && Math.hypot(o.x - p.x, o.y - p.y) <= 7,
@@ -224,11 +255,13 @@ export class SpotDifference extends BaseEngine {
     });
   }
   tick(now: number) {
+    if(!this.result&&this.probe&&now>=this.probe.until&&now<this.deadline){this.probe=null;this.verdict="取证超时 · 请重新点图";return true}
     if (this.result || now < this.deadline) return false;
     this.end(now);
     return true;
   }
   shift(ms: number) {
+    if(this.probe)this.probe.until+=ms
     if (this.crosshair) this.crosshair.until += ms;
     super.shift(ms);
     this.deadline += ms;

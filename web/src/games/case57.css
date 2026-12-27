@@ -1,0 +1,914 @@
+.spot-stage.archive57 {
+  background: repeating-linear-gradient(3deg, #593e36 0 2px, #5c4038 2px 18px);
+  padding: 9px;
+  border: 3px solid #362c2c;
+  border-radius: 17px;
+  display: grid;
+  gap: 8px;
+  color: #fbe4cc;
+}
+.archive57 .spot-top {
+  margin: 0;
+  color: #ffedcb;
+}
+.archive57 .spot-panel {
+  background: #fffaf1;
+  padding: 5px;
+  border: 0;
+  box-shadow: 0 3px 4px #402b2c;
+  border-radius: 2px;
+}
+.archive57 .spot-panel svg {
+  border-radius: 0;
+}
+.archive57 .spot-panel:first-child {
+  transform: rotate(-1.2deg);
+}
+.archive57 .spot-panel:last-child {
+  transform: rotate(1.2deg);
+}
+.archive57 .spot-pair {
+  gap: 8px;
+  margin: 3px 0;
+}
+.archive57 .spot-loupe {
+  background: #292a32;
+  border: solid #97765f 2px;
+  padding: 6px;
+  margin: 0;
+  color: #ffd786;
+}
+.archive57 .spot-loupe b {
+  color: #ffedca;
+  font-size: 11px;
+}
+.case-caption {
+  background: repeating-linear-gradient(
+    0deg,
+    #fff2ce 0px 20px,
+    #efe0bd 20px 21px
+  );
+  padding: 6px 8px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #5a3835;
+}
+.case-caption b,
+.case-caption small {
+  display: block;
+  text-align: left;
+}
+.case-caption button {
+  margin-left: auto;
+}
+.case-kinds {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+.case-kinds button {
+  color: #583736;
+  background: #fff1ce;
+  border-radius: 6px;
+  border: solid 1px #c89770;
+  padding: 4px 0;
+  min-height: 48px;
+  font-size: 12px;
+  display: grid;
+  justify-items: center;
+  opacity: 1;
+}
+.case-kinds.open button {
+  box-shadow: 0 0 0 2px #fda84d;
+  background: white;
+}
+.archive57 .scene-more {
+  background: #f4ddc0;
+  color: #503524;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.archive57 .spot-tabs,
+.archive57 .spot-phrases {
+  margin: 0;
+}
+.archive57 .spot-clock {
+  color: #5a3736;
+  background: #ffd598;
+}
+
+.patrol57 {
+  background: linear-gradient(#18192e, #3e3554);
+  color: #fff3ce;
+  border-radius: 13px;
+  padding: 7px;
+  border: solid 2px #896969;
+  font-size: 12px;
+}
+.patrol57 .doors {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.patrol57 button {
+  padding: 3px;
+  border-radius: 9px;
+  background: #43374e;
+  border: 1px solid #675370;
+  color: #ffefd3;
+  font-size: 12px;
+}
+.patrol57 button[aria-pressed="true"] {
+  background: #855444;
+  color: #fff9db;
+  border-color: #ffc66b;
+}
+.patrol57 .doors svg {
+  width: 100%;
+  max-height: 58px;
+}
+.patrol57 .doors b,
+.patrol57 small {
+  display: block;
+  line-height: 1.4;
+}
+.patrol57 .doors small {
+  color: #ffda8c;
+}
+.patrol57 p {
+  margin: 5px 0 0;
+  text-align: center;
+}
+.patrol57 div:not(.doors) {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  padding-top: 5px;
+}
+.patrol57 div:not(.doors) button {
+  padding: 6px;
+}
+.room57.focused .house-room:not([hidden]) {
+  background-color: #894f3b;
+}
+.wind57 {
+  background: #113f58;
+  color: #fff3c7;
+  border: 2px solid #254551;
+  border-radius: 16px;
+  padding: 7px 9px;
+  margin: 5px 0;
+  font-size: 12px;
+}
+.wind57 > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.wind57 button {
+  flex: 1;
+  min-width: 0;
+  background: #d3eff1;
+  color: #264354;
+  padding: 3px 0;
+  font-size: 12px;
+  font-weight: bold;
+  border: 2px solid #799fa5;
+  border-radius: 10px;
+  opacity: 1;
+}
+.wind57 button[aria-pressed="true"] {
+  background: #ffefbb;
+  border-color: #ffb347;
+}
+.wind57 svg {
+  width: 100%;
+  display: block;
+  max-height: 31px;
+}
+.wind57 > div + div {
+  margin: 5px 0;
+}
+.wind57 small {
+  font-size: 11px;
+  color: #ffe1a1;
+}
+.jump57-more {
+  color: #373e4a;
+  text-align: center;
+  font-size: 12px;
+  padding: 5px;
+  background: #fff1cd;
+  border-radius: 10px;
+}
+
+.archive57 .spot-pair.slide57 {
+  position: relative;
+  display: block;
+  max-width: min(100%, 39dvh);
+  width: 100%;
+  margin: auto;
+}
+.archive57 .slide57 .spot-panel {
+  margin: 0;
+  transform: none;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+.archive57 .slide57 .spot-panel .spot-label {
+  display: none;
+}
+.archive57 .slide57 .spot-panel:last-of-type {
+  position: absolute;
+  inset: 0;
+}
+.archive57 .slide57 > i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: #fef7d4;
+  pointer-events: none;
+  box-shadow: 0 0 0 1px #2e222699;
+}
+.archive57 .scan57 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: bold;
+  line-height: 1.2;
+}
+.archive57 .scan57 input {
+  flex: 1;
+  accent-color: #ffa754;
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 10px;
+  min-height: 24px;
+}
+.archive57 .spot-loupe.field-optics {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.archive57 .field-optics > div {
+  max-width: 50%;
+}
+.archive57 .spot-loupe.field-optics > b {
+  display: none;
+}
+.archive57 .spot-loupe.field-optics svg {
+  max-height: 10dvh;
+}
+.diner57 {
+  background: #174e49;
+  color: #fff6da;
+  padding: 6px 8px;
+  border-radius: 11px;
+  overflow: hidden;
+  text-align: center;
+}
+.diner57 .awning {
+  height: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e96349 0 20px,
+    #ffe9c5 20px 40px
+  );
+  border-radius: 0 0 8px 8px;
+  margin: -6px -8px 4px;
+}
+.diner57 .counter {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+}
+.diner57 .belt {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  padding: 6px;
+  margin: 4px 0;
+  background: repeating-linear-gradient(
+    105deg,
+    #54565d 0px 8px,
+    #32393a 9px 11px
+  );
+  border-block: 3px solid #dd9554;
+  border-radius: 8px;
+  min-height: 66px;
+}
+.diner57 .belt > div {
+  position: absolute;
+  top: 5%;
+  width: 52px;
+  background: #ffe5a2;
+  border: 2px solid #b97d4e;
+  border-radius: 6px;
+}
+.diner57 .belt button {
+  background: #ffdf98;
+  border: 2px solid #ab7446;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  flex: 1;
+  color: #59372d;
+  font-size: 12px;
+  padding: 0;
+  min-height: 48px;
+  border-radius: 7px;
+  gap: 1px;
+}
+.diner57 .belt button:disabled {
+  opacity: 0.58;
+}
+.diner57 .belt > div + button {
+  margin-left: auto;
+  flex: 0 0 64px;
+}
+.diner57 .belt button svg {
+  width: 48px;
+  height: 29px;
+}
+.diner57 small {
+  font-size: 12px;
+  color: #fff1c8;
+}
+.kitchen57-more {
+  font-size: 12px;
+  text-align: center;
+  border: 1px solid #c9af7a;
+  background: #fee9b8;
+  color: #4b3731;
+  padding: 4px;
+  border-radius: 8px;
+}
+.ferry57 {
+  padding: 6px;
+  border-radius: 12px;
+  background: #122f49;
+  color: #fff0c8;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  text-align: center;
+}
+.ferry57 svg {
+  width: 100%;
+  border-radius: 7px;
+  max-height: 9dvh;
+}
+.ferry57 div {
+  display: flex;
+  gap: 4px;
+}
+.ferry57 button {
+  background: #204860;
+  color: #fbe9ca;
+  border: 2px solid #467a86;
+  flex: 1;
+  min-height: 34px;
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 0;
+}
+.ferry57 button.target {
+  border-color: #ffc853;
+}
+.ferry57 button[aria-pressed="true"] {
+  background: #ffcf6f;
+  color: #492731;
+}
+.ferry57 span {
+  color: #b3e5e8;
+  font-size: 11px;
+}
+.eyes-stage .maze-cell.pier57,
+.eyes-stage .maze-cell.dock57 {
+  box-shadow: inset 0 0 0 3px #9556c7;
+  background: #e5c6ff;
+}
+.eyes-stage .maze-cell.pier57:after,
+.eyes-stage .maze-cell.dock57:after {
+  content: "渡";
+  font-size: 12px;
+  color: #4e3164;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: bold;
+}
+.eyes-stage .maze-cell.dock57:after {
+  content: "岸";
+}
+.lantern57 .action-controls {
+  background: linear-gradient(transparent, #351c37e8);
+  align-items: center;
+  padding: 14px 7px 9px;
+}
+.lantern57 .action-controls .pad {
+  gap: 4px;
+}
+.lantern57 .action-controls .pad-button {
+  height: clamp(44px, 13vw, 62px);
+  width: clamp(44px, 13vw, 62px);
+}
+.lantern57 .pad .pad-button.jump {
+  height: clamp(48px, 15vw, 72px);
+  width: clamp(48px, 15vw, 72px);
+}
+.lantern57 .action-controls .pad-button.lift57 {
+  pointer-events: auto;
+  display: grid;
+  place-content: center;
+  border-radius: 18px;
+  color: #532736;
+  background: #ffce6e;
+  border: 3px solid #fff0b2;
+  box-shadow: 0 4px #8c4238;
+  line-height: 1.1;
+  gap: 3px;
+  margin-bottom: 10px;
+  width: clamp(50px, 15vw, 80px);
+  font-size: 14px;
+  white-space: nowrap;
+  text-shadow: none;
+}
+.lift57 small {
+  font-size: 11px;
+}
+.lift57-route {
+  border: 1px solid #ad6e4d;
+  box-shadow: inset 0 0 0 2px #773546;
+  border-radius: 9px;
+  padding: 6px;
+  color: #ffebba;
+  background: #52223d;
+  font-weight: bold;
+  font-size: 12px;
+  text-align: center;
+}
+.lantern57 .thread-meter {
+  min-height: 18px;
+}
+.lantern57 .knot-route {
+  padding: 5px 8px;
+}
+
+.diner-map57.couple-new-stage {
+  width: 100%;
+  padding: 7px;
+  gap: 4px;
+  max-height: calc(100dvh - 154px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.diner-map57 .kitchen-rail {
+  margin: 0;
+}
+.diner-map57 .kitchen-ticket small {
+  font-size: 11px;
+}
+.diner-map57 .kitchen-top small {
+  font-size: 10px;
+}
+.diner-map57 .kitchen-brief {
+  margin: 0;
+}
+.diner-map57 .kitchen-controls:not(.steering) .kitchen-dpad {
+  display: none;
+}
+.diner-map57 .kitchen-controls:not(.steering) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.diner-map57 .kitchen-controls:not(.steering) > b {
+  font-size: 12px;
+  flex: 1;
+}
+.diner-map57 .kitchen-controls:not(.steering) .kitchen-pad-row {
+  flex: 1.6;
+  padding: 4px;
+  gap: 4px;
+  background: #234441;
+  border-radius: 12px;
+}
+.diner-map57 .kitchen-controls:not(.steering) .kitchen-act {
+  min-height: 43px;
+  min-width: 88px;
+  width: auto;
+  height: auto !important;
+  flex: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 11px;
+  line-height: 1.25;
+  box-shadow: none;
+  padding: 6px;
+}
+.diner-map57 .kitchen-controls:not(.steering) .kitchen-act span {
+  font-size: 14px;
+}
+.diner-map57 .steer57 {
+  background: #ffdf99;
+  color: #633b31;
+  min-height: 41px;
+  min-width: 52px;
+  border: 0;
+  padding: 2px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.diner-map57 .kitchen-pads {
+  margin-block: 2px;
+}
+.diner-map57.couple-new-stage .kitchen-map {
+  width: min(100%, 36dvh, 390px);
+}
+.diner-map57 .diner57 {
+  padding: 4px;
+}
+.diner-map57 .diner57 .belt {
+  padding: 3px;
+  min-height: 54px;
+  margin: 3px;
+}
+.diner-map57 .kitchen-pads.two .kitchen-controls:not(.steering) .kitchen-act {
+  min-width: 65px;
+}
+.diner-map57 .kitchen-pads.two .steering .kitchen-pad-row {
+  flex-wrap: wrap;
+}
+.diner-map57 .kitchen-top small {
+  display: none;
+}
+@media (max-height: 800px) {
+  .diner-map57 .diner57 .belt button {
+    min-height: 42px;
+  }
+  .diner-map57 .diner57 .belt button svg {
+    height: 25px;
+  }
+  .diner-map57.couple-new-stage .kitchen-map {
+    width: min(100%, 32dvh, 390px);
+  }
+  .diner-map57 .kitchen57-more {
+    padding: 1px;
+  }
+  .diner-map57 .kitchen-help {
+    font-size: 10px;
+  }
+}
+
+.jump-stage.glider57 {
+  max-height: calc(100dvh - 148px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.jump-stage.glider57 .jump-view {
+  width: min(100%, 42dvh);
+}
+.jump-stage.glider57 .jump-hint,
+.jump-stage.glider57 .jump-feedback {
+  margin: 0;
+  font-size: 12px;
+}
+.jump-stage.glider57 .jump-pad {
+  min-height: 46px;
+}
+.jump-stage.glider57 .wind57 button:disabled {
+  opacity: 1;
+}
+@media (max-height: 795px) {
+  .jump-stage.glider57 .jump-view {
+    width: min(100%, 37dvh);
+  }
+  .jump-stage.glider57 .wind57 {
+    padding: 4px 7px;
+    margin: 0;
+  }
+  .jump-stage.glider57 .wind57 svg {
+    max-height: 26px;
+  }
+  .jump-stage.glider57 .jump-hint {
+    display: none;
+  }
+  .jump-stage.glider57.couple-new-stage {
+    gap: 4px;
+  }
+}
+
+.eyes-stage.riverside57,
+.hide-stage.manor57,
+.spot-stage.archive57 {
+  max-height: calc(100dvh - 152px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.riverside57.eyes-stage {
+  gap: 6px;
+}
+.riverside57 .guide-frame.walking .maze-board {
+  width: min(100%, calc(35dvh * var(--ratio, 0.8)));
+}
+.riverside57 .guide-frame:not(.walking) .maze-board {
+  width: min(100%, calc(40dvh * var(--ratio, 0.8)));
+}
+.riverside57 .maze-board .maze-cell.fog {
+  background: linear-gradient(#16436d, #206580);
+  border: 1px solid #275b75;
+}
+.riverside57 .maze-board .maze-cell.wall {
+  background: #123857;
+}
+.riverside57 .guide-frame .maze-board .maze-cell.pier57,
+.riverside57 .guide-frame .maze-board .maze-cell.dock57 {
+  position: relative;
+  background: #eec3ff;
+  box-shadow: inset 0 0 0 2px #9b5acb;
+}
+.riverside57 .stage-score {
+  flex-wrap: nowrap;
+}
+.riverside57 .stage-score > * {
+  font-size: 12px;
+  padding: 3px 6px;
+}
+.riverside57 .maze-win {
+  margin-top: 0;
+}
+.manor57.hide-stage {
+  padding: 7px;
+  gap: 5px;
+}
+.manor57 .hide-panel {
+  margin: 0;
+  padding: 5px;
+}
+.manor57 .hide-hint {
+  margin: 0;
+  font-size: 12px;
+}
+.manor57 .hide-top {
+  margin-bottom: 0;
+}
+.manor57 .hide-role {
+  margin: 4px 0;
+}
+.manor57 .hide-apartment {
+  margin: 5px auto;
+}
+.manor57 .patrol57 .doors button svg {
+  max-height: 6.8dvh;
+}
+.manor57 .patrol57 .doors b {
+  font-size: 12px;
+}
+.manor57 .ct-tools {
+  margin: 4px 0;
+}
+.manor57 .hide-house.focused {
+  width: min(100%, 39dvh);
+}
+.manor57 .patrol57 {
+  padding: 4px;
+}
+.couple-new-stage.spot-stage.archive57 {
+  background: repeating-linear-gradient(3deg, #593e36 0 2px, #5c4038 2px 18px);
+  padding: 7px;
+  gap: 5px;
+}
+.spot-stage.archive57 .spot-top {
+  color: #fff2da;
+}
+.spot-stage.archive57 .spot-top b,
+.spot-stage.archive57 .scan57 {
+  color: #fff2da;
+}
+.spot-stage.archive57 .spot-top .spot-clock {
+  color: #553329;
+}
+.spot-stage.archive57 .case-kinds button:disabled {
+  opacity: 0.82;
+}
+.spot-stage.archive57 .spot-pair.slide57 {
+  max-width: min(100%, 36dvh);
+}
+.spot-stage.archive57 .spot-loupe.field-optics svg {
+  max-height: 9dvh;
+}
+@media (max-height: 790px) {
+  .manor57 .hide-house.focused {
+    width: min(100%, 35dvh);
+  }
+  .manor57 .patrol57 .doors button svg {
+    max-height: 5.4dvh;
+  }
+  .manor57 .hide-panel p,
+  .manor57 .patrol57 p {
+    font-size: 11px;
+  }
+  .riverside57 .guide-frame.walking .maze-board {
+    width: min(100%, calc(33dvh * var(--ratio, 0.8)));
+  }
+  .riverside57 .guide-frame:not(.walking) .maze-board {
+    width: min(100%, calc(36dvh * var(--ratio, 0.8)));
+  }
+  .riverside57 .ferry57 svg {
+    max-height: 7dvh;
+  }
+}
+
+.riverside57.eyes-stage .guide-frame .maze-board {
+  border-color: #f3c076;
+  border-width: 3px;
+  background: #1b4565;
+}
+.riverside57.eyes-stage .guide-frame.walking .maze-board .maze-cell.fog {
+  background: transparent;
+  border: 1px solid #92dae038;
+}
+.riverside57.eyes-stage .guide-frame.walking .maze-board .maze-cells {
+  background:
+    radial-gradient(
+      110% 83% at -19% 34%,
+      #22483f 0 37%,
+      #deb372 37.5% 39%,
+      #398d8f 40%,
+      transparent 44%
+    ),
+    radial-gradient(
+      100% 69% at 118% 85%,
+      #244d46 0 42%,
+      #cfaa70 43% 46%,
+      #609d98 47%,
+      transparent 54%
+    ),
+    linear-gradient(165deg, #2d395f 0%, #458d9c 35%, #1b536c 78%);
+}
+
+.quick57 {
+  background: #fff1ca;
+  color: #372137;
+  font-weight: 600;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 12px;
+}
+.quick57 summary {
+  padding: 6px;
+}
+.eyes-stage.riverside57 .guide-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 5px;
+}
+.eyes-stage.riverside57 .guide-controls > .secondary {
+  font-size: 12px;
+  min-height: 31px;
+  padding: 3px 5px;
+}
+.eyes-stage.riverside57 .guide-controls > .game-actions {
+  grid-column: 1/-1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+.eyes-stage.riverside57 .guide-controls .signal-button {
+  font-size: 19px;
+  padding: 3px;
+  min-width: 0;
+  min-height: 38px;
+  width: 100%;
+  height: 38px;
+}
+.eyes-stage.riverside57 .guide-controls .quick57[open] {
+  grid-column: 1/-1;
+}
+.eyes-stage.riverside57 .guide-frame.walking .maze-board {
+  width: min(100%, calc(34dvh * var(--ratio, 0.8)));
+}
+.eyes-stage.riverside57 .guide-frame:not(.walking) .maze-board {
+  width: min(100%, calc(37dvh * var(--ratio, 0.8)));
+}
+.eyes-stage.riverside57 .ferry57 svg {
+  max-height: 6.5dvh;
+}
+.manor57.hide-stage > *,
+.diner-map57.kitchen-stage > * {
+  flex-shrink: 0;
+}
+.manor57.hide-stage .hide-house.focused {
+  width: min(100%, 34dvh);
+  margin: 3px auto;
+}
+.manor57.hide-stage .hide-panel:not(.waiting) {
+  padding: 4px 8px;
+}
+.manor57.hide-stage .quick57[hidden] {
+  display: none;
+}
+.diner-map57.kitchen-stage .kitchen-controls:not(.steering) {
+  flex-direction: row;
+  flex-wrap: nowrap;
+}
+.diner-map57.kitchen-stage .kitchen-controls:not(.steering) .kitchen-act {
+  flex-direction: row;
+  min-height: 40px;
+  gap: 3px;
+}
+.diner-map57.kitchen-stage .diner57 {
+  overflow: visible;
+  padding-bottom: 5px;
+}
+.diner-map57.kitchen-stage .diner57 small {
+  display: block;
+  line-height: 16px;
+}
+.diner-map57.kitchen-stage .diner57 .awning {
+  margin: -4px -4px 4px;
+  border-radius: 7px;
+}
+.diner-map57.kitchen-stage .kitchen-map {
+  width: min(100%, 33dvh, 370px);
+  aspect-ratio: 1;
+}
+.diner-map57.kitchen-stage .kitchen-pad-row {
+  width: auto;
+}
+.diner-map57.kitchen-stage .kitchen-pads.two .kitchen-controls {
+  flex-direction: column;
+}
+.spot-stage.archive57 .scene-more {
+  padding: 6px;
+}
+@media (max-height: 800px) {
+  .eyes-stage.riverside57 .guide-frame.walking .maze-board {
+    width: min(100%, calc(30dvh * var(--ratio, 0.8)));
+  }
+  .eyes-stage.riverside57 .guide-frame:not(.walking) .maze-board {
+    width: min(100%, calc(32dvh * var(--ratio, 0.8)));
+  }
+  .eyes-stage.riverside57 .ferry57 {
+    gap: 3px;
+    padding: 4px;
+  }
+  .eyes-stage.riverside57 .ferry57 svg {
+    max-height: 5.5dvh;
+  }
+  .eyes-stage.riverside57 .guide-frame.walking {
+    grid-template-rows: 38px auto 38px;
+  }
+  .eyes-stage.riverside57
+    .guide-frame.walking
+    .dpad
+    :is(.dir-0, .dir-2).direction {
+    height: 38px;
+  }
+  .manor57.hide-stage .hide-house.focused {
+    width: min(100%, 31dvh);
+  }
+  .manor57.hide-stage .patrol57 .doors button svg {
+    max-height: 4.6dvh;
+  }
+  .manor57.hide-stage .hide-panel .tool-button {
+    min-height: 30px;
+    padding: 3px;
+  }
+  .manor57.hide-stage .patrol57 p {
+    margin-top: 3px;
+  }
+  .manor57.hide-stage .patrol57 div:not(.doors) button {
+    min-height: 29px;
+    padding: 3px;
+  }
+  .manor57.hide-stage .hide-top {
+    gap: 3px;
+  }
+  .diner-map57.kitchen-stage .kitchen-map {
+    width: min(100%, 29dvh);
+  }
+  .diner-map57.kitchen-stage .kitchen-help {
+    display: none;
+  }
+  .spot-stage.archive57 .spot-pair.slide57 {
+    max-width: min(100%, 34dvh);
+  }
+}

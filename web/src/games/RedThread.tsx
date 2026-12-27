@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import "./case57.css"
 import type { ComponentChildren } from "preact";
 import { api } from "../api";
 import { HeldControls } from "./held-controls";
@@ -26,7 +27,7 @@ import {
   groundTile,
   heart,
   iceBlock,
-  plank,
+
   plate,
   rope,
   spikes,
@@ -176,6 +177,33 @@ export default function RedThread(p: GameProps) {
       ctx.restore();
     } else mountains(ctx, W, H, top, time, progress);
     ctx.save();
+    const glow=ctx.createLinearGradient(0,0,0,H)
+    glow.addColorStop(0,"#131144aa")
+    glow.addColorStop(.65,"#7e345766")
+    glow.addColorStop(1,"#fda26055")
+    ctx.fillStyle=glow;ctx.fillRect(0,0,W,H)
+    ctx.fillStyle="#ffdfa1";ctx.beginPath();ctx.arc(W-62,63,28,0,Math.PI*2);ctx.fill()
+    for(let i=0;i<9;i++){
+      const x=21+i*35,y=H*.8-29*Math.cos(i+top/350)
+      ctx.fillStyle="#34294899"
+      ctx.fillRect(x-16,y,32,H)
+      for(let j=0;j<3;j++){
+        const w=24-j*4,roof=y-j*19
+        ctx.beginPath();ctx.moveTo(x-w,roof);ctx.quadraticCurveTo(x,roof+4,x,roof-22)
+        ctx.quadraticCurveTo(x,roof+4,x+w,roof);ctx.lineTo(x+w-3,roof+6);ctx.lineTo(x-w+3,roof+6);ctx.fill()
+        ctx.fillRect(x-w*.5,roof+2,w,13)
+        ctx.fillStyle="#ffca7caa"
+        for(const dx of [-6,0,6])ctx.fillRect(x+dx-1,roof+7,2.5,5)
+        ctx.fillStyle="#34294899"
+      }
+    }
+    for(let i=0;i<16;i++){
+      const span=H+40,x=(i*137)%280+20+Math.sin(time/2000+i)*6,y=((i*101-time/72-top*.6)%span+span)%span-20
+      ctx.save();ctx.translate(x,y);ctx.scale(.65+(i%3)*.2,.65+(i%3)*.2)
+      ctx.fillStyle="#ffcf7833";ctx.beginPath();ctx.arc(0,0,13,0,Math.PI*2);ctx.fill()
+      ctx.fillStyle="#ff7659";ctx.fillRect(-6,-8,12,14);ctx.fillStyle="#ffdd83";ctx.fillRect(-4,-5,8,10)
+      ctx.fillStyle="#883333";ctx.fillRect(-5,6,10,2);ctx.restore()
+    }
     ctx.translate(0, -top);
     const y0 = Math.floor(top / 16) - 1,
       y1 = Math.ceil((top + H) / 16) + 1;
@@ -200,7 +228,16 @@ export default function RedThread(p: GameProps) {
         else if (t === "=") {
           ctx.fillStyle = "#192433";
           ctx.fillRect(px, py - 1.5, 16, 10);
-          plank(ctx, px, py, 16, 6);
+          ctx.fillStyle="#993d37"
+          ctx.fillRect(px,py,16,7)
+          ctx.fillStyle="#ffc36f"
+          ctx.fillRect(px,py+6,16,1)
+          ctx.fillRect(px+6,py+2,3,3)
+          if(x%3===0){
+            ctx.fillStyle="#3b2536";ctx.fillRect(px+6,py+7,2,7)
+            ctx.fillStyle="#f75143";ctx.beginPath();ctx.ellipse(px+7,py+17,4,6,0,0,Math.PI*2);ctx.fill()
+            ctx.fillStyle="#fecd6b";ctx.fillRect(px+5,py+16,4,2);ctx.fillRect(px+6,py+23,2,4)
+          }
           ctx.fillStyle = state.guard ? "#6dffcf" : "#ffe997";
           ctx.fillRect(px, py - 0.4, 16, 1.4);
           if (
@@ -286,6 +323,15 @@ export default function RedThread(p: GameProps) {
         ctx.stroke();
       }
       ctx.restore();
+    }
+    if(state.liftCharge||state.liftTrail){
+      ctx.save()
+      for(const player of state.players){
+        const r=state.liftCharge?state.liftCharge*1.2:state.liftTrail
+        ctx.fillStyle="#fff08baa";ctx.beginPath();ctx.ellipse(player.x,player.y+8,r,4,0,0,Math.PI*2);ctx.fill()
+        if(state.liftTrail){ctx.beginPath();ctx.moveTo(player.x-7,player.y+9);ctx.lineTo(player.x,player.y+9+r);ctx.lineTo(player.x+7,player.y+9);ctx.fill()}
+      }
+      ctx.restore()
     }
     if (state.guard || state.weave) {
       const cx = (state.players[0].x + state.players[1].x) / 2,
@@ -562,7 +608,7 @@ export default function RedThread(p: GameProps) {
           ArrowDown: 16,
           s: 16,
           S: 16,
-          Shift: 16,
+          Shift: 16,f:sim.LIFT_INPUT,F:sim.LIFT_INPUT,
         } as Record<string, number>
       )[e.key];
       if (b) {
@@ -707,7 +753,7 @@ export default function RedThread(p: GameProps) {
               ? "线快绷紧，靠近 TA"
               : "一起向上";
   return (
-    <section class="action-game red-game knotted">
+    <section class="action-game red-game knotted lantern57">
       <div class="game-mini-stats">
         <span>↑ {stats.height} 米</span>
         <span class="heart-pill">♥ {stats.hearts}</span>
@@ -745,6 +791,7 @@ export default function RedThread(p: GameProps) {
               : "同高站稳，双人按住「抓」结绳"}
         </span>
       </div>
+      <div class="lift57-route">{stats.liftTrail?"起飞 · 左右调整落点":stats.nextLift>stats.bothHeight?"合跃 "+stats.lifts+" 次 · 两人到 "+stats.nextLift+" 米再充能":"两人站稳 · 同时按住合跃，越过多层台阶"}</div>
       <div class="red-stage" ref={box}>
         <canvas ref={canvas} aria-label="一线牵攀登画面" />
         {message && (
@@ -757,6 +804,7 @@ export default function RedThread(p: GameProps) {
             {button(1, "向左", "◀", "move")}
             {button(2, "向右", "▶", "move")}
           </div>
+          {button(sim.LIFT_INPUT,"双人升空",<><b>合跃</b><small>{stats.liftCharge?Math.floor(stats.liftCharge*100/sim.LIFT_FRAMES)+"%":stats.liftHeld?"等搭档":"同按"}</small></>,"lift57")}
           <div class="pad">
             {button(16, "抓", "抓", "grab")}
             {button(4, "跳", "跳", "jump")}
@@ -764,7 +812,7 @@ export default function RedThread(p: GameProps) {
         </div>
       </div>
       <p class="keyboard-help">
-        结绳后 TA 抓稳，你起跳增力 12% · A/D 移动，空格跳，Shift 抓
+        F 合跃 · A/D 移动，空格跳，Shift 抓
       </p>
       {d.level === "endless" && (
         <button

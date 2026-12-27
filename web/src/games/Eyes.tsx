@@ -1,3 +1,4 @@
+import "./case57.css"
 import "./lantern-path.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
@@ -209,7 +210,7 @@ export default function Eyes(p: GameProps) {
   return (
     <section
       data-forest={d.round % 3}
-      class="extra-stage eyes-stage"
+      class="extra-stage eyes-stage riverside57"
       data-testid="eyes-stage"
     >
       <div class="stage-score">
@@ -221,48 +222,28 @@ export default function Eyes(p: GameProps) {
           ★ {d.stars} · 💗 {d.got.length}/{d.heartGoal}
         </b>
       </div>
-      <div class="way-light">
-        <svg viewBox="0 0 68 43" aria-hidden="true">
-          <path d="M0 40L14 14L29 31L42 12L68 40" fill="#519e98" />
-          <circle cx="52" cy="11" r="9" fill="#ffc566" />
-          <path d="M2 39L31 20L60 42" fill="#1f6c6b" />
-          <path
-            d="M20 5Q28 4 28 15Q28 26 20 26Q12 25 12 15Q12 4 20 5"
-            fill="#ff784f"
-          />
-          <path d="M16 5h8m-8 21h8M20 27v9" stroke="#ffe291" stroke-width="3" />
+      {d.stage==="walking"&&<div class="ferry57">
+        <svg viewBox="0 0 330 64" role="img" aria-label="山间渡口">
+          <defs><linearGradient id="river57" x2="0" y2="1"><stop stop-color="#344477"/><stop offset="1" stop-color="#f69789"/></linearGradient></defs>
+          <rect width="330" height="64" fill="url(#river57)"/>
+          <circle cx="236" cy="23" r="17" fill="#ffe8b0"/>
+          <path d="M0 7L38 20L65 11L105 31L172 9L207 25L225 37L280 15L330 5V43H0Z" fill="#315567"/>
+          <path d="M0 16L52 9L97 28L142 41H0ZM238 41L298 19L330 23V41Z" fill="#193d44"/>
+          <path d="M0 41H330V64H0" fill="#347787"/>
+          {[43,47,53,60].map((y,i)=><path d={"M"+(221-i*3)+" "+y+"h"+(27+i*4)} stroke="#ffda9b" stroke-width="2"/>)}
+          <g transform={"translate("+(d.open?176:64)+" 23)"}>
+          <path d="M-17 14H76L65 27H-5Z" fill="#8c4934" stroke="#523338" stroke-width="2"/>
+          <path d="M5 13V0Q14 -19 35 0V13Z" fill="#d4a259" stroke="#63362e" stroke-width="2"/>
+          <path d="M54 13V-12H37M41 -11V1" stroke="#462739" stroke-width="3" fill="none"/>
+          <circle cx="41" r="9" fill={d.open?"#fff780":"#f77354"}/>
+          <path d="M-4 15L-35 34M67 15L100 34" stroke="#de9462" stroke-width="3"/></g>
+          <text x="317" y="16" text-anchor="end" fill="white" font-size="13" font-weight="bold">渡口 {d.sails}/{d.ferryTotal}</text>
         </svg>
-        <span>
-          <b>
-            灯径 {d.lamps.length}　
-            {d.ward ? "护身灯已亮" : "余光 " + d.lights + " 次"}
-          </b>
-          <small>
-            {d.lantern >= 0
-              ? "还有 " + d.fuse + " 步抵达金灯"
-              : walker
-                ? "在 " + d.reach + " 步内接灯，回充并挡一次幽灵"
-                : "点未走过的安全路，给行者留一盏灯"}
-          </small>
-        </span>
-      </div>
-      {walker && d.ward ? (
-        <button
-          class="secondary small"
-          disabled={p.disabled}
-          onClick={() => send("flare", { round: d.round })}
-        >
-          消耗护身灯，照亮周围 {d.round < 2 ? 2 : 3} 步地形
-        </button>
-      ) : (
-        <p class="muted">
-          {walker
-            ? "听 TA 指挥，身边有 💗 会闪光，感到寒意要小心 👻"
-            : d.round >= 2
-              ? "幽灵在岔路巡逻，💗 藏在死胡同里，要不要冒险去拿？"
-              : "带 TA 找出口，顺路捡起 💗；点格子可点亮 3 秒。"}
-        </p>
-      )}
+        {d.sails<d.ferryTotal&&<div>{["月","星","日","山","云"].slice(0,d.band).map((t,i)=><button class={d.peek===i?"target":""} disabled={p.disabled||d.open||d.stage!=="walking"} aria-pressed={d.tuning[p.seat]===i} onClick={()=>send("tune",{round:d.round,sails:d.sails,marker:i})}>{t}{d.tuning[1-p.seat]===i?" · TA":""}</button>)}</div>}
+        <b>{d.passage||(d.sails===d.ferryTotal?"向出口前进":walker?"跟着引路人选同一灯号，解锁渡船捷径":"选金边灯号，把行者带到紫色渡口")}</b>
+        <span>{d.lantern>=0?"还剩 "+d.fuse+" 步接灯":walker?"听指挥 · 走进灯光补充护身灯":"点格子照路 · 余光 "+d.lights+" 次"}</span>
+      </div>}
+      {walker&&d.ward&&d.stage==="walking"&&<button class="secondary small" disabled={p.disabled} onClick={()=>send("flare",{round:d.round})}>消耗护身灯 · 照亮周围地形</button>}
       <div
         class={
           walker && d.stage === "walking"
@@ -329,7 +310,7 @@ export default function Eyes(p: GameProps) {
               return (
                 <button
                   class={
-                    "maze-cell " +
+                    "maze-cell " + (d.ferry?.from===i?"pier57 ":d.ferry?.to===i?"dock57 ":"")+
                     kind +
                     (d.lantern === i
                       ? " beacon"
@@ -357,6 +338,7 @@ export default function Eyes(p: GameProps) {
                       viewBox="0 0 36 36"
                       aria-hidden="true"
                     >
+                      <path d="M4 32L6 19L15 12L27 23L31 32Z" fill="#34536d" stroke="#203348" stroke-width="2"/>
                       <path d="M17 19v15" stroke="#523338" stroke-width="5" />
                       <path
                         d="M17 1L4 21H9L2 29H33L26 21H31Z"
@@ -372,22 +354,8 @@ export default function Eyes(p: GameProps) {
                       class="fog-pine"
                       aria-hidden="true"
                     >
-                      {i % 5 === 0 ? (
-                        <path
-                          d="M19 6L22 15 30 18 22 20 19 29 16 20 8 18 16 15Z"
-                          fill="#fff3bc99"
-                        />
-                      ) : (
-                        <path
-                          d={
-                            "M1 " + (11 + (i % 9)) + "q9 -6 19 0t19 0m-34 6h17"
-                          }
-                          stroke="#afcced4d"
-                          stroke-width="2"
-                          stroke-linecap="round"
-                          fill="none"
-                        />
-                      )}
+                      <path d="M-1 25Q8 31 17 25T37 25M-4 29Q5 35 14 29T33 29" fill="none" stroke="#6bcaea55" stroke-width="1.3"/>
+                      {i%13===4?<g><path d="M7 18L16 14H27L30 19L24 24H12Z" fill="#402b43"/><path d="M18 4V19H8Z" fill="#ffe2b0"/><path d="M20 8V18H27Z" fill="#fb8d65"/></g>:i%3===1?<g><circle cx="17" cy="14" r="7" fill="#d9924533"/><rect x="14" y="10" width="6" height="9" rx="2" fill="#f79764"/><path d="M13 11H21M13 19H21" stroke="#ffdd8a" stroke-width="2"/></g>:<path d="M0 12Q10 6 18 12T36 12" stroke="#a6b4e34a" stroke-width="2" fill="none"/>}
                     </svg>
                   ) : (
                     (
@@ -570,7 +538,7 @@ export default function Eyes(p: GameProps) {
         </div>
       ) : walker ? (
         <>
-          <div class="game-actions maze-replies">
+          <details class="quick57"><summary>快捷回应 · 告诉搭档</summary><div class="game-actions maze-replies">
             {replies.map((text) => (
               <button
                 class="chip"
@@ -580,7 +548,7 @@ export default function Eyes(p: GameProps) {
                 {text}
               </button>
             ))}
-          </div>
+          </div></details>
         </>
       ) : (
         <div class="guide-controls">
@@ -597,7 +565,7 @@ export default function Eyes(p: GameProps) {
               ? "本关路线已画过"
               : drawing
                 ? "取消画路线"
-                : "画一条路线（显示 2 秒）"}
+                : "画路线 · 2 秒"}
           </button>
           {drawing && (
             <p class="muted">从行者处沿路拖动，原路退回可擦除，松手发送。</p>
@@ -613,7 +581,7 @@ export default function Eyes(p: GameProps) {
               </button>
             ))}
           </div>
-          <div class="game-actions">
+          <details class="quick57"><summary>更多引路提示</summary><div class="game-actions">
             {[
               "往前走两步",
               "回头",
@@ -632,7 +600,7 @@ export default function Eyes(p: GameProps) {
               </button>
             ))}
           </div>
-          <p class="muted">还可以点亮 {d.lights} 次</p>
+          </details>
         </div>
       )}
     </section>

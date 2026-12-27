@@ -1,7 +1,7 @@
 import "./duet-aids.css";
 import "./observatory.css";
 import "./postcards42.css";
-import { SkyChart } from "./Evening";
+import {Gallery} from "./Bond57";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { Critter } from "../art/ui";
@@ -34,7 +34,7 @@ export default function Know(p: GameProps) {
     );
     bet(false);
     setBusy(false);
-  }, [d.idx]);
+  }, [d.idx,d.lane]);
   useEffect(()=>{plan(false);if(d.omit>=0){bet(false);if(answer===d.omit)setAnswer(null)}},[d.idx,d.omit,d.submitted[1-p.seat]]);
   const submitted = d.submitted[p.seat],
     show = d.answers && p.now >= d.revealAt;
@@ -43,9 +43,11 @@ export default function Know(p: GameProps) {
     next.splice(to, 0, next.splice(from, 1)[0]);
     setAnswer(next);
   };
+  const waiting=d.lane<0&&d.offers.length>0;
   return (
-    <section class="extra-stage know-stage dawn-flight" data-sky={d.tier} data-testid="know-stage">
-      <SkyChart stars={d.stars} total={d.total} i={d.idx} />
+    <section class="extra-stage know-stage portrait-game" data-sky={d.tier} data-testid="know-stage">
+      <Gallery d={d} seat={p.seat} off={!!p.disabled} send={send}/>
+      {!waiting&&<>
       <span class="game-eyebrow">
         第 {d.idx + 1} / {d.total} 题 ·{" "}
         {d.mode === "blind"
@@ -53,18 +55,6 @@ export default function Know(p: GameProps) {
           : `主角是 ${nickname(p, d.hero)}`}
       </span>
       <div class="question-board">
-        <svg viewBox="0 0 320 96" aria-hidden="true" class="know-dawn">
-          <circle cx="226" cy="38" r="30" fill="#fff3be" />
-          <path fill="#9d6485" d="M0 68L84 17 153 72 197 43 246 65 296 16 320 41V96H0Z"/>
-          <path fill="#ffe9de" d="M53 36L84 17L115 42L83 30L78 34ZM268 44L296 16L320 41L299 31L291 38Z"/>
-          <path fill="#483560" d="M0 55Q115 106 225 65L320 50V96H0Z"/>
-          {Array.from({length:d.total},(_,i)=><g transform={"translate("+(70+216*i/d.total)+" "+(83+Math.sin(i)*6)+")"}><circle r={i===d.idx?5:3.5} fill={i<=d.idx?"#ffcd66":"#a685ad"} stroke="white"/></g>)}
-          <g transform={"translate("+(70+216*d.idx/d.total)+" 36)"}>
-          <path fill="#ffc759" stroke="#5a3347" stroke-width="2" d="M-9 17C-60 -33 57 -42 9 17Z"/>
-          <path fill="#c94f45" d="M-5 17Q-30 -39 0 -25Q25 -25 5 17Z"/>
-          <path stroke="#713339" fill="#965433" d="M-9 17L-7 27H7L9 17M-8 27H8L6 35H-6Z"/>
-          </g>
-        </svg>
         <Critter
           avatar={p.room.profiles[d.hero as 0 | 1]?.avatar}
           color={p.room.profiles[d.hero as 0 | 1]?.color || "#FF6B6B"}
@@ -354,6 +344,6 @@ export default function Know(p: GameProps) {
           {d.revealAt > p.now && <p>答案已锁定，马上一起翻开…</p>}
         </form>
       )}
-    </section>
+    </>}</section>
   );
 }

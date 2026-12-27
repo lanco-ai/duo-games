@@ -416,6 +416,32 @@ function respawn(s: Int32Array) {
   }
 }
 export const WEAVE_FRAMES = 24;
+export const LIFT_FRAMES=20
+export const LIFT_INPUT=DOWN|GRAB
+
+// Both climbers brace on solid ground to launch. Recharge from the lower
+// climber's current height rather than the peak, including on rollback.
+function liftPair(s:Int32Array,l:Level){
+  const h=lowerHeight(s)
+  if(s[STATE.LIFT_HELD]!==3||h<s[STATE.NEXT_LIFT]||
+     Math.abs(s[at(0,P.Y)]-s[at(1,P.Y)])>TILE||
+     !(s[at(0,P.FLAGS)]&GROUNDED)||!(s[at(1,P.FLAGS)]&GROUNDED)){
+    s[STATE.LIFT_CHARGE]=0
+    return
+  }
+  if(++s[STATE.LIFT_CHARGE]<LIFT_FRAMES)return
+  for(let i=0;i<2;i++){
+    s[at(i,P.VY)]=Math.trunc(JUMP*145/100)
+    s[at(i,P.FLAGS)]&=~(GRABBING|GROUNDED)
+    s[at(i,P.COYOTE)]=0
+    s[at(i,P.BUFFER)]=0
+  }
+  s[STATE.LIFT_CHARGE]=0
+  s[STATE.LIFTS]++
+  s[STATE.NEXT_LIFT]=h+(l.endless?8:l.stamina?6:4)
+  s[STATE.LIFT_TRAIL]=31
+}
+
 function lowerHeight(s: Int32Array) {
   return Math.max(
     0,
@@ -471,8 +497,16 @@ export function step(
       s[at(seat, P.FLAGS)] |= GRABBING;
     else s[at(seat, P.FLAGS)] &= ~GRABBING;
   }
-  updatePlayer(s, l, 0, inputs[0] & 31);
-  updatePlayer(s, l, 1, inputs[1] & 31);
+  s[STATE.LIFT_HELD]=0
+  if(s[STATE.LIFT_TRAIL]>0)s[STATE.LIFT_TRAIL]--
+  for(let i=0;i<2;i++){
+    let bits=inputs[i]&31
+    if((bits&LIFT_INPUT)===LIFT_INPUT){
+      s[STATE.LIFT_HELD]|=1<<i
+      bits&=s[STATE.LIFT_TRAIL]?~LIFT_INPUT:~DOWN
+    }
+    updatePlayer(s,l,i,bits)
+  }
   rope(s, l);
   let died = false,
     goalMask = 0;
@@ -548,8 +582,14 @@ export function step(
       (plateCells[0] >= 0 ? 1 : 0) | (plateCells[1] >= 0 ? 2 : 0);
   const fail = s[STATE.CHECK_Y] + 12 * TILE;
   if (s[at(0, P.Y)] > fail && s[at(1, P.Y)] > fail) died = true;
-  if (!died) weave(s);
+  if (!died) {
+    weave(s)
+    liftPair(s,l)
+  }
   if (died) {
+    s[STATE.LIFT_CHARGE]=0
+    s[STATE.LIFT_HELD]=0
+    s[STATE.LIFT_TRAIL]=0
     s[STATE.WEAVE] = 0;
     s[STATE.DEATH_DELAY] = 40;
     if (s[STATE.GUARD]) {
@@ -583,6 +623,8 @@ export function read(s: Int32Array) {
     deaths: s[STATE.DEATHS],
     weave: s[STATE.WEAVE],
     knots: s[STATE.KNOTS],
+    liftCharge:s[STATE.LIFT_CHARGE],lifts:s[STATE.LIFTS],nextLift:s[STATE.NEXT_LIFT],
+    liftHeld:s[STATE.LIFT_HELD],liftTrail:s[STATE.LIFT_TRAIL],
     guard: !!s[STATE.GUARD],
     nextKnot: s[STATE.NEXT_KNOT],
     bothHeight: lowerHeight(s),

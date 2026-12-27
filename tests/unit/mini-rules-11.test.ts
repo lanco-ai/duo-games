@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
 import {
-  stack, stOffset, stPeriod, ST_BASE, ST_RANGE, melon, MELON_TIME, tiles, tlCovers, TRAY,
+  stack,
+  stOffset,
+  stPeriod,
+  ST_BASE,
+  ST_RANGE,
+  melon,
+  MELON_TIME,
+  tiles,
+  tlCovers,
+  TRAY,
 } from "../../shared/mini/games/arena";
 import { MiniEngine } from "../../server/games/mini";
 import { vi } from "vitest";
@@ -27,21 +36,40 @@ describe("mini games, batch 11 rules", () => {
     // A screen that claims a much earlier time is held to at most 700 ms before what the server saw.
     const since = s.since!;
     const per2 = stPeriod(2);
-    stack.act(s, s.turn, "drop", { t: per2 / 4 - 5000 }, since + per2 / 4 + 700);
+    stack.act(
+      s,
+      s.turn,
+      "drop",
+      { t: per2 / 4 - 5000 },
+      since + per2 / 4 + 700,
+    );
     expect(s.slabs[2].w).toBe(ST_BASE); // perfect along x: no trim
     expect(s.slabs[2].d).toBeCloseTo(ST_BASE - 30);
     expect(s.score[1 - turn]).toBe(2);
     stack.act(s, s.turn, "drop", { t: 0 }, s.since!); // at the far end: misses
     expect(stack.end(s)?.stats.winner).toBe(1 - turn);
   });
-  it("叠叠高: a pause moves the slab's clock", () => {
-    const ctx = { custom: [], seen: [], pair: 0, imageRatio: 1, emit: vi.fn(), seenQuestion: vi.fn(), gallery: vi.fn() };
+  it("pausing keeps the tower stable and moves an active mole timer", () => {
+    const ctx = {
+      custom: [],
+      seen: [],
+      pair: 0,
+      imageRatio: 1,
+      emit: vi.fn(),
+      seenQuestion: vi.fn(),
+      gallery: vi.fn(),
+    };
     const g = new MiniEngine("m-stack", "r", {}, 3, 0, ctx as any);
-    (g as any).tick?.(1000);
-    const st = g.state as any;
-    st.since = 1000;
+    const tower = structuredClone(g.state);
     g.shift(5000);
-    expect(st.since).toBe(6000);
+    expect(g.state).toEqual(tower);
+    const mole = new MiniEngine("m-whack", "r", {}, 3, 0, ctx as any);
+    mole.act(mole.state.turn, "play", { i: mole.state.den }, 1000);
+    const deadline = mole.state.deadline;
+    mole.shift(5000);
+    expect(mole.state.deadline).toBe(deadline + 5000);
+    expect(mole.tick(deadline)).toBe(false);
+    expect(mole.tick(deadline + 5000)).toBe(true);
   });
   it("合成大西瓜: merges score, big ones send fruit across, time ends it", () => {
     const s = melon.init(1);
@@ -50,8 +78,12 @@ describe("mini games, batch 11 rules", () => {
     melon.act(s, 0, "merge", { seq: 0, lvs: [1, 2, 6] }, 2000);
     expect(s.score[0]).toBe(1 + 3 + 21);
     expect(s.junk[1]).toBe(2);
-    expect(() => melon.act(s, 1, "merge", { seq: 0, lvs: [0] }, 2000)).toThrow();
-    expect(() => melon.act(s, 1, "merge", { seq: 0, lvs: Array(41).fill(1) }, 2000)).toThrow();
+    expect(() =>
+      melon.act(s, 1, "merge", { seq: 0, lvs: [0] }, 2000),
+    ).toThrow();
+    expect(() =>
+      melon.act(s, 1, "merge", { seq: 0, lvs: Array(41).fill(1) }, 2000),
+    ).toThrow();
     melon.tick!(s, 1500 + MELON_TIME);
     expect(melon.end(s)?.stats.winner).toBe(0);
   });
@@ -68,7 +100,9 @@ describe("mini games, batch 11 rules", () => {
     const counts = new Map<number, number>();
     s.tiles.forEach((t) => counts.set(t.k, (counts.get(t.k) || 0) + 1));
     expect([...counts.values()].every((c) => c % 3 === 0)).toBe(true);
-    const covered = s.tiles.findIndex((a) => s.tiles.some((b) => tlCovers(a, b)));
+    const covered = s.tiles.findIndex((a) =>
+      s.tiles.some((b) => tlCovers(a, b)),
+    );
     expect(() => tiles.act(s, 0, "pick", { i: covered }, 0)).toThrow();
     // Put three alike on top by hand and pick them.
     const top = s.tiles.map((t, i) => i).filter((i) => s.tiles[i].z === 3);
@@ -85,7 +119,9 @@ describe("mini games, batch 11 rules", () => {
     s.tray[1] = [];
     const byKind = new Map<number, number[]>();
     s.tiles.forEach((t, i) => byKind.set(t.k, [...(byKind.get(t.k) || []), i]));
-    const picks = [...byKind.values()].flatMap((v) => v.slice(0, 2)).slice(0, TRAY);
+    const picks = [...byKind.values()]
+      .flatMap((v) => v.slice(0, 2))
+      .slice(0, TRAY);
     s.gone[1] = s.tiles.map((_, i) => !picks.includes(i));
     for (const i of picks) tiles.act(s, 1, "pick", { i }, 0);
     expect(tiles.end(s)?.stats.winner).toBe(0);

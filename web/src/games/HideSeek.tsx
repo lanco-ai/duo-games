@@ -7,6 +7,7 @@ import { hideScenes } from "../../../shared/games/hide-seek/scenes";
 import { sfx } from "./sfx";
 import "./hide-seek.css";
 import "./night42.css";
+import "./case57.css"
 const hintTone = (hint: string) =>
   hint.includes("呼吸")
     ? "hot"
@@ -19,7 +20,7 @@ function HideView(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
     scene = hideScenes[d.level],
-    [focus, setFocus] = useState(-1),
+    [focus, setFocus] = useState(0),[soft,soften]=useState(false),
     [chosen, setChosen] = useState<number | null>(null),
     [decoys, setDecoys] = useState<number[]>([]),
     [placing, setPlacing] = useState(false),
@@ -31,14 +32,14 @@ function HideView(p: GameProps) {
     lastSound = useRef(0);
   useEffect(() => {
     setChosen(null);
-    setFocus(-1);
+    setFocus(0);soften(false);
     note(false);
     setMarks([]);
     setDecoys([]);
     setPlacing(false);
     setAim("");
   }, [p.view.run, d.round]);
-  useEffect(() => setFocus(-1), [d.phase]);
+  useEffect(() => {setFocus(d.phase==="round-end"?-1:d.phase==="seek"?(p.seat===d.hider?d.spots[d.ownHide]?.room??0:d.patrol):0);soften(false)}, [d.phase,d.ownHide,d.phase==="seek"&&p.seat===d.seeker?d.patrol:-1]);
   useEffect(() => {
     if (d.sound && d.sound.at !== lastSound.current) {
       lastSound.current = d.sound.at;
@@ -106,7 +107,7 @@ function HideView(p: GameProps) {
       } else if (!hiding) {
         sfx.stop();
         setMarks((list) => list.filter((n) => n !== id));
-        void act("search", { id });
+        void act("search", { id,stride:d.stride });
       }
     }
   };
@@ -132,7 +133,7 @@ function HideView(p: GameProps) {
   };
   return (
     <section
-      class={"couple-new-stage hide-stage theme-" + scene.theme}
+      class={"couple-new-stage hide-stage manor57 theme-" + scene.theme}
       data-testid="hide-stage"
       data-hider={d.hider}
       data-phase={d.phase}
@@ -189,113 +190,37 @@ function HideView(p: GameProps) {
               : "本轮已结束"}
         </small>
       </div>
-      {d.phase !== "round-end" && (
-        <div class="sensor-strip">
-          <div class="scope">
-            <svg viewBox="0 0 50 50">
-              <circle cx="25" cy="25" r="22" />
-              <circle cx="25" cy="25" r="13" />
-              <path d="M25 0v50M0 25h50" />
-              <path fill="#67f7bc77" d="M25 25L16 5Q36 -2 46 21Z" />
-              <circle
-                cx="34"
-                cy="14"
-                r="3"
-                fill={d.alarm ? "#ffcc45" : "#83f7dc"}
-              />
+      {d.phase!=="round-end"&&<div class="patrol57">
+        <div class="doors">{d.rooms.map((r:any,i:number)=>{
+          const here=seeking?d.patrol===i:focus===i
+          const trapped=hiding&&(d.phase==="seek"?d.bell===i:d.spots[decoys[0]]?.room===i)
+          const subtitle=aim?"点此瞄准":d.phase==="hide"?!hiding?d.watch===i?"已监听":"监听":trapped?"门铃陷阱":d.spots[chosen??-1]?.room===i?"藏身":"布置":hiding?(d.patrol===i?"有人搜查":trapped?"门铃":"查看"):here?"搜查中":soft?"轻行":(d.rooms[d.patrol].adjacent.includes(i)?1:2)*(d.round>=2?2:1)+" 秒"
+          return <button aria-pressed={here} disabled={p.disabled} onClick={()=>{
+            if(aim){pickRoom(i);return}
+            if(seeking&&!here){void act("walk",{room:i,soft,stride:d.stride});return}
+            setFocus(i);if(!hiding&&d.phase==="hide")pickRoom(i)
+          }}>
+            <svg viewBox="0 0 68 64" aria-hidden="true">
+              <path d="M2 56H66M7 51V25Q7 2 34 2Q61 2 61 25V51" stroke="#8d7793" stroke-width="4" fill={here?"#ffc86e":"#252538"}/>
+              <path d="M14 55V25Q14 9 34 9Q54 9 54 25V55Z" fill={here?"#ffdf91":"#423850"}/>
+              <path d={here?"M14 55V19L28 12V63Z":"M14 55V22Q14 10 34 10Q54 10 54 22V55Z"} fill={["#926053","#47808a","#59638d","#885978"][i]} stroke="#302439"/>
+              {here?<path d="M29 55H54L67 63H28Z" fill="#fdb665" />:<path d="M21 28V19Q34 11 47 19V28ZM21 34H47V49H21Z" fill="#382f48"/>}
+              <circle cx={here?25:48} cy="36" r="2.5" fill="#ffcb60"/>
+              <text x="34" y="25" text-anchor="middle" font-weight="bold" fill={here?"#673d33":"#ffdc8e"} font-size="12">0{i+1}</text>
+              {trapped&&<path d="M50 13Q50 -2 61 5L66 16H48Z" fill="#ff6b54"/>}
             </svg>
-          </div>
-          {!hiding ? (
-            <div>
-              {d.phase === "hide" ? (
-                <>
-                  <small>点房间监听 · 点房名放大</small>
-                  <nav>
-                    {d.rooms.map((r: any, i: number) => (
-                      <button
-                        aria-pressed={d.watch === i}
-                        disabled={p.disabled}
-                        onClick={() => act("watch", { room: i })}
-                      >
-                        {r.name}
-                      </button>
-                    ))}
-                  </nav>
-                </>
-              ) : (
-                <b>
-                  {d.trace>=0?"拆机时 · "+["就在监听室","在隔壁","不在近邻"][d.trace]:d.watch < 0
-                    ? "本轮未设感应器"
-                    : d.rooms[d.watch].name +
-                      (d.alarm ? " · 曾有人藏入" : " · 尚未触发")}
-                </b>
-              )}
-            </div>
-          ) : (
-            <div>
-              {d.phase === "seek" && d.tunnels?.length > 0 && d.movesLeft ? (
-                <>
-                  <small>密道 · 消耗一次换位，原房间会响</small>
-                  <nav>
-                    {d.tunnels.map((i: number) => (
-                      <button
-                        disabled={p.disabled}
-                        onClick={() => act("vent", { room: i })}
-                      >
-                        {d.rooms[i].name}
-                      </button>
-                    ))}
-                  </nav>
-                </>
-              ) : (
-                <b>
-                  {
-                    [
-                      "初探 · 避开监听",
-                      "换岗 · 双重干扰",
-                      "密道 · 可去邻室",
-                      "终局 · 全屋通行",
-                    ][d.round]
-                  }
-                </b>
-              )}
-            </div>
-          )}
-        </div>
-      )}
-      <div class="roofline" aria-hidden="true">
-        <svg viewBox="0 0 320 40">
-          <rect width="320" height="40" fill="#1e3053"/>
-          <circle cx="283" cy="21" r="16" fill="#ffe28d"/>
-          {[0,1,2,3].map(j=><g transform={"translate("+(20+j*68)+" 4)"}>
-            <path d="M0 33V15L26 0L52 15V33" fill={d.watch===j?"#795043":"#345571"} />
-            <path d="M-5 16L26 -1L57 16" fill="none" stroke="#f0be89" stroke-width="3"/>
-            {[7,24,40].map(x=><rect x={x} y="19" width="7" height="9" fill={d.watch===j?"#ffe774":"#89a5ad"}/>)}
-          </g>)}
-        </svg>
-      </div>
-      {seeking && (
-        <div class="ct-tools">
-          {d.watch>=0&&<button class="detach-sensor" disabled={p.disabled||!d.searches.length} onClick={()=>act("trace")}>拆机测距</button>}
-          <button
-            disabled={p.disabled || !!aim}
-            aria-pressed={noting}
-            onClick={() => note(!noting)}
-          >
-            {noting ? "回到搜查" : "标记嫌疑点"}
+            <b>{r.name}</b><small>{subtitle}</small>
           </button>
-          <button disabled={!marks.length} onClick={() => setMarks([])}>
-            清除 {marks.length} 处
-          </button>
-        </div>
-      )}
-      {seeking && noting && (
-        <small>只在本机标记，不扣搜查次数。切回搜查后再行动。</small>
-      )}
+        })}</div>
+        {d.phase==="hide"?<p>{hiding?"第一个干扰还会在房门挂铃 · 对方进门扣 6 秒":"点门布置监听，搜查从这间开始"}</p>:<>
+        <p>{d.crossing||"跨屋扣时 · 门铃额外扣 6 秒"}</p>
+        {seeking?<div><button aria-pressed={soft} disabled={!d.boots||p.disabled} onClick={()=>soften(!soft)}>{!d.boots?"轻行已用":soft?"点门免扣时":"轻行避铃 ×1"}</button>
+        <span>{d.trace>=0?"拆机时 · "+["就在监听室","在隔壁","不在近邻"][d.trace]:d.watch<0?"未监听":d.rooms[d.watch].name+(d.alarm?" · 曾有人藏入":" · 尚未触发")}</span></div>:d.tunnels?.length>0&&d.movesLeft>0&&<div>密道换位{d.tunnels.map((i:number)=><button disabled={p.disabled} onClick={()=>act("vent",{room:i})}>{d.rooms[i].name}</button>)}</div>}</>}
+      </div>}
       <div
         ref={house}
         class={
-          "hide-apartment hide-house dollhouse" +
+          "hide-apartment hide-house dollhouse room57" +
           (focus >= 0 ? " focused" : "") +
           (seeking ? " seeking" : "") +
           (aim ? " aiming" : "") +
@@ -382,7 +307,7 @@ function HideView(p: GameProps) {
                 onClick={(e) => {
                   e.stopPropagation();
                   if (aim) pickRoom(i);
-                  else setFocus(focus === i ? -1 : i);
+                  else if (!seeking||d.patrol===i)setFocus(focus === i ? -1 : i);
                 }}
               >
                 {focus === i && !aim ? "‹ 全屋" : room.name + " ⤢"}
@@ -434,7 +359,7 @@ function HideView(p: GameProps) {
                       }
                       disabled={
                         p.disabled ||
-                        !!aim ||
+                        !!aim || (seeking&&!noting&&s.room!==d.patrol)||
                         d.phase === "round-end" ||
                         (d.phase === "hide" && !hiding) ||
                         (d.phase === "seek" &&
@@ -535,10 +460,7 @@ function HideView(p: GameProps) {
               ② 陷阱 🪤 {decoys.length}/2
             </span>
           </div>
-          <p>
-            已选 {chosen === null ? "0" : "1"} 个藏身点、{decoys.length}/2
-            个干扰
-          </p>
+
           <div class="ct-tools">
             <button
               disabled={p.disabled || (chosen === null && !decoys.length)}
@@ -616,10 +538,27 @@ function HideView(p: GameProps) {
             {scene.tool.icon} {scene.tool.name}
             {d.toolUsed ? " · 已用" : " · 一次"}
           </button>
-          <p class="muted">
-            ❔ 是可疑的地方，其中有真有假，还有 TA 布下的陷阱。
-          </p>
+
         </div>
+      )}
+      <details hidden={!seeking} class="quick57"><summary>{noting?"正在标记 · 切回搜查":"标记 · 拆机测距 · 搜查记录"}</summary>
+      {seeking && (
+        <div class="ct-tools">
+          {d.watch>=0&&<button class="detach-sensor" disabled={p.disabled||!d.searches.length} onClick={()=>act("trace")}>拆机测距</button>}
+          <button
+            disabled={p.disabled || !!aim}
+            aria-pressed={noting}
+            onClick={() => note(!noting)}
+          >
+            {noting ? "回到搜查" : "标记嫌疑点"}
+          </button>
+          <button disabled={!marks.length} onClick={() => setMarks([])}>
+            清除 {marks.length} 处
+          </button>
+        </div>
+      )}
+      {seeking && noting && (
+        <small>只在本机标记，不扣搜查次数。切回搜查后再行动。</small>
       )}
       {d.trail.length > 0 && d.phase !== "hide" && (
         <ol class="hide-trail">
@@ -633,6 +572,7 @@ function HideView(p: GameProps) {
           ))}
         </ol>
       )}
+      </details>
       {d.phase === "round-end" && (
         <div class="hide-panel">
           <p>

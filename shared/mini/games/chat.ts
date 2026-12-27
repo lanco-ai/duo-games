@@ -907,6 +907,7 @@ const decks = [
  ]
 ];
 interface TB extends MiniState {
+  channels?:number[][];
   reveals:[boolean,boolean];
   opened:number;
   order:number[][];
@@ -926,7 +927,9 @@ const tbLimit=(s:TB)=>[18,12,8][tbLevel(s)];
 const tbBanned=(s:TB)=>[...new Set(chars(tbCard(s).join("")))];
 const tbAward=(s:TB,n:number)=>Math.max(1,(TB_TRIES+1-n)*(tbLevel(s)+1)+Math.min(s.streak,3)-(s.opened>=0?tbLevel(s)+1:0));
 function tbNext(s:TB,hit:boolean){
- const [word]=tbCard(s), pts=hit?tbAward(s,s.clues.length):0;
+ const [word]=tbCard(s);
+ const bonus=2-(s.channels?.[s.round]?.at(-1) ?? 2);
+ const pts=hit?tbAward(s,s.clues.length)+bonus:0;
  s.score[0]+=pts;s.score[1]+=pts;
  s.streak=hit?s.streak+1:0;
  s.log.push(word+(hit?" · 第 "+s.clues.length+" 条猜中 +"+pts:" · 没猜中"));
@@ -953,6 +956,7 @@ export const taboo: MiniDef<TB> = {
   return {
    status:me?cluing?"你来描述，避开卡片上的字":"等 TA 猜答案":cluing?"等 TA 发来提示":"你来猜，三次机会",
    turn:cluing?d:other(d),round:s.round,scoreLabel:"共同得分",score:s.score,blocks,
+   redaction:{options:s.order[tbLevel(s)].slice(0,4+tbLevel(s)*2).map(i=>decks[tbLevel(s)][i][0]).sort()},
    mailbox:{tiles:[...tbCard(s)[0]].map((ch,i)=>i===s.opened?ch:""),can:!me&&!cluing&&s.reveals[seat],left:s.reveals[other(d)]},
    taboo:{
     ...(me?{word:tbCard(s)[0],banned:tbBanned(s)}:{}),

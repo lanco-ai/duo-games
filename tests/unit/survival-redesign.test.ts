@@ -28,6 +28,8 @@ describe("P3 private subjective answers", () => {
   });
   it("never sends the asker secret, even in custom text, to the other seat before reveal", () => {
     const g = make();
+    for (const seat of [0, 1] as const)
+      g.act(seat, "supply", { idx: 0, i: seat }, 1050);
     g.act(0, "submit", { idx: 0, text: "我想收到一片枫叶" }, 1100);
     expect(JSON.stringify(g.view(1))).not.toContain("枫叶");
     expect(g.view(0).own).toContain("枫叶");
@@ -41,6 +43,8 @@ describe("P3 private subjective answers", () => {
   it("alternates roles, records five answers, produces a keepsake and unlocks the next chapter", () => {
     const g = make();
     for (let idx = 0; idx < 5; idx++) {
+      for (const seat of [0, 1] as const)
+        g.act(seat, "supply", { idx, i: (seat + idx) % 3 }, 1900 + idx * 1000);
       g.act(0, "submit", { idx, choice: 1 }, 2000 + idx * 1000);
       g.act(1, "submit", { idx, choice: 1 }, 2100 + idx * 1000);
       g.act(0, "next", { idx }, 2200 + idx * 1000);
@@ -55,6 +59,8 @@ describe("P3 private subjective answers", () => {
   });
   it("shifts question and rating deadlines, and reveals missing submissions only at timeout", () => {
     const g = make();
+    for (const seat of [0, 1] as const)
+      g.act(seat, "supply", { idx: 0, i: seat }, 1050);
     g.act(0, "submit", { idx: 0, choice: 1 }, 1100);
     g.shift(10000);
     expect(g.tick(50999)).toBe(false);
@@ -67,6 +73,8 @@ describe("P3 private subjective answers", () => {
   it("lets only the answering partner request a single resurrection and asker confirm", () => {
     const g = make();
     for (let idx = 0; idx < 3; idx++) {
+      for (const seat of [0, 1] as const)
+        g.act(seat, "supply", { idx, i: (seat + idx) % 3 }, 1900 + idx * 1000);
       g.act(0, "submit", { idx, choice: 0 }, 2000 + idx * 1000);
       g.act(1, "submit", { idx, choice: 1 }, 2100 + idx * 1000);
       g.act(g.asker, "rate", { idx, value: -1 }, 2200 + idx * 1000);

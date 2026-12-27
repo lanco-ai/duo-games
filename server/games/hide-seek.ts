@@ -22,6 +22,11 @@ export class HideSeek extends BaseEngine {
   deadActive = false;
   hint = "";
   watch = -1;
+  patrol=0
+  bell=-1
+  boots=1
+  crossing=""
+  stride=0
   alarm = false;
   trace=-1;
   vent = false;
@@ -78,6 +83,8 @@ export class HideSeek extends BaseEngine {
     return {
       level: this.level,
       mapName: this.map.name,
+      ...(this.phase==="seek"?{patrol:this.patrol,boots:this.boots,crossing:this.crossing,stride:this.stride}:{}),
+      ...(seat===this.hider?{bell:this.bell}:{}),
       ...(seat === this.seeker
         ? { watch: this.watch, alarm: this.alarm,trace:this.trace }
         : { tunnels: this.targets() }),
@@ -141,6 +148,11 @@ export class HideSeek extends BaseEngine {
         integer(id, 0, this.map.spots.length - 1),
       );
       this.hiding = id;
+      this.patrol=Math.max(0,this.watch)
+      this.bell=this.map.spots[this.decoys[0]].room
+      this.stride=0
+      this.crossing=""
+      this.boots=1
       // Marks hint at decoys plus three spots drawn at random; the real
       // spot is only marked when the draw happens to land on it, so the
       // seeker can no longer narrow the search to the five marks.
@@ -162,6 +174,22 @@ export class HideSeek extends BaseEngine {
       return true;
     }
     if (this.phase !== "seek") throw Error("INVALID");
+    if(cmd==="walk"){
+      if(seat!==this.seeker||p.stride!==this.stride)throw Error("INVALID")
+      const to=integer(p.room,0,this.map.rooms.length-1)
+      if(to===this.patrol||(p.soft&&this.boots<1))throw Error("INVALID")
+      const steps=this.map.rooms[this.patrol].adjacent.includes(to)?1:2
+      const rings=this.bell===to
+      const cost=p.soft?0:steps*(this.round>=2?2:1)+(rings?6:0)
+      if(p.soft)this.boots--
+      if(rings)this.bell=-1
+      this.stride++
+      this.patrol=to
+      this.crossing=(p.soft?"轻行"+(rings?"拆铃":""):rings?"碰响门铃":"穿过走廊")+" · "+this.map.rooms[to].name+" −"+cost+" 秒"
+      this.deadline-=cost*1000
+      if(now>=this.deadline)this.endRound(this.hider,100,now)
+      return true
+    }
     if(cmd==="trace"){
       if(seat!==this.seeker||this.watch<0||this.trace>=0||!this.searches.length)throw Error("INVALID");
       const room=this.map.spots[this.hiding!].room;
@@ -272,6 +300,7 @@ export class HideSeek extends BaseEngine {
     }
     if (cmd !== "search" || seat !== this.seeker) throw Error("NOT_YOUR_TURN");
     const id = integer(p?.id, 0, this.map.spots.length - 1);
+    if (p.stride !== this.stride || this.map.spots[id].room !== this.patrol) throw Error("INVALID");
     this.searches.push(id);
     const trailHint = () => this.trail.push({ id, hint: this.hint });
     if (this.deadActive) {
@@ -362,7 +391,7 @@ export class HideSeek extends BaseEngine {
     }
     this.round++;
     this.phase = "hide";
-    this.watch = -1;this.trace=-1;
+    this.watch = -1;this.trace=-1;this.bell=-1;
     this.alarm = false;
     this.vent = false;
     this.hiding = null;

@@ -20,6 +20,14 @@ export class CoupleJump extends BaseEngine {
   trail: "wide" | "gold" | null = null;
   planks = 2;
   nets=1;
+  sail=-1
+  gems=0
+  lifts=0
+  get gust(){return this.level===0?0:((this.seed+this.step+this.level)%2?1:-1)}
+  get ring(){const n=(this.seed+this.step*5+this.level)%3;return this.gust===0?n:this.gust===1?1+n%2:n%2}
+  get wind(){return this.sail===-1?1:[1.24,1,.82][this.sail]}
+  get through(){return this.sail!==-1&&this.sail+this.gust===this.ring}
+
   net=false;
   saveLanding(){
     if(!this.net){this.lives--;return}
@@ -62,7 +70,7 @@ export class CoupleJump extends BaseEngine {
     this.nextTarget();
   }
   nextTarget() {
-    this.trail = null;this.net=false;
+    this.sail=-1; this.trail = null;this.net=false;
     const l = jumpLevels[this.level];
     this.platforms = [0, 1].map((i) => ({
       x:
@@ -79,6 +87,7 @@ export class CoupleJump extends BaseEngine {
   view(_seat?: Seat, now = this.startAt) {
     return {
       startAt: this.startAt,
+      sail:this.sail,ring:this.ring,gust:this.gust,wind:this.wind,through:this.through,gems:this.gems,lifts:this.lifts,
       step: this.step,
       points: this.points,
       trail: this.trail,
@@ -110,6 +119,11 @@ export class CoupleJump extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw Error("INVALID");
+    if(cmd==="sail"){
+      if(seat!==this.navigator()||p?.attempt!==this.attempt||this.started.some(x=>x!==null)||this.charges.some(x=>x!==null)||![0,1,2].includes(p.sail))throw Error("INVALID")
+      this.sail=p.sail
+      return true
+    }
     if (cmd === "trail") {
       if (seat !== this.navigator()) throw Error("NOT_YOUR_TURN");
       if (
@@ -183,7 +197,7 @@ export class CoupleJump extends BaseEngine {
       seats = sync ? [0, 1] : [this.step % 2],
       elapsed = (lane: number) => (this.releasedAt[sync ? lane : seats[0]] ?? now) - this.startAt;
     const landings = seats.map((s) =>
-      jumpLanding(this.charges[s]!, this.platforms[sync ? s : 0], elapsed(s)),
+      jumpLanding(this.charges[s]!*this.wind, this.platforms[sync ? s : 0], elapsed(s)),
     );
     const together =
         !sync || Math.abs(this.releasedAt[0]! - this.releasedAt[1]!) <= 300,
@@ -191,7 +205,7 @@ export class CoupleJump extends BaseEngine {
       center = landings.every((x) => x.center),
       perfect = sync && landed && center;
     this.last = {
-      landed,
+      landed,sail:this.sail,gust:this.gust,ring:this.ring,gem:false,lift:false,
       trail: this.trail,
       center: landed && center,
       perfect,
@@ -214,6 +228,15 @@ export class CoupleJump extends BaseEngine {
       this.combo = 0;
       if (this.lives === 0) this.finish(false);
       return;
+    }
+    if(this.through){
+      this.gems++
+      this.last.gem=true
+      this.points+=2
+      const max=this.endless?Infinity:jumpLevels[this.level].jumps
+      if(this.gems%3===0&&this.step+2<=max){
+        this.lifts++;this.last.lift=true;this.step++
+      }
     }
     this.step++;
     this.combo = center ? this.combo + 1 : 0;
@@ -244,7 +267,7 @@ export class CoupleJump extends BaseEngine {
         "收集 " + this.medals + " 枚金章，剩余 " + this.planks + " 块加宽板。",
       ],
       {
-        chain: this.bestChain,
+        chain: this.bestChain,gems:this.gems,lifts:this.lifts,
         medals: this.medals,
         score: this.points,
         steps: this.step,

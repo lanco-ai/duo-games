@@ -12,6 +12,8 @@ const ctx = {
 it("exposes only a word length on the other player's limited probe", () => {
   const e = new MindMeld("m", {}, 11, 0, ctx);
   e.act(0, "axis", { round: 0, i: 1 }, 0);
+  for (const seat of [0, 1] as const)
+    e.act(seat, "chord", { round: 0, i: seat }, 0);
   e.act(0, "submit", { round: 0, word: "南瓜" }, 1);
   e.act(1, "beam", { round: 0 }, 2);
   expect(e.view(1).answers).toBeNull();
@@ -29,6 +31,7 @@ it("keeps star bets private even when the answer is locked", () => {
       { kind: "question", id: "t", data: { options: ["a", "b", "c", "d"] } },
     ],
   });
+  e.act(0, "deal", { idx: 0, i: 0 }, 1);
   e.act(0, "submit", { idx: 0, answer: 2, star: true }, 2);
   expect(e.view(1).bets).toBeNull();
   e.act(1, "submit", { idx: 0, answer: 2, star: true }, 3);
@@ -37,6 +40,8 @@ it("keeps star bets private even when the answer is locked", () => {
 });
 it("shields once, swaps roles and blocks hints during a sprint", () => {
   const e = new Survival("s", {}, 11, 0, ctx);
+  for (const seat of [0, 1] as const)
+    e.act(seat, "supply", { idx: 0, i: seat }, 1);
   e.act(1, "gear", { gear: 1, idx: 0 }, 1);
   e.act(1, "submit", { choice: 1, idx: 0 }, 2);
   e.act(0, "submit", { choice: 0, idx: 0 }, 3);
@@ -44,6 +49,8 @@ it("shields once, swaps roles and blocks hints during a sprint", () => {
   expect(e.lives).toBe(3);
   expect(e.fuel).toBe(1);
   e.act(1, "next", { idx: 0 }, 5);
+  for (const seat of [0, 1] as const)
+    e.act(seat, "supply", { idx: 1, i: seat }, 6);
   e.act(0, "gear", { gear: 2, idx: 1 }, 6);
   expect(() => e.act(1, "hint", { idx: 1, item: 0 }, 7)).toThrow();
 });

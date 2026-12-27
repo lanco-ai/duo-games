@@ -10,80 +10,25 @@ import "./table42.css";
 import {useRef} from "preact/hooks";
 const coord = (i: number) =>
   String.fromCharCode(65 + (i % 15)) + (Math.floor(i / 15) + 1);
-function River({ stage }: { stage: number }) {
-  return (
-    <svg class="gl-river" viewBox="0 0 320 320" aria-hidden="true">
-      <defs>
-        <linearGradient id="glNight" x2=".28" y2="1">
-          <stop stop-color="#101c43" />
-          <stop
-            offset=".58"
-            stop-color={["#424d88", "#34488a", "#356f78", "#683560"][stage]}
-          />
-          <stop offset=".78" stop-color="#915881" />
-          <stop offset="1" stop-color="#19345c" />
-        </linearGradient>
-        <radialGradient id="glHalo">
-          <stop stop-color="#fff4ae" />
-          <stop offset="1" stop-color="#efad85" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <path fill="url(#glNight)" d="M0 0H320V320H0Z" />
-      {Array.from({length:9},(_,i)=><path d={"M-28 "+(i*5+10)+"Q140 "+(i*3+135)+" 175 "+(i*5+62)+"T360 "+(i*3+45)} fill="none" stroke={stage%2?"#ff99d8":"#68d7c0"} stroke-width="14" opacity=".08"/>)}
-      <g fill="#fff8d1">
-        {Array.from({ length: 58 }, (_, i) => (
-          <circle
-            cx={(i * 97) % 319}
-            cy={(i * i * 71) % 217}
-            r={i % 5 === 0 ? 1.2 : 0.6}
-            opacity=".7"
-          />
-        ))}
-        <g
-          transform={
-            "translate(" + (245 - 43 * stage) + " " + (73 - stage * 6) + ")"
-          }
-        >
-          <circle r="65" fill="url(#glHalo)" opacity=".58" />
-          <path
-            d="M-9 -26A28 28 0 1 0 26 9A25 25 0 0 1 -9 -26"
-            fill="#ffd59e"
-            opacity=".8"
-          />
-        </g>
-      </g>
-      <path
-        d="M0 172L17 186L37 173L72 209L95 194L133 220L178 208L202 228L275 158L320 196V274H0Z"
-        fill="#493e71"
-      />
-      <path
-        d="M0 204L38 236L65 212L128 245L184 242L205 230L247 224L301 179L320 188V264H0Z"
-        fill="#242c58"
-      />
-      <path
-        d="M0 221L35 241L70 233L106 251L169 244L187 250L214 243L246 250L300 214L320 210V265H0Z"
-        fill="#182844"
-      />
-      <path d="M0 263Q89 253 160 261T320 250V320H0Z" fill="#164065" />
-      <path
-        d="M28 276H86M143 296H217M180 292H235M202 272H269M66 270H98M129 286H156M77 314H162M202 282H251"
-        stroke="#e6b2ad"
-        opacity=".46"
-        stroke-width="1.6"
-      />
-      <g fill="#161c3a">
-        {[16, 33, 42, 49, 273, 281, 295, 304, 316].map((x, i) => (
-          <path
-            d="M0 0L-10 21H-6L-15 34H-8L-19 53H-2V62H2V53H19L8 34H15L6 21H10Z"
-            transform={"translate(" + x + " " + (188 + ((i * 19) % 45)) + ")"}
-          />
-        ))}
-        <path d="M0 262L47 244L107 271L62 267L121 289L57 287L12 320H0ZM320 254L276 264L236 280L292 282L218 309L199 320H320Z" />
-        <path d="M104 272L156 272L145 279L117 279Z" />
-      </g>
-      <path fill="#cf9183" d="M133 271V232L113 268ZM137 271V242L153 269Z" />
-    </svg>
-  );
+import {blossom} from "../../../shared/games/gomoku/blossom";
+import "./bloom57.css";
+function Cherry({step}:{step:number}){
+ return <svg class="cherry" viewBox="0 0 340 94" preserveAspectRatio="none" aria-hidden="true">
+ <defs><linearGradient id="dawn" x2="0" y2="1"><stop stop-color={step<10?"#90b6b9":step<20?"#507a89":"#333e69"}/><stop offset="1" stop-color="#ffc29a"/></linearGradient></defs>
+ <rect fill="url(#dawn)" width="340" height="94"/>
+ <circle cx="248" cy="34" r="25" fill="#fff3be"/>
+ <path d="M0 90L105 31L182 76L222 28L320 89Z" fill="#6f8291"/>
+ <path d="M194 59L222 28L256 49L234 46L233 51L219 43L212 54L208 48Z" fill="#fffaf3"/>
+ <path d="M0 71L25 61L80 76L183 49L204 70L246 67L289 45L340 76V94H0Z" fill="#426768"/>
+ <path d="M0 78H340V94H0Z" fill="#1e4852"/>
+ <path d="M93 84H170M214 89H249M242 83H316" stroke="#ffa882" stroke-width="2"/>
+ <path stroke="#472831" stroke-width="6" fill="none" d="M-4 9Q38 45 106 11M8 19Q21 56 74 49M335 42Q289 38 281 1"/>
+ {Array.from({length:48},(_,i)=>{
+ const x=i<35?(i*13)%109:275+i*21%66,y=i<35?22+Math.sin(x/25)*8+(i%3)*7:(x-270)*.56;
+ return <g transform={"translate("+x+" "+y+") rotate("+i*47+")"}>{[0,72,144,216,288].map(a=><ellipse cx="0" cy="-4" rx="3" ry="5" transform={"rotate("+a+")"} fill={i%2?"#ffbcc4":"#ffd7cd"}/>)}<circle r="2" fill="#cf605c"/></g>
+ })}
+ <path d="M283 78V58H309V78M277 66H314M271 55Q294 60 321 55" stroke="#e6754a" stroke-width="5" fill="none"/>
+ </svg>
 }
 export default function Gomoku(p: GameProps) {
   const d = p.view.data,
@@ -200,11 +145,14 @@ export default function Gomoku(p: GameProps) {
   const blockClick=useRef(false);
   const [hover,look]=useState<number|null>(null);
   const lens=hover??preview;
+  const picked=lens===null?[]:blossom(board,lens,p.seat,d.move);
+  const captures=board.flatMap((x,i)=>x===-1&&blossom(board,i,p.seat,d.move).length>0&&onAxis(i)&&!(d.forbidden&&p.seat===d.blackSeat&&forbiddenMove(board,i,p.seat))?[i]:[]);
   return (
     <section
-      class="extra-stage gomoku-stage gl-lake"
+      class="extra-stage gomoku-stage gl-lake blossom57"
       data-testid="gomoku-stage"
     >
+      <div class="bo-header"><Cherry step={d.move}/><b>樱花棋院</b></div>
       <div class="gomoku-players">
         {[0, 1].map((seat) => {
           const prof = p.room.profiles[seat as 0 | 1];
@@ -225,6 +173,7 @@ export default function Gomoku(p: GameProps) {
                 {stoneName(seat)}
               </span>
               <b>{seat === p.seat ? "你" : nickname(p, seat)}</b>
+              <span class="bo-score">{[0,1,2].map(i=><i class={i<d.pairs[seat]?"blossom":""}>✿</i>)}</span>
               <em class={d.shift?.[seat] ? "charged" : ""} title="移星">
                 ✦
               </em>
@@ -233,9 +182,9 @@ export default function Gomoku(p: GameProps) {
         })}
       </div>
       <div class="gl-bar">
-        <b>✦ 星河</b>
+        <b>五连或取三对</b>
         <strong>
-          {["初遇", "移星", "渡江", "归峰"][d.stage || 0]} · {d.move + 1} 手
+          {d.move<6?"直夹":d.move<10?"移星":d.move<20?"斜夹":"再移星"} · {d.move + 1} 手
         </strong>
         <span>
           {d.turn === p.seat ? "轮到你" : "等 TA 落子"}
@@ -314,6 +263,8 @@ export default function Gomoku(p: GameProps) {
                 {Math.floor(i / 15) + 1}
               </small>
             )}
+            {picked.includes(i)&&<b class="bo-drop">×</b>}
+            {d.turn===p.seat&&preview!==i&&!threats[i]&&captures.includes(i)&&<b class="bo-flower">✿</b>}
             {source === null && preview !== i && threats[i] && (
               <b class={threats[i] === "胜" ? "gl-win" : "gl-save"}>
                 {threats[i]}
@@ -332,7 +283,7 @@ export default function Gomoku(p: GameProps) {
               d.last.y === Math.floor(i / 15) && <i />}
           </button>
         ))}
-        <River stage={d.stage ?? 0} />
+
         {lens!==null&&<div class="t42-lens" style={{left:lens%15>7?"6%":"auto",right:lens%15>7?"auto":"4%"}}>
           <div>{Array.from({length:25},(_,j)=>{
              const x=lens%15+j%5-2,y=Math.floor(lens/15)+Math.floor(j/5)-2,k=y*15+x;
@@ -343,7 +294,7 @@ export default function Gomoku(p: GameProps) {
         </div>}
       </div>
       <div class="gl-caption" role="status">
-        {tip}
+        {picked.length?"收取 "+picked.length/2+" 对，确认后移走红圈棋子":(d.move<6&&!warning?"横竖夹住对方连续两子即可收花，满十手开放斜夹":tip)}
       </div>
       {preview === null && source === null && (
         <div class="gl-history">
@@ -399,7 +350,7 @@ export default function Gomoku(p: GameProps) {
           </div>
           <div class="game-actions">
             <button
-              class="primary"
+              class="primary" data-goplace
               disabled={
                 p.disabled ||
                 d.turn !== p.seat ||
@@ -443,7 +394,7 @@ export default function Gomoku(p: GameProps) {
             </>
           )}
         </div>
-      ) : (
+      ) : preview===null && (
         <div class="game-actions">
           <button
             class="secondary"
@@ -468,7 +419,7 @@ export default function Gomoku(p: GameProps) {
           </button>
         </div>
       )}
-      {(d.forbidden || d.wager) && (
+      {preview===null&&(d.forbidden || d.wager) && (
         <div class="gl-contract">
           {d.forbidden && <span>黑棋禁三三、四四，连五优先</span>}
           {d.wager && <span>小约定 · {d.wager}</span>}

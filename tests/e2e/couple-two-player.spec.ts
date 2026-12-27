@@ -69,6 +69,8 @@ test("matched players can interact in all six new games", async ({
     console.log("MATCH: two browsers joined the same room");
 
     await start("求生欲·双人版");
+    await one.locator(".camp-stock button").nth(0).click();
+    await two.locator(".camp-stock button").nth(1).click();
     await one
       .getByRole("button", { name: /暗示第 1 个选项/ })
       .first()

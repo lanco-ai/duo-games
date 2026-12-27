@@ -7,6 +7,7 @@ import {
   TURNS,
   newGame,
   resolve,
+  flooded,
   validPlay,
   winner,
   type Play,
@@ -18,6 +19,9 @@ const REVEAL_MS = 3000;
 
 export class TideChess extends BaseEngine {
   state: TideState;
+  docks:[number,number]=[-1,-1];
+  previous:[number,number]=[-1,-1];
+  freight:[number,number]=[0,0];
   picks: [Play | null, Play | null] = [null, null];
   deadline: number;
   constructor(
@@ -36,6 +40,7 @@ export class TideChess extends BaseEngine {
       other = (1 - seat) as Seat;
     return {
       turn: s.turn,
+      dock:this.docks[seat],previous:this.previous,freight:this.freight,
       tides: s.tides,
       helm: s.helm,
       shells: s.shells,
@@ -62,6 +67,9 @@ export class TideChess extends BaseEngine {
         ...(p.shell !== undefined ? { shell: p.shell } : {}),
       };
       if (!validPlay(this.state, seat, play)) throw new Error("INVALID");
+      const dock=p.dock===undefined?(this.previous[seat]+1)%3:p.dock;
+      if(!Number.isInteger(dock)||dock<0||dock>=3||(this.state.turn>=4&&this.previous[seat]===dock))throw Error("INVALID");
+      this.docks[seat]=dock;
       this.picks[seat] = play;
       if (this.picks[0] && this.picks[1]) this.advance(now);
       return true;
@@ -69,12 +77,31 @@ export class TideChess extends BaseEngine {
     if (cmd === "retract") {
       if (!this.picks[seat]) throw new Error("INVALID");
       this.picks[seat] = null;
+      this.docks[seat]=-1;
       return true;
     }
     throw new Error("INVALID");
   }
   advance(now: number) {
     this.state = resolve(this.state, this.picks);
+    // Real-time convoy bids remain private until both cards have resolved.
+    const log=this.state.history.at(-1)!;
+    const load=[0,0];
+    log.board.forEach((p,i)=>{
+      if(!p||p.kind==="stone"||Math.floor(i%6/2)!==this.docks[p.owner])return;
+      if((p.kind==="coral")===flooded(log.board,i,log.tide))load[p.owner]++;
+    });
+    this.freight=[0,0];
+    for(const q of [0,1] as const){
+      const conflict=this.docks[0]===this.docks[1];
+      if(!load[q]||(conflict&&load[q]<=load[1-q]))continue;
+      const bonus=log.turn>=8?Math.min(load[q],3)+1:2;
+      this.freight[q]=bonus;
+      this.state.scores[q]+=bonus;
+      log.gained[q]+=bonus;
+    }
+    this.previous=this.docks;
+    this.docks=[-1,-1];
     this.picks = [null, null];
     this.deadline = now + REVEAL_MS + SECONDS * 1000;
     if (this.state.turn < TURNS) return;

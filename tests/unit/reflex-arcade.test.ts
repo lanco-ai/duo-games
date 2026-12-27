@@ -188,15 +188,15 @@ describe("arcade showdowns", () => {
     drum.act(s, 0, "say", { v: 0 }, 4000);
     expect(s.turn).toBe(1);
   });
-  it("rejects a repeated stroke and preserves the rest of a paused double beat", () => {
+  it("rejects a repeated phrase and preserves the remaining challenge time", () => {
     const e = new MiniEngine("m-pat7", "q", {}, 0, 0, { emit() {} } as any);
     e.state.n = 70;
     e.tick(1000);
-    e.act(0, "say", { v: 1, r: 0 }, 1200);
-    expect(() => e.act(0, "say", { v: 1, r: 0 }, 1201)).toThrow("STALE");
+    e.act(0, "rhythm", { values: [2,1,1,1,1], r: 0 }, 1200);
+    expect(() => e.act(0, "rhythm", { values: [2,1,1,1,1], r: 0 }, 1201)).toThrow("STALE");
     e.shift(9000);
-    expect(e.state.deadline).toBe(13000);
-    e.act(0, "say", { v: 1, r: 1 }, 12000);
-    expect(e.state.n).toBe(71);
+    expect(e.state.deadline).toBe(22200);
+    e.act(1, "rhythm", { i: 5, r: 1 }, 12000);
+    expect(e.state.n).toBe(75);
   });
 });

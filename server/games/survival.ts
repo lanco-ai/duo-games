@@ -21,6 +21,10 @@ export class Survival extends BaseEngine {
   rescues = 0;
   retry=true;
   revision = 0;
+  signal=[-1,-1];
+  reserves=[[2,2,2],[2,2,2]];
+  kitUsed=0;
+  get linked(){return !this.signal.includes(-1)&&this.signal[0]===this.signal[1]}
 
   get cost() {
     return this.idx === 4 ? 2 : 1;
@@ -80,6 +84,8 @@ export class Survival extends BaseEngine {
       cost: this.cost,
       rescues: this.rescues, retry:this.retry&&survivalQuestions.some((q,i)=>q.chapter===this.chapter&&!this.order.includes(i)),
       asker: this.asker,
+      signal:this.signal.map((v,i)=>i===seat||!this.signal.includes(-1)||reveal?v:-1),
+      picked:this.signal.map(n=>n>=0),reserves:this.reserves[seat],linked:this.linked,kitUsed:this.kitUsed,
       scene: this.level.scene,
       prompt: this.level.prompt,
       options: this.level.options,
@@ -114,6 +120,12 @@ export class Survival extends BaseEngine {
   }
   score(value: number, now: number) {
     if (!this.answers.includes(null)) this.answered++;
+    if(this.linked&&!this.answers.includes(null)){
+      if(this.signal[0]===0&&value<0){value=0;this.rescues++}
+      if(this.signal[0]===1&&value>=0)this.fuel=Math.min(4,this.fuel+2);
+      if(this.signal[0]===2&&value>0)value+=this.idx===4?12:6;
+      this.kitUsed++;
+    }
     if (value < 0 && this.stance === 1) {
       value = 0;
       this.rescues++;
@@ -152,6 +164,12 @@ export class Survival extends BaseEngine {
     if (this.result || p?.idx !== this.idx || (p?.revision ?? 0) !== this.revision) throw Error("STALE");
     if (this.phase === "choose" && now >= this.deadline) {
       return this.tick(now);
+    }
+    if(cmd==="supply"){
+      const i=integer(p.i,0,2);
+      if(this.phase!=="choose"||this.answers.some(a=>a!==null)||this.signal[seat]!==-1||!this.reserves[seat][i])throw Error("INVALID");
+      this.signal[seat]=i;this.reserves[seat][i]--;
+      return true;
     }
     if (cmd === "gear") {
       if (
@@ -192,6 +210,7 @@ export class Survival extends BaseEngine {
     if (cmd === "submit") {
       if (this.phase !== "choose" || this.answers[seat] !== null)
         throw Error("INVALID");
+      if (this.signal.includes(-1)) throw Error("INVALID");
       this.answers[seat] = this.choice(p, seat === this.asker ? 20 : 30);
       if (this.answers.every((x) => x !== null)) this.reveal(now);
       return true;
@@ -251,6 +270,7 @@ export class Survival extends BaseEngine {
     }
     this.idx++;
     this.revision = 0;
+    this.signal=[-1,-1];
     this.answers = [null, null];
     this.phase = "choose";
     this.stance = 0;
@@ -269,6 +289,7 @@ export class Survival extends BaseEngine {
         ...this.history.slice(0, 3).map((h) => "TA想听：" + h.wanted),
       ],
       {
+        kits:this.kitUsed,
         rescues: this.rescues,
         points: this.points,
         stars,

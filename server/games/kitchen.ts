@@ -38,6 +38,22 @@ export class CoopKitchen extends BaseEngine {
     null;
   rushWon = 0;
   flags=["",""];
+  cargo:{by:Seat;kind:FoodKind;id:number;plate:number;until:number;seq:number}|null=null
+  boxes=0
+  loaded=0
+  receipt=""
+  get capacity(){return this.level>=2?1:2}
+  get beltTime(){return [12,10,9,8,7][this.level]}
+  private slot(id:number,kind:FoodKind){
+    const order=this.orders.find(o=>o.id===id)
+    if(!order)return -1
+    const needs:readonly string[]=recipes[order.kind].foods
+    if(!needs.some(s=>s.startsWith(kind+":")))return -1
+    return [0,1].filter(i=>{
+      const plate=this.plates[i]
+      return plate&&!plate.dirty&&plate.foods.every(f=>f.kind!==kind&&needs.includes(f.kind+":"+f.stage))
+    }).sort((a,b)=>this.plates[b]!.foods.length-this.plates[a]!.foods.length)[0]??-1
+  }
   get tier() {
     // A different ticket can be served while the partner is deciding.
     return (
@@ -118,6 +134,7 @@ export class CoopKitchen extends BaseEngine {
       level: this.level,
       rush: this.rush,
       rushWon: this.rushWon,flags:this.flags,
+      cargo:this.cargo,receipt:this.receipt,boxes:this.boxes,remaining:this.capacity-this.loaded,beltTime:this.beltTime,
       cost: this.cost,
       bonus: this.bonus,
       levelName: kitchenLevels[this.level].name,
@@ -215,6 +232,41 @@ export class CoopKitchen extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw Error("INVALID");
+    if(cmd==="load"||cmd==="prepare"||cmd==="recall"){
+      const order=this.orders.find(o=>o.id===p?.id)
+      if(!order||!p||now>=order.deadline||(!this.endless&&now>=this.endsAt))throw Error("STALE")
+      if(cmd==="load"){
+        if(this.cargo||this.loaded>=this.capacity||p.seq!==this.boxes||!["meat","lettuce","bread","tomato"].includes(p.kind))throw Error("INVALID")
+        const plate=this.slot(order.id,p.kind)
+        if(plate===-1)throw Error("KITCHEN_ORDER")
+        this.cargo={id:order.id,kind:p.kind,plate,by:seat,until:now+this.beltTime*1000,seq:++this.boxes}
+        this.receipt=""
+        return true
+      }
+      const q=this.cargo
+      if(!q||q.seq!==p.seq||q.until<=now||q.id!==order.id)throw Error("STALE")
+      if(cmd==="recall"){
+        if(q.by!==seat)throw Error("INVALID")
+        this.cargo=null
+        this.receipt="已退回食材"
+        return true
+      }
+      if(seat===q.by||!["raw","chopped","boiled","cooked"].includes(p.stage))throw Error("INVALID")
+      const plate=this.plates[q.plate],needs:readonly string[]=recipes[order.kind].foods
+      this.cargo=null
+      if(!plate||plate.dirty||plate.foods.some(f=>f.kind===q.kind||!needs.includes(f.kind+":"+f.stage))){
+        this.receipt="餐盘变动 · 请重发"
+      }else if(!needs.includes(q.kind+":"+p.stage)){
+        this.receipt="工序错误 · 订单扣 3 秒"
+        order.deadline-=3000
+      }else{
+        plate.foods.push({kind:q.kind,stage:p.stage,cuts:p.stage==="raw"?0:2})
+        this.contributions[q.by].passed++
+        this.receipt="已装入 "+(q.plate+1)+" 号餐盘"
+        this.loaded++
+      }
+      return true
+    }
     if(cmd==="flag"){
       if(!this.stations.some(s=>s.id===p?.id))throw Error("INVALID");
       this.flags[seat]=this.flags[seat]===p.id?"":p.id;
@@ -410,6 +462,8 @@ export class CoopKitchen extends BaseEngine {
         this.rush = null;
       }
       this.served++;
+      this.loaded=0
+      if(this.cargo?.id===order.id)this.cargo=null
       this.contributions[seat].served++;
       this.orders = this.orders.filter((o) => o.id !== order.id);
       plate.foods = [];
@@ -436,6 +490,9 @@ export class CoopKitchen extends BaseEngine {
   tick(now: number) {
     if (this.result) return false;
     let changed = false;
+    if(this.cargo&&(now>=this.cargo.until||!this.orders.some(o=>o.id===this.cargo?.id&&o.deadline>now))){
+      this.cargo=null;this.receipt="食材超时 · 请重发";changed=true
+    }
     for (const seat of [0, 1] as Seat[]) {
       const j = this.jobs[seat];
       if (!j) continue;
@@ -568,6 +625,7 @@ export class CoopKitchen extends BaseEngine {
   }
   shift(ms: number) {
     super.shift(ms);
+    if(this.cargo)this.cargo.until+=ms
     this.endsAt += ms;
     this.nextSwap += ms;
     this.nextSpawn += ms;
