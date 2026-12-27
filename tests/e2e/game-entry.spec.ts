@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Request } from "@playwright/test";
 
 const button = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
@@ -132,6 +132,106 @@ test("a partner ending play dismisses challenge, rules and exit sheets through r
       for (const p of [a, b]) await button(p, "再来一局").click();
     }
   } finally {
+    await b.close();
+  }
+});
+
+test("the room and its invitation remain available if the primary seat recovers during the second-seat check", async ({
+  page: a,
+  browser,
+}) => {
+  const b = await browser.newPage();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    await a.goto("/");
+    await a.getByRole("button", { name: /创建房间，邀请/ }).click();
+    await create(a);
+    await join(a, b);
+    await expect(a.locator(".isle-entry")).toBeVisible();
+    // Simulate a stale primary cache in this local fixture. The browser
+    // still has its own valid device cookie from room creation.
+    await a.evaluate(() => {
+      const code = location.pathname.split("/").pop();
+      localStorage.setItem("duo.token." + code, "expired-cache-entry");
+    });
+    await a.goto("/#play/animal-tavern");
+    let checked = false;
+    await a.route("**/api/device/recover", async (r) => {
+      if (r.request().postDataJSON().slot === "local") {
+        checked = true;
+        await held;
+      }
+      await r.continue();
+    });
+    await button(a, "回原房间玩").click();
+    await expect(a.locator(".couple-names")).toContainText("海星");
+    await expect.poll(() => checked).toBe(true);
+    release();
+    await expect(b.locator(".proposal")).toContainText("动物酒馆", {
+      timeout: 4500,
+    });
+    await button(a, "取消提议").click();
+    await expect(a.locator(".isle-entry")).toBeVisible();
+    await expect(a.locator(".tide-entry")).toBeVisible();
+  } finally {
+    release();
+    await b.close();
+  }
+});
+
+async function playCard(p: Page) {
+  await p.locator(".tide-card").first().click();
+  const send = p.locator(".tide-go");
+  for (let i = 0; i < 2 && !(await send.isEnabled()); i++)
+    await p.locator(".tide-cell.option").first().click();
+  await send.click();
+}
+
+test("a late first player's move response cannot undo the turn already resolved on both phones", async ({
+  page: a,
+  browser,
+}) => {
+  const b = await browser.newPage();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    await a.goto("/");
+    await a.getByRole("button", { name: /创建房间，邀请/ }).click();
+    await create(a);
+    await join(a, b);
+    await expect(a.locator(".isle-entry")).toBeVisible();
+    await a.locator(".tide-entry").click();
+    await button(a, "开一局慢棋").click();
+    await b.locator(".tide-entry.yours").click();
+    await expect(b.locator(".tide-overlay")).toBeVisible();
+    const isMove = (r: Request) =>
+      r.method() === "POST" &&
+      r.url().endsWith("/tide") &&
+      r.postDataJSON().cmd === "play";
+    await a.route("**/api/rooms/*/tide", async (r) => {
+      if (!isMove(r.request())) return r.continue();
+      const response = await r.fetch();
+      await held;
+      await r.fulfill({ response });
+    });
+    const delivered = a.waitForResponse((r) => isMove(r.request()));
+    await playCard(a);
+    await expect(
+      b.locator(".tide-scoreboard [aria-label='已出牌']"),
+    ).toBeVisible();
+    await playCard(b);
+    for (const p of [a, b])
+      await expect(p.locator(".tide-entry")).toContainText("2/12");
+    release();
+    await delivered;
+    await expect(a.locator(".tide-card").first()).toBeEnabled({
+      timeout: 2600,
+    });
+    for (const p of [a, b])
+      await expect(p.locator(".tide-scoreboard")).toContainText("2 / 12");
+  } finally {
+    release();
     await b.close();
   }
 });

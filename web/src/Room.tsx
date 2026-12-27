@@ -263,8 +263,11 @@ export function Room({ code }: { code: string }) {
       clearTimeout(reactionTimer.current);
     };
   }, [token, code]);
+  // Recovery may replace a stale primary token mid-request. That must
+  // not cancel the single outstanding check for the other seat.
+  const hasPrimary = !!token;
   useEffect(() => {
-    if (!token || localToken || attemptedLocalRecovery.current) return;
+    if (!hasPrimary || localToken || attemptedLocalRecovery.current) return;
     attemptedLocalRecovery.current = true;
     let cancelled = false;
     void api("device/recover", "POST", { code, slot: "local" })
@@ -284,7 +287,7 @@ export function Room({ code }: { code: string }) {
     return () => {
       cancelled = true;
     };
-  }, [token, code]);
+  }, [hasPrimary, code]);
   useEffect(() => {
     if (!localToken || !token) return;
     const url = new URL(BASE + "ws", location.origin);

@@ -54,10 +54,14 @@ export function TideTable(p: {
   /** 发一个操作；失败时说明原因，再拉一次真实状态（不清掉提示） */
   const call = async (body?: object) => {
     if (!body) return void load();
+    const before = reads.current;
     try {
       const r = await api("rooms/" + p.code + "/tide", "POST", body, p.token);
       setError("");
-      receive(r.match);
+      // A room event can already have delivered the next turn while our
+      // earlier move is still in flight. Reconcile with the latest board.
+      if (before === reads.current) receive(r.match);
+      else await load();
       return true;
     } catch (e) {
       const msg = (e as Error).message;
