@@ -605,6 +605,7 @@ export class CoopKitchen extends BaseEngine {
             : `还差 ${kitchenLevels[this.level].stars[0] - this.score} 分就能通关`,
         ],
         {
+          endless: Number(this.endless),
           score: this.score,
           stars,
           rushWon: this.rushWon,
