@@ -921,7 +921,10 @@ test("heartbeat — two seats complete and rematch with 200ms delay", async ({
     await two.getByRole("button", { name: "进入房间 ❤" }).click();
     await expect(one.locator(".couple-names")).toContainText("游戏验收乙");
     await start(one, two, "heartbeat", "心跳节拍", { track: "meet" });
-    await expect(one.getByLabel("心跳节拍双轨道")).toBeVisible();
+    for (const page of [one, two]) {
+      await expect(page.getByLabel("心跳节拍三鼓道")).toBeVisible();
+      await expect(page.getByLabel("曲目进度")).toBeVisible();
+    }
     await one.keyboard.press("f");
     await two.keyboard.press("j");
     await one.screenshot({

@@ -48,7 +48,6 @@ export default function Heartbeat(p: GameProps) {
       new Map<number, { id: number; grade: number; delta: number }>(),
     ),
     pointers = useRef(new Map<number, number>()),
-    anchor = useRef<number | null>(null),
     nextSound = useRef(0),
     [feedback, setFeedback] = useState(""),
     [sync, setSync] = useState(false),
@@ -69,31 +68,10 @@ export default function Heartbeat(p: GameProps) {
     chorusSeen = useRef(-1),
     banner = useRef({ text: "", at: -1e9 }),
     [progress, setProgress] = useState(0);
-  const elapsed = () => {
-    const ctx = audioContext();
-    return ctx?.state === "running" && anchor.current !== null
-      ? (ctx.currentTime - anchor.current) * 1000
-      : latest.current.transport.now() - latest.current.view.data.startAt;
-  };
-  useEffect(() => {
-    const ctx = audioContext();
-    if (ctx) {
-      anchor.current =
-        ctx.currentTime +
-        (latest.current.view.data.startAt - latest.current.transport.now()) /
-          1000;
-      const align = () => {
-        if (ctx.state === "running")
-          anchor.current =
-            ctx.currentTime +
-            (latest.current.view.data.startAt -
-              latest.current.transport.now()) /
-              1000;
-      };
-      ctx.addEventListener("statechange", align);
-      return () => ctx.removeEventListener("statechange", align);
-    }
-  }, [d.startAt]);
+  // The audio device can stall during startup or resume. Both players
+  // must see and judge the same timeline even if only one has sound.
+  const elapsed = () =>
+    latest.current.transport.now() - latest.current.view.data.startAt;
   useEffect(() => {
     const interval = setInterval(() => {
       if (latest.current.disabled) return;
@@ -191,15 +169,7 @@ export default function Heartbeat(p: GameProps) {
       typeof AudioContext !== "undefined" &&
       (!ctx || ctx.state !== "running")
     ) {
-      // Try to bring the music back, but still judge this tap: elapsed()
-      // falls back to the shared clock while the audio is not running, and
-      // dropping the tap left notes missing with no feedback at all.
       unlockMusic();
-      if (ctx)
-        anchor.current =
-          ctx.currentTime +
-          (latest.current.view.data.startAt - latest.current.transport.now()) /
-            1000;
     }
     const offset = Number(localStore.getItem("duo.inputOffset")) || 0,
       ts =
@@ -661,12 +631,7 @@ export default function Heartbeat(p: GameProps) {
             <button
               class="secondary"
               onClick={() => {
-                const ctx = unlockMusic();
-                anchor.current =
-                  ctx.currentTime +
-                  (latest.current.view.data.startAt -
-                    latest.current.transport.now()) /
-                    1000;
+                unlockMusic();
               }}
             >
               启用声音
