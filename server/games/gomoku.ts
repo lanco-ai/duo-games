@@ -1,3 +1,4 @@
+import {blossom} from "../../shared/games/gomoku/blossom";
 import { BaseEngine } from "./base";
 import type { Seat } from "../../shared/protocol";
 import type { EngineContext, GameOptions } from "../../shared/games/types";
@@ -39,7 +40,8 @@ export function winningLine(board: number[], x: number, y: number, seat: Seat) {
 }
 export class Gomoku extends BaseEngine {
   board = new Array<number>(225).fill(-1);
-  moves: { x: number; y: number; seat: Seat; from?: number }[] = [];
+  pairs = [0, 0];
+  moves: { x: number; y: number; seat: Seat; from?: number; picked?:number[] }[] = [];
   revision = 0;
   turn: Seat;
   blackSeat: Seat;
@@ -73,6 +75,7 @@ export class Gomoku extends BaseEngine {
   view() {
     return {
       board: this.board,
+      pairs: this.pairs,
       blackSeat: this.blackSeat,
       forbidden: !!this.options.forbidden,
       turn: this.turn,
@@ -109,11 +112,14 @@ export class Gomoku extends BaseEngine {
     )
       throw new Error("INVALID");
     board[y * 15 + x] = seat;
+    const picked=blossom(board,y*15+x,seat,this.moves.length);
+    for(const cell of picked)board[cell]=-1;
+    this.pairs[seat]+=picked.length/2;
     this.board = board;
-    this.moves.push(from === undefined ? { x, y, seat } : { x, y, seat, from });
+    this.moves.push({x,y,seat,...(from===undefined?{}:{from}),...(picked.length?{picked}:{})});
     this.revision++;
     this.line = winningLine(this.board, x, y, seat);
-    if (this.line.length) this.end(seat);
+    if (this.line.length || this.pairs[seat]>=3) this.end(seat);
     else if (!this.board.includes(-1)) this.end(-1);
     else {
       this.turn = (1 - seat) as Seat;
@@ -122,7 +128,7 @@ export class Gomoku extends BaseEngine {
   }
   end(winner: number) {
     this.done(
-      winner < 0 ? "势均力敌" : "五子连心",
+      winner < 0 ? "势均力敌" : this.pairs[winner]>=3?"集齐三对樱花":"五子连心",
       winner < 0 ? "和棋" : `玩家 ${winner + 1} 获胜`,
       [
         winner < 0
@@ -135,6 +141,7 @@ export class Gomoku extends BaseEngine {
         winner,
         moves: this.moves.length,
         blackSeat: this.blackSeat,
+        pairs0: this.pairs[0],pairs1:this.pairs[1],
         ...Object.fromEntries(
           [...this.line]
             .sort((a, b) => a - b)
@@ -176,6 +183,10 @@ export class Gomoku extends BaseEngine {
         const m = this.moves.pop()!;
         this.board[m.y * 15 + m.x] = -1;
         if (m.from !== undefined) this.board[m.from] = m.seat;
+        if (m.picked) {
+          for(const cell of m.picked)this.board[cell]=1-m.seat;
+          this.pairs[m.seat]-=m.picked.length/2;
+        }
         this.turn = m.seat;
         this.revision++;
       }

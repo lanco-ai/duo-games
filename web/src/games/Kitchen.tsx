@@ -11,6 +11,7 @@ import {
 import { Critter } from "../art/ui";
 import { sfx } from "./sfx";
 import "./kitchen.css";
+import "./case57.css";
 import "./studio.css";
 import { Pantry } from "./Pantry";
 import { prepGuide } from "./kitchen-assist";
@@ -395,7 +396,7 @@ export default function Kitchen(p: GameProps) {
             } as any
           )[item.stage];
   const chef = p.local ? pilot : p.seat;
-  const [ask,markStation]=useState(false);
+  const [ask,markStation]=useState(false),[manual,toggle]=useState(false);
   const requested=d.flags[1-chef];
   const go=(station:Station)=>{
     preferred.current[chef]="";
@@ -467,12 +468,19 @@ export default function Kitchen(p: GameProps) {
           : undefined,
       )
     : null;
+  const box=d.cargo
+  const canLoad=(kind:string)=>{
+    if(!order||!d.remaining)return false
+    const needs:readonly string[]=recipes[order.kind].foods
+    return needs.some(x=>x.startsWith(kind+":"))&&d.plates.some((p:any)=>p&&!p.dirty&&p.foods.every((f:any)=>f.kind!==kind&&needs.includes(f.kind+":"+f.stage)))
+  }
+  const names:Record<string,string>={tomato:"番茄",lettuce:"生菜",meat:"肉饼",bread:"面包"}
   const busy = (s: any) =>
     (s.id.startsWith("pan") && d.pans[Number(s.id.at(-1))]) ||
     (s.id === "pot" && d.pot);
   return (
     <section
-      class={"couple-new-stage kitchen-stage kitchen-" + theme.id}
+      class={"couple-new-stage kitchen-stage diner-map57 kitchen-" + theme.id}
       data-testid="kitchen-stage"
     >
       <header class="kitchen-top">
@@ -560,6 +568,46 @@ export default function Kitchen(p: GameProps) {
         })}
         {!d.orders.length && <p class="muted">订单马上来…</p>}
       </div>
+      <div class="diner57">
+        <div class="awning"></div>
+        <div class="counter"><b>双人传菜台 · 余 {d.remaining} 份</b><span>{box?names[box.kind]+" · "+Math.max(0,Math.ceil((box.until-p.now)/1000))+" 秒":d.receipt||"出餐后补货"}</span></div>
+        {!box?<div class="belt">{["lettuce","tomato","meat","bread"].map(kind=><button disabled={p.disabled||!canLoad(kind)} data-kind={kind} onClick={()=>act(chef,"load",{id:order!.id,kind,seq:d.boxes})}>
+          <Pantry id={kind} label={names[kind]}/>{names[kind]}</button>)}</div>:box.by===chef&&!p.local?<div class="belt">
+          <div style={{left:(1-Math.max(0,(box.until-p.now)/(d.beltTime*1000)))*65+"%"}}><Pantry id={box.kind} label={names[box.kind]}/></div>
+          <button disabled={p.disabled} onClick={()=>act(chef,"recall",{seq:box.seq,id:box.id})}>撤回</button>
+          </div>:<div class="belt prep">{["raw","chopped","cooked","boiled"].map((stage,i)=><button data-stage={stage} disabled={p.disabled} onClick={()=>act(1-box.by,"prepare",{id:box.id,seq:box.seq,stage})}>
+          <svg viewBox="0 0 58 30"><path d={["M5 11Q6 27 29 27Q51 27 53 11Z","M4 27H54V25H4ZM9 8H37V22H14ZM37 8H52V13H37Z","M4 12H43Q43 25 25 25Q5 25 4 12M43 12L56 5","M9 11H49V24H9ZM6 8H52L43 5H15ZM27 5V2H31V5Z"][i]} fill="#679aa4" stroke="#443737" stroke-width="2"/></svg>
+          {["原样","切片","香煎","水煮"][i]}</button>)}</div>}
+        <small>{box?box.by===chef&&!p.local?"等搭档加工 · 自动装入 "+(box.plate+1)+" 号盘":"为"+names[box.kind]+"选工序，选错订单扣 3 秒":!d.remaining?"点击餐盘走过去取餐，再到出餐口送餐":"选订单后点食材，搭档加工装盘"}</small>
+      </div>
+      {order && guide && (
+        <div class="kitchen-brief">
+          <b>
+            {recipes[order.kind].name} ·{" "}
+            {Math.max(0, Math.ceil((order.deadline - p.now) / 1000))}s
+          </b>
+          <span>{guide.task}</span>
+          <small>
+            装盘 {guide.done}/{recipes[order.kind].foods.length}
+          </small>
+        </div>
+      )}
+      {d.cakeLabel && !d.cakeDone && (
+        <div class="kitchen-cake">
+          <span>🎂 纪念日大订单</span>
+          <div>
+            {Array.from({ length: 6 }, (_, i) => (
+              <i
+                class={i < d.cakeStep ? "done" : i === d.cakeStep ? "now" : ""}
+              />
+            ))}
+          </div>
+          <small>
+            {d.cakeStep + 1}/6 {d.cakeLabel} · 两人分别在 🎂 台按住
+          </small>
+        </div>
+      )}
+      <details class="kitchen57-more"><summary>订单加急 · 呼叫搭档</summary>
       {featured && (
         <div class="rush-line">
           <b>
@@ -591,37 +639,11 @@ export default function Kitchen(p: GameProps) {
           )}
         </div>
       )}
-      {order && guide && (
-        <div class="kitchen-brief">
-          <b>
-            {recipes[order.kind].name} ·{" "}
-            {Math.max(0, Math.ceil((order.deadline - p.now) / 1000))}s
-          </b>
-          <span>{guide.task}</span>
-          <small>
-            装盘 {guide.done}/{recipes[order.kind].foods.length}
-          </small>
-        </div>
-      )}
-      {d.cakeLabel && !d.cakeDone && (
-        <div class="kitchen-cake">
-          <span>🎂 纪念日大订单</span>
-          <div>
-            {Array.from({ length: 6 }, (_, i) => (
-              <i
-                class={i < d.cakeStep ? "done" : i === d.cakeStep ? "now" : ""}
-              />
-            ))}
-          </div>
-          <small>
-            {d.cakeStep + 1}/6 {d.cakeLabel} · 两人分别在 🎂 台按住
-          </small>
-        </div>
-      )}
       <div class="order-call">
        <button disabled={p.disabled} aria-pressed={ask} onClick={()=>markStation(!ask)}>{ask?"点工位呼叫":"请 TA 帮忙"}</button>
        {requested?<button disabled={p.disabled} onClick={()=>{const target=d.stations.find((s:Station)=>s.id===requested);if(target)go(target)}}>去 TA 指的{stationName[requested.replace(/\d$/,"")]}</button>:<span>{d.flags[chef]?"再标同处可撤销":"标出站点，搭档可一键赶到"}</span>}
       </div>
+      </details>
       <div class={"kitchen-map" + (p.local ? " shared-map" : "")}>
         <svg class="kitchen-tiles" viewBox="0 0 320 320" aria-hidden="true">
           <defs>
@@ -631,48 +653,24 @@ export default function Kitchen(p: GameProps) {
               height="40"
               patternUnits="userSpaceOnUse"
             >
-              <path
-                d="M0 0H40V40H0Z"
-                fill="var(--tile)"
-                stroke="var(--grout)"
-                stroke-width="1.5"
-              />
-              <path
-                d="M0 0H9L0 9ZM40 0H31L40 9ZM0 40H9L0 31ZM40 40H31L40 31Z"
-                fill="#a77c59"
-                opacity=".42"
-              />
-              <path d="M0 0H40V40H0Z" fill="#bcded5" opacity=".62"/>
-              <path d="M20 2L38 20L20 38L2 20Z" fill="#fffbda" opacity=".35"/>
-              <path
-                d="M2 38V2H38"
-                stroke="#fff8db"
-                stroke-width="2"
-                fill="none"
-                opacity=".6"
-              />
+              <rect width="40" height="40" fill="#cb8150"/>
+              <path d="M0 0H20V20H0M20 20H40V40H20Z" fill="#d99762"/>
+              <path d="M0 20H40M20 0V40M0 0H40V40" stroke="#88563d" fill="none"/>
+              <path d="M2 2H18M22 22H38M2 22H18M22 2H38" stroke="#ffe3ab" stroke-width="2" opacity=".75"/>
+              <path d="M6 7H15M8 14H18M24 28H36M24 10H37M2 26H12" stroke="#8c553487"/>
             </pattern>
           </defs>
           <rect width="320" height="320" fill="url(#cafe-floor)" />
-          <g fill="#b44a34" stroke="#7e4029" stroke-width="2">
-            <rect x="114" y="13" width="119" height="27" rx="4" />
-            <rect x="114" y="280" width="79" height="27" rx="4" />
-          </g>
-          <path
-            d="M118 19H229M118 34H229M118 286H189M118 301H189"
-            stroke="#ffecbd"
-            stroke-dasharray="4 3"
-            stroke-width="2"
-          />
-          <g opacity=".24" stroke="#96422f" fill="none" stroke-width="2">
-            <circle cx="160" cy="160" r="60" />
-            <circle cx="160" cy="160" r="52" stroke-dasharray="8 5" />
-            <path
-              d="M139 164C114 157 130 132 144 139C153 119 172 120 179 139C197 133 206 158 181 164V186H139ZM139 178H181M149 153V167M160 149V167M171 153V167"
-              stroke-width="5"
-              stroke-linecap="round"
-            />
-          </g>
+          <path d="M0 0H320V34H0ZM0 287H320V320H0ZM0 35H29V286H0ZM291 35H320V286H291Z" fill="#285952" stroke="#442e30" stroke-width="2"/>
+          {[12,287].map(y=><g transform={"translate(0 "+y+")"}><path d="M0 0H320M0 19H320" stroke="#99bba1" stroke-width="2"/>{Array.from({length:15},(_,i)=><circle cx={12+21*i} cy="10" r="5" fill="#30463e" stroke="#a5ba94"/>)}</g>)}
+          <rect x="82" y="74" width="156" height="172" rx="47" fill="#ac432f" stroke="#703b32" stroke-width="3"/>
+          <rect x="92" y="84" width="136" height="152" rx="37" fill="#b14532" stroke="#ffbf72" stroke-width="3" stroke-dasharray="6 5"/>
+          <ellipse cx="160" cy="159" rx="53" ry="45" fill="#f3b766"/>
+          <path d="M116 154C114 119 204 119 204 154Z" fill="#ea9944" stroke="#62322a" stroke-width="3"/>
+          <path d="M116 154L127 161L139 154L154 163L175 154L187 161L204 154" fill="#92bf59" stroke="#417141" stroke-width="4"/>
+          <rect x="117" y="163" width="86" height="13" rx="6" fill="#793f30"/>
+          <path d="M116 176H204Q204 190 191 190H129Q116 190 116 176" fill="#f4a249" stroke="#62322a" stroke-width="3"/>
+          {[135,148,160,177,185].map(x=><ellipse cx={x} cy={135+Math.abs(158-x)*.35} rx="2" ry="4" fill="#fff4cd"/>)}
         </svg>
         {d.bar && <div class="kitchen-bar" />}
         <svg class="kitchen-route" viewBox="0 0 8 8" aria-hidden="true">
@@ -805,11 +803,12 @@ export default function Kitchen(p: GameProps) {
             hint = interactionHint(seat, station),
             exchange = station?.id.startsWith("handoff") && d.players[seat].held && d.handoffs[Number(station.id.at(-1))];
           return (
-            <div class="kitchen-controls">
+            <div class={"kitchen-controls"+(manual?" steering":"")}>
               <b>
                 {nickname(p, seat)} · {label(d.players[seat].held)}
               </b>
               <div class="kitchen-pad-row">
+                <button class="steer57" aria-pressed={manual} onClick={()=>toggle(!manual)}>{manual?"收起":"方向键"}</button>
                 <div
                   role="group"
                   aria-label={"玩家" + (seat + 1) + "摇杆"}
@@ -853,7 +852,7 @@ export default function Kitchen(p: GameProps) {
                   onPointerCancel={() => void act(seat, "cancel")}
                   onLostPointerCapture={() => void act(seat, "cancel")}
                 >
-                  <span>{station?.label || "🙌"}</span>
+                  <span>{station?.label || "→"}</span>
                   <small>
                     {exchange ? "交换" : station
                       ? stationName[station.id.replace(/\d$/, "")]

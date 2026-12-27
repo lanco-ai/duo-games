@@ -1,0 +1,242 @@
+.towerbox .lx-info {
+  position: absolute;
+  inset: 8px 7px auto;
+  color: white;
+}
+.towerbox .lx-info > * {
+  background: #273457e6;
+  padding: 3px 10px;
+  border-radius: 15px;
+}
+.towerbox .lx-info span:first-child {
+  color: #ffb1a3;
+}
+.tower-slots {
+  display: grid;
+  position: absolute;
+  inset: auto 3% 2.5%;
+  gap: 4px;
+}
+.mini-stage .tower-slots button {
+  min-height: 35px;
+}
+.constellation {
+  aspect-ratio: 36/37;
+}
+.mini-stage .lx button.lstar {
+  color: #ffad59;
+  background: #291f43;
+  width: 14%;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  opacity: 1;
+  box-shadow: 0 0 0 3px #0d163884;
+}
+.mini-stage .lx button.lstar.blue {
+  color: #7ce3ff;
+}
+.mini-stage .lx button.lstar.lit {
+  box-shadow:
+    0 0 15px currentColor,
+    inset 0 0 20px currentColor;
+}
+.mini-stage .lx button.lstar.marked {
+  outline: 2px dashed #fff;
+  outline-offset: 3px;
+}
+.trip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.trip span {
+  display: grid;
+  place-items: end center;
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 1.6;
+  line-height: 1.8;
+  color: white;
+  font-size: 13px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.trip span img {
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  z-index: -2;
+}
+.trip span:before {
+  content: "";
+  background: linear-gradient(transparent, #192747);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.trip .at {
+  outline: 3px solid #f8b041;
+}
+.frame {
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #1b4550;
+}
+.frame.vertical {
+  flex-direction: column;
+}
+.shift-controls {
+  display: flex;
+  gap: 4px;
+}
+.shift-controls.cols {
+  flex-direction: column;
+}
+.mini-stage .lx .shift-controls button {
+  flex: 1;
+  min-height: 30px;
+  min-width: 31px;
+  font-size: 19px;
+  padding: 1px;
+  color: #fff5ca;
+  background: #357078;
+  border: 1px solid #71b3af;
+}
+.panorama {
+  flex: auto;
+  aspect-ratio: 1;
+  display: grid;
+  position: relative;
+  gap: 2px;
+  overflow: hidden;
+}
+.panorama div {
+  touch-action: none;
+  background-repeat: no-repeat;
+  border-radius: 3px;
+  position: relative;
+}
+.panorama small {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 20px;
+  padding: 2px;
+  background: #112f47cc;
+  color: white;
+  border-radius: 5px;
+}
+.panorama small.right {
+  background: #f6de89;
+  color: #1b4550;
+}
+.panorama .full {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+}
+.glaze {
+  background: #213f56;
+  border: 5px solid #164c5b;
+  display: grid;
+  gap: 1px;
+  border-radius: 16px;
+  box-shadow: 0 4px #ad794c;
+  overflow: hidden;
+}
+.mini-stage .lx .glaze button {
+  border-color: #174154;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  opacity: 1;
+  box-shadow:
+    inset 0 -4px #9b703636,
+    inset 0 2px #fff9;
+  position: relative;
+  font-size: 21px;
+  min-height: 0;
+  padding: 0;
+  color: #224758;
+}
+.glaze small {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: 12px;
+}
+.glaze button > span {
+  position: absolute;
+  bottom: 5%;
+  right: 18%;
+  font-size: 20px;
+}
+.glaze .active {
+  outline: 3px solid #ff783d;
+  z-index: 1;
+  outline-offset: -4px;
+}
+.glaze strong {
+  display: inline-grid;
+  place-items: center;
+  width: 94%;
+  height: 94%;
+  position: relative;
+  border-radius: 50%;
+  font-family: Georgia;
+  font-size: 1.17em;
+}
+.mini-stage .lx .porcelain button {
+  background: #245668;
+  min-height: 44px;
+}
+.porcelain b {
+  display: inline-block;
+  padding: 3px 11px;
+  background: #fff3d9;
+  font-size: 19px;
+  margin-inline: 1px;
+  color: #245668;
+  border-radius: 5px;
+  box-shadow: 0 3px #b69e7e;
+}
+
+.glaze strong svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.glaze strong span {
+  position: relative;
+  z-index: 1;
+  color: #183c67;
+}
+.glaze .indicated:after {
+  content: "◆";
+  position: absolute;
+  right: 5%;
+  top: 2px;
+  font-size: 12px;
+  color: #be3521;
+}
+.kiln {
+  display: block;
+  width: 100%;
+}
+.play-layout .mini-stage:has(.ivory) {
+  --paper: #f5eee0;
+  --ink: #193e59;
+}
+@media (max-height: 770px) {
+  .ivory .glaze {
+    width: min(100%, 43dvh);
+    justify-self: center;
+  }
+  .ivory {
+    gap: 5px;
+  }
+}

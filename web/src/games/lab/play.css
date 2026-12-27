@@ -1,0 +1,245 @@
+.play-layout .mini-stage:has(.lx) {
+  --paper: #fff4da;
+  --ink: #293552;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  box-shadow: 0 4px var(--ink);
+  color: var(--ink);
+  padding: 8px;
+  gap: 6px;
+  overflow: hidden;
+}
+.mini-stage:has(.lx) .mini-bar {
+  padding: 0 2px;
+  color: inherit;
+}
+.mini-stage:has(.lx) .mini-status {
+  font-size: 14px;
+  line-height: 1.32;
+  color: inherit;
+  padding: 0 3px;
+}
+.mini-stage:has(.lx) .mini-bar small {
+  font-size: 13px;
+  max-width: 34vw;
+}
+.play-layout .mini-stage:has(.lx.dark) {
+  --paper: #14223f;
+  --ink: #fff1cf;
+  border-color: #172741;
+  box-shadow: 0 4px #192942;
+}
+.mini-stage:has(.lx) .mini-me.turn {
+  color: #463327;
+  border-color: #ca8737;
+}
+.lx {
+  display: grid;
+  gap: 8px;
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-family: system-ui, "Microsoft YaHei", sans-serif;
+  text-align: center;
+  max-width: 470px;
+  margin: auto;
+  width: 100%;
+  isolation: isolate;
+}
+.lx * {
+  box-sizing: border-box;
+}
+.lx svg,
+.lx img {
+  width: 100%;
+  display: block;
+  pointer-events: none;
+}
+.lx-row,
+.lx-info,
+.lx-path {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+}
+.lx-row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.lx-info {
+  font-size: 13px;
+  padding: 0 3px;
+}
+.lx-path {
+  gap: 3px;
+  font-size: 12px;
+  position: relative;
+}
+.lx-path span {
+  flex: 1;
+  padding: 5px 0;
+  background: #87775223;
+  border-radius: 4px;
+}
+.lx-path span.here {
+  color: #352735;
+  background: #ffd074;
+}
+.lx-path span.past {
+  color: #fff;
+  background: #1c806c;
+}
+.lx.dark .lx-path span:not(.here, .past) {
+  background: #ffffff1b;
+}
+.lx .lx-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 15px;
+  isolation: isolate;
+}
+.lx .lx-scene svg.wall {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.lx .lgrid {
+  display: grid;
+  gap: 4px;
+  position: relative;
+}
+.lx .lgrid button {
+  min-height: 0;
+  padding: 0;
+  min-width: 0;
+}
+.lx .lgrid .square {
+  aspect-ratio: 1;
+}
+.lx .lay {
+  position: absolute;
+  inset: auto;
+  transform: translate(-50%, -50%);
+  aspect-ratio: 1;
+  padding: 0;
+  min-height: 0;
+}
+.mini-stage .lx button {
+  touch-action: manipulation;
+  min-height: 41px;
+  line-height: 1.15;
+  font: inherit;
+  background: #fffcf1;
+  color: #25344c;
+  border: 1.5px solid #273951;
+  border-radius: 10px;
+  padding: 5px;
+  box-shadow: 0 2px #19234d33;
+  position: relative;
+  text-shadow: none;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
+}
+.mini-stage .lx button:enabled:active {
+  scale: 0.96;
+}
+.mini-stage .lx button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.mini-stage .lx .lgrid button,
+.mini-stage .lx button.lay {
+  min-height: 0;
+  padding: 0;
+}
+.mini-stage .lx button.lay {
+  position: absolute;
+}
+.mini-stage .lx .pick {
+  background: #ffda78;
+  color: #3e3132;
+  box-shadow: inset 0 -3px #e39230;
+  outline: 2px solid #e99238;
+}
+.mini-stage .lx .go {
+  background: #157061;
+  color: white;
+  box-shadow: inset 0 -3px #004b41;
+  font-size: 16px;
+}
+.mini-stage .lx.dark .go {
+  background: #ffd574;
+  color: #362842;
+  box-shadow: inset 0 -3px #ea9f38;
+}
+.lx-foot {
+  font-size: 13px;
+  line-height: 1.38;
+  letter-spacing: 0.1px;
+  color: inherit;
+  padding: 3px 0;
+}
+.lx .lx-note {
+  font-size: 13px;
+  border-radius: 9px;
+  background: #66504112;
+  padding: 8px;
+}
+.lx.dark .lx-note {
+  background: #ffffff11;
+}
+.lx .gold {
+  color: #ffdb83;
+}
+@media (max-height: 770px) {
+  .lx {
+    gap: 5px;
+    font-size: 13px;
+    max-width: min(100%, 45svh);
+  }
+  .mini-stage .lx button {
+    min-height: 36px;
+  }
+  .play-layout .mini-stage:has(.lx) {
+    gap: 4px;
+    padding: 6px;
+  }
+  .lx-foot {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lx .pulse {
+    animation: lxp 1.9s infinite alternate ease-in-out;
+  }
+  @keyframes lxp {
+    to {
+      filter: brightness(1.26) drop-shadow(0 0 4px #ffd476);
+    }
+  }
+}
+
+.lx-milestone {
+  position: fixed;
+  top: 10dvh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #153f48;
+  color: #ffedaf;
+  padding: 10px 20px;
+  border: 2px solid #f6c570;
+  border-radius: 20px;
+  max-width: 94vw;
+  box-shadow: 0 4px 12px #13363054;
+  font-size: 16px;
+  font-weight: 700;
+  z-index: 6;
+  white-space: nowrap;
+  pointer-events: none;
+}

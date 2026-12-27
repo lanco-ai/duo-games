@@ -28,6 +28,7 @@ import {
 const LANE_COLORS = [
   ["#FF8FB1", "#FF4D7E"],
   ["#8FD3FF", "#3FA9F5"],
+  ["#ffda77","#ff9742"],
 ];
 export default function Heartbeat(p: GameProps) {
   const d = p.view.data,
@@ -38,7 +39,7 @@ export default function Heartbeat(p: GameProps) {
     send = useGame(p),
     latest = useLatest(p),
     canvas = useRef<HTMLCanvasElement>(null),
-    flashes = useRef([0, 0]),
+    flashes = useRef([0, 0, 0]),
     pops = useRef<{ lane: number; text: string; at: number }[]>([]),
     coach = useRef({ chain: 0, label: "" }),
     judged = useRef(new Map<number, number>(d.own)),
@@ -210,7 +211,7 @@ export default function Heartbeat(p: GameProps) {
       .filter(
         (n) =>
           n.seats.includes(p.seat) &&
-          padFor(n, p.seat) === lane &&
+          (n.sync ? 2 : padFor(n, p.seat)) === lane &&
           !judged.current.has(n.id) &&
           Math.abs(n.ms - time) <= 135,
       )
@@ -239,14 +240,14 @@ export default function Heartbeat(p: GameProps) {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (typing(e.target) || e.repeat) return;
-      if (["f", "F", "j", "J"].includes(e.key)) {
+      if (["f", "F", "j", "J", " "].includes(e.key)) {
         e.preventDefault();
-        hit(e.key.toLowerCase() === "f" ? 0 : 1, e.timeStamp);
+        hit(e.key===" "?2:e.key.toLowerCase() === "f" ? 0 : 1, e.timeStamp);
       }
     };
     const up = (e: KeyboardEvent) => {
-      if (["f", "F", "j", "J"].includes(e.key))
-        release(e.key.toLowerCase() === "f" ? 0 : 1, e.timeStamp);
+      if (["f", "F", "j", "J", " "].includes(e.key))
+        release(e.key===" "?2:e.key.toLowerCase() === "f" ? 0 : 1, e.timeStamp);
     };
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", up);
@@ -298,47 +299,47 @@ export default function Heartbeat(p: GameProps) {
     veil.addColorStop(1, "#301349");
     g.fillStyle = veil;
     g.fillRect(0, 0, w, line);
-    g.translate(180, 181);
-    g.strokeStyle = "#ffe0a5";
-    g.lineWidth = 2;
-    for (let i = 0; i < 5; i++) {
-      g.globalAlpha = 0.34 + i * 0.1;
-      g.beginPath();
-      g.arc(0, 0, 22 + i * 19 + pulse * 6, 0, Math.PI * 2);
-      g.stroke();
+    // A festival canopy and three drums. The middle path belongs to both players.
+    const night=g.createLinearGradient(0,0,0,line)
+    night.addColorStop(0,"#231136");night.addColorStop(.48,"#883f4c");night.addColorStop(1,"#24142f")
+    g.fillStyle=night;g.fillRect(0,0,w,line)
+    g.fillStyle="#ffd285";g.beginPath();g.arc(180,98,58+pulse*3,0,Math.PI*2);g.fill()
+    for(let j=0;j<4;j++){
+      const y=line-155+j*39
+      g.fillStyle=["#602c43","#4f213b","#3c1c34","#291330"][j]
+      g.beginPath();g.moveTo(0,y+12);for(let x=0;x<380;x+=20)g.lineTo(x,y+Math.sin(x/55+j)*21);g.lineTo(360,line);g.lineTo(0,line);g.fill()
     }
-    for (let i = 0; i < 36; i++) {
-      g.rotate(Math.PI / 18);
-      g.fillStyle = i % 2 ? "#fff3c8" : "#ff9ab5";
-      g.fillRect(
-        -2,
-        -105,
-        4,
-        5 + (8 + 15 * pulse) * (1 + Math.sin(i * 31 + beatPhase * 6.28)),
-      );
+    for(let i=0;i<5;i++){
+      const x=i*86+8,y=line-174+Math.sin(i*3.6)*64
+      for(let j=0;j<4;j++){
+        const h=y+j*31,r=21+j*8
+        g.fillStyle="#241736";g.beginPath();g.moveTo(x-r,h);g.quadraticCurveTo(x-5,h+6,x,h-21);g.quadraticCurveTo(x+5,h+6,x+r,h);g.lineTo(x+r-3,h+8);g.lineTo(x-r+3,h+8);g.fill()
+        g.fillRect(x-r*.62,h+6,r*1.24,27)
+        g.fillStyle="#ffbd6b";for(const m of [-1,0,1])g.fillRect(x+m*9-2,h+9,5,10)
+      }
     }
-    g.scale(1 + pulse * 0.3, 1 + pulse * 0.3);
-    g.fillStyle = "#ff5e84";
-    g.beginPath();
-    g.moveTo(0, 28);
-    g.bezierCurveTo(-50, -10, -20, -40, 0, -19);
-    g.bezierCurveTo(20, -40, 50, -10, 0, 28);
-    g.fill();
+    for(let i=0;i<60;i++){g.fillStyle=i%2?"#ffc885":"#875261";g.fillRect(i*47%360,i*61%330,2,2)}
+    for(let i=0;i<6;i++){
+      const x=30+i*60,y=18+Math.sin(i)*8;
+      g.fillStyle="#fcca76";g.fillRect(x-1,0,2,y+24);
+      g.fillStyle=i%2?"#d54f46":"#e8a442";g.beginPath();g.ellipse(x,y,12,16+pulse*3,0,0,2*Math.PI);g.fill();
+      g.fillStyle="#ffe39c";g.fillRect(x-7,y+13,14,3)
+    }
     g.restore();
-    for (let lane = 0; lane < 2; lane++) {
-      const cx = lane * 180 + 90,
+    for (let lane = 0; lane < 3; lane++) {
+      const cx = [64,296,180][lane],
         [light, deep] = LANE_COLORS[lane],
         flash = Math.max(0, 1 - (now - flashes.current[lane]) / 220);
       const lg = g.createLinearGradient(0, 0, 0, line);
       lg.addColorStop(0, "#110e3a44");
-      lg.addColorStop(0.5, lane ? "#146798e6" : "#97265ce6");
+      lg.addColorStop(0.5, lane===2?"#e68b3166":lane ? "#236fa68f" : "#97265c8f");
       lg.addColorStop(1, "#241d46cd");
       g.fillStyle = lg;
       g.beginPath();
       g.moveTo(cx - 18, 0);
       g.lineTo(cx + 18, 0);
-      g.lineTo(cx + 62, line);
-      g.lineTo(cx - 62, line);
+      g.lineTo(cx + 49, line);
+      g.lineTo(cx - 49, line);
       g.closePath();
       g.fill();
       if (flash) {
@@ -365,7 +366,7 @@ export default function Heartbeat(p: GameProps) {
       const y = line - ((i - beatPhase + 9) % 9) * song.beat * 0.16;
       if (y < 0) continue;
       const width = 24 + (y / line) * 34;
-      for (const x of [90, 270]) {
+      for (const x of [64, 180, 296]) {
         g.fillStyle = "#ffffff44";
         g.fillRect(x - width, y, width * 2, 1.4);
         for (const side of [-1, 1]) {
@@ -384,14 +385,14 @@ export default function Heartbeat(p: GameProps) {
     g.restore();
     for (const note of song.notes) {
       if (!note.seats.includes(p.seat) || judged.current.has(note.id)) continue;
-      const lane = padFor(note, p.seat);
+      const lane = note.sync ? 2 : padFor(note, p.seat);
       const y =
         held.current.get(lane)?.id === note.id
           ? line
           : line - (note.ms - time) * 0.16;
       if (y < -30 || y > h) continue;
       const k = Math.max(0.55, Math.min(1, 0.55 + (y / line) * 0.45)),
-        x = lane * 180 + 90;
+        x = [64,296,180][lane];
       if (note.kind === "hold") {
         g.strokeStyle = "#fbd777";
         g.lineWidth = 16 * k;
@@ -473,7 +474,7 @@ export default function Heartbeat(p: GameProps) {
       chunkyText(
         g,
         e.text,
-        e.lane * 180 + 90,
+        [64,296,180][e.lane],
         line - 46 - k * 30,
         e.text === "Perfect" ? 22 : 18,
         e.text === "Miss"
@@ -503,11 +504,11 @@ export default function Heartbeat(p: GameProps) {
     g.fillStyle = "rgba(255,255,255,.75)";
     g.font = '13px "DuoLatin", "DuoDisplay", sans-serif';
     g.textAlign = "center";
-    for (const lane of [0, 1]) {
+    for (const lane of [0, 2, 1]) {
       const hold = held.current.get(lane);
-      const x = 90 + 180 * lane;
+      const x = [64,296,180][lane];
       g.fillStyle = hold ? "#ffe680" : "#fff";
-      g.fillText(hold ? "按住" : lane === 0 ? "F · 左" : "J · 右", x, 380);
+      g.fillText(hold ? "按住" : lane===2?"合拍":lane === 0 ? "F · 左" : "J · 右", x, 380);
       if (hold) {
         const note = song.notes[hold.id];
         const progress = Math.max(
@@ -581,11 +582,11 @@ export default function Heartbeat(p: GameProps) {
           width={360}
           height={440}
           ref={canvas}
-          aria-label="心跳节拍双轨道"
+          aria-label="心跳节拍三鼓道"
           onPointerDown={(e) => {
             e.preventDefault();
             const rect = e.currentTarget.getBoundingClientRect(),
-              lane = e.clientX - rect.left < rect.width / 2 ? 0 : 1;
+              lane = [0,2,1][Math.min(2,Math.floor((e.clientX-rect.left)*3/rect.width))];
             pointers.current.set(e.pointerId, lane);
             e.currentTarget.setPointerCapture(e.pointerId);
             hit(lane, e.timeStamp);
@@ -598,11 +599,12 @@ export default function Heartbeat(p: GameProps) {
           {sync ? "♥ 心跳同步！" : feedback}
         </div>
       </div>
+      <div class="drum-lanterns">{d.chorus.map((n:number,i:number)=><span class={n>=d.targets[i]?"lit":""}>{["初灯","游园","满城"][i]} {n}/{d.targets[i]}</span>)}<b>+{d.festival}</b></div>
       <div class="arcbeat-pads">
-        {[0, 1].map((lane) => (
+        {[0, 2, 1].map((lane) => (
           <button
             class="arcbeat-pad"
-            aria-label={lane ? "右鼓" : "左鼓"}
+            aria-label={lane===2?"合拍鼓":lane ? "右鼓" : "左鼓"}
             disabled={p.disabled}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -614,7 +616,7 @@ export default function Heartbeat(p: GameProps) {
             onLostPointerCapture={finishPointer}
             onPointerCancel={finishPointer}
           >
-            {lane ? "J  右鼓" : "F  左鼓"}
+            {["F 左鼓","J 右鼓","空格 合拍"][lane]}
           </button>
         ))}
       </div>
@@ -641,7 +643,7 @@ export default function Heartbeat(p: GameProps) {
       <p class="arcbeat-info">
         {p.now >= d.startAt + song.duration
           ? "正在汇总节拍…"
-          : "双星同时敲各自一侧 · 长条按住 · 箭头接力"}
+          : "星和爱心敲中央 · 长条按住 · 箭头接力"}
       </p>
       <div class="arcbeat-sound">
         <button

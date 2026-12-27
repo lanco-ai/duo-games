@@ -1,0 +1,163 @@
+.extra-stage.gl-lake.blossom57 {
+  --pine: #2f4535;
+  --sienna: #63362a;
+  color: #422c27;
+  background: #fff1ce;
+  border: 2px solid #784f3d;
+  box-shadow: 0 3px #4d3f43;
+  gap: 7px;
+}
+.bo-header {
+  position: relative;
+  border-radius: 11px;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: 19cqw;
+}
+.bo-header svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.bo-header b {
+  font-size: 19px;
+  letter-spacing: 0.13em;
+  color: #fff5d8;
+  text-shadow:
+    0 1px 3px #572718,
+    0 1px 8px #572718;
+  background: #421e2244;
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.blossom57 .gomoku-player {
+  background: #e9d7b5;
+  border-color: #e3c69c;
+  color: #423127;
+  gap: 4px;
+}
+.blossom57 .gomoku-player.turn {
+  background: #f6d4ca;
+  border-color: #af403c;
+  color: #683824;
+  box-shadow: none;
+}
+.blossom57 .gomoku-player svg {
+  display: none;
+}
+.blossom57 .gomoku-player em.charged {
+  color: #82632f;
+}
+.bo-score {
+  display: flex;
+  gap: 0;
+  color: #ae8b6e;
+  font-size: 14px;
+}
+.bo-score i {
+  font-style: normal;
+}
+.bo-score .blossom {
+  color: #d43457;
+}
+.gl-lake.blossom57 .gomoku-board {
+  background:
+    linear-gradient(110deg, #ffe5a255, #faf1dc55),
+    repeating-linear-gradient(
+      12deg,
+      #d69e69 0 1px,
+      #efc689 2px 5px,
+      #ecc386 6px 8px
+    );
+  border: 3px solid #824a33;
+  box-shadow:
+    inset 0 0 8px #9c5e2c,
+    0 3px #814229;
+}
+.gl-lake.blossom57 .gomoku-board button {
+  background-image:
+    linear-gradient(#64381995, #64381995), linear-gradient(#64381995, #64381995);
+}
+.blossom57 .gomoku-board button:nth-child(n):before {
+  background: #6a331f;
+  box-shadow: none;
+}
+.blossom57 .gomoku-board button.gl-axis {
+  background-color: #cb475f40;
+}
+.gl-lake.blossom57 .gomoku-board small,
+.gl-lake.blossom57 .gl-bar b,
+.blossom57 .gl-history,
+.blossom57 .gl-history b,
+.blossom57 .gl-caption,
+.blossom57 .gl-bar,
+.blossom57 .stone-nudge > span {
+  color: #603828;
+}
+.blossom57 .gl-caption,
+.blossom57 .gl-history,
+.blossom57 .gl-history b {
+  background: transparent;
+  border-color: transparent;
+}
+.blossom57 .gomoku-board b.bo-drop,
+.blossom57 .gomoku-board b.bo-flower {
+  color: white;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: #cf3157;
+  box-shadow: 0 0 0 1px #fff8c9;
+  z-index: 3;
+  font-size: 4cqw;
+}
+.blossom57 .gomoku-board b.bo-flower {
+  background: #aa244f;
+}
+.blossom57 .gomoku-board .gomoku-stone.black {
+  border-color: #251b1e;
+  box-shadow: 1px 1px 2px #643323;
+}
+.blossom57 .gomoku-board button.preview .gomoku-stone {
+  outline: 2px solid #ad294a;
+}
+.blossom57 .game-actions button.text-button {
+  color: #7f3933;
+}
+
+.blossom57 .bo-header {
+  width: 100%;
+  height: clamp(40px, 15cqw, 64px);
+}
+.extra-stage.gl-lake.blossom57 {
+  gap: 5px;
+}
+.blossom57 .gl-caption {
+  padding-block: 3px;
+  line-height: 1.35;
+}
+.blossom57 .gl-contract,
+.blossom57 .gl-contract span {
+  color: #6e4431;
+}
+.blossom57 .stone-nudge {
+  width: 100%;
+  justify-content: center;
+  gap: 4px;
+}
+.blossom57 .stone-nudge > span {
+  min-width: 0;
+}
+@media (max-width: 375px) {
+  .blossom57 .bo-header {
+    height: 37px;
+  }
+  .blossom57 .stone-nudge button {
+    width: 38px;
+    height: 38px;
+  }
+}

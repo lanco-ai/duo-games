@@ -1,3 +1,4 @@
+import "./bond57.css";
 import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import {
@@ -69,7 +70,7 @@ export default function Draw(p: GameProps) {
         s.points.push(...e.points);
         s.times.push(...Array(e.points.length / 2).fill(e.at));
       }
-    } else if (e.op === "clear") strokes.current = [];
+    } else if (e.op === "clear") strokes.current = strokes.current.filter(s=>s.id==="starter");
     else if (e.op === "undo") strokes.current.pop();
   }
   useEffect(
@@ -121,7 +122,7 @@ export default function Draw(p: GameProps) {
     return () => {
       cancelled = true;
     };
-  }, [p.view.run, d.round, revision]);
+  }, [p.view.run, d.round, d.phase==="choosing",revision]);
   const stream = (data: any) =>
     p.transport.send({
       t: "stream",
@@ -260,93 +261,20 @@ export default function Draw(p: GameProps) {
         {mine&&d.phase==="drawing"&&<button onClick={()=>{setColor(d.requested);chooseTool("pen")}}>蘸色</button>}
       </div>}
       {d.phase === "choosing" ? (
-        <div class="word-choices">
-          <div class="studio-sketch">
-            <svg viewBox="0 0 316 110" aria-hidden="true">
-              <rect width="316" height="110" fill="#95ddd8"/>
-              <circle cx="78" cy="35" r="23" fill="#ffe69c"/>
-              <path d="M0 69L62 47L122 83L183 37L312 85V110H0Z" fill="#468379"/>
-              <path d="M0 83H316V110H0Z" fill="#2c95ad"/>
-              <path d="M0 3H316" stroke="#ed7150" stroke-width="14"/>
-              {Array.from({length:10},(_,i)=><path d="M0 0H32V8Q16 33 0 8Z" transform={"translate("+(i*32)+" 0)"} fill={i%2?"#fff2dc":"#df6345"}/>)}
-              <g
-                transform="translate(177 9) rotate(6 58 49)"
-                stroke="#452952"
-                stroke-width="3"
-                stroke-linejoin="round"
-              >
-                <path d="M52 44L18 101M62 44L96 101" stroke-width="9" />
-                <path d="M9 7H110V83H9Z" fill="#fff9dd" />
-                <path d="M17 72L45 36L55 52L69 30L102 73Z" fill="#46b498" />
-                <circle cx="34" cy="26" r="10" fill="#ffbc4d" />
-                <path d="M106 68L120 14L132 18L113 70L105 78Z" fill="#f37559" />
-              </g>
-            </svg>
-            <Critter
-              avatar={p.room.profiles[d.drawer as 0 | 1]?.avatar}
-              color={p.room.profiles[d.drawer as 0 | 1]?.color || "#FF6B6B"}
-              mood={mine ? "joy" : "normal"}
-              pose={mine ? "up" : "stand"}
-              size={84}
-              class="hop"
-            />
+        <div class="word-choices ink-workshop">
+          <div class="gesture-studio">
+            <b>{mine?"从一笔开始 · 融进你的画":"先给画师落第一笔"}</b>
+            <div class="seed-inks">{["M24 50H76","M28 66L72 30","M24 32L50 68L76 32"].map((line,i)=><button disabled={p.disabled||mine||d.motif>=0} aria-pressed={d.motif===i} onClick={()=>send("motif",{round:d.round,i})}>
+              <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff6d7"/>{[14,28,42,56,70,84].map(u=><path d={"M0 "+u+"H100M"+u+" 0V100"} stroke="#ddd2b6"/>)}<path d={line} stroke="#3387c6" strokeWidth={6} fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{["水平线","斜线","折线"][i]}</button>)}</div>
+            <small>{d.motif<0?"没选时自动落笔":"已选 "+["水平线","斜线","折线"][d.motif]} · 接住两端，猜中多得 {2+d.chapter} 分</small>
           </div>
-          <h2>{mine ? "选一个词，画给 TA 猜" : "TA 正在挑一个词…"}</h2>
+          <h2>{mine?"选一个词，接着画":"画师正在选词"}</h2>
           <p class="muted">
             {Math.max(0, Math.ceil((d.deadline - p.now) / 1000))} 秒后自动选词
           </p>
           {!mine&&!d.requested&&<div class="choice-spectrum"><b>给 TA 挑一个挑战色</b>
           <div>{palette.slice(1,7).map((c,i)=><button disabled={p.disabled} aria-label={"选色 "+(i+1)} style={{background:c}} onClick={()=>send("palette",{i:i+1,round:d.round})}/>)}</div></div>}
-          {mine &&
-            d.choices?.map((word: any, i: number) => (
-              <button
-                class="choice"
-                disabled={p.disabled}
-                onClick={() =>
-                  void send("choose", { round: d.round, index: i })
-                }
-              >
-                <svg viewBox="0 0 94 76" aria-hidden="true">
-                  <ellipse cx="47" cy="68" rx="30" ry="5" fill="#41234228" />
-                  <g
-                    transform={"rotate(" + [-12, 4, 13][i] + " 47 40)"}
-                    stroke="#412541"
-                    stroke-width="2.4"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M13 12H81V61H13Z" fill="#fffce8" />
-                    {!i ? (
-                      <>
-                        <circle cx="47" cy="36" r="17" fill="#ffcb45" />
-                        <path
-                          d="M37 36Q47 54 57 36M41 30V34M53 30V34"
-                          fill="none"
-                        />
-                      </>
-                    ) : i === 1 ? (
-                      <>
-                        <path d="M20 54L43 20 68 54Z" fill="#67c19f" />
-                        <circle cx="65" cy="27" r="8" fill="#ff8744" />
-                      </>
-                    ) : (
-                      <>
-                        <path
-                          d="M27 23L34 36 29 48Q44 64 64 46L59 33 69 19 50 27Z"
-                          fill="#ff9978"
-                        />
-                        <path d="M37 38v4M54 38v4M43 45h6" fill="none" />
-                      </>
-                    )}
-                    <path d="M32 5H61V16H32Z" fill="#fff3bf" stroke="none" />
-                  </g>
-                </svg>
-                <strong>{word.w}</strong>
-                <small>
-                  <span class="stars">{"★".repeat(i + 1)}</span>{" "}
-                  {["简单", "中等", "挑战"][i]} · {word.lvl} 分
-                </small>
-              </button>
-            ))}
+          {mine&&<div class="word-strip">{d.choices?.map((word:any,i:number)=><button class="draw-book" disabled={p.disabled} onClick={()=>send("choose",{round:d.round,index:i,starter:true})}><svg viewBox="0 0 100 54"><path d="M14 6H86L90 48H10Z" stroke="#83513c" stroke-width="2" fill="#fff7d6"/><g transform={"translate(50 28) rotate("+[6,-8,4][i]+")"} stroke="#593742" stroke-width="2.5" fill={["#f6b455","#76b9b6","#ea9779"][i]}><path d={["M-16 8Q-24 -17 0 -16Q21 -16 16 7Q13 20 -4 15Q-16 14 -16 8","M-24 12L-15 -6L-5 0L5 -13L24 12Z","M-19 -17L-5 -9H5L19 -17L17 7Q0 23 -17 7Z"][i]}/>{i!==1?<path d="M-8 -6V-1M8 -6V-1M-5 4Q0 10 5 4" fill="none"/>:<circle cx="-10" cy="-11" r="4" fill="#f9aa60"/>}</g></svg><em>{"★".repeat(i+1)}</em><strong>{word.w}</strong><small>{word.lvl} 分</small></button>)}</div>}
         </div>
       ) : (
         <>
@@ -368,6 +296,7 @@ export default function Draw(p: GameProps) {
                 : Math.max(0, Math.ceil((d.deadline - p.now) / 1000)) + " 秒"}
             </span>
           </div>
+          {d.motif>=0&&<small>{d.phase==="reveal"?"接笔奖励 +"+d.linked:"把蓝线的两端接进画里 · 猜中多得 "+(d.chapter+2)+" 分"}</small>}
           <div class="sketch-pad">
             <canvas
               ref={canvas}

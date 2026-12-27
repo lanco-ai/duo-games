@@ -953,6 +953,7 @@ export const taboo: MiniDef<TB> = {
   return {
    status:me?cluing?"你来描述，避开卡片上的字":"等 TA 猜答案":cluing?"等 TA 发来提示":"你来猜，三次机会",
    turn:cluing?d:other(d),round:s.round,scoreLabel:"共同得分",score:s.score,blocks,
+   redaction:{options:s.order[tbLevel(s)].slice(0,4+tbLevel(s)*2).map(i=>decks[tbLevel(s)][i][0]).sort()},
    mailbox:{tiles:[...tbCard(s)[0]].map((ch,i)=>i===s.opened?ch:""),can:!me&&!cluing&&s.reveals[seat],left:s.reveals[other(d)]},
    taboo:{
     ...(me?{word:tbCard(s)[0],banned:tbBanned(s)}:{}),

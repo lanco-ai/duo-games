@@ -1,0 +1,235 @@
+.ha57 {
+  width: min(100%, 440px);
+  margin: auto;
+  display: grid;
+  gap: 6px;
+  border-radius: 20px;
+  border: 2px solid #163853;
+  padding: 10px;
+  background: linear-gradient(#123752, #0b555c);
+  box-shadow: inset 0 0 0 2px #c38c54;
+  color: #fff8db;
+  font:
+    700 14px/1.25 system-ui,
+    sans-serif;
+  box-sizing: border-box;
+}
+.ha57 button {
+  font: inherit;
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  cursor: pointer;
+}
+.ha-head,
+.ha-row,
+.ha-info,
+.ha-shores,
+.ha-hand {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  justify-content: space-between;
+}
+.ha-head strong {
+  padding: 4px 10px;
+  background: #ffe8b4;
+  color: #743f23;
+  border-radius: 10px;
+}
+.ha-head strong:last-child {
+  color: #17496c;
+  background: #cdf0ff;
+}
+.ha-chart {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  align-items: end;
+  height: 47px;
+  isolation: isolate;
+  background: linear-gradient(#70ccdf, #fbb88f);
+  border-radius: 8px;
+  overflow: hidden;
+  padding: 0 6px 3px;
+}
+.ha-chart svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.ha-chart span {
+  flex: 1;
+  text-align: center;
+  font-size: 12px;
+  background: #142d4ca6;
+  color: white;
+  border-radius: 5px;
+  line-height: 17px;
+}
+.ha-chart span.now,
+.ha57 button.on {
+  background: #ffcb5f !important;
+  color: #3d2c19 !important;
+  box-shadow: 0 0 0 2px white inset;
+}
+.ha-chart span.past {
+  opacity: 0.57;
+}
+.ha-deck {
+  display: grid;
+  gap: 5px;
+}
+.ha57 .ha-shores button,
+.ha57 .ha-row button {
+  flex: 1;
+  padding: 9px 0;
+  background: #367d81;
+  color: #fffce9;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ha-fjord {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(7, 1fr);
+  gap: 2px;
+  background: #16364e;
+  padding: 3px;
+  border-radius: 10px;
+  aspect-ratio: 1.18;
+}
+.ha57 .ha-fjord button {
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+}
+.ha-fjord .dry {
+  background: #cc9e65;
+}
+.ha-fjord .wet {
+  background:
+    repeating-radial-gradient(
+      ellipse at 65% 122%,
+      transparent 0 7px,
+      #6adcdf55 8px 9px
+    ),
+    linear-gradient(30deg, #1b779b, #53b6b8);
+}
+.ha-fjord button:nth-child(2n + 3) {
+  margin-left: 3px;
+}
+.ha57 .ha-fjord button.route {
+  box-shadow: inset 0 0 0 2px #ffd25c;
+}
+.ha57 .ha-fjord button.can:after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1.5px dashed #ffffc5;
+  border-radius: 5px;
+}
+.ha57 .ha-fjord button.selected {
+  background: #fff1ac;
+}
+.ha-fjord i {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  color: #ffea55;
+  font-size: 17px;
+  text-shadow: 0 1px 3px #5e3521;
+  font-style: normal;
+  z-index: 1;
+}
+.ha-fjord span,
+.ha-fjord button > svg {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 93%;
+  width: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.ha-fjord span.mine {
+  background: #ffd79e;
+}
+.ha-fjord span.their {
+  background: #a8ddff;
+}
+.ha-fjord span svg {
+  width: 100%;
+  height: auto;
+}
+.ha-info {
+  font-size: 13px;
+}
+.ha-info b {
+  color: #ffdb63;
+}
+.ha-hand button {
+  flex: 1;
+  display: grid;
+  justify-items: center;
+  padding: 5px 0;
+  background: #f5e6bf;
+  color: #432e25;
+  border-radius: 9px;
+}
+.ha-hand button svg {
+  height: 41px;
+  width: 41px;
+}
+.ha-hand button small {
+  font-size: 11px;
+}
+.ha57 .ha-row button.ha-send {
+  background: #ffb452;
+  color: #542a16;
+  flex: 1.5;
+  box-shadow: inset 0 -3px #cb7e3d;
+}
+.ha57 .ha-detail,
+.ha-result {
+  font-size: 12px;
+  line-height: 1.4;
+  color: #fff3cd;
+}
+.ha-result {
+  text-align: center;
+}
+
+.ha57 .ha-shores button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+  gap: 3px;
+}
+.ha57 .ha-shores svg {
+  width: 31%;
+  height: 27px;
+}
+.ha57 .ha-fjord .ha-scenery {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  opacity: 0.76;
+  pointer-events: none;
+}
+.ha57 .ha-fjord .dry {
+  background: linear-gradient(#edc681, #b68a56);
+}
+.ha57 .ha-fjord .wet {
+  background: linear-gradient(17deg, #116891, #43aea9);
+}
+.ha57 .ha-fjord .selected {
+  background: #fff4b6;
+}

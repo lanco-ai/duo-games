@@ -6,7 +6,6 @@ import "./puzzle-tables.css";
 import "./puzzle-night.css";
 import { lazy, Suspense } from "preact/compat";
 import { Orchard } from "./Orchard";
-import { DiceRoom, WordRoom } from "./TableGames";
 
 import { Reflex } from "./Reflex";
 import { Lanterns } from "./Lanterns";
@@ -14,7 +13,6 @@ import { SwipeBoard } from "./SwipeBoard";
 import { nickname, type GameProps } from "./common";
 import type { Block, Cell, MiniView } from "../../../shared/mini/kit";
 import type { Seat } from "../../../shared/protocol";
-import Stack from "./arena/Stack";
 const PuzzleTables = lazy(() =>
   import("./PuzzleTables").then((m) => ({ default: m.PuzzleTables })),
 );
@@ -42,20 +40,26 @@ const StrategyTables = lazy(() =>
 );
 const Workshop = lazy(() => import("./Workshop"));
 const ids = (names: string) => new Set(names.split(" ").map((k) => "m-" + k));
+const Labs57 = lazy(() => import("./Labs57"));
+const labs57 = ids(
+  "stack lights slider sudoku whack schulte stroop mathrace pat7 numbomb bulls coins sweeper spot hanzi pixeltrace nonogram 24",
+);
+const Stories57 = lazy(() => import("./Stories57"));
+const stories57 = ids(
+  "morra wordchain taboo dateveto compliment campus packing hotpotato",
+);
+const Tables57 = lazy(() => import("./Tables57"));
+const tables57 = ids(
+  "liar shutbox fadettt connect6 capturego morris jungle darkchess breakthrough checkers isolation reversi treasure oldmaid gofish auction sevens crazy8",
+);
 const social = ids(
-  "predict never compliment wordchain story twentyq madlibs emojiguess rps flowers auction bulls morra candy samewave pig dateveto packing meld",
+  "predict never story twentyq madlibs emojiguess rps flowers candy samewave pig meld",
 );
-const strategy = ids(
-  "kalah treasure jungle darkchess checkers capturego connect6 breakthrough isolation quarto morris cattrap fadettt blackjack oldmaid gofish yacht shutbox sevens crazy8",
-);
-const workshop = ids(
-  "sweeper lights 24 slider nonogram bomb pixeltrace hotpotato numbomb coins spot pipes hanzi blockduo arrows wavelength",
-);
+const strategy = ids("kalah quarto cattrap blackjack yacht");
+const workshop = ids("bomb pipes blockduo arrows wavelength");
 // Only public boards where the partner can act during a turn.
-const partnerActions = ids(
-  "pig sweeper lights wordchain simon hotpotato stack hanoi 2048 slider onestroke",
-);
-const ARENAS = { stack: Stack, melon: Melon, tiles: Tiles, campus: Campus };
+const partnerActions = ids("pig sweeper simon hanoi 2048 onestroke");
+const ARENAS = { melon: Melon, tiles: Tiles, campus: Campus };
 
 // One screen for every mini game: the rules module describes the board,
 // choices and text as blocks, and this component draws them.
@@ -236,6 +240,7 @@ function Pane({
           </div>
         ) : null;
       case "arena": {
+        if (b.kind === "stack") return null;
         const Arena = ARENAS[b.kind];
         return (
           <Arena
@@ -272,6 +277,12 @@ function Pane({
   const id = p.view.kind;
   const props = { id, v, seat, off, act, me, ta };
   function content() {
+    if (labs57.has(id))
+      return <Labs57 {...{ ...props, p, renderBlock: block, now: p.now }} />;
+    if (stories57.has(id))
+      return <Stories57 {...{ ...props, p, renderBlock: block, now: p.now }} />;
+    if (tables57.has(id))
+      return <Tables57 {...{ ...props, p, renderBlock: block, now: p.now }} />;
     if (v.snake)
       return (
         <Orchard
@@ -289,31 +300,13 @@ function Pane({
           }
         />
       );
-    if (v.dice) return <DiceRoom {...props} key={v.round} s={v.dice} />;
-    if (v.taboo) return <WordRoom {...props} s={v.taboo} />;
-    if (["m-lock", "m-hanoi", "m-sudoku", "m-onestroke"].includes(id))
+    if (["m-lock", "m-hanoi", "m-onestroke"].includes(id))
       return <PuzzleTables {...props} />;
     if (id === "m-2048") return <Lanterns {...props} />;
     if (id === "m-mazeduo") return <SwipeBoard {...props} />;
-    if (
-      ["m-connect4", "m-ultimate", "m-reversi", "m-boxes", "m-memory"].includes(
-        id,
-      )
-    )
+    if (["m-connect4", "m-ultimate", "m-boxes", "m-memory"].includes(id))
       return <BoardTables {...props} />;
-    if (
-      [
-        "m-quickdraw",
-        "m-stopwatch",
-        "m-tug",
-        "m-whack",
-        "m-mathrace",
-        "m-stroop",
-        "m-simon",
-        "m-schulte",
-        "m-pat7",
-      ].includes(id)
-    )
+    if (["m-quickdraw", "m-stopwatch", "m-tug", "m-simon"].includes(id))
       return <Reflex {...props} now={p.now} />;
     if (social.has(id))
       return <SocialTables {...props}>{v.blocks.map(block)}</SocialTables>;

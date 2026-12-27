@@ -131,3 +131,16 @@
 .arcbeat .arcbeat-pads .arcbeat-pad + .arcbeat-pad {
   background: linear-gradient(145deg, #3279bf, #533393);
 }
+
+.drum-lanterns{font-size:13px;color:#ffe9ba;font-weight:bold}
+.arcbeat .arcbeat-pads{gap:6px}.arcbeat .arcbeat-pads .arcbeat-pad{border-radius:50%;font-size:14px;min-height:52px;padding:4px 0;border-width:3px}
+.arcbeat .arcbeat-pads .arcbeat-pad:nth-child(2){background:linear-gradient(#ffe48b,#ed9e4b);box-shadow:0 5px #8c4d31,inset 0 -7px #bb6938;border-color:#ffd9a7;color:#482c20;transform:translateY(4px)}
+
+.arcbeat .drum-lanterns{display:flex;gap:5px;padding:3px;align-items:center;justify-content:center;font-size:13px;color:#ffd995}
+.drum-lanterns span{border-radius:10px;padding:3px 7px;background:#4e243e;border:1px solid #eaa96d}
+.drum-lanterns .lit{background:#f5944d;color:#312135}
+
+.heartbeat-stage.arcbeat .rhythm-field,.heartbeat-stage.arcbeat .arcbeat-panel{width:min(100%,calc((100dvh - 414px) * .818));min-width:min(100%,222px)}
+.heartbeat-stage.arcbeat{gap:5px}
+.heartbeat-stage.arcbeat .arcbeat-panel b{font-size:13px}
+@media(max-height:800px){.heartbeat-stage.arcbeat .arcbeat-sound button{min-height:26px}.heartbeat-stage.arcbeat .arcbeat-info{font-size:11px;margin:0}}

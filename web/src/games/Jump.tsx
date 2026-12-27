@@ -8,7 +8,7 @@ import { sfx } from "./sfx";
 import "./jump.css";
 const scenes = [
   {
-    title: "春日野餐",
+    title: "落日飞瀑",
     tip: "第一段路，先熟悉彼此的力度",
     sky: ["#54b8db", "#fff4c0"],
     below: "#41b9b5",
@@ -156,51 +156,14 @@ function Platform({
   const s = scenes[level],
     fill = index ? s.other : s.pad,
     left = x - width / 2;
-  if (level === 0)
-    return (
-      <g transform={"translate(" + x + " " + y + ")"}>
-        <ellipse cy="60" rx={width * 0.42} ry="8" fill="#18455544" />
-        <path
-          d="M-10 10L-15 57Q0 63 15 57L10 10Z"
-          fill="#ffdfaa"
-          stroke="#763c32"
-          stroke-width="3"
-        />
-        <path
-          d={
-            "M" +
-            -width / 2 +
-            " 10Q0 -26 " +
-            width / 2 +
-            " 10Q0 28 " +
-            -width / 2 +
-            " 10"
-          }
-          fill={index ? "#f19332" : "#e95347"}
-          stroke="#6d332e"
-          stroke-width="3"
-        />
-        <ellipse cy="6" rx={width * 0.39} ry="6" fill="#ff9581" />
-        {[-1, 1].map((s) => (
-          <g>
-            <ellipse
-              cx={s * width * 0.27}
-              cy="4"
-              rx="6"
-              ry="3"
-              fill="#fff5ca"
-            />
-            <circle cx={s * 5} cy="33" r="2" fill="#673e2c" />
-          </g>
-        ))}
-        <path
-          d="M-3 37Q0 42 3 37"
-          fill="none"
-          stroke="#673e2c"
-          stroke-width="1.6"
-        />
-      </g>
-    );
+  if(level===0)return <g transform={"translate("+x+" "+y+")"}>
+    <ellipse cy="78" rx={width*.5} ry="8" fill="#113f5366"/>
+    <path d={"M"+(-width*.44)+" 3H"+width*.44+"L16 45H-16Z"} fill="#ee6359" stroke="#632f39" stroke-width="3"/>
+    <path d={"M"+(-width*.26)+" 5H"+width*.26+"L5 45H-5Z"} fill="#ffe48c"/>
+    <path d="M-12 43L-9 57H9L12 43M-11 58H11V71H-11Z" fill="#a15d39" stroke="#6a3c35" stroke-width="3"/>
+    <rect x={-width/2} y="-5" width={width} height="15" rx="7" fill={fill} stroke="#4c3636" stroke-width="3"/>
+    {[-.36,-.18,0,.18,.36].map(z=><circle cx={width*z} cy="2" r="3" fill="#ffe8a2"/>)}
+  </g>
   if (level === 1)
     return (
       <g>
@@ -282,124 +245,20 @@ function Scenery({ level, time }: { level: number; time: number }) {
         </linearGradient>
       </defs>
       <rect y="-46" width="500" height="430" fill={`url(#jump-sky-${level})`} />
-      {level === 0 && (
-        <>
-          <circle cx="335" cy="53" r="58" fill="#fff3b2" opacity=".36" />
-          <circle cx="335" cy="53" r="43" fill="#fff0a6" />
-          <g opacity=".82" fill="#fffff1">
-            {[0, 1, 2, 3].map((i) => (
-              <path
-                d="M-61 0Q-51 -16 -32 -13C-25 -46 1 -41 13 -18Q45 -20 52 0Z"
-                transform={
-                  "translate(" +
-                  (((i * 176 + time * 0.009) % 690) - 90) +
-                  " " +
-                  (5 + 25 * (i % 3)) +
-                  ")"
-                }
-              />
-            ))}
-          </g>
-          <path
-            d="M0 143L65 74L123 111L198 48L274 108L335 83L426 114L503 78V240H0Z"
-            fill="#83bbb0"
-          />
-          <path
-            d="M151 88L198 48L241 82L203 68L182 82L181 72Z"
-            fill="#ecf0cd"
-          />
-          <path
-            d="M0 174Q73 82 192 158T394 143T520 139V250H0Z"
-            fill="#589c82"
-          />
-          <path
-            d="M0 173Q92 149 188 194T386 170T500 181V280H0"
-            fill="#a9ce65"
-          />
-          <path d="M0 203Q96 185 213 204T500 186V281H0" fill="#5da565" />
-          <path
-            d="M300 189L310 160H464L486 209L489 248L330 236Z"
-            fill="#539459"
-          />
-          {[345, 415, 467].map((x, i) => (
-            <g
-              transform={
-                "translate(" +
-                x +
-                " " +
-                (151 - 12 * (i % 2)) +
-                ") scale(" +
-                (0.65 + i * 0.06) +
-                ")"
-              }
-              stroke="#764138"
-              stroke-width="3"
-              stroke-linejoin="round"
-            >
-              <path d="M-37 40V0L0 -39L37 0V40Z" fill="#ffebad" />
-              <path
-                d="M-47 0L-4 -55H18L49 4L0 -22Z"
-                fill={i === 1 ? "#c7503c" : "#d9783a"}
-              />
-              <path d="M-9 40V17Q0 5 9 17V40" fill="#a45431" />
-              <circle cy="-4" r="7" fill="#8fc6c1" />
-            </g>
-          ))}
-          {Array.from({ length: 14 }, (_, i) => (
-            <g
-              transform={
-                "translate(" +
-                (i * 42 - 11) +
-                " " +
-                (186 + 19 * Math.sin(i * 2)) +
-                ")"
-              }
-            >
-              <path d="M0 -5V23" stroke="#7f5535" stroke-width="7" />
-              <path
-                d="M-23 4L0 -56L24 4Z"
-                fill={i % 2 ? "#448565" : "#2b7663"}
-              />
-            </g>
-          ))}
-          <path d="M0 239Q121 186 236 232T500 221V288H0Z" fill="#418054" />
-          <path d="M0 238Q112 194 208 235L183 260H0Z" fill="#8cc351" />
-          <path
-            d="M315 268C352 166 439 178 521 238V320H470Q399 202 348 311Z"
-            fill="#944233"
-            stroke="#522f34"
-            stroke-width="3"
-          />
-          <path
-            d="M310 258C354 146 436 164 516 223"
-            stroke="#db6945"
-            stroke-width="8"
-            fill="none"
-          />
-          {Array.from({ length: 12 }, (_, i) => (
-            <path
-              d="M0 -14V16"
-              stroke-width="6"
-              stroke="#a34234"
-              transform={
-                "translate(" +
-                (315 + i * 17) +
-                " " +
-                (196 + Math.pow(i - 6, 2) * 1.45) +
-                ")"
-              }
-            />
-          ))}
-          {Array.from({ length: 15 }, (_, i) => (
-            <circle
-              cx={i * 17}
-              cy={227 + Math.sin(i * 4) * 10}
-              r={i % 3 ? 3 : 4}
-              fill={i % 2 ? "#fff4db" : "#ffcb57"}
-            />
-          ))}
-        </>
-      )}
+      {level===0&&<>
+        <defs><linearGradient id="glider57" x2="0" y2="1"><stop stop-color="#536294"/><stop offset=".48" stop-color="#f59977"/><stop offset="1" stop-color="#ffe2a4"/></linearGradient></defs>
+        <rect y="-46" width="500" height="350" fill="url(#glider57)"/>
+        <circle cx="377" cy="84" r="63" fill="#ffc886" opacity=".43"/><circle cx="377" cy="84" r="50" fill="#fff3af"/>
+        {[27,65,113].map((y,i)=><path d={"M"+(i*83+28)+" "+y+"h110q0 -14 -24 -14q-12 -25 -37 -4q-19 -6 -30 9q-15 -1 -19 9"} fill="#ffe6cb" opacity=".53"/>)}
+        <path d="M0 112L77 138L135 109L202 158L246 136L321 155L392 131L455 149L500 122V270H0Z" fill="#946d86"/>
+        <path d="M0 154Q40 116 80 164T160 171Q250 224 339 149T500 141V278H0Z" fill="#715f88"/>
+        <path d="M0 217L54 182L174 201L212 178L270 195L357 157L374 183L442 136L500 165V267H0Z" fill="#455d72"/>
+        <path d="M0 207Q60 176 122 204L188 217L239 218L288 196L354 179L415 184L500 141V267H0Z" fill="#224b59"/>
+        <path d="M335 190L387 186L402 263H310Z" fill="#69c7c4"/>
+        {[0,1,2,3,4,5].map(j=><path d={"M"+(342+j*8)+" 195l"+(-17+j*5)+" 63"} stroke="#d8f8e9" stroke-width="4" stroke-dasharray="8 8" stroke-dashoffset={-time/38}/>)}
+        {[283,301,319,405,430,452,477].map((x,i)=><g transform={"translate("+x+" "+(185+Math.sin(i)*9-i*3)+")"}><path d="M-15 5L0 -29L15 5Z" fill="#183f48"/><path d="M-10 -10L0 -40L10 -10Z" fill="#267960"/></g>)}
+        <g transform="translate(451 110)"><path d="M-12 55L-7 -6H7L12 55Z" fill="#f8daab"/><path d="M-10 10H10V21H-10ZM-11 34H11V45H-11ZM-15 -10L0 -25L15 -10Z" fill="#d04c49"/><rect x="-10" y="-9" width="20" height="15" fill="#ffec83" stroke="#673d3e" stroke-width="3"/></g>
+      </>}
       {level === 1 && (
         <>
           <path
@@ -537,51 +396,12 @@ function Scenery({ level, time }: { level: number; time: number }) {
           }
         />
       ))}
-      {level === 0 && (
-        <>
-          {[0, 1].map((i) => (
-            <g
-              transform={
-                "translate(" +
-                (i ? 500 : 0) +
-                " 375) scale(" +
-                (i ? -1 : 1) +
-                " 1)"
-              }
-            >
-              <path d="M0 -84Q49 -72 67 -28L154 14H0" fill="#2b8060" />
-              {[0, 1, 2, 3, 4, 5].map((k) => (
-                <path
-                  transform={
-                    "translate(" + k * 20 + " 8) rotate(" + k * 6 + ")"
-                  }
-                  d="M-12 0Q-37 -41 -11 -64Q10 -47 4 0"
-                  fill={k % 2 ? "#63a953" : "#92c752"}
-                  stroke="#316c4a"
-                  stroke-width="3"
-                />
-              ))}
-              {[0, 1, 2].map((k) => (
-                <g
-                  transform={
-                    "translate(" + (30 + k * 32) + " " + (-54 + k * 16) + ")"
-                  }
-                >
-                  {[0, 72, 144, 216, 288].map((a) => (
-                    <circle
-                      transform={"rotate(" + a + ")"}
-                      cy="-10"
-                      r="6"
-                      fill={k === 1 ? "#ffd655" : "#fff4db"}
-                    />
-                  ))}
-                  <circle r="6" fill="#dc813a" />
-                </g>
-              ))}
-            </g>
-          ))}
-        </>
-      )}
+      {level===0&&<>
+        <ellipse cx="361" cy="272" rx="67" ry="11" fill="#cff2d2"/>
+        {[0,1,2,3,4,5,6,7].map(i=><circle cx={309+i*15} cy={268+Math.sin(i)*4} r={8+Math.sin(i+time/480)*5} fill="#e9fee5"/>)}
+        <path d="M0 312L50 299L74 321L112 313L164 390H0ZM500 304L432 330L406 325L340 390H500Z" fill="#284c4b"/>
+        <path d="M0 303L50 291L74 313L112 304L130 325L71 338L0 312ZM500 297L422 321L402 317L380 339L440 347L500 323Z" fill="#62a875"/>
+      </>}
       <path
         d={`M0 266 ${Array.from({ length: 26 }, (_, i) => `Q${i * 20 + 10} ${262 + Math.sin(time / 400 + i) * 4} ${(i + 1) * 20} 266`).join(" ")}`}
         fill="none"
@@ -593,6 +413,7 @@ function Scenery({ level, time }: { level: number; time: number }) {
   );
 }
 import "./signal42.css";
+import "./case57.css"
 export default function Jump(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -652,6 +473,7 @@ export default function Jump(p: GameProps) {
       return next;
     });
   }, [d.attempt]);
+  const arcHeight=(s:number,g:number)=>s===-1?100:65+Math.min(2.5,Math.max(-.5,s+g))*45;
   const active = (f: Flight | null) => (f && frame - f.at < 650 ? f : null),
     flight = flights.map(active).find(Boolean),
     platforms = d.platforms.map((t: any, i: number) =>
@@ -672,8 +494,8 @@ export default function Jump(p: GameProps) {
         y:
           225 +
           ((target?.y || 225) - 225) * k -
-          Math.sin(k * Math.PI) * (seat ? 90 : 100),
-        flying: !!f,
+          Math.sin(k * Math.PI) * (arcHeight(d.last?.attempt===d.attempt-1&&d.last?.at>=clock.current-650?(d.last.sail??-1):d.sail,d.last?.at>=clock.current-650?d.last.gust??d.gust:d.gust)+(seat?-5:5)),
+        flying: !!f,k,
       };
     });
   const level = d.level as number,
@@ -702,7 +524,7 @@ export default function Jump(p: GameProps) {
     controls.current.forEach((c) => c?.up(e));
   return (
     <section
-      class={"couple-new-stage jump-stage jump-level-" + level}
+      class={"couple-new-stage jump-stage glider57 jump-level-" + level}
       data-testid="jump-stage"
     >
       <header class="jump-top">
@@ -753,6 +575,27 @@ export default function Jump(p: GameProps) {
           onLostPointerCapture={releaseGround}
         >
           <Scenery level={level} time={frame} />
+          <g pointer-events="none">
+            {[0,1,2].map(j=>{
+              const dest=platforms[0], mid=70+dest.x/2,
+                path="M70 225 Q"+mid+" "+((225+dest.y)/2-2*arcHeight(j,0))+" "+(70+dest.x)+" "+dest.y
+              const on=flight?j===d.last?.ring:j===d.ring
+              return <g opacity={on?.9:.55}>
+                <path d={path} fill="none" stroke={on?"#6d3735":"#21536c"} stroke-width={on?17:8} stroke-linecap="round" stroke-opacity=".46"/>
+                <path d={path} fill="none" stroke={on?"#ffdd80":"#cceccc"} stroke-width={on?6:3} stroke-linecap="round" stroke-dasharray={on?"10 12":"3 9"} stroke-dashoffset={-frame/34}/>
+              </g>
+            })}
+            {[0,1,2].map(i=><g transform={"translate("+(300+Math.sin((frame/1700)+i)*49)+" "+(105+35*i)+")"}>
+              <path d="M-14 8H36C61 8 48 -17 38 -5M-37 15H15C35 15 29 30 19 27" fill="none" stroke="#fff7d7" stroke-width="3.5" stroke-linecap="round" opacity=".74"/>
+            </g>)}
+          </g>
+          {!flight&&<g transform={"translate("+(70+platforms[0].x/2)+" "+((225+platforms[0].y)/2)+")"}>
+            {[0,1,2].map((j)=><g transform={"translate(0 "+(-arcHeight(j,0))+")"}>
+              {j===d.ring?<><ellipse rx="17" ry="24" stroke="#743e2b" stroke-width="10" fill="#fff9d2aa"/>
+              <ellipse rx="17" ry="24" stroke={d.through?"#5df6b9":"#ffd351"} stroke-width="6" fill="none"/>
+              <path d="M0 -15L9 0L0 15L-9 0Z" fill="#ffcc42" stroke="#7a482e" stroke-width="2"/><path d="M0 -12V10L-6 0Z" fill="#fff2b5"/></>:<circle r="5" fill="#fff" stroke="#674537" stroke-width="2"/>}
+            </g>)}
+          </g>}
           <g pointer-events="none">
             <g transform={"translate("+(310+Math.sin(frame/3500)*100)+" 59)"}>
               <path fill="#f36745" stroke="#713940" stroke-width="3" d="M-10 15C-73 -48 72 -47 10 15Z"/>
@@ -826,7 +669,7 @@ export default function Jump(p: GameProps) {
                 jump = selected
                   ? Math.min(
                       420,
-                      Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE,
+                      Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE*d.wind,
                     )
                   : t.x;
               return (
@@ -836,7 +679,7 @@ export default function Jump(p: GameProps) {
                       "M70 225 Q" +
                       (70 + jump / 2) +
                       " " +
-                      (t.y - 189) +
+                      ((225+t.y)/2-2*arcHeight(d.sail,d.gust)) +
                       " " +
                       (70 + jump) +
                       " " +
@@ -975,7 +818,12 @@ export default function Jump(p: GameProps) {
                 data-testid={"jump-animal-" + seat}
                 transform={`translate(${a.x} ${a.y})`}
               >
-                <ellipse cx="0" cy="2" rx="14" ry="4" fill="rgba(0,0,0,.2)" />
+                {a.flying?<g transform={"rotate("+(30*a.k-14)+")"}>
+                  <path d="M-7 -20L-32 -68M11 -22L35 -69" stroke="#4a2841" stroke-width="2.8" fill="none"/>
+                  <path d="M-43 -57Q-17 -101 42 -62L12 -57L-9 -62Z" fill={seat?"#81def4":"#ff845a"} stroke="#56304a" stroke-width="3"/>
+                  <path d="M-22 -64Q-4 -90 15 -65L2 -68L-6 -64Z" fill="#fff3b5"/>
+                  <path d="M-38 -58Q-50 -62 -59 -54T-85 -55" stroke={seat?"#93e6ff":"#ffca78"} stroke-width="5" fill="none"/>
+                </g>:<ellipse cx="0" cy="2" rx="14" ry="4" fill="rgba(0,0,0,.2)" />}
                 <g transform={`scale(${1 + squash * 0.5} ${1 - squash})`}>
                   <svg
                     x="-36"
@@ -1040,36 +888,13 @@ export default function Jump(p: GameProps) {
           )}
         </svg>
       </div>
-      <div class="jump-nav">
-        <small>
-          {d.net?"网已架好 · 失手不扣心":d.last?.saved?"网接住了 · 再试一次":d.trail
-            ? d.trail === "wide"
-              ? "已加宽 · 距离缩短"
-              : "金章路线 · 落地额外 +3 分"
-            : guide
-              ? "蓄力前可为搭档改道"
-              : "TA 可在蓄力前改道"}{" "}
-          · 金章 {d.medals}
-        </small>
-        <div>
-          {["wide", "gold","net"].map((choice, i) => (
-            <button
-              class="jump-trail"
-              aria-pressed={d.trail === choice}
-              disabled={
-                !guide ||
-                p.disabled ||
-                d.charging.some(Boolean) ||
-                d.released.some(Boolean) ||
-                !!d.trail || d.net || (i===2&&!d.nets) ||
-                (!i && !d.planks)
-              }
-              onClick={() => guide?.("trail", { attempt: d.attempt, choice })}
-            >
-              {i === 0 ? "加宽板 ×" + d.planks : i===1?"金章 +3":"救生网 ×"+d.nets}
-            </button>
-          ))}
-        </div>
+      <div class="wind57">
+      <div><b>{d.last?.lift?"气流带飞 · 多过一台":d.through?"金环已对准":guide?"领航 · 选择飞行高度":"起跳 · 等搭档对准金环"}</b>
+      <span>{d.gust===0?"无风":d.gust>0?"上升 1 层":"下沉 1 层"} · {d.gems} 颗</span></div>
+      <div>{[0,1,2].map(i=><button aria-pressed={d.sail===i} disabled={p.disabled||!guide||d.charging.some(Boolean)||d.released.some(Boolean)} onClick={()=>guide?.("sail",{attempt:d.attempt,sail:i})}>
+        <svg viewBox="0 0 84 34"><path d="M5 30H78" stroke="#a4cfcb" stroke-dasharray="2 3"/><path d={"M4 29Q41 "+(10-i*19)+" 80 29"} stroke="#225e71" fill="none" stroke-width="2"/><g transform={"translate(43 "+(19-i*9)+")"}><path d="M-17 -2L17 -5L-5 8L-5 2Z" fill={["#f9935f","#ffc53d","#ea7685"][i]} stroke="#643d35"/><path d="M-5 2L14 -4L-5 6Z" fill="#fff2cd"/></g></svg>
+        {["低飞 · 快","平飞 · 中","高飞 · 慢"][i]}</button>)}</div>
+        <small>金环在{["低","中","高"][d.ring]}层 · 穿环落稳得宝石，每 3 颗多过一台</small>
       </div>
       <p class="jump-hint">
         {d.mode === "sync"
@@ -1096,7 +921,7 @@ export default function Jump(p: GameProps) {
           const platform = platforms[d.mode === "sync" ? s : 0];
           if (!platform || (d.mode === "relay" && relaySeat !== s)) return null;
           const distance = holding[s]
-            ? Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE
+            ? Math.max(0, frame - holdStart.current[s]) * JUMP_SCALE*d.wind
             : 0;
           return (
             <div class="jump-measure">
@@ -1169,7 +994,7 @@ export default function Jump(p: GameProps) {
               setFlights((old) => {
                 const next = [...old];
                 next[s] = {
-                  distance: Math.min(ms, 2200) * JUMP_SCALE,
+                  distance: Math.min(ms, 2200) * JUMP_SCALE*d.wind,
                   at: performance.now(),
                   platforms,
                 };
@@ -1179,6 +1004,39 @@ export default function Jump(p: GameProps) {
           />
         ))}
       </div>
+      <details class="jump57-more"><summary>辅助装备 · {d.net?"已架救生网":d.trail==="gold"?"金章路径":d.trail==="wide"?"加宽平台":"加宽板、金章、救生网"}</summary>
+      <div class="jump-nav">
+        <small>
+          {d.net?"网已架好 · 失手不扣心":d.last?.saved?"网接住了 · 再试一次":d.trail
+            ? d.trail === "wide"
+              ? "已加宽 · 距离缩短"
+              : "金章路线 · 落地额外 +3 分"
+            : guide
+              ? "蓄力前可为搭档改道"
+              : "TA 可在蓄力前改道"}{" "}
+          · 金章 {d.medals}
+        </small>
+        <div>
+          {["wide", "gold","net"].map((choice, i) => (
+            <button
+              class="jump-trail"
+              aria-pressed={d.trail === choice}
+              disabled={
+                !guide ||
+                p.disabled ||
+                d.charging.some(Boolean) ||
+                d.released.some(Boolean) ||
+                !!d.trail || d.net || (i===2&&!d.nets) ||
+                (!i && !d.planks)
+              }
+              onClick={() => guide?.("trail", { attempt: d.attempt, choice })}
+            >
+              {i === 0 ? "加宽板 ×" + d.planks : i===1?"金章 +3":"救生网 ×"+d.nets}
+            </button>
+          ))}
+        </div>
+      </div>
+      </details>
     </section>
   );
 }

@@ -42,6 +42,11 @@ export const STATE = {
   NEXT_KNOT: 16,
   GUARD: 17,
   SAVES: 18,
+  LIFT_CHARGE: 19,
+  LIFTS: 20,
+  NEXT_LIFT: 21,
+  LIFT_HELD: 22,
+  LIFT_TRAIL: 23,
 } as const;
 export const PLAYER_BASE = 32;
 export const PLAYER_STRIDE = 16;

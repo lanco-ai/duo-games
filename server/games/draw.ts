@@ -24,6 +24,12 @@ export const inks = [
 ];
 export class DrawGuess extends BaseEngine {
   round = 0;
+  motif = -1;
+  linked = 0;
+  get anchors(){
+    const sets=[[340,480,660,480],[370,580,620,370],[335,390,500,600,665,390]];
+    return this.motif<0?[]:sets[this.motif]
+  }
   aid: "bet" | "hint" | null = null;
   strokesUsed = 0;
   inkBonus = 0;
@@ -127,6 +133,7 @@ export class DrawGuess extends BaseEngine {
       phase: this.phase,
       deadline: this.deadline,
       started: this.started,
+      motif:this.motif,anchors:this.anchors,linked:this.linked,
       chapter: this.chapter,
       quota: this.quota,
       aid: this.aid,
@@ -158,6 +165,11 @@ export class DrawGuess extends BaseEngine {
   }
   choose(index: number, now: number) {
     this.answer = this.choice[index];
+    if(this.motif>=0){
+      const points=this.anchors;
+      this.strokes.push({id:"starter",color:inks[4],size:22,points,at:now,times:Array(points.length/2).fill(now)});
+      this.bytes+=256;this.revision++;
+    }
     this.used.add(this.answer.w);
     this.phase = "drawing";
     this.started = now;
@@ -188,6 +200,13 @@ export class DrawGuess extends BaseEngine {
       this.paletteBonus=1+this.chapter;
       this.roundPoints+=this.paletteBonus;
     }
+    if(correct&&this.motif>=0){
+      const a=this.anchors;
+      const touches=(x:number,y:number)=>this.strokes.slice(1).some(s=>s.color!==inks[7]&&s.points.some((v,i)=>i%2===0&&Math.hypot(v-x,s.points[i+1]-y)<[90,65,45][this.chapter]));
+      if(touches(a[0],a[1])&&touches(a.at(-2)!,a.at(-1)!)){
+        this.linked=2+this.chapter;this.roundPoints+=this.linked;
+      }
+    }
     this.score += this.roundPoints;
     if (correct && (!this.fastest || this.roundTime < this.fastest.time))
       this.fastest = { word: this.answer!.w, time: this.roundTime };
@@ -202,6 +221,11 @@ export class DrawGuess extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (p?.round !== this.round || this.result) throw new Error("STALE");
+    if(cmd==="motif"){
+      if(this.phase!=="choosing"||seat===this.drawer||this.motif!==-1||now>=this.deadline)throw Error("INVALID");
+      this.motif=integer(p.i,0,2);
+      return true;
+    }
     if(cmd==="palette"){
       if(this.phase!=="choosing"||seat===this.drawer||this.requested||now>=this.deadline)throw Error("INVALID");
       this.requested=inks[integer(p.i,1,6)];
@@ -210,7 +234,9 @@ export class DrawGuess extends BaseEngine {
     if (cmd === "choose") {
       if (this.phase !== "choosing" || seat !== this.drawer)
         throw new Error("INVALID");
-      this.choose(integer(p.index, 0, 2), now);
+      const choice=integer(p.index,0,2);
+      if(this.motif<0&&p.starter===true)this.motif=this.round%3;
+      this.choose(choice,now);
       return true;
     }
     if (cmd === "aid") {
@@ -254,8 +280,11 @@ export class DrawGuess extends BaseEngine {
     if (cmd === "undo" || cmd === "clear") {
       if (seat !== this.drawer || this.phase !== "drawing")
         throw new Error("INVALID");
-      if (cmd === "undo") this.strokes.pop();
-      else this.strokes = [];
+      const floor=this.motif<0?0:1;
+      if (cmd === "undo") {
+        if(this.strokes.length<=floor)throw Error("INVALID");
+        this.strokes.pop();
+      } else this.strokes.length=floor;
       this.bytes = Buffer.byteLength(JSON.stringify(this.strokes));
       this.revision++;
       this.ctx.emit("ink", {
@@ -351,6 +380,7 @@ export class DrawGuess extends BaseEngine {
   tick(now: number) {
     if (this.result) return false;
     if (this.phase === "choosing" && now >= this.deadline) {
+      if(this.motif<0)this.motif=this.round%3;
       this.choose(1, now);
       return true;
     }
@@ -384,7 +414,7 @@ export class DrawGuess extends BaseEngine {
           },
         );
       } else {
-        this.round++;
+        this.round++;this.motif=-1;this.linked=0;
         this.drawer = (this.round % 2) as Seat;
         this.phase = "choosing";
         this.deadline = now + 10000;

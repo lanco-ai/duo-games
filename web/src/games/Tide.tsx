@@ -1,5 +1,5 @@
-// 潮汐棋的棋盘界面。实时对局（房间里）和异步对局（大厅的棋桌）共用 TideBoard。
-// 规则全在 shared/games/tide/rules.ts，这里只负责画面、选牌选格和结算反馈。
+// 实时房间使用带港口的 Harbor57，异步大厅棋桌继续使用 TideBoard。
+// 基础潮汐规则由实时和异步对局共享，运费只在实时房间结算。
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { useGame, type GameProps } from "./common";
@@ -30,6 +30,7 @@ import {
 import "./tide.css";
 import "./tide-race.css";
 import { Coastline } from "./TideCoast";
+import {Harbor57} from "./Harbor57";
 import "./TideCoast.css";
 
 function Buoy() {
@@ -101,18 +102,7 @@ const OUTCOME: Record<Outcome, string> = {
 
 export default function Tide(p: GameProps) {
   const send = useGame(p);
-  return (
-    <TideBoard
-      d={p.view.data}
-      seat={p.seat}
-      profiles={p.room.profiles}
-      now={p.now}
-      disabled={p.disabled}
-      send={send}
-      runKey={p.view.run}
-      compact
-    />
-  );
+  return <Harbor57 key={p.view.run+"-"+p.view.data.turn} p={p} send={send}/>;
 }
 
 export interface TideBoardProps {

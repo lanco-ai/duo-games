@@ -154,7 +154,16 @@ export function makeMaze(round: number, seed: number) {
       if (lane.length >= 2) ghosts.push(lane);
     }
   }
-  return { w, h, grid, start, exit, door, key, traps, hearts, ghosts };
+  // Pick shortcuts on the safe route, never bypass an objective or a collectible.
+  const ferries:{from:number;to:number}[]=[]
+  const n=1+Math.floor(round/2)
+  for(let i=2;i<path.length-3&&ferries.length<n;i++){
+    if([key,door,...hearts].includes(path[i]))continue
+    let j=i+1
+    while(j<path.length-1&&j-i<=3+round&&!([key,door,...hearts].includes(path[j])))j++
+    if(j-i>=3){ferries.push({from:path[i],to:path[j-1]});i=j}
+  }
+  return { w, h, grid, start, exit, door, key, traps, hearts, ghosts, ferries };
 }
 export const mazeScenes = [
   "晨雾花园",
@@ -234,6 +243,13 @@ export class MyEyes extends BaseEngine {
   lantern = -1;
   fuse = 0;
   ward = false;
+  tuning=[-1,-1]
+  sails=0
+  passage=""
+  get band(){return 3+Math.floor(this.round/2)}
+  get tide(){return (this.seed+this.round*5+this.sails*7)%this.band}
+  get open(){return this.tuning.every(x=>x===this.tide)}
+
   flare: number[] = [];
   get reach() {
     return this.round < 2 ? 5 : this.round < 4 ? 4 : 3;
@@ -314,6 +330,9 @@ export class MyEyes extends BaseEngine {
       fuse: this.fuse,
       reach: this.reach,
       ward: this.ward,
+      tuning:this.tuning,band:this.band,sails:this.sails,ferryTotal:m.ferries.length,
+      peek:guide?this.tide:null,open:this.open,passage:this.passage,
+      ferry:m.ferries[this.sails]?(guide?m.ferries[this.sails]:dist(m.ferries[this.sails].from)<=1?{from:m.ferries[this.sails].from}:null):null,
       flare: this.flare.map((i) => ({ i, wall: !!m.grid[i] })),
       routeUsed: this.routeUsed,
       route: this.route && now < this.route.until ? this.route : null,
@@ -388,6 +407,7 @@ export class MyEyes extends BaseEngine {
       this.round++;
       this.maze = makeMaze(this.round, this.seed + this.round * 17);
       this.pos = this.maze.start;
+      this.tuning=[-1,-1];this.sails=0;this.passage=""
       this.seen = new Set([this.pos]);
       this.walls.clear();
       this.traps.clear();
@@ -417,6 +437,13 @@ export class MyEyes extends BaseEngine {
       return true;
     }
     if (this.stage !== "walking") throw new Error("INVALID");
+    if(cmd==="tune"){
+      if(p.sails!==this.sails||!m.ferries[this.sails]||this.open)throw Error("STALE")
+      const marker=integer(p.marker,0,this.band-1)
+      this.tuning[seat]=marker
+      this.passage=this.open?"航道已亮 · 走到渡口就能顺流而下":this.tuning.every(x=>x>=0)?"灯号不合 · 跟随引路人重新选":""
+      return true
+    }
     if (cmd === "flare") {
       if (seat !== walker || !this.ward) throw Error("INVALID");
       this.ward = false;
@@ -499,6 +526,13 @@ export class MyEyes extends BaseEngine {
           this.streak = 0;
           trap = true;
         } else scared = this.scare(now);
+        if(this.open&&m.ferries[this.sails]?.from===next){
+          this.trail.push(next)
+          this.pos=m.ferries[this.sails].to
+          this.seen.add(this.pos);this.sails++
+          this.tuning=[-1,-1];this.passage="渡船抵岸 · 获得护身灯"
+          this.ward=true
+        }
         if (next === m.exit && (m.key < 0 || this.hasKey)) {
           const seconds = (now - this.roundStart) / 1000,
             stars =

@@ -1,5 +1,5 @@
 import "./duet-aids.css";
-import { Critter } from "../art/ui";
+import {Firecamp} from "./Bond57";
 import "./survival-journey.css";
 import "./postcards42.css";
 import { useEffect, useState } from "preact/hooks";
@@ -18,7 +18,7 @@ export default function Survival(p: GameProps) {
     act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, revision: d.revision, ...extra });
   return (
     <section
-      class="couple-new-stage survival-stage scenic-train"
+      class="couple-new-stage survival-stage scenic-train trail-camp"
       data-testid="survival-stage"
     >
       <header class="couple-bar">
@@ -30,90 +30,9 @@ export default function Survival(p: GameProps) {
         </b>
         <span>{Math.max(0, Math.ceil((d.deadline - p.now) / 1000))}s</span>
       </header>
-      <div class={"express-cabin " + (d.stance === 2 ? "express-fast" : "")}>
-        <div class="rail-panorama">
-        <svg viewBox="0 0 320 126" aria-hidden="true">
-          <defs>
-            <linearGradient id="express-light" x2="0" y2="1">
-              <stop stop-color={["#56b4de","#82c9e4","#fa874c","#a66296","#172857"][d.idx]}/>
-              <stop offset="1" stop-color={d.idx===4?"#9568a1":"#ffedc0"}/>
-            </linearGradient>
-            <linearGradient id="brass-rail" x2="0" y2="1">
-              <stop stop-color="#3c8284"/><stop offset="1" stop-color="#193b4b"/>
-            </linearGradient>
-          </defs>
-          <rect width="320" height="126" fill="url(#express-light)"/>
-          <circle cx={255-46*d.idx} cy={24+5*d.idx} r="16" fill="#fff2b1"/>
-          {d.idx===4&&Array.from({length:26},(_,i)=><circle cx={(i*67)%320} cy={2+(i*31)%44} r="1" fill="#fff"/>)}
-          <path d="M0 48L35 21L55 40L98 9L138 37L152 28L194 59L266 44L295 26L320 46V98H0Z" fill="#51788e"/>
-          <path d="M66 32L98 9L127 29L104 22L97 26L91 21ZM276 38L295 26L311 39L293 33Z" fill="#fff6e0"/>
-          <path d="M0 40Q41 30 83 52T160 49T250 38L320 58V88H0" fill="#4e8b76"/>
-          <path d="M0 68H320V126H0Z" fill="#4897ae"/>
-          <g class="express-speed">
-            {[0,160,320].map(x=><g transform={"translate("+x+" 0)"}>
-              <path d="M0 82Q39 45 93 65T160 82V90H0" fill="#286460"/>
-              {[6,33,76,148].map((i,j)=><path d="M-10 0L-5 -10H-9L0 -33L9 -10H5L10 0Z" fill={j%2?"#236060":"#2b7258"} transform={"translate("+i+" "+(70+5*(j%2))+")"}/>)}
-              <path d="M7 109h36m26 6h30m12-8h46" stroke="#b8e4d8" stroke-width="2"/>
-            </g>)}
-          </g>
-          {[0,64,128,192,256].map(x=><g transform={"translate("+x+" 0)"}>
-            <path d="M0 94H64V126H56V121A24 19 0 0 0 8 121V126H0Z" fill="#83453a"/>
-            <path d="M4 126V120A28 22 0 0 1 60 120V126" stroke="#d59466" stroke-width="5" fill="none"/>
-          </g>)}
-          <path d="M0 95H320" stroke="#daa573" stroke-width="6"/>
-          <path d="M0 92H320" stroke="#403942" stroke-width="5"/>
-          <path d="M0 92H320" stroke="#c38c57" stroke-dasharray="5 4" stroke-width="3"/>
-          <g stroke="#492f2b" stroke-width="2" stroke-linejoin="round">
-            <path d="M0 81H301" stroke-width="6"/>
-            {[9,92].map(x=><g transform={"translate("+x+" 0)"}>
-              <rect y="35" width="77" height="45" rx="6" fill="#c84a37"/>
-              <rect x="-3" y="31" width="83" height="8" rx="4" fill="url(#brass-rail)"/>
-              <rect x="7" y="42" width="63" height="27" rx="5" fill="#fddc8b"/>
-              <path d="M2 73H75" stroke="#ffcc72" stroke-width="3"/>
-            </g>)}
-            <path fill="#d24f31" d="M177 82V32H225V55H292V82Z"/>
-            <path fill="#f5d586" d="M185 40H216V61H185Z"/>
-            <rect x="171" y="27" width="61" height="9" rx="4" fill="#2f555a"/>
-            <path fill="#294651" d="M258 55V36L252 28H285L279 36V55Z"/>
-            <path d="M252 29H285M257 39H280" stroke="#f8b554" stroke-width="4"/>
-            <rect x="220" y="48" width="77" height="31" rx="10" fill="url(#brass-rail)"/>
-            {[229,253,279].map(x=><path d={"M"+x+" 49v29"} stroke="#ffbe57" stroke-width="5"/>)}
-            <path d="M291 73H304L317 88H289Z" fill="#ba4737"/>
-            <circle cx="295" cy="57" r="8" fill="#fdea9b"/>
-            {[23,72,106,155,191,225,255,281].map((x,i)=><g transform={"translate("+x+" "+(i<4?82:78)+")"}>
-              <circle r={i<4?8:12} fill="#233645"/><circle r={i<4?4:8} fill="#db5641" stroke="#fec376"/>
-              <path d="M0 -5V5M-5 0H5" stroke="#5a3131"/>
-            </g>)}
-            <path d="M191 78L225 82H280" fill="none" stroke="#f8db9d" stroke-width="4"/>
-          </g>
-          <g fill="#fff6e7" opacity=".93">{[0,1,2,3,4].map(i=><ellipse cx={270-i*13} cy={20-i*2} rx={4+2*i} ry={5+i} />)}</g>
-        </svg>
-        {[0, 1].map((i) => (
-          <span class={"express-rider express-rider-" + i}>
-            <Critter
-              avatar={p.room.profiles[i as 0 | 1]?.avatar}
-              size={64}
-              color={
-                p.room.profiles[i as 0 | 1]?.color ||
-                (i ? "#4D9DFF" : "#FF6B6B")
-              }
-              mood={
-                d.phase === "choose"
-                  ? d.asker === i
-                    ? "wow"
-                    : "normal"
-                  : d.history[d.idx]?.points < 0
-                    ? "wow"
-                    : "joy"
-              }
-              shadow={false}
-            />
-          </span>
-        ))}
-        </div>
-        <h2 class={"express-quote from-" + d.asker}>{d.prompt}</h2>
-      </div>
+      <Firecamp d={d} seat={p.seat} send={act} off={!!p.disabled}/>
       {d.phase==="rate"&&asker&&d.retry&&<button class="ticket-replay" disabled={p.disabled||d.fuel<2} onClick={()=>act("retry")}>补票 · 换题重试 25 秒（能量 −2）</button>}
+      {(d.phase!=="choose"||d.picked.every(Boolean))&&<>
       <div class="ct-rounds" aria-label="已揭晓的回合">
         {Array.from({ length: 5 }, (_, i) => {
           const h = d.history[i];
@@ -346,6 +265,6 @@ export default function Survival(p: GameProps) {
         ) : (
           <p>等 TA 写一句撒娇留言吧</p>
         ))}
-    </section>
+    </>}</section>
   );
 }

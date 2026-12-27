@@ -1,0 +1,287 @@
+.fusecase {
+  background: repeating-linear-gradient(
+    135deg,
+    #333948 0 9px,
+    #48485d 9px 18px
+  );
+  padding: 0 8px 8px;
+  border-radius: 16px;
+  border: 3px solid #091426;
+}
+.ordnance {
+  background: #1e1c2b;
+  box-shadow: 0 0 0 4px #0f1324;
+  border-radius: 5px;
+}
+.mini-stage .lx .ordnance button {
+  background: linear-gradient(145deg, #687b93, #48596b);
+  color: #fff;
+  box-shadow: inset 0 -4px #2d374b;
+  border-color: #8c9cb2;
+  border-radius: 6px;
+  font: 700 18px monospace;
+}
+.mini-stage .lx .ordnance button.armed {
+  background: #b84237;
+  border-color: #fbc070;
+  box-shadow: inset 0 -4px #6f2e33;
+}
+.mini-stage .lx .ordnance button.read {
+  background: #1b293c;
+  color: #71f5cf;
+  border-color: transparent;
+  opacity: 1;
+  box-shadow: none;
+}
+.ordnance small {
+  font-size: 10px;
+}
+.lx .dial {
+  touch-action: none;
+  padding: 0;
+  overflow: visible;
+  width: 91%;
+  aspect-ratio: 1;
+  justify-self: center;
+  background: radial-gradient(#116372, #203750 67%, #13263f);
+  border: 2px solid #55899a;
+  border-radius: 50%;
+}
+.mini-stage .lx .dial button {
+  touch-action: none;
+  border-radius: 50%;
+  padding: 0;
+  background: #15263d;
+  color: #96efeb;
+  border: 3px solid #3aa8b1;
+  width: 22%;
+  font: 700 26px Georgia;
+  box-shadow:
+    inset 0 0 0 4px #163c54,
+    0 0 15px #051e37;
+}
+.mini-stage .lx .dial .keyed {
+  background: #fcce66;
+  color: #4a342d;
+  box-shadow: 0 0 14px #f5c466;
+  border-color: #fef2a0;
+}
+.dial small {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  font: 600 12px Arial;
+  background: #fff5db;
+  border-radius: 50%;
+  padding: 3px 6px;
+}
+.logs {
+  max-height: 85px;
+  overflow: auto;
+}
+.safari .roll {
+  background: #234438;
+  padding: 6px 8px 10px;
+  color: #fff9da;
+  border-radius: 12px;
+}
+.safari .roll .lx-info {
+  margin-bottom: 6px;
+}
+.mini-stage .safari .roll button {
+  aspect-ratio: 1.2;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #dfddbc;
+  border: 1px solid #fffbeb;
+  opacity: 1;
+}
+.safari img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+}
+.mini-stage .safari .roll .focus {
+  outline: 4px solid #ffe15e;
+  z-index: 1;
+}
+.mini-stage .safari .roll .caught {
+  filter: grayscale(0.7);
+}
+.safari .caught b {
+  position: absolute;
+  inset: 0;
+  background: #15332594;
+  color: white;
+  font-size: 27px;
+  display: grid;
+  place-items: center;
+}
+.safari .roll:after {
+  content: "";
+  display: block;
+  background: repeating-linear-gradient(
+    90deg,
+    #eedeb9 0 9px,
+    transparent 9px 17px
+  );
+  height: 4px;
+  margin: 9px 0 0;
+}
+.poem .scroll {
+  background: linear-gradient(90deg, #ddc9a0, #faf2da 7%, #eee7cf 95%, #dcbd8d);
+  border-block: 10px solid #6f432d;
+  border-radius: 7px;
+  aspect-ratio: 360/390;
+}
+.poem .verse {
+  position: absolute;
+  inset: 4% 33% 6%;
+  display: grid;
+  grid-auto-flow: column;
+  direction: rtl;
+  gap: 2px;
+}
+.mini-stage .poem .verse button,
+.mini-stage .poem .typecase button {
+  font:
+    bold 26px "KaiTi",
+    "STKaiti",
+    "Noto Serif SC",
+    serif;
+  background: #fff8e3e0;
+  border-radius: 1px;
+  border: 1px solid #bdaa7d;
+  color: #183833;
+  box-shadow: none;
+  opacity: 1;
+  min-height: 0;
+  padding: 0;
+}
+.mini-stage .poem .typecase button {
+  background: #f3d7a1;
+  min-height: 49px;
+  border: 2px solid #795537;
+  box-shadow: 0 3px #795537;
+  border-radius: 5px;
+}
+.mini-stage .poem .verse .typo {
+  color: #b02e25;
+  outline: 3px solid #b02e25;
+  z-index: 1;
+}
+.poem .seal {
+  position: absolute;
+  border: 3px double #b73c31;
+  color: #a63826;
+  padding: 4px;
+  left: 12%;
+  top: 39%;
+  font: bold 20px "serif";
+}
+.poem .scroll strong {
+  position: absolute;
+  writing-mode: vertical-rl;
+  color: #fff8d8;
+  bottom: 8%;
+  right: 10%;
+  background: #174b43;
+  padding: 8px 4px;
+  letter-spacing: 2px;
+}
+.abyss {
+  background: linear-gradient(#096579, #0d4566 34%, #0d1939);
+  padding: 0 7px 9px;
+}
+.depth {
+  gap: 2px !important;
+}
+.mini-stage .lx .depth button {
+  background: linear-gradient(135deg, #207494, #17395e);
+  border: 1px solid #4387a2;
+  color: #66a6c3;
+  border-radius: 7px;
+  opacity: 1;
+  font-size: 17px;
+}
+.mini-stage .lx .depth button.channel,
+.mini-stage .lx .depth button.clear {
+  background: #70c8bf;
+  color: #152c48;
+  border: 0;
+}
+.mini-stage .lx .depth button.clear {
+  background: #afd3e1;
+}
+.mini-stage .lx .depth button.buoy {
+  outline: 2px solid #ffa755;
+  outline-offset: -2px;
+  color: #fff6b3;
+}
+.depth small {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  color: #ef703a;
+  font-size: 11px;
+}
+.mini-stage .lx .depth button.ping {
+  outline: 2px dashed #fff;
+  outline-offset: -2px;
+}
+
+.wild {
+  aspect-ratio: 1.72;
+  background: #163142;
+  color: #fff;
+}
+.safari .wild img {
+  width: 100%;
+  height: 100%;
+}
+.wild-label,
+.wild-meta {
+  position: absolute;
+  left: 9px;
+  top: 9px;
+  background: #182937c9;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+.wild-ring {
+  position: absolute;
+  width: 42%;
+  left: 29%;
+  top: 15%;
+  height: 64%;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+}
+.wild-ring:after {
+  content: "＋";
+  position: absolute;
+  inset: calc(50% - 16px) 0 auto;
+  font-size: 22px;
+  text-shadow: 0 0 5px #000;
+}
+.wild-meta {
+  display: flex;
+  justify-content: space-between;
+  inset: auto 0 0;
+  padding: 24px 10px 10px;
+  background: linear-gradient(transparent, #0f2035f2);
+}
+.mini-stage .lx .portname {
+  position: absolute;
+  background: #143c4be8;
+  border: 2px solid #f6d791;
+  color: white;
+  font-size: 13px;
+  opacity: 1;
+  padding: 5px 8px;
+}
+.mini-stage .lx .portname:disabled {
+  background: #162743b3;
+}

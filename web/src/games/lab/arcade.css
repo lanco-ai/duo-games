@@ -1,0 +1,145 @@
+.grove .farm {
+  background: linear-gradient(
+    #58bce3 1%,
+    #c8ebd3 24%,
+    #91bc54 24%,
+    #528634 91%
+  );
+  padding: 0 0 10px;
+}
+.paddock {
+  padding: 0 5px;
+  gap: 0 !important;
+}
+.mini-stage .paddock button,
+.mini-stage .lx .platters button {
+  background: none;
+  border: 0;
+  opacity: 1;
+  box-shadow: none;
+}
+.duo-path {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.duo-path div {
+  width: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: #bfe2d8;
+  border-radius: 18px;
+  color: #154b50;
+}
+.duo-path strong {
+  font: 800 26px Georgia;
+  padding: 4px;
+}
+.duo-path .yours {
+  background: #fcd377;
+  box-shadow: 0 2px #b86c37;
+}
+.pond {
+  background: radial-gradient(#60c9bb, #195d78);
+  padding: 10px;
+}
+.lilypads {
+  gap: 7px !important;
+}
+.mini-stage .lx .lilypads button {
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 125deg,
+    transparent 23deg,
+    #83ca69 24deg,
+    #c8e582 200deg,
+    #9ed264
+  );
+  color: #22493d;
+  box-shadow: 0 4px #165555;
+  font: 900 clamp(22px, 7vw, 36px) Georgia;
+  opacity: 1;
+}
+.mini-stage .lx .lilypads button:nth-child(3n) {
+  background: conic-gradient(
+    from -70deg,
+    transparent 23deg,
+    #9fd563 25deg,
+    #d7f4a2
+  );
+}
+.mini-stage .lx .lilypads button.picked {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #a9ece5;
+  scale: 0.75;
+}
+.pigment {
+  background: radial-gradient(ellipse, #f6f9eb, #9ecfcb);
+  border: 3px solid #619ca2;
+}
+.mini-stage .paintpots button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 18px;
+}
+.paintpots i {
+  width: 28px;
+  height: 28px;
+  border-radius: 48% 62% 43% 61%;
+  box-shadow: inset 3px 3px #ffffff77;
+}
+.cafe {
+  background: repeating-linear-gradient(
+    90deg,
+    #dd9a5f 0 17px,
+    #d18e59 17px 20px
+  );
+}
+.platters {
+  padding: 5px 7px 11px;
+}
+.mini-stage .lx .platters button:disabled {
+  opacity: 1;
+}
+.mini-stage .lx .platters button.taken {
+  opacity: 0.4;
+  scale: 0.8;
+}
+.orderline {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  background: #205449;
+  border: 4px solid #95512f;
+  border-radius: 8px;
+}
+.orderline b {
+  padding: 3px 0;
+  font: 800 27px Georgia;
+  color: white;
+  min-width: 38px;
+}
+.drums {
+  background: linear-gradient(#27173e, #a43956);
+}
+.mini-stage .lx .beatcards button {
+  padding: 10px 0;
+}
+.beatcards strong {
+  font: 800 28px Georgia;
+  display: block;
+  margin-bottom: 8px;
+}
+.mini-stage .lx .beatcards .beat {
+  background: #cd513d;
+  color: #fff2d4;
+  border-color: #f5aa61;
+}
+.festival .lx-note {
+  text-align: left;
+  line-height: 1.6;
+}

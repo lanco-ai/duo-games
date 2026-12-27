@@ -16,12 +16,13 @@ function Backdrop({ level }: { level: number }) {
     return (
       <g>
         <rect width="100" height="100" fill="#dfb885" />
-        <path d="M0 0H100V61H0" fill="#7eb5a2" />
+        <defs><linearGradient id="cafe57" x2="0%" y2="100%"><stop stop-color="#241946"/><stop offset="1" stop-color="#6d4c72"/></linearGradient></defs>
+        <path d="M0 0H100V61H0" fill="url(#cafe57)"/>
         <path d="M0 3H100M0 60H100" stroke="#634332" stroke-width="5" />
         {Array.from({ length: 16 }, (_, i) => (
           <path
             d={"M" + i * 7 + " 4v55"}
-            stroke="#508a83"
+            stroke="#976487"
             opacity=".62"
             stroke-width=".5"
           />
@@ -30,10 +31,14 @@ function Backdrop({ level }: { level: number }) {
           d="M4 39V22C4 0 38 0 38 22V39Z"
           stroke="#784337"
           stroke-width="2"
-          fill="#86d8e5"
+          fill="#243769"
         />
-        <circle cx="24" cy="16" r="6" fill="#fff6ba" />
-        <path d="M5 29L16 19L23 26L32 18L37 24V38H5" fill="#4e9283" />
+        <path d="M31 15A7 7 0 1 1 25 9Q18 17 31 15" fill="#fff4a5"/>
+        {Array.from({length:14},(_,i)=><circle cx={10+(i*5)%24} cy={12+(i*7)%15} r=".52" fill="#ffefff"/>)}
+        <path d="M4 38V24H10V19H15V26H23V23H29V31H36V38Z" fill="#342242"/>
+        <path d="M0 0Q56 22 100 0" fill="none" stroke="#251b34" stroke-width="1.2"/>
+        {Array.from({length:12},(_,i)=><g transform={"translate("+(4+i*8)+" "+(3+i*(11-i)*.35)+")"}><circle r="3" fill="#fec07044"/><circle r="1.35" fill="#ffd479"/></g>)}
+        <path d="M6 30H9M17 28H19M23 29H26M12 24H14M32 34H36" stroke="#fdb987" stroke-width="2" />
         <path
           d="M4 20H37M21 6V38M12 9V38M30 9V38"
           stroke="#f9db9a"
@@ -47,6 +52,9 @@ function Backdrop({ level }: { level: number }) {
           stroke-width="2"
         />
         <path d="M77 21H89M78 23H84" stroke="#f5e7bb" />
+        <path d="M0 3Q7 10 12 4L9 16L2 26H0M38 3H43V32H38L30 18L34 6Z" fill="#b94f56" stroke="#782e45"/>
+        <path d="M0 3H42V7H0" fill="#df7559"/>
+        <path d="M44 42H99M45 45H99" stroke="#e3a671" stroke-width="1"/>
         <path d="M47 55H100V78H47Z" fill="#b86939" stroke="#704433" />
         {Array.from({ length: 9 }, (_, i) => (
           <path
@@ -263,6 +271,7 @@ function Thing({ o, found }: { o: any; found: boolean }) {
   );
 }
 import "./signal42.css";
+import "./case57.css";
 export default function Difference(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -296,7 +305,7 @@ export default function Difference(p: GameProps) {
     setZoom(false);
   }, [d.level]);
   const [call, locate] = useState(false),
-    [compare, swap] = useState(true),
+    [compare, swap] = useState(true),[split,slide]=useState(50),
     [lens, setLens] = useState({ x: 28, y: 65 }),
     pan = useRef<{ id: number; x: number; y: number; drag: boolean } | null>(
       null,
@@ -305,6 +314,8 @@ export default function Difference(p: GameProps) {
   useEffect(()=>{
     if(pin&&pin.by!==p.seat){setLens({x:pin.x,y:pin.y});setZoom(false);mark(false);locate(false)}
   },[pin?.until]);
+  const probe=d.probe, judge=probe&&probe.by!==p.seat
+  useEffect(()=>{if(probe){setLens({x:probe.x,y:probe.y});setZoom(false);mark(false);locate(false)}},[probe?.seq])
   const focus = zoom ? note : undefined;
   const left = Math.max(0, Math.ceil((d.deadline - p.now) / 1000));
   function selectPoint(x: number, y: number) {
@@ -315,7 +326,7 @@ export default function Difference(p: GameProps) {
     } else if (marking) {
       noteAt({ x, y });
       mark(false);
-    } else void send("tap", { x, y });
+    } else if(!probe) void send("inspect", { x, y });
   }
   function loupe(mine: boolean, label: string) {
     const x = Math.max(0, Math.min(63, lens.x - 18.5)),
@@ -351,7 +362,7 @@ export default function Difference(p: GameProps) {
   }
   function panel(objects: any[], label: string, mine: boolean) {
     return (
-      <div class={"spot-panel" + (mine ? " mine" : "")}>
+      <div class={"spot-panel" + (mine ? " mine" : "")} style={compare&&d.images&&label==="修改图"?{clipPath:"inset(0 0 0 "+split+"%)"}:{}}>
         <b class="spot-label">{label}</b>
         <svg
           viewBox={spotPoint(0, 0, focus).viewBox}
@@ -473,6 +484,7 @@ export default function Difference(p: GameProps) {
               <path d={"M" + pin.x + " " + (pin.y - 7) + "v-5m0 24v-5"} />
             </g>
           )}
+          {probe&&<g transform={"translate("+probe.x+" "+probe.y+")"} stroke="#f53e4c" stroke-width="1" fill="none"><circle r="8" stroke="white" stroke-width="2"/><circle r="8"/><path d="M0-12v5M-12 0h5M7 0h5M0 7v5"/></g>}
           {d.hint && (
             <circle cx={d.hint.x} cy={d.hint.y} r="13" class="spot-hint" />
           )}
@@ -518,7 +530,7 @@ export default function Difference(p: GameProps) {
   }
   return (
     <section
-      class={"couple-new-stage spot-stage spot-level-" + d.level}
+      class={"couple-new-stage spot-stage archive57 spot-level-" + d.level}
       data-testid="spot-stage"
     >
       <header class="spot-top">
@@ -538,6 +550,36 @@ export default function Difference(p: GameProps) {
           ⏱ {left}s
         </span>
       </header>
+      <div class="case-caption">
+        <svg viewBox="0 0 54 48" width="46"><g transform="rotate(-12 27 24)" stroke="#613b36" stroke-width="2"><path d="M4 4H34L42 12V43H4Z" fill="#fab560"/><path d="M9 14H37M9 21H26M9 28H26M9 35H21" /></g><path d="M37 30L50 44" stroke="#613b36" stroke-width="7"/><circle cx="31" cy="22" r="12" fill="#cdfaf0" stroke="#3a5268" stroke-width="4"/><path d="M24 22Q24 16 31 16" fill="none" stroke="#fff" stroke-width="3"/></svg>
+        <div><b>{probe?judge?"请对照红圈 · 确认变化":"等搭档鉴定红圈":d.verdict||"点图取证 · 搭档鉴定"}</b><small>{probe?Math.max(0,Math.ceil((probe.until-p.now)/1000))+" 秒内选出变化，判错扣 3 秒":d.images?"原图在左 · 拖动下方滑块比对".replace("拖动下方滑块比对",compare?"拖动下方滑块比对":"拖动画面对焦"):"你持"+d.side+"，和搭档交换观察结果"}</small></div>
+        {probe&&!judge&&<button disabled={p.disabled} onClick={()=>send("release",{seq:probe.seq})}>撤销</button>}
+      </div>
+      {d.images ? (
+        <div class={"spot-pair" + (compare ? " slide57" : " side")}>
+          {panel(d.images[0], "原图", p.seat === 0)}
+          {panel(d.images[1], "修改图", p.seat === 1)}
+          {compare&&<i style={{left:split+"%"}}/>}
+        </div>
+      ) : (
+        panel(d.objects, d.side, true)
+      )}
+      {compare&&d.images&&<label class="scan57">原图<input aria-label="原图占比" type="range" value={split} min={0} max={100} onInput={e=>slide(Number(e.currentTarget.value))}/>修改图</label>}
+      <div class="spot-loupe field-optics">
+        {d.images ? (
+          <>
+            {loupe(p.seat === 0, "原图")}
+            {loupe(p.seat === 1, "修改图")}
+          </>
+        ) : (
+          loupe(true, d.side)
+        )}
+        <b>拖图移动镜头 · 点特写也能选中</b>
+      </div>
+      <div class={"case-kinds"+(judge?" open":"")}>{["变色","消失","增多","反向","放大","条纹"].map((name,i)=><button disabled={!judge||p.disabled} onClick={()=>send("verify",{seq:probe.seq,kind:i})}><svg viewBox="0 0 40 22" width="36">
+        {i===1?<circle cx="20" cy="11" r="8" fill="none" stroke="#91716a" stroke-width="2" stroke-dasharray="3 2"/>:i===3?<path d="M3 6L11 1V4H27V8H11V11ZM37 16L29 11V14H13V18H29V21Z" fill="#3c7685"/>:i===2?[10,20,30].map(x=><circle cx={x} cy="11" r="5" fill="#fa9364" stroke="#8e463c"/>):i===5?<path d="M11 2H15V20H11ZM18 2H22V20H18ZM25 2H29V20H25Z" fill="#cb4652"/>:<><circle cx="11" cy="11" r={i?4:7} fill="#ed7565"/><circle cx="28" cy="11" r={i?10:7} fill={i?"#ed7565":"#4669be"}/></>}
+      </svg>{name}</button>)}</div>
+      <details class="scene-more"><summary>提示与短语 · 协查 · 切换排版</summary>
       <div class="field-link">
         <button
           disabled={p.disabled || !!pin}
@@ -559,7 +601,7 @@ export default function Difference(p: GameProps) {
         <b>联手 {d.links} 次</b>
         {d.images && (
           <button onClick={() => swap(!compare)}>
-            {compare ? "上下对照" : "并排看"}
+            {compare ? "并排看" : "滑动对照"}
           </button>
         )}
       </div>
@@ -607,33 +649,6 @@ export default function Difference(p: GameProps) {
         </button>
       </div>
       {marking && <small>下一次点图只做本机标记，不扣时间。</small>}
-      {d.images ? (
-        <div class={"spot-pair" + (compare ? " side" : "")}>
-          {panel(d.images[0], "原图", p.seat === 0)}
-          {panel(d.images[1], "修改图", p.seat === 1)}
-        </div>
-      ) : (
-        panel(d.objects, d.side, true)
-      )}
-      <div class="spot-loupe field-optics">
-        {d.images ? (
-          <>
-            {loupe(p.seat === 0, "原图")}
-            {loupe(p.seat === 1, "修改图")}
-          </>
-        ) : (
-          loupe(true, d.side)
-        )}
-        <b>拖图移动镜头 · 点特写也能选中</b>
-      </div>
-      {d.signal && (
-        <p
-          class={"spot-signal" + (d.signal.seat === p.seat ? " mine" : "")}
-          aria-live="polite"
-        >
-          {d.signal.seat === p.seat ? "你" : "TA"}：{d.signal.text}
-        </p>
-      )}
       <div class="spot-tabs" role="tablist">
         {["位置", "地方", "哪里不同"].map((name, i) => (
           <button
@@ -664,6 +679,15 @@ export default function Difference(p: GameProps) {
           </button>
         ))}
       </div>
+      </details>
+      {d.signal && (
+        <p
+          class={"spot-signal" + (d.signal.seat === p.seat ? " mine" : "")}
+          aria-live="polite"
+        >
+          {d.signal.seat === p.seat ? "你" : "TA"}：{d.signal.text}
+        </p>
+      )}
     </section>
   );
 }

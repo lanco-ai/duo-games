@@ -1,0 +1,308 @@
+.spindle {
+  background: #235354;
+  padding: 13px 7px;
+  border-radius: 11px;
+  position: relative;
+  margin: 6px 0;
+}
+.spindle:before,
+.spindle:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 16px;
+  border-radius: 7px;
+  border: 2px solid #6a3925;
+  background: linear-gradient(#e39653, #ffc574, #ad6132);
+  box-shadow: 0 2px 3px #312c3180;
+}
+.spindle:after {
+  bottom: -5px;
+  top: auto;
+}
+.tapestry {
+  background: #1a4140;
+  padding: 6px 0;
+  gap: 3px !important;
+}
+.mini-stage .tapestry button,
+.tapestry > div,
+.knot {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  display: grid;
+  place-content: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+.mini-stage .tapestry button {
+  background: #ffe9b5;
+  border: none;
+  color: #744423;
+}
+.tapestry button span {
+  font-size: 12px;
+  line-height: 1.05;
+}
+.mini-stage .tapestry button.sel {
+  background: #ffbc58;
+  opacity: 1;
+}
+.knot {
+  color: #ffdc8a;
+  font-size: 34px;
+}
+.tapestry > div,
+.swatches i {
+  background: repeating-linear-gradient(45deg, #eedabb 0 3px, #f9efd4 3px 6px);
+}
+.tapestry .chosen {
+  box-shadow: inset 0 0 0 4px #ee9b36;
+}
+.tapestry .bare {
+  color: #2a7065;
+  background: #417f72;
+  color: #fff;
+  font-size: 25px;
+}
+.loom .woven {
+  background: repeating-linear-gradient(135deg, #bb4841 0 4px, #e46353 4px 8px);
+  box-shadow: inset 0 -3px #923c34;
+  border-radius: 6px;
+}
+.mini-stage .lx .swatches button {
+  display: flex;
+  gap: 3px;
+  padding: 7px;
+  min-height: 43px;
+  border-color: #947357;
+}
+.swatches i {
+  flex: 1;
+  height: 24px;
+  border-radius: 3px;
+}
+.wood-sheet {
+  padding: 9px 13px 12px;
+  background: repeating-linear-gradient(
+    88deg,
+    #834125 0 2px,
+    #914c2e 3px 7px,
+    #9f5b35 8px 10px
+  );
+  color: #fff0c8;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 4px #682f22,
+    inset 0 0 0 6px #e5ae63;
+}
+.wood-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+}
+.wood-title b {
+  font-family: serif;
+  font-size: 18px;
+}
+.wood {
+  border: 6px solid #ffedcc;
+  gap: 2px !important;
+  background: #d8ad83;
+  margin: 4px 0 8px;
+}
+.mini-stage .wood button {
+  background: #fff2da;
+  color: #e08627;
+  font-size: 28px;
+  aspect-ratio: 1;
+  box-shadow: none;
+  border: none;
+  border-radius: 1px;
+  opacity: 1;
+}
+.mini-stage .wood .ink {
+  background: #b83422;
+  box-shadow: inset 2px 2px 3px #952e20;
+  color: #fff;
+}
+.wood .proof {
+  position: absolute;
+  inset: 38%;
+  border-radius: 100%;
+  background: #ffc051;
+  box-shadow: 0 0 0 2px #702b28;
+}
+.mini-stage .lx .dies button {
+  padding: 0;
+}
+.lab-factory {
+  background: radial-gradient(
+    ellipse at 50% 75%,
+    #6b307a,
+    #242346 52%,
+    #0f182c
+  );
+  padding: 42% 4px 12px;
+}
+.cauldron {
+  margin: auto;
+  color: #f9daa2;
+  font-size: 18px;
+}
+.mini-stage .lx .vials button {
+  background: none;
+  box-shadow: none;
+  padding: 3px;
+  border: none;
+  color: white;
+  align-self: end;
+}
+.vials svg {
+  max-width: 92px;
+  margin: auto;
+}
+.vials small {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.vials .raised {
+  translate: 0 -8px;
+  filter: drop-shadow(0 0 7px #fced9a);
+}
+.mini-stage .lx .ops button {
+  font-size: 22px;
+}
+.vault {
+  background: linear-gradient(#205161, #153749);
+  padding-bottom: 7px;
+}
+.bins {
+  padding-inline: 12px;
+  gap: 12px;
+}
+.bins b {
+  font-size: 13px;
+  line-height: 26px;
+  border-radius: 7px;
+  background: #0c2235;
+  color: #ffda8c;
+  border: 1px solid #447080;
+}
+.evidence {
+  display: flex;
+  gap: 5px;
+}
+.mini-stage .lx .evidence button {
+  flex: 1;
+  color: #264554;
+  background: #e7e3cd;
+  font-size: 12px;
+  border: 1px dashed #86785b;
+  min-height: 35px;
+  overflow-wrap: anywhere;
+}
+.mini-stage .lx .evidence .current {
+  background: #ffd778;
+}
+.mintcase {
+  background: repeating-linear-gradient(100deg, #74372d 0 2px, #943e34 2px 4px);
+  border-radius: 12px;
+  padding: 9px;
+  gap: 6px !important;
+  border: 3px solid #b88048;
+  box-shadow: inset 0 0 0 3px #4e241a;
+}
+.mini-stage .mintcase button {
+  border-radius: 50%;
+  width: clamp(40px, 6.9svh, 61px);
+  margin: auto;
+  aspect-ratio: 1;
+  background: linear-gradient(125deg, #fffaad, #e9a944);
+  border: 3px solid #efbd69;
+  box-shadow:
+    inset 0 0 0 2px #b87e35,
+    0 4px #532618;
+  font: 800 22px Georgia;
+  color: #764022;
+}
+.mini-stage .mintcase button.loaded {
+  outline: 3px solid #7ef0d2;
+}
+.mini-stage .mintcase button.voted {
+  outline: 3px solid #ff8866;
+}
+.mini-stage .mintcase button:before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 100%;
+  border: 1px dashed #a66731;
+}
+.mintcase button.innocent {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.mintcase small {
+  position: absolute;
+  right: -8px;
+  top: 0;
+  font: 700 12px system-ui;
+  background: #165853;
+  color: white;
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.wood-title b {
+  font-size: 15px;
+}
+.wood-sheet .wood {
+  max-width: 295px;
+  margin: 3px auto 5px;
+}
+.wood-sheet {
+  padding-block: 7px;
+}
+.wood-sheet .lx-info {
+  font-size: 12px;
+}
+.wood-sheet .proof {
+  border-radius: 8px;
+}
+.lx .wood-art {
+  max-height: 56px;
+}
+@media (max-height: 770px) {
+  .lx .wood-art {
+    max-height: 41px;
+  }
+  .wood-sheet .wood {
+    max-width: 245px;
+  }
+}
+
+.thread-art {
+  width: 100%;
+  display: block;
+  margin: 3px auto;
+}
+.loom[data-page="1"] .woven {
+  background: repeating-linear-gradient(135deg, #e89532 0 4px, #ffc54e 4px 8px);
+  box-shadow: inset 0 -3px #bb6d33;
+}
+.loom[data-page="2"] .woven {
+  background: repeating-linear-gradient(135deg, #188d9b 0 4px, #50c8bb 4px 8px);
+  box-shadow: inset 0 -3px #174f67;
+}
+.loom .spindle {
+  width: min(100%, 42dvh);
+  justify-self: center;
+}
+.loom .tapestry .woven.chosen {
+  outline: 3px solid #fff4af;
+  outline-offset: -4px;
+}

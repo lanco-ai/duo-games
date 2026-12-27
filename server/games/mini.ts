@@ -53,7 +53,7 @@ export class MiniEngine extends BaseEngine {
     if (
       (this.id === "m-connect4" && cmd === "drop") ||
       (this.id === "m-liar" && (cmd === "bid" || cmd === "call")) ||
-      (this.id === "m-coins" && cmd === "weigh") ||
+      (this.id === "m-coins" && cmd === "play" && p.weigh && p.vote === undefined && !s.seals[seat]) ||
       (this.id === "m-tug" && Math.abs(s.rope - before) === 3) ||
       (this.id === "m-stopwatch" && Math.abs(now - before) < 200) ||
       (this.id === "m-cattrap" && wasTrapper && s.score[seat] > before)
@@ -142,6 +142,7 @@ export class MiniEngine extends BaseEngine {
           break;
         case "m-wordchain":
           a.words = s.chain.length - 1;
+          a.mistakes = s.mistakes;
           break;
         case "m-story":
           a.shortest = Math.min(
@@ -158,12 +159,13 @@ export class MiniEngine extends BaseEngine {
           a.perfect = this.tally;
           break;
         case "m-schulte":
-          a.trailing = Math.min(...s.next) - 1;
+          a.trailing = Math.min(...s.score);
           break;
         case "m-pat7":
           a.passed = s.n - 1;
           break;
         case "m-dateveto":
+          a.spent = s.spent;
           a.pins = s.hearts.filter((x: boolean) => !x).length;
           break;
         case "m-mazeduo":
