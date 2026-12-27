@@ -467,6 +467,18 @@ describe("shared platform with all games", () => {
     expect(r.view.phase).toBe("playing");
     m.close();
   });
+  it("records the full campus countdown including stamps when players stop moving", () => {
+    const g = new MiniEngine("m-campus", "timer", {}, 1, 0, ctx());
+    g.tick(1000);
+    const start = g.state.start;
+    g.state.stamps = 2;
+    g.shift(3000);
+    const deadline = start + 3000 + 380000;
+    g.tick(deadline - 1);
+    expect(g.result).toBeFalsy();
+    g.tick(deadline + 80);
+    expect(g.result?.stats.elapsed).toBe(380);
+  });
   it("ignores late campus movement after a photo without counting it as a turn", () => {
     vi.useFakeTimers();
     const { m, r } = platform();
@@ -494,6 +506,7 @@ describe("shared platform with all games", () => {
     expect(() => g.act(1, "move", { ...move.payload, n: 1 }, Date.now())).toThrow();
     expect(() => g.act(1, "move", { ...move.payload, n: 3 }, Date.now())).toThrow();
     g.tick(Date.now() + 400000);
+    expect(g.result?.stats.elapsed).toBe(360);
     m.finish(r, false, g.result!);
     const result = structuredClone(r.view.result);
     m.act(r, 1, "final", late);
