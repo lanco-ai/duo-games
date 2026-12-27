@@ -96,6 +96,7 @@ function Arrow() {
   );
 }
 export function IslandEntry(p: {
+  sameDevice?: boolean;
   code: string;
   token: string;
   seat: Seat;
@@ -548,7 +549,11 @@ export function IslandEntry(p: {
                   <Arrow />
                 </button>
 
-                <p class="isle-hint">{hint}</p>
+                <p class="isle-hint">
+                  {p.sameDevice && !ripe && !docked.length
+                    ? "同屏可以种田，对岸浇水和收信需要另一台设备"
+                    : hint}
+                </p>
                 <div class="buildings">
                   <button
                     class="building"
@@ -754,7 +759,13 @@ export function IslandEntry(p: {
                   </div>
                 )}
 
-                {panel.kind === "boat" && (
+                {panel.kind === "boat" && p.sameDevice && (
+                  <p class="isle-guide">
+                    这间房在同屏玩，对岸收不到纸船。想互寄信件，请新建房间，邀请
+                    TA 用另一台设备加入。
+                  </p>
+                )}
+                {panel.kind === "boat" && !p.sameDevice && (
                   <>
                     <p class="isle-guide">
                       {(bag.paper ?? 0) < 1

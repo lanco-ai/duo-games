@@ -10,14 +10,14 @@
   padding: 4px 2px;
 }
 .mill-tools .gear-mode {
-  background: #fae0a2;
-  color: #69391c;
-  border: 2px solid #8a4827;
-  border-radius: 10px;
+  background: #f6efdf;
+  color: var(--gold-dark);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 .mill-tools .gear-mode[aria-pressed="true"] {
-  background: #274a60;
-  color: white;
+  background: var(--accent);
+  color: var(--paper);
 }
 .pump-station .fl-pipes button .gear-lock {
   position: absolute;
@@ -243,8 +243,8 @@
   grid-template-columns: 1fr 1fr 1fr 1.17fr;
 }
 .wk-pipes .pump-station .mill-tools button {
-  font-size: 12px;
-  min-height: 38px;
+  font-size: clamp(12px, 3.4vw, 14px);
+  min-height: 42px;
 }
 .wk-pipes .pump-station .mill-tools svg {
   width: 13px;

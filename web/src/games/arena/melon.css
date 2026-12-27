@@ -1,5 +1,5 @@
 .arena.arena-melon {
-  width: min(100%, max(244px, calc((100svh - 315px) * 0.68)), 370px);
+  width: min(100%, max(239px, calc((100svh - 362px) * 0.68)), 350px);
   gap: 7px;
   user-select: none;
   -webkit-user-select: none;
@@ -19,18 +19,20 @@
   padding: 6px 1px;
   white-space: nowrap;
   min-height: 42px;
-  border: 2px solid #876655;
-  border-radius: 13px;
-  box-shadow: 0 2px #bda994;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: none;
 }
 .arena-melon .melon-tools button[aria-pressed="true"] {
-  background: #ffcf65;
-  border-color: #5d422e;
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: inset 0 -2px #203c542f;
+  color: var(--paper);
 }
 .arena-melon .melon-tools button.melon-slice[aria-pressed="true"] {
-  background: #81e6c7;
-  border-color: #245b51;
-  color: #143d38;
+  background: #356856;
 }
 .arena-melon .melon-tools svg {
   width: 17px;
@@ -57,7 +59,7 @@
   width: 100%;
   height: 6px;
   border-radius: 9px;
-  background: #e6d4ba;
+  background: #e1e4df;
 }
 .melon-tools span i {
   background: #258572;
@@ -71,9 +73,28 @@
 .melon-tip {
   font-size: 12px;
   text-align: center;
-  color: #6d4d4c;
+  color: var(--ink-2);
 }
 
-.arena.arena-melon{width:min(100%,max(239px,calc((100svh - 362px)*.68)),350px)}
-.juice-order{display:flex;align-items:center;justify-content:space-between;padding:5px 7px;border-radius:12px;background:#1a5b59;color:#fff7e2;width:100%;box-sizing:border-box;font-size:12px}
-.juice-order button{background:#ffe0a1;border:0;border-radius:8px;font-size:12px;color:#5c3634;font-weight:bold;padding:6px}
+.juice-order {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 5px 4px 10px;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 12px;
+}
+.arena-melon .juice-order button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 650;
+  padding: 6px;
+}

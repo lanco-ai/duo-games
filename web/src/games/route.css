@@ -61,7 +61,7 @@
   line-height: 1.55;
   text-align: left;
   margin: 0;
-  color: #604637;
+  color: var(--ink-2);
   overflow-wrap: anywhere;
 }
 .rt-game svg {
@@ -69,6 +69,7 @@
   pointer-events: none;
 }
 .rt-track {
+  color: var(--accent);
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 6px;
@@ -88,17 +89,18 @@
   grid-column: 1/-1;
   height: 5px;
   border-radius: 5px;
-  background: var(--pale);
+  background: var(--tint);
   overflow: hidden;
 }
 .rt-track div i {
   display: block;
   height: 100%;
-  background: var(--glow);
+  background: var(--accent);
   border-radius: 5px;
   transition: width 0.4s;
 }
 .rt-dock {
+  color: var(--accent);
   display: grid;
   gap: 7px;
   font-size: 13px;
@@ -111,25 +113,25 @@
   gap: 8px;
 }
 .rt-dock button {
-  background: var(--pale);
+  background: var(--tint);
   border-radius: 13px;
   flex: 1;
   min-height: 43px;
-  border: 1px solid var(--glow);
+  border: 1px solid var(--line);
   font-size: 14px;
 }
 .rt-dock button:disabled {
   min-height: 43px;
   border-radius: 13px;
-  border: 1px solid var(--pale);
-  background: var(--pale);
+  border: 1px solid transparent;
+  background: var(--tint);
   opacity: 0.65;
 }
 .rt-dock button.rt-commit:not(:disabled),
 .rt-dock button[aria-pressed="true"] {
-  background: var(--ink);
+  background: var(--accent);
   color: white;
-  box-shadow: inset 0 -3px #0002;
+  box-shadow: inset 0 -2px #25354533;
 }
 .rt-ultimate {
   --ink: #263969;

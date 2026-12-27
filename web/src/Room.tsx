@@ -88,6 +88,9 @@ function Notice({ message, clear }: { message: string; clear?: () => void }) {
   return sheet ? createPortal(item, sheet) : item;
 }
 
+const supportsSharedScreen = (id?: string) =>
+  !!id && games.some((g) => g.id === id && g.devices === "both");
+
 export function Room({ code }: { code: string }) {
   const [token, setToken] = useState(
       localStore.getItem(roomStorageKey("token." + code)) || "",
@@ -96,6 +99,7 @@ export function Room({ code }: { code: string }) {
       localStore.getItem(roomStorageKey("localPeer." + code)) || "",
     ),
     [localGame, setLocalGame] = useState<ExtraView | null>(null),
+    [checkedLocal, setCheckedLocal] = useState(!!localToken),
     [localConnected, setLocalConnected] = useState(false),
     [localSequence, setLocalSequence] = useState(0),
     [publicRoom, setPublicRoom] = useState<PublicRoom | null>(null),
@@ -273,7 +277,10 @@ export function Room({ code }: { code: string }) {
           setLocalToken(recovered.token);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckedLocal(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -341,6 +348,14 @@ export function Room({ code }: { code: string }) {
     const t = localTransport.current,
       r = localRoom.current;
     if (!localToken || !localConnected || !t || !r || !room) return;
+    // The two sockets may be on different updates during a reconnect.
+    // Never sign the shared seat up for a hidden-hand, two-screen game.
+    if (
+      room.phase !== r.phase ||
+      room.proposal?.gameId !== r.proposal?.gameId ||
+      !supportsSharedScreen(room.proposal?.gameId)
+    )
+      return;
     let action: Action | null = null;
     if (room.phase === "proposed" && room.proposal?.by === 0)
       action = { type: "accept" };
@@ -360,6 +375,7 @@ export function Room({ code }: { code: string }) {
     localSequence,
     room?.phase,
     room?.proposal?.by,
+    room?.proposal?.gameId,
     room?.ready[0],
     room?.ready[1],
     room?.online[0],
@@ -388,6 +404,15 @@ export function Room({ code }: { code: string }) {
     const key = roomStorageKey("propose." + code);
     const wanted = sessionStore.getItem(key);
     if (!wanted) return;
+    // Device recovery can resolve after the primary socket. Don't issue an
+    // invitation to the other seat of this same phone while it is loading.
+    if (
+      room.profiles[1] &&
+      !localToken &&
+      !checkedLocal &&
+      !supportsSharedScreen(wanted)
+    )
+      return;
     // A returning player may land in the middle of an invitation or a game.
     // Consume the intent once and never start a stale offer after that game.
     sessionStore.removeItem(key);
@@ -401,7 +426,7 @@ export function Room({ code }: { code: string }) {
       return;
     }
     void send({ type: "propose", gameId: wanted });
-  }, [code, room?.phase]);
+  }, [code, room?.phase, localToken, checkedLocal]);
   useEffect(() => {
     if (room?.phase !== "playing") return;
     let lock: any,
@@ -432,6 +457,11 @@ export function Room({ code }: { code: string }) {
     : "";
   useEffect(() => {
     if (viewKey !== "result") setResultImage("");
+    if (viewKey !== "play") {
+      setPanel((prev) =>
+        ["exit", "challenge", "rules"].includes(prev) ? "" : prev,
+      );
+    }
     if (viewKey === "play" || viewKey === "result") window.scrollTo(0, 0);
   }, [viewKey]);
   // A proposal can arrive while either player is browsing far down the shelf.
@@ -442,6 +472,22 @@ export function Room({ code }: { code: string }) {
   }, [room?.phase, room?.proposal?.gameId]);
   async function send(a: Action) {
     if (!transport.current || !current.current) return false;
+    if (localToken) {
+      if (
+        (a.type === "propose" || a.type === "nextStop") &&
+        !supportsSharedScreen(a.gameId)
+      ) {
+        setSelected(games.find((g) => g.id === a.gameId) ?? null);
+        return false;
+      }
+      if (
+        (a.type === "accept" || a.type === "ready" || a.type === "rematch") &&
+        !supportsSharedScreen(current.current.proposal?.gameId)
+      ) {
+        setToast("这款需要两台设备，先回大厅换一款吧");
+        return false;
+      }
+    }
     busyCount.current++;
     setBusy(true);
     try {
@@ -468,7 +514,17 @@ export function Room({ code }: { code: string }) {
     }
   }
   async function joinLocal() {
-    if (!room || room.profiles[1] || seat !== 0) return;
+    if (
+      !room ||
+      room.profiles[1] ||
+      seat !== 0 ||
+      waitingForTide ||
+      busyCount.current ||
+      busy ||
+      (current.current?.proposal &&
+        !supportsSharedScreen(current.current.proposal.gameId))
+    )
+      return;
     try {
       setBusy(true);
       const color = COLORS.find((c) => c !== room.profiles[0]?.color)!;
@@ -518,7 +574,10 @@ export function Room({ code }: { code: string }) {
     isPlaying = room && ["playing", "countdown", "paused"].includes(room.phase);
   const p0 = room?.profiles[0],
     p1 = room?.profiles[1] || null,
-    proposer = room?.proposal?.by;
+    proposer = room?.proposal?.by,
+    needsPartnerScreen =
+      !!room?.proposal && !supportsSharedScreen(room.proposal.gameId),
+    waitingForTide = !p1 && location.hash === "#tide";
   const appearances =
       room?.profiles || (token ? roomAppearances(code) : [null, null]),
     statusLeft =
@@ -768,13 +827,45 @@ export function Room({ code }: { code: string }) {
                   <Icon name="share" size={19} /> 复制邀请链接 ↗
                 </button>
                 {seat === 0 && (
-                  <button
-                    class="secondary wide"
-                    disabled={busy}
-                    onClick={() => void joinLocal()}
-                  >
-                    在这台设备上双人玩
-                  </button>
+                  <>
+                    <button
+                      class="secondary wide"
+                      disabled={busy || needsPartnerScreen || waitingForTide}
+                      onClick={() => void joinLocal()}
+                    >
+                      在这台设备上双人玩
+                    </button>
+                    {location.hash === "#island" && (
+                      <p class="screen-requirement">
+                        TA 加入后会打开半途岛。两台设备可以互相浇水、寄信。
+                      </p>
+                    )}
+                    {waitingForTide && (
+                      <>
+                        <p class="screen-requirement">
+                          慢棋需要两台设备。TA 加入后，就会打开潮汐棋。
+                        </p>
+                        <button
+                          class="text-button"
+                          onClick={() => {
+                            history.replaceState(
+                              null,
+                              "",
+                              location.pathname + location.search,
+                            );
+                            setToast("留在房间，挑个游戏吧");
+                          }}
+                        >
+                          先不下慢棋
+                        </button>
+                      </>
+                    )}
+                    {needsPartnerScreen && (
+                      <p class="screen-requirement">
+                        这款需要两台设备。想同屏玩，请先取消提议。
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -865,9 +956,10 @@ export function Room({ code }: { code: string }) {
           </section>
           <div class="lobby-games">
             <div class="room-features">
-              {p1 && token && (
+              {p1 && token && (checkedLocal || localToken) && (
                 <Suspense fallback={null}>
                   <IslandEntry
+                    sameDevice={!!localToken}
                     code={code}
                     token={token}
                     seat={seat}
@@ -877,9 +969,10 @@ export function Room({ code }: { code: string }) {
                   />
                 </Suspense>
               )}
-              {p1 && token && (
+              {p1 && token && (checkedLocal || localToken) && (
                 <Suspense fallback={null}>
                   <TideTable
+                    sameDevice={!!localToken}
                     code={code}
                     token={token}
                     seat={seat}
@@ -1139,6 +1232,11 @@ export function Room({ code }: { code: string }) {
                     ),
                 )}
               </div>
+              {localToken && needsPartnerScreen && (
+                <p role="status">
+                  这款需要两台设备。请关闭准备页，选一款同屏游戏。
+                </p>
+              )}
               {readyBlocked && (
                 <p class="muted center" role="status">
                   {errors[readyBlocked]}
@@ -1149,6 +1247,7 @@ export function Room({ code }: { code: string }) {
                 disabled={
                   busy ||
                   room.ready[seat] ||
+                  (!!localToken && needsPartnerScreen) ||
                   !!readyBlocked ||
                   status !== "已连接"
                 }
@@ -1380,7 +1479,7 @@ export function Room({ code }: { code: string }) {
           </div>
         </Modal>
       )}
-      {panel === "rules" && (
+      {panel === "rules" && isPlaying && (
         <Modal
           title="怎么玩"
           close={() => setPanel("")}
@@ -1443,7 +1542,7 @@ export function Room({ code }: { code: string }) {
           </p>
         </Modal>
       )}
-      {panel === "exit" && (
+      {panel === "exit" && isPlaying && (
         <Modal title="现在结束这局吗？" close={() => setPanel("")}>
           <p>退出后这局就结束了，TA 也会看到结算。已经写下的回答会保留。</p>
           <button

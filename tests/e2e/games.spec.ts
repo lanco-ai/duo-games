@@ -157,7 +157,10 @@ async function result(one: Page, two: Page) {
   ).toBeVisible();
   await one.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(one.locator(".catalog")).toBeVisible();
-  await expect(one.locator(".catalog-group-title")).toHaveText(["新上桌", ...gameGroups]);
+  await expect(one.locator(".catalog-group-title")).toHaveText([
+    "新上桌",
+    ...gameGroups,
+  ]);
   await expect(one.locator(".catalog .game-card")).toHaveCount(games.length);
 }
 function route(m: any) {
@@ -208,7 +211,8 @@ test("mind-meld — two seats complete and rematch with 200ms delay", async ({
       seconds: 0,
       topic: "饮食",
     });
-    for (const page of [one, two]) await page.locator(".shell-options button").first().click();
+    for (const page of [one, two])
+      await page.locator(".shell-options button").first().click();
     await one.getByLabel("你的联想词").fill("咖啡");
     await one.getByRole("button", { name: "写好了，一起揭晓" }).click();
     await expect(two.getByLabel("你的联想词")).toBeEnabled();
@@ -470,11 +474,18 @@ test("know-me — two seats complete and rematch with 200ms delay", async ({
         (i) => (window as any).observed.game.data.idx === i,
         idx,
       );
-      await (idx % 2 ? two : one).locator(".gallery-entrances button").first().click();
-      await Promise.all([one,two].map(page=>page.waitForFunction((i)=>{
-        const d=(window as any).observed.game?.data;
-        return d?.idx===i && d.lane===0;
-      },idx)));
+      await (idx % 2 ? two : one)
+        .locator(".gallery-entrances button")
+        .first()
+        .click();
+      await Promise.all(
+        [one, two].map((page) =>
+          page.waitForFunction((i) => {
+            const d = (window as any).observed.game?.data;
+            return d?.idx === i && d.lane === 0;
+          }, idx),
+        ),
+      );
       const d = await data(one),
         answer =
           d.question.type === "choice"
@@ -1408,10 +1419,14 @@ test("tide-chess async — the table card shows whose turn it is and survives a 
     await two.getByRole("button", { name: "进入房间 ❤" }).click();
     await expect(one.locator(".tide-entry")).toContainText("开一局慢棋");
     await one.locator(".tide-entry").click();
+    await expect(one.getByRole("dialog", { name: "潮汐棋" })).toContainText(
+      "放回背包",
+    );
+    await expect(two.locator(".tide-entry")).toContainText("开一局慢棋");
+    await one.getByRole("button", { name: "开一局慢棋", exact: true }).click();
     await expect(two.locator(".tide-entry.yours")).toContainText(
       "1/12 · 轮到你",
     );
-    await one.locator(".tide-entry").click();
     await expect(one.locator(".tide-overlay")).toBeVisible();
     await expect(one).toHaveURL(/#tide$/);
     // 出一张能放的牌

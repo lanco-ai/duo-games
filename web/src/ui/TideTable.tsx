@@ -1,6 +1,7 @@
 // 大厅里的“棋桌”：异步潮汐棋的入口和棋盘浮层。
 // 打开棋盘时每 8 秒告诉服务器“我在看”，两人都在看时可以切到实时。
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { Modal } from "./common";
 import { api } from "../api";
 import type { Transport } from "../net/transport";
 import type { Profile, Seat } from "../../../shared/protocol";
@@ -11,6 +12,7 @@ import { DECOR, type Item } from "../../../shared/island/rules";
 import "../games/tide.css";
 
 export function TideTable(p: {
+  sameDevice?: boolean;
   code: string;
   token: string;
   seat: Seat;
@@ -21,20 +23,41 @@ export function TideTable(p: {
   const [m, setM] = useState<any>(undefined),
     [open, setOpen] = useState(location.hash === "#tide"),
     [ending, setEnding] = useState(false),
+    [loadingFailed, setLoadingFailed] = useState(false),
+    [starting, setStarting] = useState(false),
+    newPending = useRef(false),
+    reads = useRef(0),
     [error, setError] = useState("");
   const me = p.seat,
     other = (1 - me) as Seat,
     partner = p.profiles[other]?.nickname || "TA";
-  const load = () =>
-    api("rooms/" + p.code + "/tide", "GET", undefined, p.token)
-      .then((r) => setM(r.match))
-      .catch(() => {});
+  // A slow initial lookup must not replace a board just opened by either player.
+  function receive(match: any) {
+    reads.current++;
+    setLoadingFailed(false);
+    setM(match);
+  }
+  async function load() {
+    const id = ++reads.current;
+    try {
+      const r = await api(
+        "rooms/" + p.code + "/tide",
+        "GET",
+        undefined,
+        p.token,
+      );
+      if (id === reads.current) receive(r.match);
+    } catch {
+      if (id === reads.current) setLoadingFailed(true);
+    }
+  }
   /** 发一个操作；失败时说明原因，再拉一次真实状态（不清掉提示） */
   const call = async (body?: object) => {
     if (!body) return void load();
     try {
       const r = await api("rooms/" + p.code + "/tide", "POST", body, p.token);
-      setM(r.match);
+      setError("");
+      receive(r.match);
       return true;
     } catch (e) {
       const msg = (e as Error).message;
@@ -47,6 +70,18 @@ export function TideTable(p: {
       return false;
     }
   };
+  async function startMatch() {
+    if (p.sameDevice || newPending.current || (m && !m.finished)) return;
+    newPending.current = true;
+    setStarting(true);
+    setError("");
+    try {
+      await call({ cmd: "new" });
+    } finally {
+      setStarting(false);
+      newPending.current = false;
+    }
+  }
   useEffect(() => {
     void call();
   }, [p.code, p.token]);
@@ -73,47 +108,66 @@ export function TideTable(p: {
   }, []);
   // 看着棋盘时的心跳
   useEffect(() => {
-    if (!open) return;
-    const watch = (on: boolean) =>
-      api("rooms/" + p.code + "/tide", "POST", { cmd: "watch", on }, p.token)
-        .then((r) => setM(r.match))
-        .catch(() => {});
+    if (p.sameDevice || !open || !m?.id || m.finished) return;
+    let active = true;
+    const watch = async (on: boolean) => {
+      const id = reads.current;
+      try {
+        const r = await api(
+          "rooms/" + p.code + "/tide",
+          "POST",
+          { cmd: "watch", on },
+          p.token,
+        );
+        if (active && id === reads.current) receive(r.match);
+      } catch {
+        // The next heartbeat will retry.
+      }
+    };
     const beat = () => void watch(!document.hidden);
     beat();
     const timer = setInterval(beat, 8000);
     document.addEventListener("visibilitychange", beat);
     return () => {
+      active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", beat);
       void watch(false);
     };
-  }, [open, p.code, p.token]);
+  }, [open, p.code, p.token, p.sameDevice, m?.id, m?.finished]);
 
   function show(on: boolean) {
     setOpen(on);
     setEnding(false);
-    if (on) history.pushState(null, "", "#tide");
-    else if (location.hash === "#tide")
+    setError("");
+    if (on && location.hash !== "#tide") history.pushState(null, "", "#tide");
+    else if (!on && location.hash === "#tide")
       history.replaceState(null, "", location.pathname + location.search);
   }
 
-  if (m === undefined) return null;
+  if (m === undefined && !loadingFailed && !open) return null;
   const mine = m && !m.finished && !m.pick;
   return (
     <>
       <button
         class={"tide-entry" + (mine ? " yours" : "")}
-        onClick={() => (m ? show(true) : void call({ cmd: "new" }))}
+        onClick={() => show(true)}
       >
         <img class="tide-entry-icon" src={horizon} alt="" />
         <span class="tide-entry-text">
           <b>潮汐棋</b>
           <small>
-            {!m
-              ? "开一局慢棋"
-              : m.finished
-                ? `上一局 ${m.scores[me]} : ${m.scores[other]}`
-                : `${m.turn + 1}/12 · ${mine ? "轮到你" : "等 " + partner}`}
+            {m === undefined
+              ? loadingFailed
+                ? "重新连接棋桌"
+                : "正在找棋桌…"
+              : !m
+                ? p.sameDevice
+                  ? "需要两台设备"
+                  : "开一局慢棋"
+                : m.finished
+                  ? `上一局 ${m.scores[me]} : ${m.scores[other]}`
+                  : `${m.turn + 1}/12 · ${mine ? "轮到你" : "等 " + partner}`}
           </small>
         </span>
         {m && !m.finished && (
@@ -136,6 +190,57 @@ export function TideTable(p: {
           />
         </svg>
       </button>
+      {open && !m && (
+        <Modal
+          title="潮汐棋"
+          cover={horizon}
+          close={() => show(false)}
+          footer={
+            <>
+              {error && <p role="alert">{error}</p>}
+              {p.sameDevice ? (
+                <button class="primary wide" onClick={() => show(false)}>
+                  回到大厅
+                </button>
+              ) : m === undefined ? (
+                <button
+                  class="primary wide"
+                  disabled={!loadingFailed}
+                  onClick={() => void load()}
+                >
+                  {loadingFailed ? "重新连接棋桌" : "正在找棋桌…"}
+                </button>
+              ) : (
+                <button
+                  class="primary wide"
+                  disabled={starting}
+                  onClick={startMatch}
+                >
+                  {starting ? "正在准备棋盘…" : "开一局慢棋"}
+                </button>
+              )}
+            </>
+          }
+        >
+          <header class="game-summary">
+            <p class="intro-meta">慢棋　·　12 回合</p>
+            <h2>潮汐棋</h2>
+            <p class="intro-tagline">
+              {p.sameDevice ? "慢棋需要两台设备" : "看潮水涨落，两人各出一张牌"}
+            </p>
+            <p class="intro-text">
+              {p.sameDevice
+                ? "双方要分别选牌。这间房在同屏玩，请回首页新建房间，邀请 TA 用另一台设备加入。"
+                : "双方出牌后一起结算。你可以先走一步，等 TA 有空再接着下。"}
+            </p>
+          </header>
+          {!p.sameDevice && (
+            <p class="tide-packing">
+              开局会带上两个人在半途岛做的牌。提前结束时，没用过的牌会放回背包。
+            </p>
+          )}
+        </Modal>
+      )}
       {open && m && (
         <div class="tide-overlay" role="dialog" aria-label="潮汐棋">
           {!m.finished && (
@@ -144,16 +249,19 @@ export function TideTable(p: {
               seat={me}
               profiles={p.profiles}
               now={p.now}
-              disabled={m.finished}
+              disabled={p.sameDevice || m.finished}
               send={(cmd, payload) => call({ cmd, ...payload })}
               runKey={m.id}
               back={() => show(false)}
               note={
-                m.turn === 0 && !m.finished && m.brought > 0
-                  ? `这盘带了 ${m.brought} 张岛上做的牌`
-                  : null
+                p.sameDevice
+                  ? "慢棋需要两台设备，可以结束旧棋局，收回没用过的牌。"
+                  : m.turn === 0 && !m.finished && m.brought > 0
+                    ? `这盘带了 ${m.brought} 张岛上做的牌`
+                    : null
               }
               extra={
+                !p.sameDevice &&
                 !m.finished &&
                 (m.together || m.deadline > 0) && (
                   <button
@@ -250,9 +358,10 @@ export function TideTable(p: {
                 <div class="tide-result-actions">
                   <button
                     class="tide-go"
-                    onClick={() => void call({ cmd: "new" })}
+                    disabled={p.sameDevice || starting}
+                    onClick={startMatch}
                   >
-                    再来一局
+                    {p.sameDevice ? "需两台设备" : "再来一局"}
                   </button>
                   <button
                     class="tide-chip"

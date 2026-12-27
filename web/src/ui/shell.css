@@ -340,6 +340,12 @@
 .invite-box .secondary {
   margin-top: 8px;
 }
+.invite-box p.screen-requirement {
+  margin: 9px auto 1px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--accent);
+}
 .proposal {
   display: grid;
   grid-template-columns: 65px 1fr;
@@ -433,6 +439,25 @@
 }
 .play-layout > * {
   min-width: 0;
+}
+/* On tall screens, give short games one third of the spare room above
+   and two thirds below. Flex auto margins collapse when the board is tall. */
+@media (min-height: 711px) {
+  .play-layout:has(
+    > :is(.mini-stage, .story, .paper-table, .case-paper, .talk-stage)
+  ) {
+    padding-bottom: 5px;
+  }
+  .play-layout
+    > :is(.mini-stage, .story, .paper-table, .case-paper, .talk-stage) {
+    margin-block: auto;
+  }
+  .play-layout:has(
+      > :is(.mini-stage, .story, .paper-table, .case-paper, .talk-stage)
+    )::after {
+    content: "";
+    margin-top: auto;
+  }
 }
 .hud {
   display: flex;

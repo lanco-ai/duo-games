@@ -61,12 +61,12 @@
   border-radius: 4px;
 }
 .lx-path span.here {
-  color: #352735;
-  background: #ffd074;
+  color: var(--paper);
+  background: var(--accent);
 }
 .lx-path span.past {
-  color: #fff;
-  background: #1c806c;
+  color: #26544d;
+  background: #e0ede8;
 }
 .lx.dark .lx-path span:not(.here, .past) {
   background: #ffffff1b;
@@ -108,12 +108,12 @@
   min-height: 41px;
   line-height: 1.15;
   font: inherit;
-  background: #fffcf1;
-  color: #25344c;
-  border: 1.5px solid #273951;
+  background: #fffdf7;
+  color: #344f67;
+  border: 1px solid #425e7738;
   border-radius: 10px;
   padding: 5px;
-  box-shadow: 0 2px #19234d33;
+  box-shadow: 0 2px #203c5417;
   position: relative;
   text-shadow: none;
   transition:
@@ -136,21 +136,22 @@
   position: absolute;
 }
 .mini-stage .lx .pick {
-  background: #ffda78;
-  color: #3e3132;
-  box-shadow: inset 0 -3px #e39230;
-  outline: 2px solid #e99238;
+  background: #feefcd;
+  color: #65451d;
+  box-shadow: none;
+  outline: 2px solid #c39952;
+  outline-offset: -2px;
 }
 .mini-stage .lx .go {
-  background: #157061;
+  background: var(--accent);
   color: white;
-  box-shadow: inset 0 -3px #004b41;
+  box-shadow: inset 0 -2px #203c542f;
   font-size: 16px;
 }
 .mini-stage .lx.dark .go {
-  background: #ffd574;
-  color: #362842;
-  box-shadow: inset 0 -3px #ea9f38;
+  background: #edf1f2;
+  color: #354e67;
+  box-shadow: none;
 }
 .lx-foot {
   font-size: 13px;

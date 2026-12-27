@@ -296,7 +296,8 @@ export function GameInfo({
       footer={
         blocked ? (
           <p class="needs-pair-note">
-            这款需要两台设备，等 TA 用自己的手机加入后再一起玩吧。
+            这间房在同屏玩。想玩这款，请回首页选它，新建房间邀请 TA
+            用另一台设备加入。
           </p>
         ) : resume ? (
           <div class="resume-actions">
