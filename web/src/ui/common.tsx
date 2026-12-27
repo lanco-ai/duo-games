@@ -19,7 +19,7 @@ export function Modal({
   close: () => void;
   wide?: boolean;
   footer?: ComponentChildren;
-  cover?: string;
+  cover?: { src: string; focus?: number };
   // When false, only the × button closes it: a stray tap on the backdrop
   // or a back gesture must not cancel something both players agreed on.
   dismissable?: boolean;
@@ -65,7 +65,12 @@ export function Modal({
         <div class="sheet-body">
           {cover && (
             <div class="intro-art">
-              <img src={cover} alt="" decoding="async" />
+              <img
+                src={cover.src}
+                style={{ objectPosition: "50% " + (cover.focus ?? 50) + "%" }}
+                alt=""
+                decoding="async"
+              />
             </div>
           )}
           {children}

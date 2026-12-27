@@ -102,7 +102,9 @@ dialog.wide-dialog {
 .intro-art {
   margin: 0 -10px 11px;
   border-radius: 20px 20px 10px 10px;
-  height: clamp(104px, 21dvh, 195px);
+  aspect-ratio: 2;
+  max-height: 26vh;
+  max-height: 26dvh;
   overflow: hidden;
   background: #e7e2d7;
 }
@@ -111,7 +113,6 @@ dialog.wide-dialog {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 48%;
 }
 .game-summary {
   text-align: center;
@@ -580,7 +581,11 @@ details.post-note[open] {
   }
   .game-dialog .intro-art {
     margin: 0 -7px 8px;
-    height: clamp(86px, 17vh, 126px);
+  }
+  .game-dialog:has(.ready-row) .intro-art {
+    aspect-ratio: 2.4;
+    max-height: 21vh;
+    max-height: 21dvh;
   }
   .game-dialog .sheet-foot {
     padding: 8px 12px 10px;

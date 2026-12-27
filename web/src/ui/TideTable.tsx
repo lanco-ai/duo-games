@@ -212,7 +212,7 @@ export function TideTable(p: {
       {open && !m && (
         <Modal
           title="潮汐棋"
-          cover={horizon}
+          cover={{ src: horizon }}
           close={() => show(false)}
           footer={
             <>

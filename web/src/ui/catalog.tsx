@@ -9,7 +9,7 @@ import {
 } from "../../../shared/catalog";
 import { Modal } from "./common";
 import { Icon } from "./icons";
-import { cover, featureCover, featured } from "./covers";
+import { cover, gamePoster, featured } from "./covers";
 const Trails = lazy(() => import("./Trails"));
 export function Catalog({
   pick,
@@ -295,7 +295,7 @@ export function GameInfo({
     <Modal
       title={game.name}
       close={close}
-      cover={featureCover(game.id)}
+      cover={gamePoster(game.id)}
       footer={
         blocked ? (
           <p class="needs-pair-note">
