@@ -36,12 +36,16 @@ export function SwipeBoard({
         ? board.cells[cells[d]]?.on
         : options?.b === "choices" && options.items[map[d]]?.on));
   const move = useLatest((d: number) => {
-    if (allowed(d))
-      void (guide
-        ? act("hint", { v: map[d] })
-        : maze
-          ? act("step", { i: cells[d] })
-          : act("move", { v: map[d] }));
+    if (!allowed(d)) return;
+    if (guide) {
+      // A single direction supersedes the route on the explorer's screen.
+      setPlan([]);
+      void act("hint", { v: map[d] });
+    } else if (maze) {
+      void act("step", { i: cells[d] });
+    } else {
+      void act("move", { v: map[d] });
+    }
   });
   const finger = useRef<[number, number] | null>(null);
   useEffect(() => {
@@ -147,7 +151,13 @@ export function SwipeBoard({
       </div>
       {guide&&<div class="trail-act"><button disabled={!plan.length||off} onClick={()=>setPlan([])}>重选</button>
       <button class="send-trek" disabled={!plan.length||off} onClick={()=>{void act("route",{from:head,trail:plan});setPlan([])}}>发送路线 {plan.length}/{limit}</button></div>}
-      <p class="trek-note">{guide?"从小狐狸旁点路面连线，或用箭头单步提示":"按编号走或滑动探路，连续跟对三步照亮四周"}</p>
+      <p class="trek-note">{guide
+        ? plan.length
+          ? "路线尚未发送，点方向键将改发单步提示。"
+          : trek.trail.length
+            ? "路线已发送，编号会随搭档前进而更新。"
+            : "从小狐狸旁点路面连线，或用箭头单步提示"
+        : "按编号走或滑动探路，连续跟对三步照亮四周"}</p>
       <p class="trek-note">沿途收两颗宝石，到达木屋。路线从四步缩到两步。
       </p>
     </div>
