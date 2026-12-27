@@ -1721,6 +1721,11 @@ dialog[open] .sheet {
     2px -2px 0 #7a1e2e,
     -2px 2px 0 #7a1e2e;
 }
+.result-card h1.long-result {
+  font-size: clamp(30px, 10vw, 40px);
+  line-height: 1.26;
+  text-wrap: balance;
+}
 .result-highlight {
   width: 100%;
   margin: 8px 0 12px;

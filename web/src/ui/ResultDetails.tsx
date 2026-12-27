@@ -56,6 +56,7 @@ function Radar({ stats }: { stats: Record<string, number> }) {
     points = (radius: number) =>
       radarAxes.map((_, i) => point(i, radius).join(",")).join(" "),
     covered = radarAxes.map(([key]) => (stats[`radar_${key}_count`] || 0) > 0);
+  if (!covered.some(Boolean)) return null;
   return (
     <figure
       class="compatibility-radar"

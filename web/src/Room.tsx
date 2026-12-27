@@ -1041,7 +1041,15 @@ export function Room({ code }: { code: string }) {
               )}
             </div>
             <h2 class="ribbon">{room.result.primary.label}</h2>
-            <h1>{room.result.primary.value}</h1>
+            <h1
+              class={
+                room.result.primary.value.replace(/\s/g, "").length > 5
+                  ? "long-result"
+                  : ""
+              }
+            >
+              {room.result.primary.value}
+            </h1>
             {activeGame.id === "talk-cards" && (
               <p>收藏了 {room.result.stats.favorites || 0} 张卡片</p>
             )}
