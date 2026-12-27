@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "preact/hooks";
 import { lazy, Suspense } from "preact/compat";
-import { RuleList } from "./rules";
+import { RuleList, warmUpRules } from "./rules";
 import {
   games,
   gameGroups,
@@ -36,6 +36,7 @@ export function Catalog({
   const search = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
+    warmUpRules();
     const element = search.current;
     if (!element || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(([entry]) =>

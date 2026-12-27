@@ -154,3 +154,172 @@ test("the entry titles use the small font and offscreen covers load on scroll", 
   await expect(page.locator(".game-summary h2")).toHaveText("双人贪吃蛇");
   await expect.poll(loadedFaces).toContain("DuoDisplay");
 });
+
+test.describe("instruction requests", () => {
+  // Playwright cannot intercept requests already handled by a service worker.
+  test.use({ serviceWorkers: "block" });
+  test("slow instructions recover in the open sheet without reloading", async ({
+    page,
+  }) => {
+    let release!: () => void;
+    const outage = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let requests = 0;
+    await page
+      .context()
+      .route(/\/assets\/rules-text-[^/]+\.json$/, async (route) => {
+        requests++;
+        if (requests > 1) return route.continue();
+        await outage;
+        await route.fulfill({ status: 503, body: "" });
+      });
+    await page.goto("/");
+    expect(requests).toBe(0);
+    await page.locator(".more-games").click();
+    await page.getByLabel("搜索游戏").fill("合作扫雷");
+    await button(page, "了解合作扫雷").click();
+    try {
+      await expect(page.locator("dialog[open] .rules-status")).toContainText(
+        "正在加载玩法",
+      );
+      await expect(button(page, "一起玩这个 ❤")).toBeInViewport();
+    } finally {
+      release();
+    }
+    await button(page, "重新加载玩法").click();
+    const rules = page.locator("dialog[open] .rules li");
+    await expect(rules).toHaveCount(5);
+    await expect(rules.last()).toContainText("上下左右");
+    await button(page, "关闭").click();
+    await page.getByLabel("搜索游戏").fill("双人数独");
+    await button(page, "了解双人数独").click();
+    await expect(rules.first()).toBeVisible();
+    await expect(rules.first()).not.toContainText("母港");
+    expect(requests).toBe(2);
+  });
+});
+
+test("both partners calibrate and start by sight without a working audio device", async ({
+  browser,
+}) => {
+  await room(browser, async (a, b) => {
+    const errors: string[] = [];
+    for (const p of [a, b])
+      p.on("pageerror", (error) => errors.push(error.message));
+    await a.evaluate(() => {
+      Object.defineProperty(window, "AudioContext", {
+        value: undefined,
+        configurable: true,
+      });
+    });
+    await b.evaluate(() => {
+      Object.defineProperty(window, "AudioContext", {
+        value: class {
+          state = "suspended";
+          currentTime = 0;
+          async resume() {
+            throw new Error("audio disabled");
+          }
+        },
+        configurable: true,
+      });
+    });
+    await button(a, "了解心跳节拍").click();
+    await button(a, "一起玩这个 ❤").click();
+    await button(b, "好呀").click();
+    await Promise.all(
+      [a, b].map(async (p) => {
+        await button(p, "开始 8 次节拍校准").tap();
+        const pad = p.locator(".calibration-pad");
+        await expect(pad).toBeInViewport({ ratio: 0.98 });
+        // Deliberately miss one beat. Use touch coordinates so WebKit's
+        // actionability checks do not consume the 450 ms timing window.
+        for (let i = 1; i <= 12; i++) {
+          await p.waitForFunction(
+            (n) => {
+              const current =
+                document.querySelector<HTMLElement>(".calibration-pad");
+              return !current || Number(current.dataset.beat) >= n;
+            },
+            i,
+            { polling: 32, timeout: 2900 },
+          );
+          if (!(await pad.count())) break;
+          if (i !== 3) {
+            const box = await pad.boundingBox();
+            if (!box) throw new Error("missing calibration pad");
+            await p.touchscreen.tap(
+              box.x + box.width / 2,
+              box.y + box.height / 2,
+            );
+          }
+          if (i === 8) await expect(pad).toBeVisible();
+        }
+        await expect(p.locator(".calibration small")).toContainText("输入补偿");
+        await button(p, "我准备好了").tap();
+      }),
+    );
+    for (const p of [a, b])
+      await expect(p.getByTestId("heartbeat-stage")).toBeVisible();
+    await expect(a.locator(".arcbeat-sound")).toHaveText("无声模式");
+    expect(errors).toEqual([]);
+  });
+});
+
+test("ships, harbour arrows and the active board stay inside a short phone", async ({
+  browser,
+}) => {
+  await room(browser, async (a, b) => {
+    await b.setViewportSize({ width: 375, height: 740 });
+    for (const [name, selector] of [
+      ["吹牛骰", ".ft-duel"],
+      ["合作扫雷", ".sea-harbours"],
+      ["围住小猫", ".rt-cattrap"],
+    ] as const) {
+      await button(a, "了解" + name).click();
+      await button(a, "一起玩这个 ❤").click();
+      await button(b, "好呀").click();
+      for (const p of [a, b]) await button(p, "我准备好了").click();
+      for (const p of [a, b]) {
+        await expect(p.locator(selector)).toBeVisible({ timeout: 20000 });
+        await expect(p.locator(".game-overlay")).toHaveCount(0);
+        await expect(p.locator(selector)).toBeInViewport({ ratio: 0.99 });
+        expect(
+          await p.evaluate(
+            () => document.documentElement.scrollWidth - innerWidth,
+          ),
+        ).toBe(0);
+        if (name === "吹牛骰") {
+          const ships = p.locator(".ft-ship");
+          await expect(ships).toHaveCount(2);
+          const [left, call, right] = await p
+            .locator(".ft-duel > *")
+            .evaluateAll((elements) =>
+              elements.map((e) => {
+                const { left, right } = e.getBoundingClientRect();
+                return [left, right];
+              }),
+            );
+          expect(left[1]).toBeLessThanOrEqual(call[0] + 1);
+          expect(call[1]).toBeLessThanOrEqual(right[0] + 1);
+        } else if (name === "合作扫雷") {
+          const arrows = p.locator(".portname > svg:last-child");
+          await expect(arrows).toHaveCount(3);
+          expect(
+            await arrows.evaluateAll((list) =>
+              list.map((x) => Math.round(x.getBoundingClientRect().width)),
+            ),
+          ).toEqual([16, 16, 16]);
+        } else {
+          await expect(p.locator(".rt-dock")).toBeInViewport({ ratio: 0.99 });
+        }
+      }
+      await button(a, "退出本局").click();
+      await button(a, "结束本局").click();
+      await expect(b.locator(".result-page")).toBeVisible();
+      await button(a, "换个游戏").click();
+      await expect(b.locator(".catalog")).toBeVisible();
+    }
+  });
+});

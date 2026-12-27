@@ -760,3 +760,35 @@
     font-size: 15px;
   }
 }
+@media (max-height: 710px) {
+  .room-page.playing
+    .play-layout
+    .paper-table:is(.ludo-stage, .gomoku-stage, .slots-stage) {
+    gap: 3px;
+    padding-block: 6px;
+  }
+  .paper-table.gl-lake.blossom57 .gomoku-board {
+    width: min(100%, max(288px, calc(100svh - 351px)));
+    margin-inline: auto;
+  }
+  .paper-table.lr-town[data-phase="roll"] .ludo-roll {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .paper-table.lr-town .ludo-roll p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .paper-table.lr-town .ludo-roll button {
+    flex: 1;
+    white-space: nowrap;
+  }
+  .paper-table .ct-ludo .ct-tools button {
+    min-height: 37px;
+  }
+  .paper-table.sp-slots .slot-machine .so-orbit {
+    min-width: 0;
+    width: min(100%, clamp(197px, calc(100svh - 452px), 238px));
+  }
+}

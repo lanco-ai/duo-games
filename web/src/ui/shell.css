@@ -760,11 +760,11 @@
     min-height: 44px;
   }
 }
-@media (max-height: 710px) {
+@media (max-height: 780px) {
   .play-layout {
     gap: 4px;
     padding-top: calc(3px + env(safe-area-inset-top));
-    padding-bottom: 7px;
+    padding-bottom: 5px;
   }
   .hud {
     min-height: 40px;

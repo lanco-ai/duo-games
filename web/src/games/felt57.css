@@ -11,13 +11,19 @@
 }
 .tb57 .ft-duel {
   display: grid;
-  grid-template-columns: 1fr 23% 1fr;
+  grid-template-columns: minmax(0, 1fr) 23% minmax(0, 1fr);
   align-items: end;
   padding: 16px 4px 7px;
   background:
     radial-gradient(circle at 65% 50%, #fffbd9 0 13%, transparent 14%),
     linear-gradient(#75c6eb, #ffce91 68%, #18b3bd 69%, #067c9a);
   border-radius: 11px;
+}
+.tb57 .ft-duel .ft-ship {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-width: 0;
 }
 .ft-duel strong {
   align-self: center;

@@ -4,10 +4,23 @@ let context: AudioContext | undefined;
 export function audioContext() {
   return context;
 }
+let unavailable = false;
+export function canPlayMusic() {
+  return !unavailable && typeof AudioContext !== "undefined";
+}
 export function unlockMusic() {
-  if (!context) context = new AudioContext();
-  void context.resume();
-  return context;
+  if (!canPlayMusic() || localStore.getItem("duo.sound") === "off") return;
+  try {
+    context ??= new AudioContext();
+    if (context.state !== "running")
+      void context.resume().catch(() => {
+        // Some embedded browsers require a later user gesture.
+      });
+    return context;
+  } catch {
+    unavailable = true;
+    return;
+  }
 }
 window.addEventListener("duo-audio-unlock", unlockMusic);
 function tone(
@@ -92,44 +105,63 @@ export function scheduleBeat(
 export function clickBeat(ctx: AudioContext, at: number) {
   tone(ctx, at, 880, 0.05, "sine", 0.2);
 }
+// Eight samples determine the offset. Allow missed beats without starting over.
+const maxPulses = 16;
 export function Calibration() {
   const [running, setRunning] = useState(false),
     [count, setCount] = useState(0),
     [pulse, setPulse] = useState(0),
     [offset, setOffset] = useState(localStore.getItem("duo.inputOffset")),
+    pad = useRef<HTMLButtonElement>(null),
     start = useRef(0),
+    pressedAt = useRef(0),
     deltas = useRef(new Map<number, number>()),
     timer = useRef<ReturnType<typeof setInterval>>();
   useEffect(() => () => clearInterval(timer.current), []);
   function begin() {
     const ctx = unlockMusic();
+    pressedAt.current = 0;
     deltas.current.clear();
     setCount(0);
+    setPulse(0);
     setRunning(true);
-    start.current = ctx.currentTime + 1;
-    for (let i = 0; i < 8; i++) clickBeat(ctx, start.current + i);
+    requestAnimationFrame(() =>
+      pad.current?.scrollIntoView({ block: "center" }),
+    );
+    // A suspended or missing audio device must never stop the pulse.
+    // Schedule sounds just ahead of the same monotonic clock used for taps.
+    start.current = performance.now() + 1000;
     clearInterval(timer.current);
+    let next = 0;
     timer.current = setInterval(() => {
-      setPulse(
-        Math.max(
-          0,
-          Math.min(8, Math.floor(ctx.currentTime - start.current) + 1),
-        ),
-      );
-      if (ctx.currentTime > start.current + 8.3) {
+      const elapsed = (performance.now() - start.current) / 1000;
+      if (next < maxPulses && elapsed >= next - 0.1) {
+        if (ctx?.state === "running" && elapsed < next + 0.05)
+          clickBeat(ctx, ctx.currentTime + Math.max(0, next - elapsed));
+        next = Math.min(maxPulses, Math.floor(elapsed + 0.1) + 1);
+      }
+      setPulse(Math.max(0, Math.min(maxPulses, Math.floor(elapsed) + 1)));
+      if (elapsed > maxPulses - 0.5) {
         clearInterval(timer.current);
         setRunning(false);
       }
-    }, 35);
+    }, 20);
   }
   function tap() {
-    const ctx = audioContext();
-    if (!ctx || !running) return;
-    const elapsed = ctx.currentTime - start.current,
+    if (!running) return;
+    // Measure the downstroke, but only swap buttons once the click has
+    // completed. Otherwise the release can start a second calibration.
+    const now = performance.now(),
+      at =
+        pressedAt.current && now - pressedAt.current < 800
+          ? pressedAt.current
+          : now,
+      elapsed = (at - start.current) / 1000,
       index = Math.round(elapsed);
+    pressedAt.current = 0;
     if (
       index < 0 ||
-      index > 7 ||
+      index >= maxPulses ||
       Math.abs(elapsed - index) > 0.45 ||
       deltas.current.has(index)
     )
@@ -152,26 +184,47 @@ export function Calibration() {
   return (
     <div class="calibration">
       <h3>找到你的节拍</h3>
-      <p class="muted">跟着提示音点 8 下，约 10 秒。每台设备只需校准一次。</p>
+      <p class="muted">爱心每跳一下点一次，点满 8 拍就好。漏了可以接着点。</p>
       {running ? (
         <button
+          ref={pad}
+          data-beat={pulse}
           class={"calibration-pad pulse-" + (pulse % 2)}
-          onPointerDown={tap}
-          onKeyDown={(e) => {
-            if ([" ", "Enter"].includes(e.key)) {
-              e.preventDefault();
-              tap();
-            }
+          key="pulse"
+          onPointerDown={() => {
+            pressedAt.current = performance.now();
           }}
+          onPointerCancel={() => {
+            pressedAt.current = 0;
+          }}
+          onKeyDown={(e) => {
+            if (![" ", "Enter"].includes(e.key)) return;
+            if (e.repeat) e.preventDefault();
+            else pressedAt.current = performance.now();
+          }}
+          onClick={tap}
         >
-          ♡<span>跟着声音点 · {count}/8</span>
+          <b key={pulse} aria-hidden="true">
+            {pulse ? "♥" : "♡"}
+          </b>
+          <span>{pulse ? "跟上 " + count + "/8 拍" : "准备好"}</span>
         </button>
       ) : (
-        <button class="secondary" onClick={begin}>
+        <button key="start" class="secondary" onClick={begin}>
           {offset === null ? "开始 8 次节拍校准" : "✓ 已校准 · 再校准一次"}
         </button>
       )}
-      {offset !== null && <small>输入补偿 {offset}ms · 已保存在这台设备</small>}
+      {!running && pulse === maxPulses && count < 8 && (
+        <p role="status">刚才跟上了 {count} 拍，再试一次吧。</p>
+      )}
+      {!running && offset !== null && (
+        <small>输入补偿 {offset}ms · 已保存在这台设备</small>
+      )}
+      {!running &&
+        canPlayMusic() &&
+        localStore.getItem("duo.sound") !== "off" && (
+          <p class="muted">坐在一起时，只开一台设备的声音可避免回声。</p>
+        )}
     </div>
   );
 }

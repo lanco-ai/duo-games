@@ -344,10 +344,18 @@ test("P5 two partners choose dice and complete the cooperative route before rema
         }
       }
       await expect
-        .poll(async () =>
-          (await one.locator(".result-page").isVisible())
-            ? "result"
-            : await stage.getAttribute("data-state"),
+        // The last move can unmount the board before the result appears.
+        // Read both in the same frame without waiting for a retired board.
+        .poll(() =>
+          one.evaluate(
+            (previous) =>
+              document.querySelector(".result-page")
+                ? "result"
+                : (document
+                    .querySelector('[data-testid="ludo-stage"]')
+                    ?.getAttribute("data-state") ?? previous),
+            before,
+          ),
         )
         .not.toBe(before);
     }

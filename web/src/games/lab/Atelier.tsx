@@ -13,7 +13,8 @@ export function Loom({ d, v, off, seat, go }: Props) {
       nums(5).some((j) => board[axis ? 5 * j + i : 5 * i + j] < 0),
   );
   const i = valid.includes(sel) ? sel : (valid[0] ?? 0),
-    t = i + 5 * axis;
+    t = i + 5 * axis,
+    patterns = d.options[t];
   return (
     <div class="lx loom" data-page={level}>
       <div class="lx-info">
@@ -116,11 +117,14 @@ export function Loom({ d, v, off, seat, go }: Props) {
       </div>
       <div
         class="lgrid swatches"
-        style={matrix(Math.min(2, d.options[t].length))}
+        style={matrix(patterns.length === 4 ? 2 : Math.min(3, patterns.length))}
       >
-        {d.options[t].map((v1: number) => (
+        {patterns.map((v1: number) => (
           <button
             disabled={off || v.turn !== seat}
+            aria-label={nums(5)
+              .map((j) => (line(v1, j) ? "绣" : "空"))
+              .join("、")}
             onClick={() => go({ i, v: v1 })}
           >
             {nums(5).map((j) => (

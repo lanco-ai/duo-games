@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentType } from "preact";
 import "./mini.css";
 import "./playtables.css";
+import "./compact-boards.css";
 import "./puzzle-tables.css";
 import "./puzzle-night.css";
 import { lazy, Suspense } from "preact/compat";

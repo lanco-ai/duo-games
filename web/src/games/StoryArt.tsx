@@ -653,7 +653,7 @@ export function CoralSea({
           <stop offset="1" stop-color="#c9a9ef" />
         </radialGradient>
       </defs>
-      <rect width="320" height="165" fill="url(#reefSea)" />
+      <rect x="-240" width="800" height="165" fill="url(#reefSea)" />
       {seq(7).map((i) => (
         <path
           d={"M" + i * 55 + " 0l-60 136h33l43 -136"}
@@ -671,7 +671,10 @@ export function CoralSea({
           fill="none"
         />
       ))}
-      <path d="M0 138Q60 122 116 136T220 132T320 142V165H0Z" fill="#dcac78" />
+      <path
+        d="M-240 138Q-180 133 -100 139T0 138Q60 122 116 136T220 132T320 142Q390 126 480 136T560 142V165H-240Z"
+        fill="#dcac78"
+      />
       {[15, 304, 40, 272].map((x, i) => (
         <path
           transform={

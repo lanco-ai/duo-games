@@ -377,6 +377,9 @@ export function Sudoku({ d, seat, off, go }: Props) {
   );
   if (!cages.length) return <div class="lx ivory">三窑瓷片已拼好</div>;
   const [, , sum] = cages[k],
+    pairs = nums(n)
+      .map((i) => i + 1)
+      .filter((x) => sum - x > 0 && sum - x <= n && x !== sum - x),
     colors = ["#b9d9d2", "#f7d4ab", "#eab7bc", "#c6d2ee", "#ded1a3"];
   return (
     <div class="lx ivory">
@@ -491,19 +494,16 @@ export function Sudoku({ d, seat, off, go }: Props) {
           {level === 1 ? "上 + 下" : "左 + 右"} = {sum}
         </span>
       </div>
-      <div class="lgrid porcelain" style={matrix(3)}>
-        {nums(n)
-          .map((i) => i + 1)
-          .filter((x) => sum - x > 0 && sum - x <= n && x !== sum - x)
-          .map((x) => (
-            <button
-              disabled={off || seat !== turn}
-              onClick={() => go({ k, x, y: sum - x })}
-            >
-              <b>{x}</b>
-              <b>{sum - x}</b>
-            </button>
-          ))}
+      <div class="lgrid porcelain" style={matrix(pairs.length === 4 ? 4 : 3)}>
+        {pairs.map((x) => (
+          <button
+            disabled={off || seat !== turn}
+            onClick={() => go({ k, x, y: sum - x })}
+          >
+            <b>{x}</b>
+            <b>{sum - x}</b>
+          </button>
+        ))}
       </div>
       <div class="lx-foot">行、列和粗线宫内不重复。按箭头顺序放入两片。</div>
     </div>

@@ -197,7 +197,7 @@ let audio: AudioContext | undefined;
 export function unlockSound() {
   try {
     audio ??= new AudioContext();
-    void audio.resume();
+    void audio.resume().catch(() => {});
   } catch {}
 }
 export function chime() {

@@ -412,12 +412,7 @@ export default function Setup({
             : "✎ 添加我们的题目"}
         </button>
       )}
-      {id === "heartbeat" && (
-        <>
-          <p class="notice">坐在一起时，建议只开一台设备的声音，避免回声。</p>
-          <Calibration />
-        </>
-      )}
+      {id === "heartbeat" && <Calibration />}
       {error && (
         <p role="alert" class="error">
           {error}

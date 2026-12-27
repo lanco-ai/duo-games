@@ -10,7 +10,7 @@ function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const p = join(dir, name);
     if (statSync(p).isDirectory()) return walk(p);
-    return /\.tsx?$/.test(name) ? [p] : [];
+    return /\.tsx?$/.test(name) || name === "rules-text.json" ? [p] : [];
   });
 }
 

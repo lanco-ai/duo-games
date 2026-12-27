@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { miniDefs } from "../../shared/mini/registry";
 import { miniMeta } from "../../shared/mini/meta";
-import { miniRules } from "../../shared/mini/rules-text";
+import rules from "../../shared/mini/rules-text.json";
 import { games } from "../../shared/catalog";
 import { MiniEngine } from "../../server/games/mini";
 import { isExtra, validOptions } from "../../shared/games/types";
@@ -73,6 +73,7 @@ describe("mini games", () => {
     expect(new Set(miniDefs.map((d) => d.id)).size).toBe(miniDefs.length);
     expect(miniMeta.map((m) => m.id).sort()).toEqual(miniDefs.map((d) => d.id).sort());
     expect(new Set(games.map((g) => g.name)).size).toBe(games.length);
+    const miniRules: Record<string, string[]> = rules;
     expect(Object.keys(miniRules).sort()).toEqual(miniMeta.map((m) => m.id.slice(2)).sort());
     for (const m of miniMeta) {
       expect(isExtra(m.id)).toBe(true);
