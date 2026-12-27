@@ -1,4 +1,5 @@
 import { BaseEngine } from "./base";
+import { campusDuration } from "../../shared/mini/games/campus";
 import { miniDef } from "../../shared/mini/registry";
 import type { MiniDef, MiniId } from "../../shared/mini/kit";
 import type { Seat } from "../../shared/protocol";
@@ -214,7 +215,10 @@ export class MiniEngine extends BaseEngine {
           );
           break;
         case "m-campus":
-          a.elapsed = Math.max(0, (this.lastTime - s.start) / 1000);
+          // Timeout can occur long after the last input, even on a delayed tick.
+          a.elapsed = s.over
+            ? campusDuration(s) / 1000
+            : Math.max(0, (this.lastTime - s.start) / 1000);
           break;
       }
       if (end.stats.moves !== undefined) end.stats.ruleMoves = end.stats.moves;

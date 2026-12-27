@@ -24,6 +24,7 @@ interface CP extends MiniState {
   over: boolean;
   last: string;
 }
+export const campusDuration = (s: Pick<CP, "stamps">) => CAMPUS_TIME + s.stamps * 10_000;
 const cpOver = (s: CP) => s.over || s.done.length >= s.list.length;
 const spot = (id: string) => LANDMARKS.find((l) => l.id === id)!;
 const near = (p: number[], id: string) => Math.hypot(p[0] - spot(id).x, p[1] - spot(id).z) <= PHOTO_R;
@@ -82,7 +83,7 @@ export const campus: MiniDef<CP> = {
             pos: s.pos,
             list: s.list.map((id) => ({ ...spot(id), done: s.done.includes(id) })),
             start: s.start,
-            stamps:s.stamps,dur: CAMPUS_TIME+s.stamps*10000,
+            stamps:s.stamps,dur: campusDuration(s),
             live: !over && s.start !== null,
             over,
             last: s.last,
@@ -93,7 +94,7 @@ export const campus: MiniDef<CP> = {
   },
   act(s, seat, cmd, p, now) {
     if (cpOver(s) || !["move","guide","pose"].includes(cmd)) bad();
-    if (s.start !== null && now >= s.start + CAMPUS_TIME+s.stamps*10000) {
+    if (s.start !== null && now >= s.start + campusDuration(s)) {
       s.over = true;
       return;
     }
@@ -133,7 +134,7 @@ export const campus: MiniDef<CP> = {
       s.start = now + 1500;
       return true;
     }
-    if (now >= s.start + CAMPUS_TIME+s.stamps*10000) {
+    if (now >= s.start + campusDuration(s)) {
       s.over = true;
       return true;
     }
