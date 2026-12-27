@@ -36,10 +36,12 @@ export class Transport {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   // An offline event can precede a WebSocket close by several seconds.
   // The device's online event alone is not proof that this room is reachable.
-  private offlineAt?: number;
+  private outage?: { since: number; last: number };
   private deviceOffline = () => {
-    if (!this.connected || this.stopped || this.offlineAt !== undefined) return;
-    this.offlineAt = performance.now();
+    if (!this.connected || this.stopped) return;
+    const now = performance.now();
+    // Repeated drops invalidate older pings without extending the deadline.
+    this.outage = { since: this.outage?.since ?? now, last: now };
     this.onStatus("网络断开，正在重连…");
   };
   private heartbeat?: ReturnType<typeof setTimeout>;
@@ -71,10 +73,7 @@ export class Transport {
     this.retry = setInterval(() => {
       // A link can keep sending pings while receiving nothing. The server
       // then has no reason to close it. Replace it after four missed replies.
-      if (
-        this.offlineAt !== undefined &&
-        performance.now() - this.offlineAt >= 8000
-      ) {
+      if (this.outage && performance.now() - this.outage.since >= 8000) {
         this.reconnect();
         this.ws?.close();
         return;
@@ -169,13 +168,13 @@ export class Transport {
         terminalError ||
         (message.t === "evt" && message.e.type === "deleted")
       )
-        this.offlineAt = undefined;
+        this.outage = undefined;
       this.queue(
         "in",
         () => {
           const m = message;
           if (m.t === "welcome") {
-            this.offlineAt = undefined;
+            this.outage = undefined;
             this.connected = true;
             this.attempt = 0;
             this.seq = m.room.seq;
@@ -197,8 +196,8 @@ export class Transport {
           }
           if (m.t === "pong") {
             this.clock.sample(m.c, m.s, performance.now());
-            if (this.offlineAt !== undefined && m.c > this.offlineAt) {
-              this.offlineAt = undefined;
+            if (this.outage && m.c > this.outage.last) {
+              this.outage = undefined;
               this.onStatus("已连接");
             }
           }
@@ -262,7 +261,7 @@ export class Transport {
   private reconnect() {
     // Retire queued frames, but keep unacknowledged actions for welcome.
     this.generation++;
-    this.offlineAt = undefined;
+    this.outage = undefined;
     this.connected = false;
     clearTimeout(this.heartbeat);
     if (this.stopped) return;
@@ -306,7 +305,7 @@ export class Transport {
   stop() {
     if (typeof window !== "undefined")
       window.removeEventListener("offline", this.deviceOffline);
-    this.offlineAt = undefined;
+    this.outage = undefined;
     this.stopped = true;
     this.connected = false;
     this.generation++;

@@ -187,6 +187,27 @@ it("only a ping sent after the outage restores the existing connection", () => {
   link.stop();
 });
 
+it("a second drop rejects a heartbeat from the brief online interval without delaying reconnect", () => {
+  const { device, link, socket, statuses, receive } = connectedPair();
+  vi.advanceTimersByTime(100);
+  device.dispatchEvent(new Event("offline"));
+  vi.advanceTimersByTime(70);
+  device.dispatchEvent(new Event("online"));
+  vi.advanceTimersByTime(80);
+  const request = performance.now();
+  vi.advanceTimersByTime(8);
+  device.dispatchEvent(new Event("offline"));
+  vi.advanceTimersByTime(11);
+  receive(socket, { t: "pong", c: request, s: Date.now() });
+  expect(statuses.at(-1)).toContain("重连");
+  vi.advanceTimersByTime(6500);
+  device.dispatchEvent(new Event("offline"));
+  vi.advanceTimersByTime(3000);
+  expect(FakeSocket.instances).toHaveLength(2);
+  expect(socket.readyState).toBe(3);
+  link.stop();
+});
+
 it("a half-open room replaces its socket and retries the original unacknowledged vote", async () => {
   const { device, link, socket, statuses, receive, welcome } = connectedPair();
   const action = link.action({ type: "rematch" }, 5);
