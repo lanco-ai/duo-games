@@ -375,3 +375,114 @@ test("a rematch waits for a lost connection and keeps the other player's vote", 
     },
   );
 });
+
+test("puzzle setup gives the inviter controls and the partner a synced photo preview", async ({
+  browser,
+}) => {
+  await room(browser, async (a, b) => {
+    await button(b, "了解拼出我们").click();
+    await button(b, "一起玩这个 ❤").click();
+    await button(a, "好呀").click();
+    const preview = (p: Page) => p.locator(".photo-selection");
+    await expect(preview(a)).toContainText("富士山");
+    await expect(preview(a)).toContainText("TA 选了 24 块");
+    await expect(
+      a.locator(".photo-setup :is(button,input,select)"),
+    ).toHaveCount(0);
+    await button(b, "换张图").tap();
+    await expect(b.locator(".scene-picker button")).toHaveCount(12);
+    await button(b, "热气球").tap();
+    for (const p of [a, b]) {
+      await expect(preview(p).getByAltText("热气球")).toBeInViewport();
+      await expect(button(p, "我准备好了")).toBeInViewport();
+    }
+    await b.getByLabel("拼图块数").selectOption("150");
+    await expect(preview(a)).toContainText("TA 选了 150 块 · 挑战");
+    await button(b, "换张图").tap();
+    await button(b, "圣托里尼").tap();
+    for (const p of [a, b]) {
+      await expect(preview(p).getByAltText("圣托里尼")).toBeInViewport();
+      await expect(p.locator(".scene-picker")).toHaveCount(0);
+    }
+  });
+});
+
+test("puzzle setup waits for a shared picture before accepting ready", async ({
+  browser,
+}) => {
+  await room(browser, async (a, b) => {
+    await button(a, "了解拼出我们").click();
+    await button(a, "一起玩这个 ❤").click();
+    await button(b, "好呀").click();
+    const chooser = a.getByLabel("上传拼图照片");
+    const tiny = await a.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 96;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#435f77";
+      ctx.fillRect(0, 0, 96, 64);
+      return canvas.toDataURL().split(",")[1];
+    });
+    const file = {
+      name: "sample.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(tiny, "base64"),
+    };
+    // Hold the first response in the page. Intercepting a binary POST with
+    // route.continue can lose the JPEG body in WebKit.
+    await a.evaluate(() => {
+      const send = window.fetch.bind(window);
+      const hold = new Promise<void>((resolve) => {
+        window.addEventListener("continuePhoto", () => resolve(), {
+          once: true,
+        });
+      });
+      let sent = false;
+      window.fetch = async (input, init) => {
+        if (init?.method !== "POST" || !String(input).endsWith("/images"))
+          return send(input, init);
+        if (sent)
+          return new Response(JSON.stringify({ message: "暂时无法保存照片" }), {
+            status: 503,
+          });
+        sent = true;
+        const result = await send(input, init);
+        await hold;
+        return result;
+      };
+    });
+    const saved = a.waitForResponse(
+      (r) => r.request().method() === "POST" && r.url().endsWith("/images"),
+    );
+    try {
+      await chooser.setInputFiles(file);
+      expect((await saved).status()).toBe(201);
+      await expect(button(a, "正在准备合照…")).toBeDisabled();
+      await expect(button(a, "换张图")).toBeDisabled();
+      await expect(b.locator(".photo-selection")).toContainText("富士山");
+    } finally {
+      await a.evaluate(() => window.dispatchEvent(new Event("continuePhoto")));
+    }
+    for (const p of [a, b]) {
+      const img = p.locator(".photo-selection img");
+      await expect(img).toHaveAttribute("alt", "我们的合照");
+      await expect
+        .poll(() => img.evaluate((e: HTMLImageElement) => e.naturalWidth))
+        .toBe(96);
+      await expect(button(p, "我准备好了")).toBeEnabled();
+    }
+    await button(a, "换张图").tap();
+    await button(a, "长城").tap();
+    await expect(b.locator(".photo-selection img")).toHaveAttribute(
+      "alt",
+      "长城",
+    );
+    await chooser.setInputFiles(file);
+    await expect(a.locator(".photo-setup [role=alert]")).toHaveText(
+      "暂时无法保存照片",
+    );
+    await expect(button(a, "我准备好了")).toBeEnabled();
+    await expect(b.locator(".photo-selection")).toContainText("长城");
+  });
+});

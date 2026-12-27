@@ -268,9 +268,11 @@ export function GameSummary({
       </p>
       <h2>{game.name}</h2>
       <p class="intro-tagline">{game.tagline}</p>
-      {game.intro && game.intro !== game.tagline && (
-        <p class="intro-text">{game.intro}</p>
-      )}
+      {game.intro &&
+        game.intro !== game.tagline &&
+        !(round && game.id === "puzzle-us") && (
+          <p class="intro-text">{game.intro}</p>
+        )}
     </header>
   );
 }

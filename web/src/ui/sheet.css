@@ -344,6 +344,59 @@ details.post-note[open] {
   display: block;
   margin-bottom: 6px;
 }
+.photo-selection {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.photo-selection > :is(img, small) {
+  width: 100%;
+  height: 73px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.photo-selection > small {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--paper);
+}
+.photo-selection > div {
+  display: grid;
+  gap: 5px;
+}
+.photo-selection strong {
+  color: var(--accent);
+  font-size: 16px;
+}
+.sheet-body .photo-selection select {
+  max-width: 100%;
+  width: 100%;
+  min-height: 42px;
+}
+.photo-actions {
+  scroll-margin-block-start: 40px;
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 8px;
+}
+.photo-actions > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  line-height: 1.35;
+  font-size: 14px;
+  color: var(--accent);
+}
+.photo-actions button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.upload-photo:focus-within {
+  outline: 2px solid var(--accent);
+}
 .scene-picker {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -381,6 +434,8 @@ details.post-note[open] {
   inset: 0;
   opacity: 0;
   cursor: pointer;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
 }
 .calibration {

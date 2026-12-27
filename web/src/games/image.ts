@@ -19,7 +19,9 @@ export function usePicture(id: string, code: string, token: string) {
             headers: { Authorization: "Bearer " + token },
           });
           if (!r.ok) throw new Error("照片暂时无法打开");
-          src = url = URL.createObjectURL(await r.blob());
+          const blob = await r.blob();
+          if (!active) return;
+          src = url = URL.createObjectURL(blob);
         }
         const img = new Image();
         img.src = src;
