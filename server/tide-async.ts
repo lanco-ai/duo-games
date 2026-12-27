@@ -58,11 +58,12 @@ export function unplayed(brought: Card[], left: Card[]): Card[] {
 const WATCH_MS = 20_000,
   REVEAL_MS = 3_000;
 
-type Visit = { id: string; at: number };
+type Visit = { id: number; at: number; on: boolean };
 type Viewers = [Visit?, Visit?];
 
 export class AsyncTides {
   private watching = new Map<string, Viewers>();
+  private nextWatchCleanup = 0;
   private live = new Map<string, number>(); // 房间 → 本回合截止时间
   constructor(
     private store: TideStore,
@@ -77,7 +78,7 @@ export class AsyncTides {
   }
   private seen(code: string, seat: Seat, now: number) {
     const visit = this.watching.get(code)?.[seat];
-    return !!visit && now - visit.at < WATCH_MS;
+    return !!visit?.on && now - visit.at < WATCH_MS;
   }
 
   view(code: string, seat: Seat, now: number) {
@@ -112,29 +113,25 @@ export class AsyncTides {
   act(code: string, seat: Seat, input: any, now: number) {
     const cmd = input?.cmd;
     if (cmd === "watch") {
-      // A leave sent during page teardown may finish after the same player
-      // reopens the board. Only the current visit can end its live timer.
-      const id = input.visit ?? "";
-      if (typeof id !== "string" || id.length > 64) throw new Error("INVALID");
+      // Order is per seat. A retired visit cannot be revived by a delayed
+      // heartbeat, even if its first "on" arrived after the matching "off".
+      // Only server time controls presence. Older clients omit the visit.
+      const id = input.visit ?? 0;
+      if (!Number.isSafeInteger(id) || id < 0 || typeof input.on !== "boolean")
+        throw new Error("INVALID");
       const w: Viewers = this.watching.get(code) ?? [];
       const previous = w[seat];
+      if (
+        previous &&
+        (id < previous.id || (id !== 0 && id === previous.id && !previous.on))
+      )
+        return;
       const together = this.bothWatching(code, now);
-      if (input.on) {
-        if (
-          previous &&
-          previous.id !== id &&
-          !input.enter &&
-          now - previous.at < WATCH_MS
-        )
-          return;
-        w[seat] = { id, at: now };
-        this.watching.set(code, w);
-        if (!together && this.bothWatching(code, now)) this.changed(code);
-      } else if (previous?.id === id) {
-        w[seat] = undefined;
-        if (!w[0] && !w[1]) this.watching.delete(code);
-        if (this.live.delete(code) || together) this.changed(code);
-      }
+      w[seat] = { id, at: now, on: input.on };
+      this.watching.set(code, w);
+      const stopped = !input.on && this.live.delete(code);
+      if (stopped || together !== this.bothWatching(code, now))
+        this.changed(code);
       return;
     }
     let m = this.store.tideLatest(code);
@@ -255,6 +252,18 @@ export class AsyncTides {
 
   /** 实时模式的计时：超时就按没出牌结算；有人离开就退回异步 */
   tick(now: number) {
+    // Remember recently closed visits through delayed unload requests, then
+    // drop the small per-room record once neither seat has been active.
+    if (now >= this.nextWatchCleanup) {
+      this.nextWatchCleanup = now + WATCH_MS;
+      for (const [code, viewers] of this.watching) {
+        for (const seat of [0, 1] as const) {
+          const v = viewers[seat];
+          if (v && now - v.at > 2 * WATCH_MS) viewers[seat] = undefined;
+        }
+        if (!viewers[0] && !viewers[1]) this.watching.delete(code);
+      }
+    }
     for (const [code, deadline] of this.live) {
       if (!this.bothWatching(code, now)) {
         this.live.delete(code);

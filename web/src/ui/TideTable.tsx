@@ -2,8 +2,8 @@
 // 打开棋盘时每 8 秒告诉服务器“我在看”，两人都在看时可以切到实时。
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Modal } from "./common";
-import { api } from "../api";
-import { randomId } from "../random";
+import { api, roomStorageKey } from "../api";
+import { sessionStore } from "../storage";
 import type { Transport } from "../net/transport";
 import type { Profile, Seat } from "../../../shared/protocol";
 import { TideBoard } from "../games/Tide";
@@ -114,19 +114,26 @@ export function TideTable(p: {
   // 看着棋盘时的心跳
   useEffect(() => {
     if (p.sameDevice || !open || !m?.id || m.finished) return;
-    let visit = "";
+    const key = roomStorageKey("tideVisit." + p.code + "." + me);
+    let visit = 0;
     const watch = async (on: boolean) => {
-      const enter = on && !visit;
-      if (enter) visit = randomId();
+      if (on && !visit) {
+        // A fresh visit must sort after this tab's previous one, including
+        // a fast reload or a clock correction when reconnecting.
+        const last = Number(sessionStore.getItem(key));
+        const now = Math.floor(p.transport?.now() || Date.now());
+        visit = Number.isSafeInteger(last + 1) ? Math.max(now, last + 1) : now;
+        sessionStore.setItem(key, String(visit));
+      }
       if (!visit) return;
       const currentVisit = visit;
-      if (!on) visit = "";
+      if (!on) visit = 0;
       const id = reads.current;
       try {
         const r = await api(
           "rooms/" + p.code + "/tide",
           "POST",
-          { cmd: "watch", on, visit: currentVisit, enter },
+          { cmd: "watch", on, visit: currentVisit },
           p.token,
           // WebKit can already be unloading when visibility changes.
           // Let the small "left the board" notice reach the other seat.
@@ -146,7 +153,7 @@ export function TideTable(p: {
       document.removeEventListener("visibilitychange", beat);
       void watch(false);
     };
-  }, [open, p.code, p.token, p.sameDevice, m?.id, m?.finished]);
+  }, [open, p.code, p.token, me, p.sameDevice, m?.id, m?.finished]);
 
   function show(on: boolean) {
     setOpen(on);

@@ -214,27 +214,38 @@ describe("async tide chess", () => {
       expect(res.status).toBe(200);
       return res.body.match;
     };
-    const watch = (visit: string, on: boolean, enter = false) =>
-      tide(host.token, { cmd: "watch", on, visit, enter });
+    const watch = (visit: number, on: boolean) =>
+      tide(host.token, { cmd: "watch", on, visit });
     await tide(host.token, { cmd: "new" });
-    await tide(peer.token, {
-      cmd: "watch",
-      on: true,
-      visit: "peer",
-      enter: true,
-    });
-    await watch("old", true, true);
-    await watch("new", true, true);
+    await tide(peer.token, { cmd: "watch", on: true, visit: 1 });
+    await watch(1, true);
+    await watch(3, true);
     const live = await tide(host.token, { cmd: "live", on: true });
     expect(live.deadline).toBeGreaterThan(Date.now());
-    // The old page's last heartbeat and leave request arrive out of order.
-    await watch("old", true);
-    const stillLive = await watch("old", false);
-    expect(stillLive.deadline).toBe(live.deadline);
-    expect(stillLive.together).toBe(true);
-    const left = await watch("new", false);
+    // Visit 1 has a late heartbeat. Visit 2 had both messages delayed.
+    for (const id of [1, 2]) {
+      await watch(id, true);
+      const stillLive = await watch(id, false);
+      expect(stillLive.deadline).toBe(live.deadline);
+      expect(stillLive.together).toBe(true);
+    }
+    const left = await watch(3, false);
     expect(left.deadline).toBe(0);
     expect(left.together).toBe(false);
+    expect((await watch(3, true)).together).toBe(false);
+    // Leave can also arrive before its first heartbeat.
+    await watch(4, false);
+    expect((await watch(4, true)).together).toBe(false);
+    expect((await watch(5, true)).together).toBe(true);
+    expect((await watch(4, false)).together).toBe(true);
+    // Visiting is transient. A client-provided high number must not keep
+    // either seat present or suppress reminders when the room goes quiet.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 61000);
+    await tide(peer.token, { cmd: "watch", on: true, visit: 2 });
+    app!.tides.tick(Date.now());
+    // The other player staying on the board does not retain an old visit.
+    expect((await watch(1, true)).together).toBe(true);
   });
 
   it("lets either player end a stuck game", async () => {
