@@ -584,6 +584,41 @@ describe("shared platform with all games", () => {
     expect(r.view.phase).toBe("playing");
     m.close();
   });
+  it("binds puzzle confirmation to the last setup change, not chat or an earlier confirmation", () => {
+    vi.useFakeTimers();
+    const { m, r } = platform();
+    try {
+      m.act(r, 0, "propose-picture", { type: "propose", gameId: "puzzle-us" });
+      m.act(r, 1, "join-picture", { type: "accept" });
+      const original = r.view.seq;
+      const settings = {
+        ...r.view.settings,
+        games: { "puzzle-us": { pieces: 150, image: "scene:balloons" } },
+      };
+      m.act(r, 0, "change-picture", { type: "settings", settings }, original);
+      const edited = r.view.seq;
+      expect(edited).toBeGreaterThan(original);
+      m.act(r, 1, "confirm-old", { type: "ready" }, original);
+      expect(r.acks[1].get("confirm-old")?.err).toBe("PUZZLE_CHANGED");
+      expect(r.view.ready).toEqual([false, false]);
+      m.act(r, 0, "confirm-first", { type: "ready" }, edited);
+      m.act(r, 0, "reopen-picker", { type: "settings", settings }, r.view.seq);
+      const current = r.view.seq;
+      m.act(r, 1, "before-reopen", { type: "ready" }, edited);
+      expect(r.acks[1].get("before-reopen")?.err).toBe("PUZZLE_CHANGED");
+      m.act(r, 1, "future-picture", { type: "ready" }, current + 1);
+      expect(r.acks[1].get("future-picture")?.err).toBe("PUZZLE_CHANGED");
+      m.chat(r, 0, "拼这张吧");
+      m.act(r, 0, "same-picture-a", { type: "ready" }, current);
+      m.act(r, 1, "confirm-old", { type: "ready" }, original);
+      expect(r.view.ready).toEqual([true, false]);
+      m.act(r, 1, "same-picture-b", { type: "ready" }, current);
+      expect(r.view.phase).toBe("countdown");
+      expect(r.view.settings.games?.["puzzle-us"]).toEqual(settings.games["puzzle-us"]);
+    } finally {
+      m.close();
+    }
+  });
   it("accepts a current Gomoku move after chat and rejects a pre-undo move", () => {
     vi.useFakeTimers();
     const { m, r } = platform();

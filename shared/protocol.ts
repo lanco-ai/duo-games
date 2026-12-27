@@ -49,6 +49,7 @@ export type ErrCode =
   | "VERSION"
   | "NOT_YOUR_TURN"
   | "STALE"
+  | "PUZZLE_CHANGED"
   | "INVALID"
   | "RATE_LIMITED"
   | "UNAVAILABLE"
@@ -205,6 +206,7 @@ export const errors: Record<ErrCode, string> = {
   KITCHEN_ORDER: "盘里的食材或做法与当前订单不符",
   NEED_WORDS: "只选回忆词时，两人需要各自先添加至少三个词",
   STALE: "状态已更新，请再试一次",
+  PUZZLE_CHANGED: "拼图已更新，请核对图片和块数后再点准备。",
   INVALID: "这个操作现在还不能进行",
   RATE_LIMITED: "稍微慢一点，再试一次吧",
   UNAVAILABLE: "这款游戏还在准备中",

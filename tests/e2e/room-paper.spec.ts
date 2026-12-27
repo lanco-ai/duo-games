@@ -566,3 +566,55 @@ test("pending and committed puzzle settings cannot be overwritten by late select
     },
   );
 });
+
+test("a delayed puzzle confirmation only counts for settings the partner has seen", async ({
+  browser,
+}) => {
+  const waiting: Array<() => void> = [];
+  let delayed = false;
+  await room(
+    browser,
+    async (a, b) => {
+      await button(a, "了解拼出我们").click();
+      await button(a, "一起玩这个 ❤").click();
+      await button(b, "好呀").click();
+      const summary = b.locator(".photo-selection");
+      await expect(summary).toContainText("TA 选了 24 块");
+      await expect(button(b, "我准备好了")).toBeEnabled();
+      delayed = true;
+      try {
+        await a.getByLabel("拼图块数").selectOption("150");
+        await expect(button(a, "我准备好了")).toBeEnabled();
+        await expect(a.getByLabel("拼图块数")).toHaveValue("150");
+        await expect(summary).toContainText("TA 选了 24 块");
+        await button(b, "我准备好了").tap();
+        await expect(button(b, "我准备好了")).toBeDisabled();
+      } finally {
+        delayed = false;
+        waiting.splice(0).forEach((fn) => fn());
+      }
+      await expect(summary).toContainText("TA 选了 150 块");
+      await expect(b.locator("dialog [role=alert]")).toContainText(
+        "拼图已更新",
+      );
+      await expect(button(b, "我准备好了")).toBeEnabled();
+      await expect(a.locator(".ready-status.is-ready")).toHaveCount(0);
+      await button(b, "我准备好了").tap();
+      await expect(a.locator(".ready-status.is-ready")).toHaveCount(1);
+      await button(a, "我准备好了").tap();
+      for (const p of [a, b])
+        await expect(p.locator(".room-page.playing")).toBeVisible({
+          timeout: 20000,
+        });
+    },
+    async (b) => {
+      await b.routeWebSocket("**/ws", (socket) => {
+        const server = socket.connectToServer();
+        server.onMessage((message) => {
+          if (delayed) waiting.push(() => socket.send(message));
+          else socket.send(message);
+        });
+      });
+    },
+  );
+});

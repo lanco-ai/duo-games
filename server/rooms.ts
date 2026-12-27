@@ -39,6 +39,7 @@ export interface LiveRoom {
   extra?: Engine | null;
   pausedAt?: number;
   savedAt?: number;
+  puzzleSetupSeq?: number;
   peers: [Peer | null, Peer | null];
   acks: [
     Map<string, Extract<ServerMessage, { t: "ack" }>>,
@@ -467,7 +468,19 @@ export class RoomManager {
       changed = false;
     if (!a || typeof a !== "object" || typeof a.type !== "string")
       error = "INVALID";
-    else if (a.type === "game") {
+    else if (
+      a.type === "ready" &&
+      r.view.phase === "intro" &&
+      r.view.proposal?.gameId === "puzzle-us" &&
+      seq !== undefined &&
+      (!Number.isSafeInteger(seq) ||
+        seq < (r.puzzleSetupSeq ?? 0) ||
+        seq > r.view.seq)
+    ) {
+      // Both seats can confirm the same settings even after a chat or the
+      // other seat's ready message. An old picture must never start a round.
+      error = "PUZZLE_CHANGED";
+    } else if (a.type === "game") {
       // A periodic checksum or position sample can arrive after the run
       // ends. Acknowledge only the same run and never apply the sample.
       if (
@@ -569,6 +582,14 @@ export class RoomManager {
       const out = transition(r.view, seat, a, Date.now());
       error = out.error;
       if (out.changed) {
+        if (
+          out.room.phase === "intro" &&
+          out.room.proposal?.gameId === "puzzle-us" &&
+          (r.view.phase !== "intro" || a.type === "settings")
+        ) {
+          // publish() assigns this revision before broadcasting the setup.
+          r.puzzleSetupSeq = r.view.seq + 1;
+        }
         r.view = out.room;
         changed = true;
         if (out.start) {
