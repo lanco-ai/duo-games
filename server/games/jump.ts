@@ -268,6 +268,7 @@ export class CoupleJump extends BaseEngine {
         "收集 " + this.medals + " 枚金章，剩余 " + this.planks + " 块加宽板。",
       ],
       {
+        endless: Number(this.endless),
         chain: this.bestChain,gems:this.gems,lifts:this.lifts,
         medals: this.medals,
         score: this.points,

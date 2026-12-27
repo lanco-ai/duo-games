@@ -1,13 +1,14 @@
-import type { GameResult } from "../../../shared/protocol";
-import hills from "../assets/album/story1.webp";
-import festival from "../assets/album/story2.webp";
-import summer from "../assets/album/story3.webp";
-import evening from "../assets/album/story4.webp";
+import type { GameResult, Seat } from "../../../shared/protocol";
+import { ending } from "./ending";
 
-// Each illustrated spread has two columns and two rows. The card and
-// export share the same art direction and source rectangle.
-const spreads = [hills, festival, summer, evening];
-const scenes = [
+// Vite emits content-addressed files. This map contains URLs only. The
+// browser downloads the one illustration selected for this player's seat.
+const paintings = import.meta.glob<string>("../assets/album/*.webp", {
+  eager: true,
+  import: "default",
+});
+
+const palettes = [
   [
     "#0d686d",
     "m-tug m-stopwatch m-quickdraw m-rps m-morra m-predict m-whack m-capturego m-breakthrough m-memory",
@@ -44,14 +45,10 @@ const scenes = [
     "#3e659c",
     "m-emojiguess draw-guess m-wordchain m-hanzi spot-difference m-pixeltrace m-nonogram",
   ],
-  ["#3c6579", ""],
 ];
-const byGame = new Map(
-  scenes.flatMap(([, ids], i) =>
-    ids
-      .split(" ")
-      .filter(Boolean)
-      .map((id) => [id, i] as const),
+const accents = new Map(
+  palettes.flatMap(([color, ids]) =>
+    ids.split(" ").map((id) => [id, color] as const),
   ),
 );
 const rated = new Set([
@@ -64,26 +61,47 @@ const rated = new Set([
   "heart-bounce",
 ]);
 
-export function artwork(id: string, result: GameResult) {
-  const { stats, aborted } = result;
+export function artwork(
+  id: string,
+  result: GameResult,
+  seat: Seat = 0,
+  shared = false,
+) {
+  const { stats } = result;
+  const duel = stats.winner === 0 || stats.winner === 1;
+  // In pass-and-play there is only one screen. Celebrate the winner of
+  // the match without interpreting the host as the player looking at it.
+  const outcome = ending(
+    id,
+    result,
+    shared && duel ? (stats.winner as Seat) : seat,
+  );
+  const missed = outcome === "loss" || outcome === "aborted";
+  const scene = missed ? "loss" : outcome === "draw" ? "draw" : "win";
   const stars =
-    rated.has(id) && !aborted && Number.isInteger(stats.stars)
+    rated.has(id) &&
+    !result.aborted &&
+    !stats.endless &&
+    Number.isInteger(stats.stars)
       ? stats.stars
       : null;
-  const missed =
-    !!aborted ||
-    stats.won === 0 ||
-    stats.success === 0 ||
-    stars === 0 ||
-    stats.done === 0 ||
-    stats.out === 0 ||
-    stats.clear === 0;
-  const i = missed ? 15 : (byGame.get(id) ?? 0);
+  const color = missed
+    ? "#385c77"
+    : outcome === "draw"
+      ? "#884264"
+      : (accents.get(id) ?? "#18655d");
+  const label = {
+    win: duel ? (shared ? "胜负已分" : "你赢了") : "一起通关",
+    loss: duel ? "惜败" : "未通关",
+    draw: "平局",
+    complete: "本局完成",
+    aborted: "已中止",
+  }[outcome];
   return {
-    src: spreads[Math.floor(i / 4)],
-    x: i % 2,
-    y: (i >> 1) % 2,
-    color: scenes[i][0],
+    src: paintings[`../assets/album/${id}-${scene}.webp`],
+    outcome,
+    label,
+    color,
     stars,
     missed,
   };
@@ -111,19 +129,7 @@ export function keepsake(
   c.beginPath();
   c.roundRect(42, 42, 876, 579, 28);
   c.clip();
-  const w = image.naturalWidth / 2,
-    h = image.naturalHeight / 2;
-  c.drawImage(
-    image,
-    w * art.x + 3,
-    h * art.y + 3,
-    w - 6,
-    h - 6,
-    42,
-    42,
-    876,
-    579,
-  );
+  c.drawImage(image, 42, 42, 876, 579);
   c.restore();
   c.textAlign = "center";
   c.textBaseline = "middle";
@@ -150,7 +156,12 @@ export function keepsake(
   const header = label === game ? game : game + "  ·  " + label;
   line("✦    " + header + "    ✦", 710, 44, "#916534", true);
   line(value, 826, 108, art.color, true);
-  line(names.join("   ♥   "), 962, 40, "#493d36");
+  // A score alone cannot convey a tie-break. Name the winner on the
+  // exported card as well, even when the image is viewed outside the room.
+  const players = names.map((name, i) =>
+    !result.aborted && result.stats.winner === i ? name + "（胜）" : name,
+  );
+  line(players.join("   ♥   "), 962, 40, "#493d36");
   c.fillStyle = "#cab58e";
   c.fillRect(295, 1035, 370, 2);
   line(

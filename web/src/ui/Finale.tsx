@@ -42,7 +42,7 @@ function Glyph({ name }: { name: keyof typeof paths }) {
     </svg>
   );
 }
-function Medal({ kind }: { kind: "heart" | "cup" | "moon" }) {
+function Medal({ kind }: { kind: "heart" | "cup" | "moon" | "equal" }) {
   return (
     <svg class="album-seal" viewBox="0 0 100 92" aria-hidden="true">
       <defs>
@@ -92,11 +92,13 @@ function Medal({ kind }: { kind: "heart" | "cup" | "moon" }) {
         stroke-width="1.2"
         stroke-linejoin="round"
         d={
-          kind === "heart"
-            ? "M50 55 34 39C23 24 43 17 50 30 57 17 77 24 66 39Z"
-            : kind === "moon"
-              ? "M59 22a18 18 0 1 0 8 25Q42 48 59 22M39 21l3 6 6 3-6 2-3 6-2-6-6-2 6-3z"
-              : "M38 23h24v6h8q0 15-12 15l-5 4v5h8v4H39v-4h8v-5l-5-4Q30 44 30 29h8zm0 10h-4q1 6 6 7zm24 0-2 7q5-1 6-7z"
+          kind === "equal"
+            ? "M36 30h28v6H36z M36 42h28v6H36z"
+            : kind === "heart"
+              ? "M50 55 34 39C23 24 43 17 50 30 57 17 77 24 66 39Z"
+              : kind === "moon"
+                ? "M59 22a18 18 0 1 0 8 25Q42 48 59 22M39 21l3 6 6 3-6 2-3 6-2-6-6-2 6-3z"
+                : "M38 23h24v6h8q0 15-12 15l-5 4v5h8v4H39v-4h8v-5l-5-4Q30 44 30 29h8zm0 10h-4q1 6 6 7zm24 0-2 7q5-1 6-7z"
         }
       />
       <path
@@ -132,7 +134,7 @@ export default function Finale({
 }: Props) {
   const result = room.result!,
     { primary, stats } = result;
-  const art = artwork(game.id, result);
+  const art = artwork(game.id, result, seat, shared);
   const photo = useRef<HTMLImageElement>(null);
   const [loaded, ready] = useState(false);
   const [failed, fail] = useState(false);
@@ -142,7 +144,8 @@ export default function Finale({
   const onlyStars = /^★+$/.test(primary.value);
   const many = primary.value.replace(/\s/g, "").length;
   const series = room.series;
-  const caption = game.name === primary.label ? "" : game.name;
+  const caption =
+    game.name === primary.label ? art.label : game.name + " · " + art.label;
   const highlights = result.highlights.map((line, i) => {
     if (game.id === "m-snake" && i === 0)
       return line.replace(/^比分 /, "蛇身长度 ");
@@ -156,7 +159,12 @@ export default function Finale({
     onSave(keepsake(photo.current, game.name, result, names, art));
   }
   return (
-    <main class="result-page" style={{ "--accent": art.color }}>
+    <main
+      class="result-page"
+      data-ending={art.outcome}
+      data-game={game.id}
+      style={{ "--accent": art.color }}
+    >
       <div class="album-sky" aria-hidden="true" />
       <article class="result-card">
         <div class="album-postcard">
@@ -164,32 +172,32 @@ export default function Finale({
             <img
               ref={photo}
               class={loaded ? "painted" : ""}
-              alt=""
+              alt={game.name + " · " + art.label}
               src={art.src}
-              style={{
-                transform:
-                  "translate(" +
-                  (-25 - 50 * art.x) +
-                  "%," +
-                  (-25 - 50 * art.y) +
-                  "%)",
-              }}
               onLoad={() => ready(true)}
               onError={() => fail(true)}
             />
-            {failed && <span>{game.name}</span>}
-            {caption && <span class="album-caption">{caption}</span>}
+
+            <span class="album-caption">{caption}</span>
           </div>
           <div class="album-players">
             {names.map((name, i) => (
               <div class={won && stats.winner === i ? "laureate" : ""}>
                 <i style={{ background: room.profiles[i]?.color }} />
                 <span>{name}</span>
-                {seat === i && <small>我</small>}
+                {!shared && seat === i && <small>我</small>}
               </div>
             ))}
             <Medal
-              kind={art.missed ? "moon" : won || onlyStars ? "cup" : "heart"}
+              kind={
+                art.missed
+                  ? "moon"
+                  : art.outcome === "draw"
+                    ? "equal"
+                    : art.outcome === "win"
+                      ? "cup"
+                      : "heart"
+              }
             />
           </div>
           <div class="album-title" role="status">
@@ -293,7 +301,9 @@ export default function Finale({
                   </p>
                   {series && series.wins.some(Boolean) && (
                     <p>
-                      本组胜局　你 {series.wins[seat]} ∶ {series.wins[other]} TA
+                      本组胜局　{shared ? names[seat] : "你"}{" "}
+                      {series.wins[seat]} ∶ {series.wins[other]}{" "}
+                      {shared ? names[other] : "TA"}
                     </p>
                   )}
                 </div>

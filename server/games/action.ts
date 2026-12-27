@@ -152,6 +152,7 @@ export class RedThread extends BaseEngine {
         `结绳 ${s.knots} 次 · 护绳挡下了 ${s.saves} 次坠落`,
       ],
       {
+        endless: Number(this.level.endless),
         seconds: s.tick / 60,
         height: s.height,
         hearts: s.hearts,
