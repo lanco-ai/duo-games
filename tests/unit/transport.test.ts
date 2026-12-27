@@ -136,3 +136,87 @@ it("a dense delayed burst uses a FIFO even when browser timers wake together", (
   );
   t.stop();
 });
+
+function connectedPair() {
+  vi.useFakeTimers({
+    toFake: [
+      "setTimeout",
+      "clearTimeout",
+      "setInterval",
+      "clearInterval",
+      "performance",
+    ],
+  });
+  const device = new EventTarget();
+  vi.stubGlobal("location", { search: "" });
+  vi.stubGlobal("window", device);
+  vi.stubGlobal("WebSocket", FakeSocket);
+  const statuses: string[] = [];
+  const link = new Transport(
+    "ws://test",
+    "ABCDEF",
+    "secret",
+    () => {},
+    (s) => statuses.push(s),
+  );
+  const socket = FakeSocket.instances[0];
+  const receive = (ws: FakeSocket, data: object) => {
+    ws.onmessage?.({ data: JSON.stringify(data) });
+    // Even a zero-latency transport queues delivery on a browser task.
+    vi.advanceTimersByTime(0);
+  };
+  const welcome = (ws: FakeSocket) =>
+    receive(ws, { t: "welcome", room: { seq: 5 }, now: Date.now() });
+  welcome(socket);
+  return { device, link, socket, statuses, receive, welcome };
+}
+
+it("only a ping sent after the outage restores the existing connection", () => {
+  const { device, link, socket, statuses, receive } = connectedPair();
+  vi.advanceTimersByTime(250);
+  const old = performance.now();
+  device.dispatchEvent(new Event("offline"));
+  device.dispatchEvent(new Event("online"));
+  receive(socket, { t: "pong", c: old, s: Date.now() });
+  expect(statuses.at(-1)).toContain("重连");
+  vi.advanceTimersByTime(250);
+  receive(socket, { t: "pong", c: performance.now(), s: Date.now() });
+  expect(statuses.at(-1)).toBe("已连接");
+  vi.advanceTimersByTime(11000);
+  expect(FakeSocket.instances).toHaveLength(1);
+  link.stop();
+});
+
+it("a half-open room replaces its socket and retries the original unacknowledged vote", async () => {
+  const { device, link, socket, statuses, receive, welcome } = connectedPair();
+  const action = link.action({ type: "rematch" }, 5);
+  vi.advanceTimersByTime(1);
+  const vote = socket.sent.find((item: any) => item.t === "act") as {
+    aid: string;
+  };
+  expect(vote.aid).toBeTruthy();
+  device.dispatchEvent(new Event("offline"));
+  vi.advanceTimersByTime(9000);
+  expect(socket.readyState).toBe(3);
+  expect(link.connected).toBe(false);
+  // A close callback or late packet on the superseded link cannot
+  // cancel the next connection or settle a vote on its behalf.
+  socket.onclose?.({ code: 4001 });
+  receive(socket, { t: "ack", aid: vote.aid, ok: false });
+  vi.advanceTimersByTime(501);
+  expect(FakeSocket.instances).toHaveLength(2);
+  const next = FakeSocket.instances[1];
+  welcome(next);
+  vi.advanceTimersByTime(1);
+  expect(statuses.at(-1)).toBe("已连接");
+  expect(next.sent.filter((m: any) => m.t === "act")).toEqual([vote]);
+  receive(next, { t: "ack", aid: vote.aid, ok: true });
+  await expect(action).resolves.toBeUndefined();
+  vi.advanceTimersByTime(9000);
+  expect(next.sent.filter((m: any) => m.t === "act")).toEqual([vote]);
+  link.stop();
+  device.dispatchEvent(new Event("offline"));
+  vi.advanceTimersByTime(16000);
+  expect(FakeSocket.instances).toHaveLength(2);
+  expect(vi.getTimerCount()).toBe(0);
+});

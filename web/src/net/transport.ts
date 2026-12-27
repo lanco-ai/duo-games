@@ -34,6 +34,14 @@ export class Transport {
   private lastOut = 0;
   private lastIn = 0;
   private timers = new Set<ReturnType<typeof setTimeout>>();
+  // An offline event can precede a WebSocket close by several seconds.
+  // The device's online event alone is not proof that this room is reachable.
+  private offlineAt?: number;
+  private deviceOffline = () => {
+    if (!this.connected || this.stopped || this.offlineAt !== undefined) return;
+    this.offlineAt = performance.now();
+    this.onStatus("网络断开，正在重连…");
+  };
   private heartbeat?: ReturnType<typeof setTimeout>;
   private pending = new Map<
     string,
@@ -58,7 +66,19 @@ export class Transport {
     const params = new URLSearchParams(location.search);
     this.lag = Math.max(0, Math.min(2000, Number(params.get("lag")) || 0));
     this.jitter = Math.max(0, Math.min(500, Number(params.get("jitter")) || 0));
+    if (typeof window !== "undefined")
+      window.addEventListener("offline", this.deviceOffline);
     this.retry = setInterval(() => {
+      // A link can keep sending pings while receiving nothing. The server
+      // then has no reason to close it. Replace it after four missed replies.
+      if (
+        this.offlineAt !== undefined &&
+        performance.now() - this.offlineAt >= 8000
+      ) {
+        this.reconnect();
+        this.ws?.close();
+        return;
+      }
       if (this.connected)
         for (const p of this.pending.values())
           if (performance.now() - p.sent > 3000) {
@@ -130,6 +150,7 @@ export class Transport {
       this.send({ t: "hello", code: this.code, token: this.token, v: VERSION });
     let terminalError: Extract<ServerMessage, { t: "err" }> | undefined;
     ws.onmessage = (ev) => {
+      if (generation !== this.generation) return;
       let message: ServerMessage;
       try {
         message = this.assembler.accept(JSON.parse(ev.data));
@@ -144,11 +165,17 @@ export class Transport {
         )
       )
         terminalError = message;
+      if (
+        terminalError ||
+        (message.t === "evt" && message.e.type === "deleted")
+      )
+        this.offlineAt = undefined;
       this.queue(
         "in",
         () => {
           const m = message;
           if (m.t === "welcome") {
+            this.offlineAt = undefined;
             this.connected = true;
             this.attempt = 0;
             this.seq = m.room.seq;
@@ -168,7 +195,13 @@ export class Transport {
             }
             this.seq = m.seq;
           }
-          if (m.t === "pong") this.clock.sample(m.c, m.s, performance.now());
+          if (m.t === "pong") {
+            this.clock.sample(m.c, m.s, performance.now());
+            if (this.offlineAt !== undefined && m.c > this.offlineAt) {
+              this.offlineAt = undefined;
+              this.onStatus("已连接");
+            }
+          }
           if (m.t === "net") {
             this.pair = m.pair;
             this.rtts = m.rtt;
@@ -222,19 +255,25 @@ export class Transport {
         else this.dispatch({ t: "evt", seq: this.seq, e: { type: "deleted" } });
         return;
       }
-      this.connected = false;
-      clearTimeout(this.heartbeat);
-      if (this.stopped) return;
-      this.recentReconnect = performance.now();
-      this.onStatus("连接断开，正在重连…");
-      const delay = Math.min(5000, 500 * 2 ** this.attempt++);
-      const t = setTimeout(() => {
-        this.timers.delete(t);
-        this.open();
-      }, delay);
-      this.timers.add(t);
+      this.reconnect();
     };
     ws.onerror = () => {};
+  }
+  private reconnect() {
+    // Retire queued frames, but keep unacknowledged actions for welcome.
+    this.generation++;
+    this.offlineAt = undefined;
+    this.connected = false;
+    clearTimeout(this.heartbeat);
+    if (this.stopped) return;
+    this.recentReconnect = performance.now();
+    this.onStatus("连接断开，正在重连…");
+    const delay = Math.min(5000, 500 * 2 ** this.attempt++);
+    const t = setTimeout(() => {
+      this.timers.delete(t);
+      this.open();
+    }, delay);
+    this.timers.add(t);
   }
   private ping(start: number) {
     clearTimeout(this.heartbeat);
@@ -265,6 +304,9 @@ export class Transport {
     return this.clock.now(performance.now());
   }
   stop() {
+    if (typeof window !== "undefined")
+      window.removeEventListener("offline", this.deviceOffline);
+    this.offlineAt = undefined;
     this.stopped = true;
     this.connected = false;
     this.generation++;

@@ -329,10 +329,10 @@ test("ships, harbour arrows and the active board stay inside a short phone", asy
 test("a rematch waits for a lost connection and keeps the other player's vote", async ({
   browser,
 }) => {
-  // WebKit can keep an existing socket alive after setOffline(true).
-  // Suppress delivery first, then cut the link while the sheet is visible.
-  let paused = false;
-  let cutLink: () => Promise<void>;
+  // Keep sending to the server but drop replies on the first socket.
+  // Only a new connection can receive the partner's confirmation.
+  let dropReplies = false;
+  let connections = 0;
   await room(
     browser,
     async (a, b) => {
@@ -348,18 +348,17 @@ test("a rematch waits for a lost connection and keeps the other player's vote", 
       await expect(button(b, "保存图片 ↗")).toBeEnabled();
 
       const note = b.locator(".rematch-note");
-      paused = true;
+      dropReplies = true;
       await b.context().setOffline(true);
       await expect(note).toContainText("正在重连", { timeout: 20000 });
       await expect(button(b, "再来一局")).toBeDisabled();
       await expect(button(b, "换个游戏")).toBeDisabled();
       await expect(button(b, "保存图片 ↗")).toBeEnabled();
-      await cutLink();
       await button(a, "再来一局").click();
       await expect(button(a, "等 TA 确认…")).toBeDisabled();
-      paused = false;
       await b.context().setOffline(false);
       await expect(note).toContainText("TA 已经准备好", { timeout: 20000 });
+      expect(connections).toBeGreaterThan(1);
       await expect(button(b, "换个游戏")).toBeEnabled();
       await button(b, "再来一局").click();
       for (const p of [a, b])
@@ -367,14 +366,11 @@ test("a rematch waits for a lost connection and keeps the other player's vote", 
     },
     async (b) => {
       await b.routeWebSocket("**/ws", (socket) => {
-        if (paused) return socket.close();
+        const first = ++connections === 1;
         const server = socket.connectToServer();
         server.onMessage((message) => {
-          if (!paused) socket.send(message);
+          if (!(first && dropReplies)) socket.send(message);
         });
-        cutLink = async () => {
-          await Promise.all([socket.close(), server.close()]);
-        };
       });
     },
   );
