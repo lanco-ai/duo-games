@@ -376,7 +376,6 @@ details.post-note[open] {
   min-height: 42px;
 }
 .photo-actions {
-  scroll-margin-block-start: 40px;
   display: grid;
   grid-template-columns: 2fr 3fr;
   gap: 8px;
@@ -414,6 +413,11 @@ details.post-note[open] {
   aspect-ratio: 1.6;
   object-fit: cover;
   border-radius: 8px;
+}
+@media (max-height: 710px) {
+  .scene-picker img {
+    aspect-ratio: 1.8;
+  }
 }
 .scene-picker button[aria-pressed="true"] {
   border-color: var(--accent);

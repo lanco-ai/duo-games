@@ -69,17 +69,20 @@ export function PuzzleOptions({
   options,
   code,
   token,
-  canChoose,
+  mode,
+  pending,
   update,
   onUploading,
 }: {
   options: GameOptions;
   code: string;
   token: string;
-  canChoose: boolean;
+  mode: "partner" | "confirmed" | "edit";
+  pending: boolean;
   update: (values: GameOptions) => Promise<boolean>;
   onUploading: (pending: boolean) => void;
 }) {
+  const canChoose = mode === "edit";
   const [open, setOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -109,7 +112,7 @@ export function PuzzleOptions({
       const root = panel.current;
       if (!root) return;
       if (visible) {
-        root.querySelector(".photo-actions")?.scrollIntoView({ block: "start" });
+        root.scrollIntoView({ block: "start" });
       } else {
         toggle.current?.focus({ preventScroll: true });
         const body = root.closest(".sheet-body");
@@ -168,7 +171,7 @@ export function PuzzleOptions({
   }
 
   return (
-    <fieldset class="photo-setup" ref={panel} disabled={uploading}>
+    <fieldset class="photo-setup" ref={panel} disabled={uploading || pending}>
       <div class="photo-selection">
         <Thumbnail key={id} id={id} name={title} code={code} token={token} />
         <div>
@@ -189,11 +192,27 @@ export function PuzzleOptions({
             </select>
           ) : (
             <span role="status">
-              TA 选了 {size} 块 · {difficulty}
+              {mode === "confirmed" ? "已确认" : "TA 选了"} {size} 块 ·{" "}
+              {difficulty}
             </span>
           )}
         </div>
       </div>
+      {mode === "confirmed" && (
+        // The server clears readiness on a settings update. Keep the preview
+        // read-only until the room has actually accepted the change.
+        <button
+          type="button"
+          class="secondary"
+          onClick={() => {
+            setOpen(false);
+            setError("");
+            void update({});
+          }}
+        >
+          撤回准备，重新选图
+        </button>
+      )}
       {canChoose && (
         <>
           <div class="photo-actions">
@@ -218,7 +237,7 @@ export function PuzzleOptions({
                 onChange={(e) => {
                   const file = e.currentTarget.files?.[0];
                   e.currentTarget.value = "";
-                  if (file) void upload(file);
+                  if (file && !pending && !request.current) void upload(file);
                 }}
               />
             </label>

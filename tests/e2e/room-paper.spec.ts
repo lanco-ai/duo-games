@@ -484,5 +484,85 @@ test("puzzle setup waits for a shared picture before accepting ready", async ({
     );
     await expect(button(a, "我准备好了")).toBeEnabled();
     await expect(b.locator(".photo-selection")).toContainText("长城");
+    await button(a, "换张图").tap();
+    await expect(a.locator(".scene-picker button").last()).toBeInViewport({
+      ratio: 0.98,
+    });
+    // The floating close button must never cover the arrow on the size selector.
+    await expect
+      .poll(() =>
+        a.getByLabel("拼图块数").evaluate((e) => {
+          const box = e.getBoundingClientRect();
+          return e.contains(
+            document.elementFromPoint(box.right - 12, box.top + box.height / 2),
+          );
+        }),
+      )
+      .toBe(true);
   });
+});
+
+test("pending and committed puzzle settings cannot be overwritten by late selections", async ({
+  browser,
+}) => {
+  let paused = false;
+  const waiting: Array<() => void> = [];
+  function resume() {
+    paused = false;
+    waiting.splice(0).forEach((fn) => fn());
+  }
+  await room(
+    browser,
+    async (a, b) => {
+      await button(b, "了解拼出我们").click();
+      await button(b, "一起玩这个 ❤").click();
+      await button(a, "好呀").click();
+      const size = b.getByLabel("拼图块数");
+      const upload = b.getByLabel("上传拼图照片");
+      const summary = a.locator(".photo-selection");
+      await button(b, "换张图").tap();
+      const balloon = button(b, "热气球");
+      await expect(balloon).toBeVisible();
+      paused = true;
+      try {
+        await size.selectOption("150");
+        await expect(summary).toContainText("TA 选了 150 块");
+        for (const item of [size, upload, balloon, button(b, "我准备好了")])
+          await expect(item).toBeDisabled();
+      } finally {
+        resume();
+      }
+      await balloon.tap();
+      await expect(summary).toContainText("热气球");
+      await expect(summary).toContainText("150 块");
+      await expect(size).toHaveValue("150");
+      await button(b, "我准备好了").tap();
+      await expect(upload).toHaveCount(0);
+      await expect(size).toHaveCount(0);
+      await expect(b.locator(".photo-selection")).toContainText(
+        "已确认 150 块",
+      );
+      paused = true;
+      try {
+        await button(b, "撤回准备，重新选图").tap();
+        await expect(button(b, "撤回准备，重新选图")).toBeDisabled();
+        await expect(upload).toHaveCount(0);
+      } finally {
+        resume();
+      }
+      await expect(upload).toBeEnabled();
+      await expect(size).toHaveValue("150");
+      await expect(button(b, "我准备好了")).toBeEnabled();
+      await expect(summary).toContainText("热气球");
+    },
+    async (b) => {
+      await b.routeWebSocket("**/ws", (socket) => {
+        const server = socket.connectToServer();
+        server.onMessage((message) => {
+          if (paused) waiting.push(() => socket.send(message));
+          else socket.send(message);
+        });
+      });
+    },
+  );
 });

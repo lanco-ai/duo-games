@@ -1363,6 +1363,7 @@ export function Room({ code }: { code: string }) {
                 token={token}
                 onLibrary={() => setPanel("library")}
                 onUploading={setUploadingPhoto}
+                settingsPending={busy || status !== "已连接"}
               />
             </Suspense>
           ) : null}

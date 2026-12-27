@@ -15,6 +15,7 @@ export default function Setup({
   token,
   onLibrary,
   onUploading,
+  settingsPending,
 }: {
   id: ExtraId;
   room: RoomView;
@@ -24,6 +25,7 @@ export default function Setup({
   token: string;
   onLibrary: () => void;
   onUploading: (pending: boolean) => void;
+  settingsPending: boolean;
 }) {
   const opts = gameOptions(id, room.settings.games?.[id]);
   const update = (values: GameOptions) =>
@@ -112,7 +114,14 @@ export default function Setup({
           options={opts}
           code={code}
           token={token}
-          canChoose={room.proposal?.by === seat}
+          mode={
+            room.proposal?.by !== seat
+              ? "partner"
+              : room.ready[seat]
+                ? "confirmed"
+                : "edit"
+          }
+          pending={settingsPending}
           update={update}
           onUploading={onUploading}
         />
