@@ -872,13 +872,7 @@ function evidence(def: MiniDef): MiniDef {
           s.guesses.includes(p.text)
         )
           bad();
-        const channel = s.channels[round].at(-1),
-          before = s.score[0];
-        def.act(s, q, c, p, now);
-        if (s.round !== round && s.score[0] > before) {
-          for (const i of [0, 1]) s.score[i] += 2 - channel;
-        }
-        return;
+        return def.act(s, q, c, p, now);
       }
       if (c === "reveal" || c === "swap") return def.act(s, q, c, p, now);
       bad();

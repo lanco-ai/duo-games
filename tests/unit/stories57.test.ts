@@ -97,6 +97,16 @@ describe("nineteen story games", () => {
       d.act(s, 0, "clue", { r: 0, text: "嗯嗯", band: 0 }, 4),
     ).toThrow();
   });
+  it("includes the chosen channel bonus in both the recap and the shared score", () => {
+    for (const band of [0, 1, 2]) {
+      const d = def("taboo"), s: any = d.init(19);
+      const text = (d.view(s, 0) as any).taboo.word;
+      d.act(s, 0, "clue", { r: 0, text: "嗯", band }, 1);
+      d.act(s, 1, "guess", { r: 0, text }, 2);
+      expect(s.score).toEqual([5 - band, 5 - band]);
+      expect(s.log[0]).toContain("猜中 +" + (5 - band));
+    }
+  });
   it("blocks vetoes against a protected destination and never overspends", () => {
     const d = def("dateveto");
     for (let seed = 0; seed < 120; seed++) {

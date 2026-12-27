@@ -219,6 +219,8 @@ test("P3 both seats privately choose five answers, settle and rematch", async ({
     await expect(one.getByTestId("survival-stage")).toBeVisible();
     await expect(one.locator(".game-overlay")).toBeHidden();
     for (let idx = 0; idx < 5; idx++) {
+      await one.locator(".camp-stock button").nth(idx % 3).click();
+      await two.locator(".camp-stock button").nth((idx + 1) % 3).click();
       await one.locator(".answer-options button").nth(0).click();
       await expect(two.locator(".answer-pair")).toHaveCount(0);
       await two.locator(".answer-options button").nth(0).click();
