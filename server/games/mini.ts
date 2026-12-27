@@ -31,6 +31,13 @@ export class MiniEngine extends BaseEngine {
   }
   act(seat: Seat, cmd: string, p: any, now: number) {
     if (this.result) throw new Error("STALE");
+    // Both walkers report positions independently. The partner may already
+    // have taken the photo while this sample was travelling to the room.
+    if (this.id === "m-campus" && cmd === "move" && p?.n !== undefined) {
+      if (!Number.isInteger(p.n) || p.n < 0 || p.n > this.state.done.length)
+        throw new Error("INVALID");
+      if (p.n < this.state.done.length) return false;
+    }
     if (
       this.state.round !== undefined &&
       p?.r !== undefined &&

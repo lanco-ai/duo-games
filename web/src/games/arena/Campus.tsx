@@ -180,6 +180,7 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
     s.x = p.x;
     s.z = p.z;
     send("move", {
+      n: data.current.album.length,
       x: +p.x.toFixed(2),
       z: +p.z.toFixed(2),
       a: +p.a.toFixed(2),

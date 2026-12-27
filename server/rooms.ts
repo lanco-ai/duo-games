@@ -468,13 +468,14 @@ export class RoomManager {
     if (!a || typeof a !== "object" || typeof a.type !== "string")
       error = "INVALID";
     else if (a.type === "game") {
-      // A final climbing frame can finish the run before its periodic
-      // checksum arrives. Acknowledge that read-only check without replaying it.
+      // A periodic checksum or position sample can arrive after the run
+      // ends. Acknowledge only the same run and never apply the sample.
       if (
         r.view.phase === "result" &&
-        r.extra?.id === "red-thread" &&
+        r.extra &&
         a.run === r.extra.run &&
-        a.command === "chk"
+        ((r.extra.id === "red-thread" && a.command === "chk") ||
+          (r.extra.id === "m-campus" && a.command === "move"))
       ) {
         changed = false;
       } else if (!r.extra || a.run !== r.extra.run || r.view.phase !== "playing")

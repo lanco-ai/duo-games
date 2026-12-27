@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { MindMeld, KnowMe } from "../../server/games/conversation";
 import { DrawGuess } from "../../server/games/draw";
 import { Gomoku } from "../../server/games/gomoku";
+import { MiniEngine } from "../../server/games/mini";
 import { MyEyes, makeMaze } from "../../server/games/maze";
 import { Puzzle } from "../../server/games/puzzle";
 import { Heartbeat } from "../../server/games/heartbeat";
@@ -464,6 +465,44 @@ describe("shared platform with all games", () => {
     expect(r.view.phase).toBe("playing");
     m.visibility(r, 0, false);
     expect(r.view.phase).toBe("playing");
+    m.close();
+  });
+  it("ignores late campus movement after a photo without counting it as a turn", () => {
+    vi.useFakeTimers();
+    const { m, r } = platform();
+    m.act(r, 0, "campus", { type: "propose", gameId: "m-campus" });
+    m.act(r, 1, "accept", { type: "accept" });
+    m.act(r, 0, "ready0", { type: "ready" });
+    m.act(r, 1, "ready1", { type: "ready" });
+    vi.advanceTimersByTime(5600);
+    const g = r.extra as MiniEngine;
+    const move = { type: "game" as const, run: g.run, command: "move",
+      payload: { n: 0, x: 0, z: 85, a: 0 } };
+    for (const q of [0, 1] as const) {
+      const data = (g.view(q).mini.blocks[0] as any).data;
+      g.act(q, "frame", { n: 0, i: data.focus[q] }, Date.now());
+    }
+    for (const q of [0, 1] as const) g.act(q, "move", move.payload, Date.now());
+    expect(g.state.done).toEqual(["gate"]);
+    const moves = g.moves, seq = r.view.seq, pos = structuredClone(g.state.pos);
+    const late = { ...move, payload: { ...move.payload, x: 1 } };
+    m.act(r, 1, "late", late);
+    expect(r.acks[1].get("late")?.ok).toBe(true);
+    expect(g.moves).toBe(moves);
+    expect(g.state.pos).toEqual(pos);
+    expect(r.view.seq).toBe(seq);
+    expect(() => g.act(1, "move", { ...move.payload, n: 1 }, Date.now())).toThrow();
+    expect(() => g.act(1, "move", { ...move.payload, n: 3 }, Date.now())).toThrow();
+    g.tick(Date.now() + 400000);
+    m.finish(r, false, g.result!);
+    const result = structuredClone(r.view.result);
+    m.act(r, 1, "final", late);
+    m.act(r, 1, "other", { ...late, run: "different" });
+    m.act(r, 1, "pose", { ...late, command: "pose" });
+    expect(r.acks[1].get("final")?.ok).toBe(true);
+    expect(r.acks[1].get("other")?.err).toBe("STALE");
+    expect(r.acks[1].get("pose")?.err).toBe("STALE");
+    expect(r.view.result).toEqual(result);
     m.close();
   });
   it("acknowledges a late rope checksum only for the completed run", () => {
