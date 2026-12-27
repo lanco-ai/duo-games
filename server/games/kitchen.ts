@@ -564,9 +564,11 @@ export class CoopKitchen extends BaseEngine {
     if (kitchenLevels[this.level].swap && now >= this.nextSwap) {
       this.swapped = !this.swapped;
       this.nextSwap += 30000;
-      this.jobs = [null, null];
+      // Only the ingredient counters move. Leave ongoing prep at fixed
+      // stations intact unless the chef actually has to be relocated.
       const stations = this.stations;
-      for (const player of this.players) {
+      for (const seat of [0, 1] as const) {
+        const player = this.players[seat];
         if (walkable(player.x, player.y, stations, false)) continue;
         // A moving ingredient counter may occupy the tile under a chef.
         // Find the nearest open tile on the new layout before accepting moves.
@@ -581,6 +583,7 @@ export class CoopKitchen extends BaseEngine {
             nearestDistance = distance;
           }
         }
+        this.jobs[seat] = null;
         Object.assign(player, next);
       }
       changed = true;

@@ -169,10 +169,19 @@ export default function Setup({
             ["5", "纪念日"],
           ])}
         {id === "spot-difference" &&
-          select("mode", "图片模式", [
-            ["split", "各看一半"],
-            ["easy", "同屏简单模式"],
-          ])}
+          (Number(opts.scene) === 0 ? (
+            <label class="setup-field">
+              图片模式
+              <select aria-label="图片模式" disabled>
+                <option value="easy">首关同屏教学 · 第二关起可选分屏</option>
+              </select>
+            </label>
+          ) : (
+            select("mode", "图片模式", [
+              ["split", "各看一半"],
+              ["easy", "同屏简单模式"],
+            ])
+          ))}
         {id === "spot-difference" &&
           select("scene", "场景", [
             [0, "咖啡厅"],

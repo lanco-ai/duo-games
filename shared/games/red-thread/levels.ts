@@ -170,6 +170,13 @@ export function createLevel(id: string, seed = 1): Level {
             : stage % 8 === 6
               ? "S"
               : "=";
+    // At a switchback consecutive ledges share a centre. Leave a supported
+    // path around the solid underside instead of requiring a late edge jump.
+    if (material !== "=" && centres[(stage - 1) % centres.length] === centre) {
+      const side = centre + 4 < width - 1 ? 1 : -1;
+      for (let offset = 3; offset <= 4; offset++)
+        rows[y + 2][centre + side * offset] = "=";
+    }
     for (let x = centre - 2; x <= centre + 2; x++) rows[y][x] = material;
     if (stage % 8 === 0) rows[y - 1][centre] = "F";
     else if (stage % 3 === 1) rows[y - 1][centre] = "H";
