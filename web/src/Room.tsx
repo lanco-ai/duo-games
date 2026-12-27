@@ -402,6 +402,7 @@ export function Room({ code }: { code: string }) {
         : "lobby"
     : "";
   useEffect(() => {
+    if (viewKey !== "result") setResultImage("");
     if (viewKey === "play" || viewKey === "result") window.scrollTo(0, 0);
   }, [viewKey]);
   async function send(a: Action) {
@@ -511,19 +512,22 @@ export function Room({ code }: { code: string }) {
     c.fillStyle = "#8C6A4F";
     c.font = '30px "DuoLatin", "DuoDisplay", sans-serif';
     c.textAlign = "center";
-    c.fillText(room.result.primary.label, 360, 300);
+    c.fillText(room.result.primary.label, 360, 300, 480);
+    c.font = '92px "DuoLatin", "DuoDisplay", "PingFang SC", "Microsoft YaHei", sans-serif';
+    const textWidth = c.measureText(room.result.primary.value).width;
+    const resultSize = Math.floor(92 * Math.min(1, 460 / Math.max(1, textWidth)));
     chunkyText(
       c,
       room.result.primary.value,
       360,
       400,
-      92,
+      resultSize,
       "#FF6B6B",
       "#7A1E2E",
     );
     c.fillStyle = "#6B4F3A";
     c.font = "28px sans-serif";
-    c.fillText(room.profiles.map((p) => p?.nickname).join("  ♥  "), 360, 505);
+    c.fillText(room.profiles.map((p) => p?.nickname).join("  ♥  "), 360, 505, 480);
     room.profiles.forEach((p, i) => {
       if (p)
         drawCritter(c, kindOf(p.avatar), p.color, 210 + i * 300, 790, 190, {
@@ -1020,7 +1024,7 @@ export function Room({ code }: { code: string }) {
             <div class="result-stars" aria-hidden="true">
               {[1, 2, 3].map((rank) => (
                 <span>
-                  {["coop-kitchen", "couple-jump"].includes(activeGame.id) &&
+                  {["coop-kitchen", "couple-jump", "hide-seek", "spot-difference", "survival"].includes(activeGame.id) &&
                   rank > room.result!.stats.stars ? "☆" : "★"}
                 </span>
               ))}

@@ -1079,7 +1079,7 @@ function Fuse({ v, act, off, seat, p }: Props) {
               class="go"
               onClick={() => act("pass", { text, line })}
             >
-              {repeated ? "刚刚说过了，换个词" : "剪线传给 TA"}
+              {repeated ? "本场说过了，换个词" : "剪线传给 TA"}
             </button>
           </div>
           <small>

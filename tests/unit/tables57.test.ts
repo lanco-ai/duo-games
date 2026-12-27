@@ -351,6 +351,16 @@ describe("结算保留统计，说明胜因并结束操作提示", () => {
     expect(gofish.end(s)?.highlights).toContain("八群鱼全部收齐");
     expect(s.last).not.toContain("再问");
   });
+  it("第九十手双轨同点按剩牌结算，不再显示追加", () => {
+    const { s, play } = game(crazy8);
+    s.n = 89;
+    s.hand = [[0, 2], [3, 4]];
+    s.tops = [1, 9];
+    s.suits = [0, 1];
+    play([0, 0, 0]);
+    expect(crazy8.end(s)?.highlights).toContain("剩牌少者获胜");
+    expect(s.last).not.toContain("追加");
+  });
   it("最后一张牌双轨同点也不显示追加", () => {
     const { s, play } = game(crazy8);
     s.hand = [[0], [3, 4]];

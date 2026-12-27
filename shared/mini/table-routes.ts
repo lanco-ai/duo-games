@@ -272,9 +272,9 @@ export const breakthrough = duel("m-breakthrough", {
       s.score[q]++;
       s.board[j] = -1;
       if (j === s.flag[q] || s.score[q] >= 2)
-        finish(s, q, j === s.flag[q] ? "夺得敌旗，直接获胜" : "两兵过线");
+        finish(s, q, j === s.flag[q] ? "占领对岸旗位，直接获胜" : "两兵过线");
       else {
-        s.last = who(q) + "过线 · 敌旗转移";
+        s.last = who(q) + "过线 · 对岸旗位转移";
         s.flag[q] = 7 * (q ? 6 : 0) + (j % 7 < 3 ? 5 : 1);
       }
     }

@@ -150,6 +150,20 @@ describe("nineteen story games", () => {
     expect(s.stage).toBe(3);
     expect(d.end(s)?.stats.joy).toBe(29);
   });
+  it("keeps old answers unavailable across both seats and releases a rejected word", () => {
+    const d = def("hotpotato"), s: any = d.init(10);
+    d.act(s, 0, "ignite", { r: 0 }, 100);
+    const pass = (text: string) =>
+      d.act(s, s.turn, "pass", { r: s.round, line: 1, text }, s.round * 100 + 100);
+    for (const t of ["西瓜", "橙子", "葡萄", "柠檬", "草莓"]) pass(t);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.said).toContain("西瓜");
+    expect(() => pass("西瓜")).toThrow();
+    d.act(s, s.turn, "reject", { r: s.round }, 700);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.said).not.toContain("草莓");
+    pass("草莓");
+  });
   it("starts the fuse on demand and applies the short wire to both turns", () => {
     const d = def("hotpotato"),
       s: any = d.init(10);

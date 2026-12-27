@@ -466,6 +466,30 @@ describe("shared platform with all games", () => {
     expect(r.view.phase).toBe("playing");
     m.close();
   });
+  it("acknowledges a late rope checksum only for the completed run", () => {
+    vi.useFakeTimers();
+    const { m, r } = platform();
+    m.act(r, 0, "rope", { type: "propose", gameId: "red-thread" });
+    m.act(r, 1, "join", { type: "accept" });
+    m.act(r, 0, "ready0", { type: "ready" });
+    m.act(r, 1, "ready1", { type: "ready" });
+    vi.advanceTimersByTime(3500);
+    const g = r.extra as RedThread;
+    g.end();
+    m.finish(r, false, g.result!);
+    const seq = r.view.seq, result = structuredClone(r.view.result);
+    const check = { type: "game" as const, run: g.run, command: "chk",
+      payload: { epoch: 0, tick: 60, hash: 33 } };
+    m.act(r, 1, "check", check);
+    m.act(r, 1, "wrong", { ...check, run: g.run + "-old" });
+    m.act(r, 1, "finish", { ...check, command: "finish" });
+    expect(r.acks[1].get("check")?.ok).toBe(true);
+    expect(r.acks[1].get("wrong")?.err).toBe("STALE");
+    expect(r.acks[1].get("finish")?.err).toBe("STALE");
+    expect(r.view.seq).toBe(seq);
+    expect(r.view.result).toEqual(result);
+    m.close();
+  });
   it("clears a stale pause clock when a paused game times out", () => {
     vi.useFakeTimers();
     const { m, r } = platform();

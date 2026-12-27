@@ -376,7 +376,7 @@ export const crazy8 = duel("m-crazy8", {
         "上" +
         (i ? "右" : "左") +
         "轨" +
-        (keep && s.hand[q].length ? " · 同点追加" : "");
+        (keep && s.hand[q].length && s.n + 1 < 90 ? " · 同点追加" : "");
     }
     s.turn = keep ? q : other(q);
     s.n++;
