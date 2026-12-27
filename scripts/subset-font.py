@@ -10,6 +10,9 @@ survival and ludo text), which the UI shows in the system body font. The unit
 test tests/unit/font-subset.test.ts fails when a new UI character is missing,
 so rerun this script whenever it does.
 
+Regenerate just the small entry face from the checked-in display file with
+python scripts/subset-font.py --entry-only.
+
 Usage: python3 -m venv /tmp/fontenv && /tmp/fontenv/bin/pip install fonttools brotli
        /tmp/fontenv/bin/python scripts/subset-font.py MaShanZheng-Regular.ttf
 The first argument may also be a folder of the @fontsource/ma-shan-zheng
@@ -62,8 +65,32 @@ def merged_source(folder, chars, tmp):
     return path
 
 
-chars = ui_chars()
+# Keep first paint independent of the large in-game CJK subset. Missing
+# characters (such as a nickname) fall through to the same full display face.
+ENTRY_TITLES = (
+    "二人世界半途岛潮汐棋命运塔罗动物酒馆"
+    "先认识一下你挑个游戏，一起玩邀你来随机匹配正在寻找一起玩的伙伴…"
+    "合作扫雷正在重新连接…已连接断开房间"
+)
+
+
+def make_entry_font(folder):
+    from fontTools import subset
+    from fontTools.ttLib import TTFont
+
+    font = TTFont(folder / "duo-display.woff2", recalcTimestamp=False)
+    small = subset.Subsetter(options=subset.Options(layout_features=["*"]))
+    small.populate(text=ENTRY_TITLES)
+    small.subset(font)
+    font.save(folder / "duo-entry.woff2")
+
+
 out = ROOT / "web/src/assets/fonts"
+if sys.argv[1:] == ["--entry-only"]:
+    make_entry_font(out)
+    sys.exit(0)
+
+chars = ui_chars()
 (out / "duo-display.chars.txt").write_text("".join(chars), encoding="utf-8")
 tool = pathlib.Path(sys.executable).with_name("pyftsubset")
 with tempfile.TemporaryDirectory() as tmp:
@@ -73,6 +100,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([str(tool), str(src), "--text-file=" + str(out / "duo-display.chars.txt"),
                     "--flavor=woff2", "--layout-features=*",
                     "--output-file=" + str(out / "duo-display.woff2")], check=True)
+make_entry_font(out)
 print(len(chars), "glyphs ->", (out / "duo-display.woff2").stat().st_size, "bytes")
 if len(sys.argv) > 2:
     from fontTools.ttLib import TTFont
