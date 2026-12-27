@@ -329,6 +329,21 @@ describe("结算保留统计，说明胜因并结束操作提示", () => {
     expect(result.highlights[0]).toContain("玩家 2 先出完手牌");
     expect(result.highlights.join()).not.toContain("追抽");
   });
+  it("反复修改宝箱位置不会提前触发 120 手平局，第四箱才结算", () => {
+    const { s, play } = game(treasure);
+    for (let q = 0; q < 2; q++) {
+      for (let i = 0; i < 54; i++) play([0]);
+      for (const i of [0, 2, 4, 14, 25]) play([i]);
+    }
+    play([10]);
+    play([10]);
+    expect(s.round).toBe(120);
+    expect(s.n).toBe(2);
+    expect(treasure.end(s)).toBeNull();
+    for (const i of [0, 2, 4, 14]) play([i]);
+    expect(treasure.end(s)?.stats.winner).toBe(0);
+    expect(s.score).toEqual([4, 0]);
+  });
   it("最后一个宝箱不会要求继续挖掘", () => {
     const { s, play } = game(treasure);
     s.ready = [true, true];
