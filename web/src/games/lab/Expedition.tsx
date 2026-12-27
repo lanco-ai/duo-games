@@ -645,7 +645,7 @@ export function Sea({ d, seat, off, v, act }: Props) {
             <SeaMark kind={icon} />
             <strong>{name}</strong>
             <span>{perk}</span>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path
                 d="M5 3L10 8L5 13"
                 fill="none"

@@ -228,7 +228,9 @@ export default function Finale({
               <p key={i}>
                 {h}
                 {game.id === "know-me" && (
-                  <button onClick={() => onChat(h)}>聊聊这题</button>
+                  <button disabled={offline} onClick={() => onChat(h)}>
+                    聊聊这题
+                  </button>
                 )}
               </p>
             ))}
@@ -237,23 +239,23 @@ export default function Finale({
         <div class="album-actions">
           <div class="result-buttons">
             <button
-              disabled={busy || room.rematch[seat]}
+              disabled={offline || busy || room.rematch[seat]}
               onClick={() => void send({ type: "rematch" })}
             >
               <Glyph name="again" />
               {room.rematch[seat] ? "等 TA 确认…" : "再来一局"}
             </button>
             <button
-              disabled={busy}
+              disabled={offline || busy}
               onClick={() => void send({ type: "lobby" })}
             >
               <Glyph name="grid" />
               换个游戏
             </button>
           </div>
-          {room.rematch[other] && (
+          {(offline || room.rematch[other]) && (
             <p class="rematch-note" role="status">
-              TA 已经准备好再来一局啦
+              {offline ? "正在重连，连上后就能继续" : "TA 已经准备好再来一局啦"}
             </p>
           )}
           <div class="result-links">

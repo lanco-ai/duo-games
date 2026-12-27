@@ -1,13 +1,10 @@
-import {photoUrl} from "./album";
-import {landscapes} from "../../../shared/mini/album";
-import { useState } from "preact/hooks";
+import { PuzzleOptions } from "./PuzzleOptions";
 import type { Action, RoomView, Seat } from "../../../shared/protocol";
 import {
   gameOptions,
   type ExtraId,
   type GameOptions,
 } from "../../../shared/games/types";
-import { BASE } from "../api";
 import { Calibration } from "./audio";
 export default function Setup({
   id,
@@ -17,6 +14,8 @@ export default function Setup({
   code,
   token,
   onLibrary,
+  onUploading,
+  settingsPending,
 }: {
   id: ExtraId;
   room: RoomView;
@@ -25,10 +24,10 @@ export default function Setup({
   code: string;
   token: string;
   onLibrary: () => void;
+  onUploading: (pending: boolean) => void;
+  settingsPending: boolean;
 }) {
-  const opts = gameOptions(id, room.settings.games?.[id]),
-    [uploading, setUploading] = useState(false),
-    [error, setError] = useState("");
+  const opts = gameOptions(id, room.settings.games?.[id]);
   const update = (values: GameOptions) =>
     send({
       type: "settings",
@@ -108,49 +107,26 @@ export default function Setup({
       </div>
     </div>
   );
-  async function upload(file?: File) {
-    if (!file) return;
-    setUploading(true);
-    setError("");
-    try {
-      const bitmap = await createImageBitmap(file),
-        scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height)),
-        canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas
-        .getContext("2d")!
-        .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      bitmap.close();
-      const blob = await new Promise<Blob>((resolve, reject) =>
-        canvas.toBlob(
-          (b) => (b ? resolve(b) : reject(new Error("图片处理失败"))),
-          "image/jpeg",
-          0.82,
-        ),
-      );
-      if (blob.size > 2 * 1024 * 1024)
-        throw new Error("这张照片有点大，请换一张或裁剪后重试。");
-      const response = await fetch(BASE + "api/rooms/" + code + "/images", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + token,
-          "Content-Type": "image/jpeg",
-        },
-        body: blob,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-      await update({ image: data.imageId });
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setUploading(false);
-    }
-  }
   return (
     <div class="game-setup">
-      <fieldset disabled={room.proposal?.by !== seat || uploading}>
+      {id === "puzzle-us" && (
+        <PuzzleOptions
+          options={opts}
+          code={code}
+          token={token}
+          mode={
+            room.proposal?.by !== seat
+              ? "partner"
+              : room.ready[seat]
+                ? "confirmed"
+                : "edit"
+          }
+          pending={settingsPending}
+          update={update}
+          onUploading={onUploading}
+        />
+      )}
+      <fieldset disabled={room.proposal?.by !== seat}>
         {id === "coop-kitchen" &&
           select("level", "厨房关卡", [
             ["1", "第一次约会便当"],
@@ -348,50 +324,6 @@ export default function Setup({
             </p>
           </>
         )}
-        {id === "puzzle-us" && (
-          <>
-            {select("pieces", "拼图块数", [
-              [24, "24 块 · 轻松"],
-              [48, "48 块 · 日常"],
-              [96, "96 块 · 耐心"],
-              [150, "150 块 · 挑战"],
-            ])}
-            <p>选择一张风景，或上传你们的合照</p>
-            <div class="scene-picker">
-              {[
-                ...Object.entries(landscapes).map(([title,slug])=>[slug,title.split("·")[1]]),
-                ["sunset", "海边日落"],
-                ["sakura", "樱花"],
-                ["stars", "星空"],
-                ["cats", "猫咪"],
-                ["city", "城市夜景"],
-                ["balloons", "热气球"],
-              ].map(([id, label]) => (
-                <button
-                  type="button"
-                  aria-pressed={opts.image === "scene:" + id}
-                  onClick={() => void update({ image: "scene:" + id })}
-                >
-                  <img src={photoUrl(id) || BASE + "scenes/" + id + ".svg"} loading="lazy" alt={label} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-            <label class="upload-photo">
-              {uploading
-                ? "正在处理照片…"
-                : String(opts.image).startsWith("scene:")
-                  ? "上传我们的照片"
-                  : "✓ 已选择合照 · 换一张"}
-              <input
-                type="file"
-                aria-label="上传拼图照片"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => void upload(e.currentTarget.files?.[0])}
-              />
-            </label>
-          </>
-        )}
         {id === "heartbeat" &&
           select("difficulty", "谱面难度", [
             ["easy", "简单"],
@@ -412,17 +344,7 @@ export default function Setup({
             : "✎ 添加我们的题目"}
         </button>
       )}
-      {id === "heartbeat" && (
-        <>
-          <p class="notice">坐在一起时，建议只开一台设备的声音，避免回声。</p>
-          <Calibration />
-        </>
-      )}
-      {error && (
-        <p role="alert" class="error">
-          {error}
-        </p>
-      )}
+      {id === "heartbeat" && <Calibration />}
     </div>
   );
 }

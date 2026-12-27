@@ -34,7 +34,7 @@ import {
   sideRoom,
 } from "./api";
 import { Transport } from "./net/transport";
-import { cover, featureCover } from "./ui/covers";
+import { cover, gamePoster } from "./ui/covers";
 import { Catalog, GameInfo, GameSummary } from "./ui/catalog";
 import { Couple, Modal, ProfileForm, copyText, unlockSound } from "./ui/common";
 import { Critter, TetheredPair } from "./art/ui";
@@ -110,6 +110,7 @@ export function Room({ code }: { code: string }) {
     [error, setError] = useState(""),
     [fatal, setFatal] = useState(""),
     [busy, setBusy] = useState(false),
+    [uploadingPhoto, setUploadingPhoto] = useState(false),
     [selected, setSelected] = useState<GameMeta | null>(null),
     [panel, setPanel] = useState(""),
     [clockTick, setClockTick] = useState(0),
@@ -1209,7 +1210,7 @@ export function Room({ code }: { code: string }) {
       {room.phase === "intro" && (
         <Modal
           title={activeGame.name}
-          cover={featureCover(activeGame.id)}
+          cover={gamePoster(activeGame.id)}
           dismissable={false}
           close={() => void send({ type: "cancel" })}
           footer={
@@ -1249,6 +1250,7 @@ export function Room({ code }: { code: string }) {
                 class="primary big wide"
                 disabled={
                   busy ||
+                  uploadingPhoto ||
                   room.ready[seat] ||
                   (!!localToken && needsPartnerScreen) ||
                   !!readyBlocked ||
@@ -1269,7 +1271,11 @@ export function Room({ code }: { code: string }) {
                   void send({ type: "ready" });
                 }}
               >
-                {room.ready[seat] ? "等 TA 准备好…" : "我准备好了"}
+                {uploadingPhoto
+                  ? "正在准备合照…"
+                  : room.ready[seat]
+                    ? "等 TA 准备好…"
+                    : "我准备好了"}
               </button>
             </>
           }
@@ -1356,6 +1362,8 @@ export function Room({ code }: { code: string }) {
                 code={code}
                 token={token}
                 onLibrary={() => setPanel("library")}
+                onUploading={setUploadingPhoto}
+                settingsPending={busy || status !== "已连接"}
               />
             </Suspense>
           ) : null}

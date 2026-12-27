@@ -5,7 +5,7 @@ function audio() {
   if (localStore.getItem("duo.sound") === "off") return;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state === "suspended") void ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return;

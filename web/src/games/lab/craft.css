@@ -193,6 +193,12 @@
   background: #245668;
   min-height: 44px;
 }
+.porcelain:has(> :nth-child(4):last-child) button {
+  padding-inline: 2px;
+}
+.porcelain:has(> :nth-child(4):last-child) b {
+  padding-inline: clamp(4px, 2vw, 10px);
+}
 .porcelain b {
   display: inline-block;
   padding: 3px 11px;

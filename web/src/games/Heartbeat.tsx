@@ -17,7 +17,7 @@ import {
   typing,
   type GameProps,
 } from "./common";
-import { audioContext, unlockMusic, scheduleBeat } from "./audio";
+import { audioContext, canPlayMusic, unlockMusic, scheduleBeat } from "./audio";
 import { drawCritter, kindOf } from "../art/critter";
 import { INK, chunkyText, fitCanvas, heart } from "../art/paint";
 import {
@@ -167,8 +167,7 @@ export default function Heartbeat(p: GameProps) {
     if (latest.current.disabled || document.hidden) return;
     const ctx = audioContext();
     if (
-      typeof AudioContext !== "undefined" &&
-      (!ctx || ctx.state !== "running")
+      !muted && canPlayMusic() && (!ctx || ctx.state !== "running")
     ) {
       unlockMusic();
     }
@@ -614,27 +613,21 @@ export default function Heartbeat(p: GameProps) {
           </span>
         </div>
         <div class="arcbeat-sound">
-          <button
-            class="text-button light"
-            onClick={() => {
-              setMuted(!muted);
-              localStore.setItem("duo.sound", muted ? "on" : "off");
-              if (typeof AudioContext !== "undefined") unlockMusic();
-            }}
-          >
-            {muted ? "开启音乐" : "静音"}
-          </button>
-          {typeof AudioContext !== "undefined" &&
-            audioContext()?.state !== "running" && (
-              <button
-                class="secondary"
-                onClick={() => {
-                  unlockMusic();
-                }}
-              >
-                启用声音
-              </button>
-            )}
+          {canPlayMusic() ? (
+            <button
+              class="text-button light"
+              onClick={() => {
+                const enable = muted || audioContext()?.state !== "running";
+                setMuted(!enable);
+                localStore.setItem("duo.sound", enable ? "on" : "off");
+                if (enable) unlockMusic();
+              }}
+            >
+              {muted || audioContext()?.state !== "running" ? "开启音乐" : "静音"}
+            </button>
+          ) : (
+            <span>无声模式</span>
+          )}
         </div>
       </div>
       <p class="arcbeat-info">

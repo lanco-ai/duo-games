@@ -29,7 +29,12 @@ async function start(one: Page, two: Page, name: string) {
   await two.getByRole("button", { name: "好呀", exact: true }).click();
   await one.getByRole("button", { name: "我准备好了", exact: true }).click();
   await two.getByRole("button", { name: "我准备好了", exact: true }).click();
-  await expect(one.locator(".game-overlay")).toBeHidden({ timeout: 20000 });
+  // The overlay is absent on the ready sheet too. Wait for both games
+  // to mount first so a key held during the countdown isn't discarded.
+  for (const page of [one, two]) {
+    await expect(page.locator(".room-page.playing")).toBeVisible();
+    await expect(page.locator(".game-overlay")).toBeHidden({ timeout: 20000 });
+  }
 }
 test("P1 two browser contexts reload during a charge, finish the grass journey and rematch", async ({
   browser,
@@ -344,10 +349,18 @@ test("P5 two partners choose dice and complete the cooperative route before rema
         }
       }
       await expect
-        .poll(async () =>
-          (await one.locator(".result-page").isVisible())
-            ? "result"
-            : await stage.getAttribute("data-state"),
+        // The last move can unmount the board before the result appears.
+        // Read both in the same frame without waiting for a retired board.
+        .poll(() =>
+          one.evaluate(
+            (previous) =>
+              document.querySelector(".result-page")
+                ? "result"
+                : (document
+                    .querySelector('[data-testid="ludo-stage"]')
+                    ?.getAttribute("data-state") ?? previous),
+            before,
+          ),
         )
         .not.toBe(before);
     }

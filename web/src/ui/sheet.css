@@ -102,7 +102,9 @@ dialog.wide-dialog {
 .intro-art {
   margin: 0 -10px 11px;
   border-radius: 20px 20px 10px 10px;
-  height: clamp(104px, 21dvh, 195px);
+  aspect-ratio: 2;
+  max-height: 26vh;
+  max-height: 26dvh;
   overflow: hidden;
   background: #e7e2d7;
 }
@@ -111,7 +113,6 @@ dialog.wide-dialog {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 48%;
 }
 .game-summary {
   text-align: center;
@@ -172,6 +173,27 @@ dialog.wide-dialog {
   list-style: none;
   font-size: 14px;
   line-height: 1.6;
+}
+.rules-status {
+  min-height: 144px;
+  margin: 0;
+  color: var(--muted);
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.rules-status[aria-busy="true"]::before {
+  content: "";
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--gold-dark),
+    transparent
+  );
 }
 .rules li {
   position: relative;
@@ -322,6 +344,58 @@ details.post-note[open] {
   display: block;
   margin-bottom: 6px;
 }
+.photo-selection {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.photo-selection > :is(img, small) {
+  width: 100%;
+  height: 73px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.photo-selection > small {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: var(--paper);
+}
+.photo-selection > div {
+  display: grid;
+  gap: 5px;
+}
+.photo-selection strong {
+  color: var(--accent);
+  font-size: 16px;
+}
+.sheet-body .photo-selection select {
+  max-width: 100%;
+  width: 100%;
+  min-height: 42px;
+}
+.photo-actions {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 8px;
+}
+.photo-actions > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  line-height: 1.35;
+  font-size: 14px;
+  color: var(--accent);
+}
+.photo-actions button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.upload-photo:focus-within {
+  outline: 2px solid var(--accent);
+}
 .scene-picker {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -339,6 +413,11 @@ details.post-note[open] {
   aspect-ratio: 1.6;
   object-fit: cover;
   border-radius: 8px;
+}
+@media (max-height: 710px) {
+  .scene-picker img {
+    aspect-ratio: 1.8;
+  }
 }
 .scene-picker button[aria-pressed="true"] {
   border-color: var(--accent);
@@ -359,6 +438,8 @@ details.post-note[open] {
   inset: 0;
   opacity: 0;
   cursor: pointer;
+  width: 100%;
+  height: 100%;
   max-width: 100%;
 }
 .calibration {
@@ -380,6 +461,33 @@ details.post-note[open] {
   border: 2px solid #b37184;
   color: #823e51;
   margin: 8px auto;
+}
+.calibration > small {
+  display: block;
+  margin: 7px auto 1px;
+  color: var(--accent);
+  font: 500 12px/1.5 var(--body);
+}
+.calibration > .muted {
+  font: 400 13px/1.5 var(--body);
+  margin: 6px 0;
+}
+.calibration-pad b {
+  color: #983852;
+  font: 38px/1.1 var(--body);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .calibration-pad b {
+    animation: calibrate 310ms ease-out;
+  }
+  @keyframes calibrate {
+    from {
+      transform: scale(1.55);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
 }
 .calibration-pad span {
   font-size: 13px;
@@ -532,7 +640,11 @@ details.post-note[open] {
   }
   .game-dialog .intro-art {
     margin: 0 -7px 8px;
-    height: clamp(86px, 17vh, 126px);
+  }
+  .game-dialog:has(.ready-row) .intro-art {
+    aspect-ratio: 2.4;
+    max-height: 21vh;
+    max-height: 21dvh;
   }
   .game-dialog .sheet-foot {
     padding: 8px 12px 10px;

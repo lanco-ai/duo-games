@@ -30,7 +30,8 @@ EXTRA = "，。！？：；、「」…—·（）《》“”‘’～♥♡★
 
 def ui_sources():
     files = [*ROOT.glob("web/src/**/*.ts"), *ROOT.glob("web/src/**/*.tsx"),
-             *ROOT.glob("server/**/*.ts"), *ROOT.glob("shared/**/*.ts")]
+             *ROOT.glob("server/**/*.ts"), *ROOT.glob("shared/**/*.ts"),
+             ROOT / "shared/mini/rules-text.json"]
     return sorted(p for p in files if "shared/content/" not in p.as_posix())
 
 

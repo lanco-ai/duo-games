@@ -1,0 +1,198 @@
+/* Short portrait viewports include phones with both browser bars open.
+   Let long text wrap and keep the original touch targets. */
+@media (max-height: 780px) {
+  .play-layout .mini-stage {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  .mini-stage .mini-bar {
+    min-height: 31px;
+    padding-block: 0 3px;
+  }
+  .mini-stage .mini-me {
+    padding-block: 3px;
+  }
+  .mini-stage .mini-status {
+    line-height: 1.32;
+  }
+
+  /* Keep the full skyline above the board. Only the two-button docks
+     have room beside the prompt. Three-tool docks use their own row. */
+  .mini-stage .rt-game {
+    gap: 6px;
+  }
+  .mini-stage .rt-track {
+    gap: 3px;
+  }
+  .mini-stage .rt-dock {
+    gap: 5px;
+  }
+  .mini-stage :is(.rt-cattrap, .rt-ultimate, .rt-boxes) .rt-dock:has(section) {
+    grid-template-columns: minmax(0, 1fr) minmax(148px, 51%);
+    align-items: center;
+    text-align: left;
+    gap: 6px;
+    text-wrap: balance;
+  }
+  .mini-stage .rt-dock section {
+    gap: 5px;
+  }
+  .mini-stage .rt-dock section button {
+    padding-inline: 3px;
+    min-height: 43px;
+    font-size: 13px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .mini-stage .rt-game:is(.rt-cattrap, .rt-ultimate, .rt-boxes) .tv-panel {
+    width: min(100%, max(272px, calc(100svh - 413px)));
+    margin-inline: auto;
+  }
+  .mini-stage .rt-game:is(.rt-kalah, .rt-memory) {
+    width: min(100%, max(274px, calc(100svh - 449px)));
+  }
+  .mini-stage .rt-game p {
+    line-height: 1.45;
+  }
+
+  .mini-stage .se {
+    gap: 6px;
+  }
+  .mini-stage .sa-photo {
+    margin-block: 6px 4px;
+    padding-block: 8px 10px;
+  }
+  .mini-stage .sa-photo img {
+    height: min(42vw, clamp(90px, calc(100svh - 560px), 146px));
+    margin-bottom: 6px;
+  }
+  .mini-stage .se .sa-reef > svg {
+    overflow: visible;
+    max-height: clamp(112px, calc(100svh - 540px), 170px);
+    margin: auto;
+  }
+  .mini-stage .farm .tile-pile,
+  .mini-stage .fl-game .fl-sky {
+    width: min(100%, max(272px, calc(100svh - 380px)));
+    margin-inline: auto;
+  }
+  .mini-stage .farm .tile-tray {
+    padding: 3px;
+    max-width: 300px;
+    margin-inline: auto;
+    width: 100%;
+  }
+  .mini-stage .farm,
+  .mini-stage .fl-game {
+    gap: 6px;
+  }
+  .mini-stage .lx.loom {
+    gap: 5px;
+  }
+  .mini-stage .loom .spindle {
+    width: min(100%, max(251px, calc(100svh - 468px)));
+  }
+  .mini-stage .lx .swatches button {
+    padding: 5px;
+    gap: 2px;
+  }
+  .mini-stage .slides .trip span {
+    aspect-ratio: 2.15;
+  }
+  .mini-stage .slides .frame.vertical {
+    width: min(100%, max(266px, calc(100svh - 385px)));
+    margin-inline: auto;
+  }
+  .mini-stage .tb57 .ft-lagoon {
+    height: clamp(130px, calc(100svh - 515px), 173px);
+    padding-block: 6px;
+  }
+  .mini-stage .tb57 .ft-lagoon svg:not(.ft-reef) {
+    max-height: 52px;
+  }
+  .mini-stage .tb57 .ft-school {
+    margin-block: 3px;
+  }
+}
+@media (max-height: 710px) {
+  .mini-stage .se {
+    gap: 5px;
+  }
+  .mini-stage .sa-photo {
+    margin-block: 6px 1px;
+  }
+  .mini-stage .se .sa-reef > div {
+    padding-block: 5px;
+  }
+  .mini-stage .farm,
+  .mini-stage .fl-game {
+    gap: 5px;
+  }
+
+  .mini-stage .switchboard {
+    gap: 6px;
+    padding-block: 8px;
+  }
+  .mini-stage .switchboard .harness svg {
+    height: clamp(118px, calc(100svh - 524px), 146px);
+  }
+  .mini-stage .rx-stars {
+    padding-block: 8px 10px;
+    gap: 6px;
+  }
+  .mini-stage .arena.arena-melon {
+    gap: 4px;
+  }
+  .mini-stage .se .sa-tale > div {
+    width: 40%;
+  }
+  .mini-stage .se .sa-tale > section {
+    width: 60%;
+    padding-block: 8px;
+  }
+  .mini-stage .rt-game:is(.rt-kalah, .rt-memory) {
+    width: min(100%, max(264px, calc(100svh - 420px)));
+  }
+  .mini-stage .rt-game:is(.rt-cattrap, .rt-ultimate, .rt-boxes) {
+    gap: 4px;
+  }
+  .mini-stage .rt-game.rt-cattrap .tv-panel {
+    width: min(100%, max(266px, calc(100svh - 396px)));
+  }
+  .mini-stage
+    .tb57:is(.tb-isolation, .tb-breakthrough, .tb-reversi, .tb-morris)
+    :is(.tb-mat, .t57-panorama) {
+    max-width: 291px;
+    margin-inline: auto;
+  }
+  .mini-stage .tb57.tb-jungle :is(.tb-mat, .t57-panorama) {
+    max-width: 246px;
+    margin-inline: auto;
+  }
+  .mini-stage .tb57 .ft-chart {
+    max-width: 300px;
+    margin-inline: auto;
+  }
+  .mini-stage .mi .sp-shop:before {
+    height: 19px;
+  }
+  .mini-stage .mi .sp-shop .sp-lab {
+    max-height: 146px;
+  }
+  .mini-stage .se .sa-reef > svg {
+    max-height: clamp(99px, calc(100svh - 545px), 152px);
+  }
+  .mini-stage .ex-game.ex-quarto {
+    gap: 4px;
+  }
+  .mini-stage .ex-game.ex-quarto .ex-bench {
+    width: min(91%, clamp(171px, calc(100svh - 491px), 210px));
+  }
+  .mini-stage .ex-quarto .ex-hand {
+    padding-block: 4px;
+    min-height: 34px;
+  }
+  .mini-stage .tb57 .ft-print {
+    aspect-ratio: 1.06;
+  }
+}

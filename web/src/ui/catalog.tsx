@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "preact/hooks";
 import { lazy, Suspense } from "preact/compat";
-import { RuleList } from "./rules";
+import { RuleList, warmUpRules } from "./rules";
 import {
   games,
   gameGroups,
@@ -9,7 +9,7 @@ import {
 } from "../../../shared/catalog";
 import { Modal } from "./common";
 import { Icon } from "./icons";
-import { cover, featureCover, featured } from "./covers";
+import { cover, gamePoster, featured } from "./covers";
 const Trails = lazy(() => import("./Trails"));
 export function Catalog({
   pick,
@@ -36,6 +36,7 @@ export function Catalog({
   const search = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
   useEffect(() => {
+    warmUpRules();
     const element = search.current;
     if (!element || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(([entry]) =>
@@ -267,9 +268,11 @@ export function GameSummary({
       </p>
       <h2>{game.name}</h2>
       <p class="intro-tagline">{game.tagline}</p>
-      {game.intro && game.intro !== game.tagline && (
-        <p class="intro-text">{game.intro}</p>
-      )}
+      {game.intro &&
+        game.intro !== game.tagline &&
+        !(round && game.id === "puzzle-us") && (
+          <p class="intro-text">{game.intro}</p>
+        )}
     </header>
   );
 }
@@ -294,7 +297,7 @@ export function GameInfo({
     <Modal
       title={game.name}
       close={close}
-      cover={featureCover(game.id)}
+      cover={gamePoster(game.id)}
       footer={
         blocked ? (
           <p class="needs-pair-note">

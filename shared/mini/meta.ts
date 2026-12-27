@@ -1,5 +1,5 @@
 // Catalog entries for the mini games. Their how-to-play lines live in
-// rules-text.ts, loaded only when someone opens a game, so the home page
+// rules-text.json, loaded with the catalog, so the home page
 // stays small with a hundred games listed.
 export type MiniGroup = "聊天" | "合作" | "较量" | "动作";
 export interface MiniMeta {
