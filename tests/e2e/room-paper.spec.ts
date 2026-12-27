@@ -7,6 +7,7 @@ const button = (p: Page, name: string) =>
 async function room(
   browser: Browser,
   check: (a: Page, b: Page) => Promise<void>,
+  preparePartner?: (b: Page) => Promise<void>,
 ) {
   const [a, b] = await Promise.all(
     [320, 390].map((width) =>
@@ -23,6 +24,7 @@ async function room(
     await a.getByLabel("你的昵称").fill("夏天最甜的橘子");
     await button(a, "创建我们的房间 ❤").click();
     await a.waitForURL(/\/r\//);
+    await preparePartner?.(b);
     await b.goto(a.url());
     await b.getByLabel("你的昵称").fill("秋天最暖的鹿角");
     await button(b, "进入房间 ❤").click();
@@ -322,4 +324,58 @@ test("ships, harbour arrows and the active board stay inside a short phone", asy
       await expect(b.locator(".catalog")).toBeVisible();
     }
   });
+});
+
+test("a rematch waits for a lost connection and keeps the other player's vote", async ({
+  browser,
+}) => {
+  // WebKit can keep an existing socket alive after setOffline(true).
+  // Suppress delivery first, then cut the link while the sheet is visible.
+  let paused = false;
+  let cutLink: () => Promise<void>;
+  await room(
+    browser,
+    async (a, b) => {
+      await button(a, "了解合作扫雷").click();
+      await button(a, "一起玩这个 ❤").click();
+      await button(b, "好呀").click();
+      await button(a, "我准备好了").click();
+      await button(b, "我准备好了").click();
+      await expect(a.locator(".sea-harbours")).toBeVisible();
+      await button(a, "退出本局").click();
+      await button(a, "结束本局").click();
+      await expect(b.locator(".result-page")).toBeVisible();
+      await expect(button(b, "保存图片 ↗")).toBeEnabled();
+
+      const note = b.locator(".rematch-note");
+      paused = true;
+      await b.context().setOffline(true);
+      await expect(note).toContainText("正在重连", { timeout: 20000 });
+      await expect(button(b, "再来一局")).toBeDisabled();
+      await expect(button(b, "换个游戏")).toBeDisabled();
+      await expect(button(b, "保存图片 ↗")).toBeEnabled();
+      await cutLink();
+      await button(a, "再来一局").click();
+      await expect(button(a, "等 TA 确认…")).toBeDisabled();
+      paused = false;
+      await b.context().setOffline(false);
+      await expect(note).toContainText("TA 已经准备好", { timeout: 20000 });
+      await expect(button(b, "换个游戏")).toBeEnabled();
+      await button(b, "再来一局").click();
+      for (const p of [a, b])
+        await expect(button(p, "我准备好了")).toBeEnabled();
+    },
+    async (b) => {
+      await b.routeWebSocket("**/ws", (socket) => {
+        if (paused) return socket.close();
+        const server = socket.connectToServer();
+        server.onMessage((message) => {
+          if (!paused) socket.send(message);
+        });
+        cutLink = async () => {
+          await Promise.all([socket.close(), server.close()]);
+        };
+      });
+    },
+  );
 });

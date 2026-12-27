@@ -188,12 +188,25 @@ export function Room({ code }: { code: string }) {
     if (!token) return;
     const url = new URL(BASE + "ws", location.origin);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    // An offline WebSocket can stay open for a while. A browser "online"
+    // event alone does not mean the room is reachable again.
+    let offlineAt: number | undefined;
     const t = new Transport(
       url.href,
       code,
       token,
       (m) => {
+        if (
+          m.t === "pong" &&
+          offlineAt !== undefined &&
+          m.c >= offlineAt &&
+          t.connected
+        ) {
+          offlineAt = undefined;
+          setStatus("已连接");
+        }
         if (m.t === "welcome") {
+          offlineAt = undefined;
           setSeat(m.seat);
           setRoom(m.room);
           current.current = m.room;
@@ -255,10 +268,17 @@ export function Room({ code }: { code: string }) {
       setStatus,
     );
     transport.current = t;
+    const offline = () => {
+      if (!t.connected) return;
+      offlineAt = performance.now();
+      setStatus("网络断开，正在重连…");
+    };
     const visibility = () => t.send({ t: "vis", hidden: document.hidden });
+    window.addEventListener("offline", offline);
     document.addEventListener("visibilitychange", visibility);
     return () => {
       t.stop();
+      window.removeEventListener("offline", offline);
       document.removeEventListener("visibilitychange", visibility);
       clearTimeout(reactionTimer.current);
     };
