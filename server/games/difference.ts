@@ -164,7 +164,7 @@ export class SpotDifference extends BaseEngine {
       return true;
     }
     if (
-      (cmd !== "inspect" && cmd !== "tap" && cmd !== "pin") ||
+      (cmd !== "inspect" && cmd !== "pin") ||
       !Number.isFinite(p?.x) ||
       !Number.isFinite(p?.y) ||
       p.x < 0 ||
@@ -184,13 +184,10 @@ export class SpotDifference extends BaseEngine {
       return true;
     }
     if(this.probe&&this.probe.until>now)throw Error("INVALID")
-    if(cmd==="inspect"){
-      if(this.scene.objects.some(o=>this.found.includes(o.id)&&Math.hypot(o.x-p.x,o.y-p.y)<=7))return false
-      this.probe={by:seat,x:p.x,y:p.y,until:now+this.span*1000,seq:++this.seq}
-      this.verdict=""
-      return true
-    }
-    return this.score(seat,p,now)
+    if(this.scene.objects.some(o=>this.found.includes(o.id)&&Math.hypot(o.x-p.x,o.y-p.y)<=7))return false
+    this.probe={by:seat,x:p.x,y:p.y,until:now+this.span*1000,seq:++this.seq};
+    this.verdict="";
+    return true;
   }
   private score(seat:Seat,p:{x:number;y:number},now:number){
     const hit = this.scene.objects.find(

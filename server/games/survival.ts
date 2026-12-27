@@ -210,7 +210,7 @@ export class Survival extends BaseEngine {
     if (cmd === "submit") {
       if (this.phase !== "choose" || this.answers[seat] !== null)
         throw Error("INVALID");
-      if(this.signal.filter(v=>v!==-1).length===1)throw Error("INVALID");
+      if (this.signal.includes(-1)) throw Error("INVALID");
       this.answers[seat] = this.choice(p, seat === this.asker ? 20 : 30);
       if (this.answers.every((x) => x !== null)) this.reveal(now);
       return true;

@@ -2,6 +2,7 @@ import { it, expect, describe, vi } from "vitest";
 import type { Seat } from "../../shared/protocol";
 import { Gomoku } from "../../server/games/gomoku";
 import { TideChess } from "../../server/games/tide";
+import { rand } from "../../shared/mini/kit";
 import type { MiniDef } from "../../shared/mini/kit";
 import type { Table } from "../../shared/mini/table-engine";
 import {
@@ -185,6 +186,22 @@ describe("棋路、局势与阶段转换", () => {
 });
 
 describe("双人桌面的暗手、资源与结算", () => {
+  it("首轮掷骰会消耗随机序列，第二轮从下一颗继续", () => {
+    const stream = { r: 0 };
+    const roll = (n: number) =>
+      Array.from({ length: n }, () => 1 + Math.floor(rand(stream) * 6));
+    const x = game(liar);
+    expect(x.s.dice).toEqual([roll(5), roll(5)]);
+    x.play([0, 1, 2]);
+    x.play([1, 0]);
+    x.play([2]);
+    expect(x.s.dice).toEqual([roll(5), roll(5)]);
+    stream.r = 0;
+    const y = game(shutbox);
+    expect(y.s.dice).toEqual(roll(3));
+    y.play(y.view().options[0]);
+    expect(y.s.dice).toEqual(roll(3));
+  });
   it("吹牛骰验骰前不泄露对方骰子，百搭正好扣双甲", () => {
     const { s, view, play } = game(liar);
     s.dice = [

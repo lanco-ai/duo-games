@@ -95,6 +95,8 @@ describe("overall polish pass", () => {
       ctx(),
     );
     g.deadline = 30000;
+    for (const seat of [0, 1] as const)
+      g.act(seat, "chord", { round: 0, i: seat }, 0);
     g.act(0, "submit", { round: 0, word: "海边" }, 1000);
     expect(g.tick(31000)).toBe(true);
     expect(g.result).toBeNull();

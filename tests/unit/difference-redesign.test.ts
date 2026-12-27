@@ -53,21 +53,29 @@ describe("P4 asymmetric spot-the-difference scenes", () => {
         expect(modified.size / original.size).toBeGreaterThanOrEqual(1.4);
     }
     const o = g.scene.objects.find((o) => o.id === g.selected[0])!;
-    g.act(0, "tap", { x: o.x, y: o.y }, 2000);
+    g.act(0, "inspect", { x: o.x, y: o.y }, 2000);
+    g.act(1, "verify", { seq: g.probe!.seq, kind: (o.id + g.seed) % 6 }, 2000);
     expect(g.view(0).found).toEqual(g.view(1).found);
-    expect(g.act(1, "tap", { x: o.x, y: o.y }, 2001)).toBe(false);
+    expect(g.act(1, "inspect", { x: o.x, y: o.y }, 2001)).toBe(false);
   });
   it("penalizes misses, shifts timer/flash and reveals a paired answer keepsake at completion", () => {
     const g = make();
     const before = g.deadline;
-    g.act(1, "tap", { x: 0, y: 0 }, 2000);
+    g.act(1, "inspect", { x: 0, y: 0 }, 2000);
+    g.act(0, "verify", { seq: g.probe!.seq, kind: 0 }, 2000);
     expect(g.deadline).toBe(before - 3000);
     g.shift(5000);
     expect(g.deadline).toBe(before + 2000);
     expect(g.view(0, 7000).lastMiss?.at).toBe(7000);
     for (const id of g.selected) {
       const o = g.scene.objects.find((o) => o.id === id)!;
-      g.act(0, "tap", { x: o.x, y: o.y }, 8000);
+      g.act(0, "inspect", { x: o.x, y: o.y }, 8000);
+      g.act(
+        1,
+        "verify",
+        { seq: g.probe!.seq, kind: (o.id + g.seed) % 6 },
+        8000,
+      );
     }
     expect(g.result?.stats.stars).toBe(3);
     expect(g.ctx.gallery).toHaveBeenCalledWith(

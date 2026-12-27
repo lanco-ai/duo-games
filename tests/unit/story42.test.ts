@@ -88,15 +88,20 @@ describe("shared route choices", () => {
     const g = new SpotDifference("r", {}, 1, 0, ctx());
     const obj = g.scene.objects.find((x) => x.id === g.selected[0])!;
     g.act(0, "pin", obj, 1);
-    g.act(1, "tap", obj, 2);
+    g.act(1, "inspect", obj, 2);
+    g.act(0, "verify", { seq: g.probe!.seq, kind: (obj.id + g.seed) % 6 }, 2);
     const t = g.deadline;
-    g.act(0, "tap", { x: 0, y: 0 }, 3);
+    g.act(0, "inspect", { x: 0, y: 0 }, 3);
+    g.act(1, "verify", { seq: g.probe!.seq, kind: 0 }, 3);
     expect(g.deadline).toBe(t);
-    g.act(0, "tap", { x: 0, y: 0 }, 4);
+    g.act(0, "inspect", { x: 0, y: 0 }, 4);
+    g.act(1, "verify", { seq: g.probe!.seq, kind: 0 }, 4);
     expect(g.deadline).toBe(t - 3000);
   });
   it("discards late answers from the replaced question at the same station", () => {
     const g = new Survival("r", {}, 1, 0, ctx());
+    for (const seat of [0, 1] as const)
+      g.act(seat, "supply", { idx: 0, i: seat }, 1);
     g.act(0, "submit", { idx: 0, choice: 0 }, 1);
     g.tick(40000);
     g.act(0, "retry", { idx: 0 }, 40001);
@@ -119,6 +124,8 @@ describe("shared route choices", () => {
   it("a retry switches questions without exposing answers or awarding points", () => {
     const g = new Survival("r", {}, 1, 0, ctx()),
       old = g.level;
+    for (const seat of [0, 1] as const)
+      g.act(seat, "supply", { idx: 0, i: seat }, 1);
     g.act(0, "submit", { idx: 0, choice: 0 }, 1);
     g.act(1, "submit", { idx: 0, choice: 1 }, 2);
     g.act(0, "retry", { idx: 0 }, 3);

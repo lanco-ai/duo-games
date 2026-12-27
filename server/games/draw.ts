@@ -196,7 +196,7 @@ export class DrawGuess extends BaseEngine {
       this.inkBonus = this.aid === "bet" ? this.chapter + 3 : 1;
       this.roundPoints += this.inkBonus;
     }
-    if(correct&&this.requested&&this.strokes.some(s=>s.color===this.requested&&s.points.length>=4)){
+    if(correct&&this.requested&&this.strokes.some(s=>s.id!=="starter"&&s.color===this.requested&&s.points.length>=4)){
       this.paletteBonus=1+this.chapter;
       this.roundPoints+=this.paletteBonus;
     }
@@ -306,6 +306,7 @@ export class DrawGuess extends BaseEngine {
     )
       return;
     const sid = text(p.id, 64);
+    if (sid === "starter") return;
     let event: any;
     if (p.op === "start") {
       if (this.strokes.some((s) => s.id === sid)) return;

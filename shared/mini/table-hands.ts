@@ -26,9 +26,10 @@ export const oldmaid = duel("m-oldmaid", {
     const pack = shuffle(s, seq(8));
     const hands = [pack.slice(), pack.slice()];
     hands[rand(s) < 0.5 ? 0 : 1].push(8);
+    const dealt = hands.map((h) => shuffle(s, h));
     return {
       ...s,
-      hands: hands.map((h) => shuffle(s, h)),
+      hands: dealt,
       altar: -1,
       offer: false,
       seen: -1,

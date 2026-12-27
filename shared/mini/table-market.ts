@@ -23,10 +23,11 @@ export const liar = duel("m-liar", {
   max: 500,
   init: (r) => {
     const s = table(r);
+    const dice = [throwDice(s), throwDice(s)];
     return {
       ...s,
       score: [4, 4] as Score,
-      dice: [throwDice(s), throwDice(s)],
+      dice,
       bid: [] as number[],
       history: [] as number[][],
       reveal: false,
@@ -129,10 +130,11 @@ export const shutbox = duel("m-shutbox", {
   caption: "剩点 · 少者胜",
   init: (r) => {
     const s = table(r);
+    const dice = [die(s), die(s), die(s)];
     return {
       ...s,
       score: [45, 45] as Score,
-      dice: [die(s), die(s), die(s)],
+      dice,
       open: [seq(9).map((i) => i + 1), seq(9).map((i) => i + 1)],
       pass: 0,
     };
@@ -186,12 +188,13 @@ export const auction = duel("m-auction", {
   caption: "藏品价值",
   init: (r) => {
     const s = table(r);
+    const lot = shuffle(s, seq(12));
     return {
       ...s,
       balance: [100, 100] as Score,
       won: duo(),
       picks: duo(),
-      lot: shuffle(s, seq(12)),
+      lot,
       sales: [] as number[][],
     };
   },

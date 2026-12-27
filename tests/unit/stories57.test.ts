@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { miniDefs } from "../../shared/mini/registry";
 import { defaults } from "../../shared/games/types";
-import { DrawGuess } from "../../server/games/draw";
+import { DrawGuess, inks } from "../../server/games/draw";
 import { KnowMe, MindMeld } from "../../server/games/conversation";
 import { Survival } from "../../server/games/survival";
 import { Heartbeat } from "../../server/games/heartbeat";
@@ -170,8 +170,40 @@ describe("nineteen story games", () => {
     expect(g.strokes.map((x) => x.id)).toEqual(["starter"]);
     expect(() => g.act(0, "undo", { round: 0 }, 5)).toThrow();
   });
+  it("only awards the palette bonus for a stroke drawn by the artist", () => {
+    for (const ink of [0, 4]) {
+      const g = new DrawGuess("r", defaults["draw-guess"], 23, 0, ctx());
+      g.act(1, "palette", { round: 0, i: 4 }, 1);
+      g.act(1, "motif", { round: 0, i: 1 }, 2);
+      g.act(0, "choose", { round: 0, index: 0 }, 3);
+      const points = [100, 100, 500, 600];
+      const offset = g.strokes[0].points.length;
+      g.stream(
+        0,
+        "ink",
+        { round: 0, op: "points", id: "starter", points, offset },
+        4,
+      );
+      expect(g.strokes[0].points).toHaveLength(offset);
+      g.stream(
+        0,
+        "ink",
+        { round: 0, op: "start", id: "stroke", color: inks[ink], size: 10 },
+        5,
+      );
+      g.stream(
+        0,
+        "ink",
+        { round: 0, op: "points", id: "stroke", points, offset: 0 },
+        6,
+      );
+      g.endRound(7, true);
+      expect(g.paletteBonus).toBe(ink === 4 ? 1 : 0);
+    }
+  });
   it("keeps shell votes private then grants matching charges only once", () => {
     const g = new MindMeld("r", {}, 8, 0, ctx());
+    expect(() => g.act(0, "submit", { round: 0, word: "海" }, 0)).toThrow();
     g.act(0, "chord", { round: 0, i: 1 }, 1);
     expect(g.view(1).chord).toEqual([-1, -1]);
     g.act(1, "chord", { round: 0, i: 1 }, 2);
@@ -180,6 +212,8 @@ describe("nineteen story games", () => {
   });
   it("allows only the host to reorder the next question once", () => {
     const g = new KnowMe("r", defaults["know-me"], 4, 0, ctx());
+    expect(() => g.act(0, "submit", { idx: 0, answer: 1 }, 0)).toThrow();
+    expect(() => g.act(0, "omit", { idx: 0, i: 1 }, 0)).toThrow();
     const x = g.order[2];
     expect(() => g.act(1, "deal", { idx: 0, i: 2 }, 1)).toThrow();
     g.act(0, "deal", { idx: 0, i: 2 }, 1);
@@ -188,6 +222,7 @@ describe("nineteen story games", () => {
   });
   it("does not expose the partner's supplies, links protection without losing a life", () => {
     const g = new Survival("r", defaults.survival, 4, 0, ctx());
+    expect(() => g.act(0, "submit", { idx: 0, choice: 1 }, 0)).toThrow();
     g.act(0, "supply", { idx: 0, i: 0 }, 1);
     expect(g.view(1).signal).toEqual([-1, -1]);
     expect(g.view(1).reserves).toEqual([2, 2, 2]);
@@ -208,6 +243,7 @@ describe("nineteen story games", () => {
     const g = new SpotDifference("r", {}, 88, 0, ctx());
     const id = g.selected[0],
       o = g.scene.objects.find((x) => x.id === id)!;
+    expect(() => g.act(0, "tap", o, 1)).toThrow();
     g.act(0, "inspect", o, 1);
     const v = { seq: 1, kind: (id + 88) % 6 };
     expect(() => g.act(0, "verify", v, 2)).toThrow();
@@ -224,6 +260,10 @@ describe("nineteen story games", () => {
     g.act(0, "watch", { round: 0, room: 0 }, 1);
     g.act(1, "hide", { round: 0, id: 0, decoys: [bell, 1] }, 2);
     expect(g.view(0)).not.toHaveProperty("bell");
+    expect(() => g.act(0, "search", { id: bell, round: 0 }, 2)).toThrow();
+    expect(() =>
+      g.act(0, "search", { id: bell, round: 0, stride: 0 }, 2),
+    ).toThrow();
     const time = g.deadline;
     g.act(0, "walk", { round: 0, stride: 0, room: 1, soft: true }, 3);
     expect([g.bell, g.boots, g.deadline]).toEqual([-1, 0, time]);

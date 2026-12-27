@@ -96,7 +96,7 @@ export class MindMeld extends BaseEngine {
         this.pending.revealAt
       )
         throw new Error("STALE");
-      if(this.chord.filter(n=>n!==-1).length===1)throw Error("INVALID");
+      if (this.chord.includes(-1)) throw Error("INVALID");
       const word = text(p.word, 16),
         norm = normalize(word);
       if (
@@ -332,6 +332,7 @@ export class KnowMe extends BaseEngine {
       this.lane=i;
       return true;
     }
+    if ((cmd === "submit" || cmd === "omit") && this.lane < 0 && this.offers.length) throw Error("INVALID");
     if(cmd==="omit"){
       const q=this.order[this.idx];
       if(this.options.mode==="blind"||q.type!=="choice"||!q.options||q.options.length<3||!this.charts[seat]||this.omit!==-1||this.phase!=="answer"||seat!==this.idx%2||this.pending.answers.some(a=>a!==null))throw Error("INVALID");

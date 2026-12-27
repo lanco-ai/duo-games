@@ -7,7 +7,13 @@ it("requires the second player to confirm a live investigation", () => {
   for (const [i, who] of [0, 1].entries()) {
     const pos = e.scene.objects.find((o) => o.id === e.selected[i])!;
     e.act(0, "pin", pos, i * 15000 + 1);
-    e.act(who as 0 | 1, "tap", pos, i * 15000 + 5);
+    e.act(who as 0 | 1, "inspect", pos, i * 15000 + 5);
+    e.act(
+      (1 - who) as 0 | 1,
+      "verify",
+      { seq: e.probe!.seq, kind: (pos.id + e.seed) % 6 },
+      i * 15000 + 5,
+    );
     expect(e.links).toBe(i);
   }
 });

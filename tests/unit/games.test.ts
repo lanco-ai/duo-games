@@ -43,6 +43,8 @@ describe("all nine games enforce rules, protect private views and reach a result
   });
   it("keeps committed words hidden; locks each answer and reveals atomically", () => {
     const g = new MindMeld("run", defaults["mind-meld"], 1, 1000, ctx());
+    for (const seat of [0, 1] as const)
+      g.act(seat, "chord", { round: 0, i: seat }, 0);
     g.act(0, "submit", { round: 0, word: "咖啡" }, 1000);
     expect(g.view(1).answers).toBeNull();
     expect(JSON.stringify(g.view(1))).not.toContain("咖啡");
@@ -59,6 +61,8 @@ describe("all nine games enforce rules, protect private views and reach a result
     const g = new MindMeld("run", defaults["mind-meld"], 1, 0, ctx());
     for (let i = 0; i < 10; i++) {
       const suffix = String.fromCharCode(97 + i);
+      for (const seat of [0, 1] as const)
+        g.act(seat, "chord", { round: i, i: seat }, i * 2000);
       g.act(0, "submit", { round: i, word: "a" + suffix }, i * 2000);
       g.act(1, "submit", { round: i, word: "b" + suffix }, i * 2000);
       g.tick(i * 2000 + 800);
@@ -87,6 +91,7 @@ describe("all nine games enforce rules, protect private views and reach a result
               : q.type === "rank"
                 ? [2, 0, 1, 3]
                 : "奶茶";
+      g.act((idx % 2) as 0 | 1, "deal", { idx, i: 0 }, idx * 2000);
       g.act(0, "submit", { idx, answer: a }, idx * 2000);
       expect(g.view(1).own).toBeNull();
       expect(g.view(1).answers).toBeNull();
@@ -112,7 +117,10 @@ describe("all nine games enforce rules, protect private views and reach a result
     }
     expect(g.result?.stats.percent).toBe(100);
     expect(c.seenQuestion).toHaveBeenCalledTimes(10);
-    expect(g.result?.highlights).toEqual(["共同点亮了 19 颗星","每一道都猜中了，今天也很懂彼此。"]);
+    expect(g.result?.highlights).toEqual([
+      "共同点亮了 19 颗星",
+      "每一道都猜中了，今天也很懂彼此。",
+    ]);
   });
   it("plays four drawing rounds, hides choices, validates streams, deduplicates stroke chunks, and accepts 400ms deadline grace once", () => {
     const c = ctx(),

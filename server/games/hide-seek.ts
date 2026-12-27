@@ -300,7 +300,7 @@ export class HideSeek extends BaseEngine {
     }
     if (cmd !== "search" || seat !== this.seeker) throw Error("NOT_YOUR_TURN");
     const id = integer(p?.id, 0, this.map.spots.length - 1);
-    if(p.stride!==undefined&&(p.stride!==this.stride||this.map.spots[id].room!==this.patrol))throw Error("INVALID")
+    if (p.stride !== this.stride || this.map.spots[id].room !== this.patrol) throw Error("INVALID");
     this.searches.push(id);
     const trailHint = () => this.trail.push({ id, hint: this.hint });
     if (this.deadActive) {

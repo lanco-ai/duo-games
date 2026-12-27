@@ -14,6 +14,12 @@ const ctx = (): EngineContext => ({
 const make = () => new HideSeek("r", { map: "1" }, 9, 1000, ctx());
 const hide = (g: HideSeek, now = 2000) =>
   g.act(g.hider, "hide", { round: g.round, id: 8, decoys: [0, 3] }, now);
+function search(g: HideSeek, id: number, now: number) {
+  const room = g.map.spots[id].room;
+  if (g.patrol !== room)
+    g.act(g.seeker, "walk", { round: g.round, stride: g.stride, room }, now);
+  g.act(g.seeker, "search", { round: g.round, stride: g.stride, id }, now);
+}
 describe("P6 spatial secret hide-and-seek", () => {
   it("defines three maps with four rooms and twenty-two named connected hiding places", () => {
     expect(hideMaps).toHaveLength(3);
@@ -50,21 +56,21 @@ describe("P6 spatial secret hide-and-seek", () => {
     const g = make();
     hide(g);
     const deadline = g.deadline;
-    g.act(g.seeker, "search", { round: 0, id: 0 }, 2500);
+    search(g, 0, 2500);
     expect(g.deadline).toBe(deadline - 5000);
     g.act(g.hider, "dead", { round: 0 }, 2600);
-    g.act(g.seeker, "search", { round: 0, id: 8 }, 2700);
+    search(g, 8, 2700);
     expect(g.hint).toBe("很安静");
     expect(g.phase).toBe("seek");
-    g.act(g.seeker, "search", { round: 0, id: 8 }, 2800);
+    search(g, 8, 2800);
     expect(g.phase).toBe("round-end");
   });
   it("gives truthful room-distance clues and shifts deadlines and movement sounds on pause", () => {
     const g = make();
     hide(g);
-    g.act(g.seeker, "search", { round: 0, id: 7 }, 2300);
+    search(g, 7, 2300);
     expect(g.hint).toContain("呼吸");
-    g.act(g.seeker, "search", { round: 0, id: 1 }, 2400);
+    search(g, 1, 2400);
     expect(g.hint).toContain("隔壁");
     g.act(g.hider, "move", { round: 0, id: 7 }, 2500);
     const deadline = g.deadline;
@@ -77,7 +83,7 @@ describe("P6 spatial secret hide-and-seek", () => {
     for (let round = 0; round < 4; round++) {
       const now = 2000 + round * 10000;
       hide(g, now);
-      g.act(g.seeker, "search", { round, id: 8 }, now + 500);
+      search(g, 8, now + 500);
       g.act(0, "next", { round }, now + 1000);
     }
     // Same play in both roles now ends level: each seat seeks twice.
@@ -102,9 +108,9 @@ describe("hide-and-seek scene tools", () => {
     expect(() =>
       g.act(g.seeker, "tool", { round: 0, room: 1 }, 2500),
     ).toThrow();
-    g.act(g.seeker, "search", { round: 0, id: 7 }, 2600);
+    search(g, 7, 2600);
     expect(g.view(g.seeker).trail).toEqual([{ id: 7, hint: g.hint }]);
-    g.act(g.seeker, "search", { round: 0, id: 8 }, 2700);
+    search(g, 8, 2700);
     expect(g.lastRound?.id).toBe(8);
     g.act(0, "next", { round: 0 }, 3000);
     expect(g.tool).toBeNull();
