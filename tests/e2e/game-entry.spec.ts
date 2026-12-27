@@ -247,3 +247,61 @@ test("a late first player's move response cannot undo the turn already resolved 
     await b.close();
   }
 });
+
+test("a late leave from the previous board cannot stop the new live round", async ({
+  page: a,
+  browser,
+}) => {
+  const b = await browser.newPage();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  try {
+    await a.goto("/");
+    await a.getByRole("button", { name: /创建房间，邀请/ }).click();
+    await create(a);
+    await join(a, b);
+    await a.locator(".tide-entry").click();
+    await button(a, "开一局慢棋").click();
+    await b.locator(".tide-entry.yours").click();
+    for (const p of [a, b])
+      await expect(button(p, "实时")).toBeVisible({ timeout: 4500 });
+    const watching = (r: Request, on: boolean) =>
+      r.method() === "POST" &&
+      r.url().endsWith("/tide") &&
+      r.postDataJSON().cmd === "watch" &&
+      r.postDataJSON().on === on;
+    let leaving = false;
+    await a.route("**/api/rooms/*/tide", async (r) => {
+      if (!leaving && watching(r.request(), false)) {
+        leaving = true;
+        await held;
+      }
+      await r.continue();
+    });
+    const oldLeave = a.waitForResponse((r) => watching(r.request(), false));
+    await button(a, "收起棋盘").click();
+    await expect.poll(() => leaving).toBe(true);
+    const reopened = a.waitForResponse((r) => watching(r.request(), true));
+    await a.locator(".tide-entry").click();
+    expect((await reopened).ok()).toBe(true);
+    await button(a, "实时").click();
+    for (const p of [a, b])
+      await expect(p.locator(".tide-clock")).toBeVisible();
+    release();
+    const reply = await (await oldLeave).json();
+    expect(reply.match.deadline).toBeGreaterThan(0);
+    for (const p of [a, b])
+      await expect(p.locator(".tide-clock")).toBeVisible();
+    await button(a, "收起棋盘").click();
+    await expect(b.locator(".tide-clock")).toHaveCount(0);
+    await expect(b.locator(".tide-scoreboard")).toContainText("慢棋");
+    await expect(b.locator(".tide-live")).toHaveCount(0);
+    await a.locator(".tide-entry").click();
+    await expect(button(b, "实时")).toBeVisible({ timeout: 4500 });
+    await button(a, "收起棋盘").click();
+    await expect(b.locator(".tide-live")).toHaveCount(0, { timeout: 4500 });
+  } finally {
+    release();
+    await b.close();
+  }
+});

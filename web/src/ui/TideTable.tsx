@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Modal } from "./common";
 import { api } from "../api";
+import { randomId } from "../random";
 import type { Transport } from "../net/transport";
 import type { Profile, Seat } from "../../../shared/protocol";
 import { TideBoard } from "../games/Tide";
@@ -113,20 +114,25 @@ export function TideTable(p: {
   // 看着棋盘时的心跳
   useEffect(() => {
     if (p.sameDevice || !open || !m?.id || m.finished) return;
-    let active = true;
+    let visit = "";
     const watch = async (on: boolean) => {
+      const enter = on && !visit;
+      if (enter) visit = randomId();
+      if (!visit) return;
+      const currentVisit = visit;
+      if (!on) visit = "";
       const id = reads.current;
       try {
         const r = await api(
           "rooms/" + p.code + "/tide",
           "POST",
-          { cmd: "watch", on },
+          { cmd: "watch", on, visit: currentVisit, enter },
           p.token,
           // WebKit can already be unloading when visibility changes.
           // Let the small "left the board" notice reach the other seat.
           { keepalive: !on },
         );
-        if (active && id === reads.current) receive(r.match);
+        if (visit === currentVisit && id === reads.current) receive(r.match);
       } catch {
         // The next heartbeat will retry.
       }
@@ -136,7 +142,6 @@ export function TideTable(p: {
     const timer = setInterval(beat, 8000);
     document.addEventListener("visibilitychange", beat);
     return () => {
-      active = false;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", beat);
       void watch(false);

@@ -58,8 +58,11 @@ export function unplayed(brought: Card[], left: Card[]): Card[] {
 const WATCH_MS = 20_000,
   REVEAL_MS = 3_000;
 
+type Visit = { id: string; at: number };
+type Viewers = [Visit?, Visit?];
+
 export class AsyncTides {
-  private watching = new Map<string, [number, number]>();
+  private watching = new Map<string, Viewers>();
   private live = new Map<string, number>(); // 房间 → 本回合截止时间
   constructor(
     private store: TideStore,
@@ -70,11 +73,11 @@ export class AsyncTides {
   ) {}
 
   private bothWatching(code: string, now: number) {
-    const w = this.watching.get(code);
-    return !!w && now - w[0] < WATCH_MS && now - w[1] < WATCH_MS;
+    return this.seen(code, 0, now) && this.seen(code, 1, now);
   }
   private seen(code: string, seat: Seat, now: number) {
-    return now - (this.watching.get(code)?.[seat] ?? 0) < WATCH_MS;
+    const visit = this.watching.get(code)?.[seat];
+    return !!visit && now - visit.at < WATCH_MS;
   }
 
   view(code: string, seat: Seat, now: number) {
@@ -109,10 +112,29 @@ export class AsyncTides {
   act(code: string, seat: Seat, input: any, now: number) {
     const cmd = input?.cmd;
     if (cmd === "watch") {
-      const w = this.watching.get(code) ?? [0, 0];
-      w[seat] = input.on ? now : 0;
-      this.watching.set(code, w);
-      if (!input.on && this.live.delete(code)) this.changed(code);
+      // A leave sent during page teardown may finish after the same player
+      // reopens the board. Only the current visit can end its live timer.
+      const id = input.visit ?? "";
+      if (typeof id !== "string" || id.length > 64) throw new Error("INVALID");
+      const w: Viewers = this.watching.get(code) ?? [];
+      const previous = w[seat];
+      const together = this.bothWatching(code, now);
+      if (input.on) {
+        if (
+          previous &&
+          previous.id !== id &&
+          !input.enter &&
+          now - previous.at < WATCH_MS
+        )
+          return;
+        w[seat] = { id, at: now };
+        this.watching.set(code, w);
+        if (!together && this.bothWatching(code, now)) this.changed(code);
+      } else if (previous?.id === id) {
+        w[seat] = undefined;
+        if (!w[0] && !w[1]) this.watching.delete(code);
+        if (this.live.delete(code) || together) this.changed(code);
+      }
       return;
     }
     let m = this.store.tideLatest(code);
@@ -172,7 +194,9 @@ export class AsyncTides {
       this.live.delete(code);
       tell(
         `${mine}结束了这局潮汐棋` +
-          (m.returned[partner] ? `，你没用上的 ${m.returned[partner]} 张岛上牌已退回` : ""),
+          (m.returned[partner]
+            ? `，你没用上的 ${m.returned[partner]} 张岛上牌已退回`
+            : ""),
       );
       this.changed(code);
       return;

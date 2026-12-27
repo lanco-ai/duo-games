@@ -194,6 +194,49 @@ describe("async tide chess", () => {
     expect((await tide(1, { cmd: "new" })).status).toBe(200);
   });
 
+  it("keeps the new live timer when a previous visit leaves late", async () => {
+    const call = await boot(
+      ":memory:",
+      new Spy(generateKeys("https://example.com/")),
+    );
+    const host = (
+      await call("rooms", {
+        profile: { nickname: "甲", avatar: "🐰", color: "#FF6B6B" },
+      })
+    ).body;
+    const peer = (
+      await call("rooms/" + host.code + "/join", {
+        profile: { nickname: "乙", avatar: "🐻", color: "#4D9DFF" },
+      })
+    ).body;
+    const tide = async (token: string, body: object) => {
+      const res = await call("rooms/" + host.code + "/tide", body, token);
+      expect(res.status).toBe(200);
+      return res.body.match;
+    };
+    const watch = (visit: string, on: boolean, enter = false) =>
+      tide(host.token, { cmd: "watch", on, visit, enter });
+    await tide(host.token, { cmd: "new" });
+    await tide(peer.token, {
+      cmd: "watch",
+      on: true,
+      visit: "peer",
+      enter: true,
+    });
+    await watch("old", true, true);
+    await watch("new", true, true);
+    const live = await tide(host.token, { cmd: "live", on: true });
+    expect(live.deadline).toBeGreaterThan(Date.now());
+    // The old page's last heartbeat and leave request arrive out of order.
+    await watch("old", true);
+    const stillLive = await watch("old", false);
+    expect(stillLive.deadline).toBe(live.deadline);
+    expect(stillLive.together).toBe(true);
+    const left = await watch("new", false);
+    expect(left.deadline).toBe(0);
+    expect(left.together).toBe(false);
+  });
+
   it("lets either player end a stuck game", async () => {
     const spy = new Spy(generateKeys("https://example.com/"));
     const call = await boot(":memory:", spy);
