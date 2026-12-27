@@ -81,6 +81,22 @@ describe("P2 cooperative kitchen levels", () => {
     expect(g.boards[0]?.stage).toBe("chopped");
     expect(g.contributions[0].cuts).toBe(1);
   });
+  it("keeps chopping and washing through a truck turn", () => {
+    const g = make("4");
+    const t = g.nextSwap - 1000;
+    g.players[0] = { x: 1, y: 2, held: { kind: "tomato", stage: "raw", cuts: 0 } };
+    g.players[1] = { x: 3, y: 6, held: { kind: "plate", foods: [], dirty: true } };
+    g.act(0, "interact", { station: "board0" }, t - 1);
+    g.act(0, "interact", { station: "board0" }, t);
+    g.act(1, "interact", { station: "sink" }, t);
+    g.tick(t + 1000);
+    expect(g.swapped).toBe(true);
+    expect(g.jobs.map((job) => job?.at)).toEqual([t, t]);
+    g.tick(t + 2000);
+    expect(g.boards[0]?.stage).toBe("chopped");
+    expect(g.players[1].held).toMatchObject({ dirty: false });
+    expect(g.jobs).toEqual([null, null]);
+  });
   it("rejects wall crossing, teleporting and repeated movement bursts", () => {
     const g = make("2");
     g.players[0].x = 3;

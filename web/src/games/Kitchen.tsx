@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import {
   useGame,
   useEvents,
@@ -115,12 +115,31 @@ export default function Kitchen(p: GameProps) {
     setTimeout(() => setPops((list) => list.filter((x) => x.id !== id)), 1200);
   }, [d.score]);
   const localSeats = p.local ? [p.seat, p.local.seat] : [p.seat];
-  useEffect(() => {
+  useLayoutEffect(() => {
     preferred.current = ["", ""];
     walk.current = [null, null];
     warn("");
     positions.current = d.players.map((v: any) => ({ x: v.x, y: v.y }));
-  }, [p.view.run, d.level, d.swapped]);
+  }, [p.view.run, d.level]);
+  useLayoutEffect(() => {
+    if (!d.stations) return;
+    const stations: Station[] = d.stations;
+    for (const seat of [0, 1] as const) {
+      const pos = positions.current[seat];
+      if (!localSeats.includes(seat) || !walkable(pos.x, pos.y, stations, d.bar)) {
+        const { x, y } = d.players[seat];
+        positions.current[seat] = { x, y };
+      }
+      const plan = walk.current[seat];
+      if (!plan) continue;
+      // A truck turn can change both the destination and the route to it.
+      const target = stations.find((s) => s.id === plan.target.id);
+      walk.current[seat] = target
+        ? route(positions.current[seat], target, stations, d.bar)
+        : null;
+      if (!walk.current[seat]) warn("餐车已掉头，请重新点一下目标工位");
+    }
+  }, [d.swapped]);
   useEvents(p, (e) => {
     if (e.kind === "kitchen-pos") {
       const { seat, x, y, correction } = e.data;
@@ -461,16 +480,23 @@ export default function Kitchen(p: GameProps) {
     ? prepGuide(
         order.kind,
         d.plates,
-        d.players[p.seat].held,
+        d.players[chef].held,
         d.boards,
         d.handoffs,
         d.bar
-          ? positions.current[p.seat].x < 4
+          ? positions.current[chef].x < 4
             ? "left"
             : "right"
           : undefined,
       )
     : null;
+  const beltHint = !order || !guide
+    ? "等待下一张订单"
+    : guide.done === recipes[order.kind].foods.length
+      ? "餐点已备齐 · " + guide.task
+      : d.remaining
+        ? "选订单后点食材，搭档加工装盘"
+        : "快速传菜已用完，去工位手动备齐剩余食材";
   const box=d.cargo
   const canLoad=(kind:string)=>{
     if(!order||!d.remaining)return false
@@ -581,7 +607,7 @@ export default function Kitchen(p: GameProps) {
           </div>:<div class="belt prep">{["raw","chopped","cooked","boiled"].map((stage,i)=><button data-stage={stage} disabled={p.disabled} onClick={()=>act(1-box.by,"prepare",{id:box.id,seq:box.seq,stage})}>
           <svg viewBox="0 0 58 30"><path d={["M5 11Q6 27 29 27Q51 27 53 11Z","M4 27H54V25H4ZM9 8H37V22H14ZM37 8H52V13H37Z","M4 12H43Q43 25 25 25Q5 25 4 12M43 12L56 5","M9 11H49V24H9ZM6 8H52L43 5H15ZM27 5V2H31V5Z"][i]} fill="#679aa4" stroke="#443737" stroke-width="2"/></svg>
           {["原样","切片","香煎","水煮"][i]}</button>)}</div>}
-        <small>{box?box.by===chef&&!p.local?"等搭档加工 · 自动装入 "+(box.plate+1)+" 号盘":"为"+names[box.kind]+"选工序，选错订单扣 3 秒":!d.remaining?"点击餐盘走过去取餐，再到出餐口送餐":"选订单后点食材，搭档加工装盘"}</small>
+        <small>{box?box.by===chef&&!p.local?"等搭档加工 · 自动装入 "+(box.plate+1)+" 号盘":"为"+names[box.kind]+"选工序，选错订单扣 3 秒":beltHint}</small>
       </div>
       {order && guide && (
         <div class="kitchen-brief">
@@ -596,8 +622,8 @@ export default function Kitchen(p: GameProps) {
         </div>
       )}
       {d.cakeLabel && !d.cakeDone && (
-        <div class="kitchen-cake">
-          <span>🎂 纪念日大订单</span>
+        <div class="kitchen-cake-progress">
+          <span>🎂 <span class="cake-title">纪念日大订单</span></span>
           <div>
             {Array.from({ length: 6 }, (_, i) => (
               <i
@@ -606,7 +632,7 @@ export default function Kitchen(p: GameProps) {
             ))}
           </div>
           <small>
-            {d.cakeStep + 1}/6 {d.cakeLabel} · 两人分别在 🎂 台按住
+            {d.cakeStep + 1}/6 {d.cakeLabel} · 分站两台按住
           </small>
         </div>
       )}

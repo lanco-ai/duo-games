@@ -149,7 +149,7 @@
 .kitchen-ticket.late {
   animation: beat-plain 0.7s ease-in-out infinite;
 }
-.kitchen-cake {
+.kitchen-cake-progress {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -160,23 +160,23 @@
   border: 2px dashed var(--accent);
   font-weight: 700;
 }
-.kitchen-cake div {
+.kitchen-cake-progress div {
   display: flex;
   gap: 4px;
 }
-.kitchen-cake i {
+.kitchen-cake-progress i {
   width: 14px;
   height: 14px;
   border-radius: 50%;
   border: 2px solid var(--accent);
 }
-.kitchen-cake i.done {
+.kitchen-cake-progress i.done {
   background: var(--accent);
 }
-.kitchen-cake i.now {
+.kitchen-cake-progress i.now {
   background: #ffd23f;
 }
-.kitchen-cake small {
+.kitchen-cake-progress small {
   flex-basis: 100%;
   font-weight: 400;
 }
@@ -720,4 +720,32 @@
   .kitchen-stage.couple-new-stage {
     gap: 3px;
   }
+}
+
+/* Keep the map and serve button together when the six-step cake is active. */
+@media (max-height: 900px), (max-width: 500px) {
+  .kitchen-cake-progress {
+    flex-wrap: nowrap;
+    padding: 4px 6px;
+    gap: 5px;
+    line-height: 1.15;
+  }
+  .kitchen-cake-progress .cake-title { display: none; }
+  .kitchen-cake-progress div { gap: 3px; }
+  .kitchen-cake-progress i { width: 9px; height: 9px; }
+  .kitchen-cake-progress small { flex: 1; font-size: 12px; }
+  .kitchen-stage.kitchen-cake .diner57 .awning { display: none; }
+  .kitchen-stage.kitchen-cake .kitchen-clock { padding-block: 1px; }
+}
+@media (max-height: 820px) {
+  .kitchen-stage.kitchen-cake .kitchen-rail .kitchen-ticket small { display: none; }
+  .kitchen-stage.kitchen-cake .kitchen-rail button.kitchen-ticket { min-height: 40px; }
+  .diner-map57.kitchen-stage.kitchen-cake .diner57 .belt {
+    margin-block: 1px;
+    padding-block: 1px;
+    min-height: 46px;
+  }
+}
+@media (max-height: 700px) {
+  .kitchen-stage.kitchen-cake .kitchen-cake-progress div { display: none; }
 }

@@ -184,6 +184,21 @@ function climb(level: Level) {
 }
 
 describe("complete red-thread climbing courses", () => {
+  it("leaves at least two supported takeoff tiles beside every solid obstacle on course 3", () => {
+    const { tiles } = createLevel("3");
+    for (const [y, row] of tiles.entries()) {
+      const left = row.search(/[ICS]/);
+      if (left < 0) continue;
+      const right = left + 5;
+      const approach = tiles[y + 2];
+      expect(
+        approach.slice(left - 2, left) === "==" ||
+          approach.slice(right, right + 2) === "==",
+        "takeoff below row " + y,
+      ).toBe(true);
+      expect(approach.startsWith("#") && approach.endsWith("#")).toBe(true);
+    }
+  });
   it.each(["1", "2", "3", "4"])(
     "course %s reaches the bridge using only real two-player inputs",
     (id) => {
