@@ -272,6 +272,9 @@ const radar = (n: number) => (n < 6 ? 0 : n < 14 ? 1 : 2);
 export const treasure = duel("m-treasure", {
   name: "海底寻宝",
   caption: "已挖宝箱",
+  // Placement toggles can be repeated freely. Once locked, each dig
+  // consumes a distinct square, so the fourth chest always ends the hunt.
+  max: Infinity,
   init: (r) => ({
     ...table(r),
     loc: duo(),

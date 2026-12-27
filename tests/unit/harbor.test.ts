@@ -88,6 +88,7 @@ describe("farm fair", () => {
       expect([...levels]).toEqual([1, 2, 3]);
       expect(s.lost).toBeNull();
       expect(tiles.end(s)?.stats.winner).toBe(0);
+      expect(tiles.end(s)?.highlights[0]).toBe("玩家 1先清空了全部牌");
     }
   });
 });

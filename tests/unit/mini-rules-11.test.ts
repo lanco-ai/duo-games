@@ -125,5 +125,6 @@ describe("mini games, batch 11 rules", () => {
     s.gone[1] = s.tiles.map((_, i) => !picks.includes(i));
     for (const i of picks) tiles.act(s, 1, "pick", { i }, 0);
     expect(tiles.end(s)?.stats.winner).toBe(0);
+    expect(tiles.end(s)?.highlights[0]).toBe("玩家 2的收纳槽已满");
   });
 });

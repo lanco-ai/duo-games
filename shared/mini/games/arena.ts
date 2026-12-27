@@ -513,7 +513,13 @@ export const tiles: MiniDef<TL> = {
   end(s) {
     if (!tlOver(s)) return null;
     const w = s.lost !== null ? other(s.lost) : tlWon(s)!;
-    return winner("叠了个叠", w, null, [`剩下 ${tlLeft(s, 0)} / ${tlLeft(s, 1)} 张`,`交单 ${s.deliveries.join(" / ")} 次`]);
+    return winner("叠了个叠", w, null, [
+      s.lost !== null
+        ? `${who(s.lost)}的收纳槽已满`
+        : `${who(w)}先清空了全部牌`,
+      `剩下 ${tlLeft(s, 0)} / ${tlLeft(s, 1)} 张`,
+      `交单 ${s.deliveries.join(" / ")} 次`,
+    ]);
   },
   bot(s, seat) {
     if (tlOver(s)) return null;
