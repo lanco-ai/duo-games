@@ -328,6 +328,9 @@ export const melon: MiniDef<ML> = {
   end: (s) =>
     mlOver(s)
       ? winner("合成大西瓜", s.out !== null ? other(s.out) : lead(s.score), s.score, [
+          s.out !== null
+            ? `${who(s.out)}的果罐先满，提前判负`
+            : "时间到，按总分判胜",
           `最大的水果：${FRUITS[s.top[0]]} / ${FRUITS[s.top[1]]}`,
           `单刀最多切中：${s.best[0]} / ${s.best[1]} 个`,
         ])

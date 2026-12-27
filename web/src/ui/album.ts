@@ -73,6 +73,7 @@ export function artwork(id: string, result: GameResult) {
   const missed =
     !!aborted ||
     stats.won === 0 ||
+    stats.success === 0 ||
     stars === 0 ||
     stats.done === 0 ||
     stats.out === 0 ||
@@ -91,10 +92,9 @@ export function artwork(id: string, result: GameResult) {
 export function keepsake(
   image: HTMLImageElement,
   game: string,
-  title: string,
+  result: GameResult,
   names: string[],
   art: ReturnType<typeof artwork>,
-  when?: number,
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 960;
@@ -146,14 +146,16 @@ export function keepsake(
     c.fillStyle = color;
     c.fillText(text, 480, y, 810);
   }
-  line("✦    " + game + "    ✦", 710, 44, "#916534", true);
-  line(title, 826, 108, art.color, true);
+  const { label, value } = result.primary;
+  const header = label === game ? game : game + "  ·  " + label;
+  line("✦    " + header + "    ✦", 710, 44, "#916534", true);
+  line(value, 826, 108, art.color, true);
   line(names.join("   ♥   "), 962, 40, "#493d36");
   c.fillStyle = "#cab58e";
   c.fillRect(295, 1035, 370, 2);
   line(
     "二人世界   ·   " +
-      new Date(when ?? Date.now()).toLocaleDateString("zh-CN"),
+      new Date(result.endedAt ?? Date.now()).toLocaleDateString("zh-CN"),
     1100,
     30,
     "#836948",

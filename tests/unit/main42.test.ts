@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { snake, blockduo, hanzi } from "../../shared/mini/games/trend";
-import { melon } from "../../shared/mini/games/arena";
+import { melon, MELON_TIME } from "../../shared/mini/games/arena";
 import {
   lock,
   sudoku,
@@ -245,4 +245,28 @@ it("rotation alone can keep a deal alive, but only with an unused turn", () => {
     }
     expect(s.bend[1]).toBe(false);
   }
+});
+
+it("explains a higher-scoring jar overflowing before the timer", () => {
+  const s = melon.init(1);
+  melon.tick!(s, 0);
+  melon.tick!(s, 1500);
+  melon.act(s, 1, "merge", { seq: 0, lvs: [2] }, 1600);
+  melon.act(s, 1, "over", {}, 1700);
+  const result = melon.end(s)!;
+  expect(result.stats.score1).toBeGreaterThan(result.stats.score0);
+  expect(result.stats.winner).toBe(0);
+  expect(result.highlights[1]).toBe("玩家 2的果罐先满，提前判负");
+});
+
+it("settles by points at the melon deadline, including a last-frame overflow", () => {
+  const s = melon.init(1);
+  melon.tick!(s, 0);
+  melon.tick!(s, 1500);
+  melon.act(s, 1, "merge", { seq: 0, lvs: [2] }, 1600);
+  melon.act(s, 1, "over", {}, 1500 + MELON_TIME);
+  expect(melon.end(s)).toMatchObject({
+    stats: { winner: 1 },
+    highlights: expect.arrayContaining(["时间到，按总分判胜"]),
+  });
 });

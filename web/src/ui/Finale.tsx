@@ -153,16 +153,7 @@ export default function Finale({
   });
   function memory() {
     if (!photo.current || !loaded) return;
-    onSave(
-      keepsake(
-        photo.current,
-        game.name,
-        onlyStars ? primary.label + "  " + primary.value : primary.value,
-        names,
-        art,
-        result.endedAt,
-      ),
-    );
+    onSave(keepsake(photo.current, game.name, result, names, art));
   }
   return (
     <main class="result-page" style={{ "--accent": art.color }}>
