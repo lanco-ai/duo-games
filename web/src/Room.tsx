@@ -46,11 +46,9 @@ import {
   resyncPush,
   type PushState,
 } from "./push";
-import { drawCritter, kindOf } from "./art/critter";
-import { chunkyText, cloud, rope, sky as paintSky } from "./art/paint";
 const ExtraStage = lazy(() => import("./games/ExtraStage"));
 const Setup = lazy(() => import("./games/Setup"));
-const ResultDetails = lazy(() => import("./ui/ResultDetails"));
+const Finale = lazy(() => import("./ui/Finale"));
 const Keepsakes = lazy(() => import("./ui/Keepsakes"));
 const Talk = lazy(() => import("./games/Talk"));
 // 岛和棋桌连同样式按需加载，不进首屏
@@ -485,62 +483,6 @@ export function Room({ code }: { code: string }) {
     p1 = room?.profiles[1] || null,
     night = !!isPlaying && ["talk-cards", "heartbeat"].includes(activeGame.id),
     proposer = room?.proposal?.by;
-  function saveResult() {
-    if (!room?.result) return;
-    const canvas = document.createElement("canvas");
-    canvas.width = 720;
-    canvas.height = 900;
-    const c = canvas.getContext("2d")!;
-    paintSky(c, 720, 900, "day");
-    cloud(c, 40, 70, 180);
-    cloud(c, 500, 140, 160);
-    c.fillStyle = "#79CC50";
-    c.fillRect(0, 760, 720, 140);
-    c.fillStyle = "#A8703F";
-    c.fillRect(0, 800, 720, 100);
-    c.fillStyle = "#6FCB45";
-    c.fillRect(0, 760, 720, 40);
-    chunkyText(c, "二人世界", 360, 90, 64, "#FFD23F", "#8A3F0A");
-    chunkyText(c, activeGame.name, 360, 168, 40, "#FFFFFF", "#C2410C");
-    c.fillStyle = "#FFF8E1";
-    c.strokeStyle = "#E3A64A";
-    c.lineWidth = 8;
-    c.beginPath();
-    c.roundRect(90, 230, 540, 330, 40);
-    c.fill();
-    c.stroke();
-    c.fillStyle = "#8C6A4F";
-    c.font = '30px "DuoLatin", "DuoDisplay", sans-serif';
-    c.textAlign = "center";
-    c.fillText(room.result.primary.label, 360, 300, 480);
-    c.font = '92px "DuoLatin", "DuoDisplay", "PingFang SC", "Microsoft YaHei", sans-serif';
-    const textWidth = c.measureText(room.result.primary.value).width;
-    const resultSize = Math.floor(92 * Math.min(1, 460 / Math.max(1, textWidth)));
-    chunkyText(
-      c,
-      room.result.primary.value,
-      360,
-      400,
-      resultSize,
-      "#FF6B6B",
-      "#7A1E2E",
-    );
-    c.fillStyle = "#6B4F3A";
-    c.font = "28px sans-serif";
-    c.fillText(room.profiles.map((p) => p?.nickname).join("  ♥  "), 360, 505, 480);
-    room.profiles.forEach((p, i) => {
-      if (p)
-        drawCritter(c, kindOf(p.avatar), p.color, 210 + i * 300, 790, 190, {
-          mood: "joy",
-          pose: "up",
-        });
-    });
-    rope(c, 260, 712, 460, 712, 260, 0);
-    c.fillStyle = "#FFF8E1";
-    c.font = "24px sans-serif";
-    c.fillText(new Date().toLocaleDateString("zh-CN"), 360, 870);
-    setResultImage(canvas.toDataURL("image/png"));
-  }
   const appearances =
       room?.profiles || (token ? roomAppearances(code) : [null, null]),
     statusLeft =
@@ -667,7 +609,7 @@ export function Room({ code }: { code: string }) {
             : "lobby")
       }
     >
-      <Scene variant={night ? "night" : "day"} />
+      {room.phase !== "result" && <Scene variant={night ? "night" : "day"} />}
       {!isPlaying && (
         <header class="room-topbar">
           <a href={BASE} class="round-small room-back" aria-label="回首页">
@@ -1019,134 +961,24 @@ export function Room({ code }: { code: string }) {
         </main>
       )}
       {room.phase === "result" && room.result && (
-        <main class="result-page">
-          <div class="result-card panel">
-            <div class="result-stars" aria-hidden="true">
-              {[1, 2, 3].map((rank) => (
-                <span>
-                  {["coop-kitchen", "couple-jump", "hide-seek", "spot-difference", "survival"].includes(activeGame.id) &&
-                  rank > room.result!.stats.stars ? "☆" : "★"}
-                </span>
-              ))}
-            </div>
-            <div class="result-couple">
-              {room.profiles.map(
-                (p) =>
-                  p && (
-                    <Critter
-                      avatar={p.avatar}
-                      color={p.color}
-                      mood="joy"
-                      pose="up"
-                      size={92}
-                      class="hop"
-                    />
-                  ),
-              )}
-            </div>
-            <h2 class="ribbon">{room.result.primary.label}</h2>
-            <h1
-              class={
-                room.result.primary.value.replace(/\s/g, "").length > 5
-                  ? "long-result"
-                  : ""
-              }
-            >
-              {room.result.primary.value}
-            </h1>
-            {activeGame.id === "talk-cards" && (
-              <p>收藏了 {room.result.stats.favorites || 0} 张卡片</p>
-            )}
-            {["gomoku", "know-me", "mind-meld"].includes(activeGame.id) && (
-              <Suspense fallback={null}>
-                <ResultDetails game={activeGame.id} stats={room.result.stats} />
-              </Suspense>
-            )}
-            <div class="result-highlight">
-              {room.result.highlights.map((h) => (
-                <p>
-                  {h.replaceAll("{name}", "TA")}{" "}
-                  {activeGame.id === "know-me" && (
-                    <button
-                      class="text-button"
-                      onClick={() => {
-                        transport.current?.send({
-                          t: "chat",
-                          text: ("聊聊这题：" + h).slice(0, 200),
-                        });
-                        setPanel("chat");
-                      }}
-                    >
-                      聊聊这题
-                    </button>
-                  )}
-                </p>
-              ))}
-            </div>
-            {!!room.result.stats.postmark && (
-              <div role="status" class="post-note">
-                <b>
-                  {room.result.stats.challenge
-                    ? "♥♥ 挑战达成"
-                    : room.result.stats.newStamp
-                      ? "♥ 新印章"
-                      : "♥ 又见面啦"}{" "}
-                  · {activeGame.name}
-                </b>
-                <div>
-                  {room.result.stats.challenge ? "一起做到了！" : "再试试 · "}
-                  {goals[activeGame.id]?.[0]}
-                </div>
-                {room.series && (
-                  <div class="post-series">
-                    {room.series.rounds === 3 ||
-                    Math.max(...room.series.wins) >= 2
-                      ? "这组结束啦"
-                      : "第 " + room.series.rounds + " / 3 局"}{" "}
-                    ·{" "}
-                    {room.series.wins.some(Boolean)
-                      ? "你 " +
-                        room.series.wins[seat] +
-                        " ∶ " +
-                        room.series.wins[other] +
-                        " TA · "
-                      : ""}
-                    金章 {room.series.stars}
-                  </div>
-                )}
-                <Suspense fallback={null}>
-                  <Expedition mode="result" game={activeGame} room={room} shared={!!localToken} disabled={busy || status !== "已连接"} go={id=>void send({type:"nextStop",gameId:id,endedAt:room.result!.endedAt!})}/>
-                </Suspense>
-              </div>
-            )}
-            <div class="result-buttons">
-              <button
-                class="primary big"
-                disabled={busy || room.rematch[seat]}
-                onClick={() => void send({ type: "rematch" })}
-              >
-                {room.rematch[seat] ? "等 TA 确认…" : "再来一局"}
-              </button>
-              <button
-                class="secondary"
-                onClick={() => void send({ type: "lobby" })}
-              >
-                换个游戏
-              </button>
-            </div>
-            {room.rematch[other] && (
-              <p class="rematch-note">TA 已经准备好再来一局啦</p>
-            )}
-            <div class="result-links">
-              <button class="text-button" onClick={saveResult}>
-                保存图片 ↗
-              </button>
-              <button class="text-button" onClick={() => setPanel("journal")}>
-                📖 {activeGame.id === "talk-cards" ? "看看写下的回答" : "我们的问答本"}
-              </button>
-            </div>
-          </div>
-        </main>
+        <Suspense fallback={<p class="center" role="status">正在整理这一局…</p>}>
+          <Finale
+            key={room.result.endedAt}
+            game={activeGame}
+            room={room}
+            seat={seat}
+            busy={busy}
+            offline={status !== "已连接"}
+            shared={!!localToken}
+            send={send}
+            onSave={setResultImage}
+            onJournal={() => setPanel("journal")}
+            onChat={(text) => {
+              transport.current?.send({ t: "chat", text: ("聊聊这题：" + text).slice(0, 200) });
+              setPanel("chat");
+            }}
+          />
+        </Suspense>
       )}
       <div class="social-bar">
         <div class="reactions">

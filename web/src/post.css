@@ -96,29 +96,6 @@
   outline: 3px solid #cc764a;
   outline-offset: -3px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .result-page .post-note {
-    animation: post-show 0.36s ease-out both;
-  }
-  @keyframes post-show {
-    from {
-      opacity: 0.2;
-      transform: translateY(7px) rotate(-2deg);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-}
-
-.post-series {
-  border-top: 1px dashed #c48b66;
-  color: #386556;
-  font-weight: bold;
-  margin: 6px 0;
-  padding-top: 5px;
-}
 .post-step {
   white-space: nowrap;
   font-weight: normal;

@@ -1406,7 +1406,7 @@ export const twentyq: MiniDef<TQ> = {
           "二十个问题",
           s.cost[0] === s.cost[1] ? null : s.cost[0] < s.cost[1] ? 0 : 1,
           s.cost,
-          ["猜错一次也算用掉一个问题"],
+          ["用点少者胜。每次提问或猜错用 1 点，猜错三次按 13 点结算。"],
         )
       : null,
   bot(s, seat) {

@@ -103,6 +103,16 @@ test("two-person flow, synced cards, answers, favorites, conflict, results and r
   ).toBeHidden();
   await expect(one.locator(".result-page h1")).toHaveText("10 张");
   await expect(two.locator(".result-page h1")).toHaveText("10 张");
+  for (const p of [one, two]) {
+    await expect(p.locator(".album-art img.painted")).toBeVisible();
+    await expect(p.locator(".album-players small")).toHaveText("我");
+    await expect(p.locator(".album-title")).toContainText("本局聊了");
+    await expect(p.locator(".album-stars")).toHaveCount(0);
+    await noOverflow(p);
+  }
+  await one.locator(".album-progress summary").click();
+  await expect(one.locator(".album-record")).toBeVisible();
+  await expect(two.locator(".album-record")).toBeHidden();
   await one.screenshot({
     path: "test-results/result-mobile.png",
     fullPage: true,

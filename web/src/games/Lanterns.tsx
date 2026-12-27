@@ -28,6 +28,15 @@ export function Lanterns({
     choices = v.blocks.find((b) => b.b === "choices")!;
   const start = useRef<number[] | null>(null),
     mine = v.turn === seat;
+  // Waiting players receive disabled move buttons. Derive possible directions
+  // from the same slide previews that drive the active player's indicators.
+  const playable = m.landings.filter((landing) =>
+    landing.some((value, i) => value !== Number(board.cells[i].t || 0)),
+  );
+  const canWish = (i: number) =>
+    !board.cells[i].t && playable.some((landing) => !landing[i]);
+  const hasWish =
+    !!m.wishes[mine ? 1 - seat : seat] && board.cells.some((_, i) => canWish(i));
   const ok = (i: number) => mine && !off && choices.items[i].on;
   const move = useLatest((i: number) => {
     if (ok(i)) void act("move", { v: i });
@@ -126,7 +135,8 @@ export function Lanterns({
           <button
             class={"merge-sq" + (i === m.target ? " wished" : "")}
             aria-label={c.t || "许愿格 " + (i + 1)}
-            disabled={mine || off || !!c.t || !m.wishes[seat]}
+            aria-pressed={!c.t && i === m.target}
+            disabled={mine || off || !m.wishes[seat] || !canWish(i)}
             onClick={() => act("wish", { i })}
           >
             {c.t ? (
@@ -153,13 +163,19 @@ export function Lanterns({
         ))}
       </div>
       <p>
-        {mine
-          ? m.target >= 0
-            ? "亮点方向能让 TA 的愿望成真"
-            : "滑动合灯。搭档可选一个空位放新灯。"
-          : m.wishes[seat]
-            ? "点空格许愿，滑后仍空就会落下 2。"
-            : "等 TA 合灯，合出 16、64 补充许愿。"}
+        {m.target >= 0
+          ? mine
+            ? "沿亮点方向滑动，许愿格就会落下 2。"
+            : "许愿已标记，再点一次取消，点别处改选。"
+          : mine
+            ? hasWish
+              ? "滑动合灯。搭档可选一个空位放新灯。"
+              : "滑动合灯，这一步搭档无法许愿。"
+            : !m.wishes[seat]
+              ? "等 TA 合灯，合出 16、64 补充许愿。"
+              : hasWish
+                ? "点亮格许愿，滑后仍空就会落下 2。"
+                : "这一步没有可用空格，许愿留到下次。"}
       </p>
     </div>
   );
