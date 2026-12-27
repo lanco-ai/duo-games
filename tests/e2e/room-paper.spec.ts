@@ -109,3 +109,48 @@ test("a missed calibration is explained inside the ready sheet on a short phone"
     await expect(b.locator("dialog[open]")).toHaveCount(0);
   });
 });
+
+test("the entry titles use the small font and offscreen covers load on scroll", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.locator(".feature-new")).toHaveCount(2);
+  const loadedFaces = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts]
+        .filter((f) => f.status === "loaded")
+        .map((f) => f.family.replace(/["']/g, ""));
+    });
+  await expect.poll(loadedFaces).toContain("DuoEntry");
+  expect(await loadedFaces()).not.toContain("DuoDisplay");
+  for (const name of ["命运塔罗", "动物酒馆"]) {
+    await page.locator(".feature-new").filter({ hasText: name }).click();
+    await expect(page.locator(".game-summary h2")).toHaveText(name);
+    expect(await loadedFaces()).not.toContain("DuoDisplay");
+    await button(page, "关闭").click();
+  }
+  await page.locator(".more-games").click();
+  const covers = page.locator(".game-print img");
+  await expect(covers).toHaveCount(games.length);
+  await expect
+    .poll(() =>
+      covers.first().evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await covers
+      .last()
+      .evaluate((img) => (img as HTMLImageElement).naturalWidth),
+  ).toBe(0);
+  await covers.last().scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      covers.last().evaluate((img) => (img as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await button(page, "了解双人贪吃蛇").click();
+  await expect(page.locator(".game-summary h2")).toHaveText("双人贪吃蛇");
+  await expect.poll(loadedFaces).toContain("DuoDisplay");
+});

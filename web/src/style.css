@@ -8,6 +8,11 @@
   unicode-range: U+0020-007E, U+00B7, U+2022;
 }
 @font-face {
+  font-family: "DuoEntry";
+  src: url("./assets/fonts/duo-entry.woff2") format("woff2");
+  font-display: swap;
+}
+@font-face {
   font-family: "DuoDisplay";
   src: url("./assets/fonts/duo-display.woff2") format("woff2");
   font-display: swap;
@@ -30,8 +35,8 @@
   --sky: #bbd8e2;
   --grass: #8eb078;
   --display:
-    "DuoLatin", "DuoDisplay", "PingFang SC", "HarmonyOS Sans SC", "MiSans",
-    "Microsoft YaHei", sans-serif;
+    "DuoLatin", "DuoEntry", "DuoDisplay", "PingFang SC", "HarmonyOS Sans SC",
+    "MiSans", "Microsoft YaHei", sans-serif;
   --body:
     -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC",
     "MiSans", "Microsoft YaHei", "Noto Sans SC", sans-serif;

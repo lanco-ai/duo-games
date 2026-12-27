@@ -201,13 +201,15 @@ export function Catalog({
                   aria-label={"了解" + g.name}
                 >
                   <span class="game-print">
+                    {/* WebKit can start a request as soon as src is assigned.
+                        Set loading first so off-screen covers stay deferred. */}
                     <img
-                      src={cover(g.id)}
+                      loading="lazy"
+                      decoding="async"
                       alt=""
                       width={340}
                       height={224}
-                      loading="lazy"
-                      decoding="async"
+                      src={cover(g.id)}
                     />
                     {wanted === g.id ? (
                       <span class="want-badge">TA 想玩</span>
