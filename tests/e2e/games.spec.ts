@@ -1,4 +1,5 @@
 import { test, expect, type Page, type BrowserContext } from "@playwright/test";
+import { gameGroups, games } from "../../shared/catalog";
 async function instrument(context: BrowserContext) {
   await context.addInitScript(() => {
     const w = window as any,
@@ -156,7 +157,11 @@ async function result(one: Page, two: Page) {
   ).toBeVisible();
   await one.getByRole("button", { name: "关闭", exact: true }).click();
   await expect(one.locator(".catalog")).toBeVisible();
-  await expect(one.locator(".catalog-group")).toHaveCount(4);
+  await expect(one.locator(".catalog-group-title")).toHaveText([
+    "新上桌",
+    ...gameGroups,
+  ]);
+  await expect(one.locator(".catalog .game-card")).toHaveCount(games.length);
 }
 function route(m: any) {
   const queue = [m.pos],
@@ -206,7 +211,8 @@ test("mind-meld — two seats complete and rematch with 200ms delay", async ({
       seconds: 0,
       topic: "饮食",
     });
-    for (const page of [one, two]) await page.locator(".shell-options button").first().click();
+    for (const page of [one, two])
+      await page.locator(".shell-options button").first().click();
     await one.getByLabel("你的联想词").fill("咖啡");
     await one.getByRole("button", { name: "写好了，一起揭晓" }).click();
     await expect(two.getByLabel("你的联想词")).toBeEnabled();
@@ -362,8 +368,8 @@ test("draw-guess — two seats complete and rematch with 200ms delay", async ({
     for (let round = 0; round < 4; round++) {
       const drawer = round % 2 ? two : one,
         guesser = round % 2 ? one : two;
-      await expect(drawer.locator(".word-choices .choice")).toHaveCount(3);
-      await drawer.locator(".word-choices .choice").first().click();
+      await expect(drawer.locator(".word-choices .draw-book")).toHaveCount(3);
+      await drawer.locator(".word-choices .draw-book").first().click();
       await expect(drawer.locator(".drawing-canvas")).toBeVisible();
       const box = await drawer.locator(".drawing-canvas").evaluate((canvas) => {
         const r = canvas.getBoundingClientRect();
@@ -468,11 +474,18 @@ test("know-me — two seats complete and rematch with 200ms delay", async ({
         (i) => (window as any).observed.game.data.idx === i,
         idx,
       );
-      await (idx % 2 ? two : one).locator(".gallery-entrances button").first().click();
-      await Promise.all([one,two].map(page=>page.waitForFunction((i)=>{
-        const d=(window as any).observed.game?.data;
-        return d?.idx===i && d.lane===0;
-      },idx)));
+      await (idx % 2 ? two : one)
+        .locator(".gallery-entrances button")
+        .first()
+        .click();
+      await Promise.all(
+        [one, two].map((page) =>
+          page.waitForFunction((i) => {
+            const d = (window as any).observed.game?.data;
+            return d?.idx === i && d.lane === 0;
+          }, idx),
+        ),
+      );
       const d = await data(one),
         answer =
           d.question.type === "choice"
@@ -569,7 +582,7 @@ test("my-eyes — two seats complete and rematch with 200ms delay", async ({
       const path = route(m);
       if (round === 0) {
         await guide
-          .getByRole("button", { name: "画一条路线（显示 2 秒）", exact: true })
+          .getByRole("button", { name: "画路线 · 2 秒", exact: true })
           .click();
         const board = guide.locator(".maze-board");
         await board.scrollIntoViewIfNeeded();
@@ -603,16 +616,7 @@ test("my-eyes — two seats complete and rematch with 200ms delay", async ({
           walker.getByRole("button", { name: "迷宫格" + path[1], exact: true }),
         ).toHaveClass(/lit/);
       }
-      let last = m.pos;
-      for (const [n, cell] of path.slice(1).entries()) {
-        const delta = cell - last,
-          dir = delta === 1 ? 1 : delta === -1 ? 3 : delta === m.w ? 2 : 0;
-        // Raw socket test actions bypass the UI's input pacing. Stay below the
-        // production per-seat 20/s limit instead of relaxing that protection.
-        await walker.waitForTimeout(60);
-        await game(walker, "move", { round, n, dir });
-        last = cell;
-      }
+      await walkMaze(walker, guide, m);
       await expect(
         walker.getByRole("button", {
           name: round === 5 ? "看看我们的星星" : "交换身份，下一关 →",
@@ -646,6 +650,83 @@ test("my-eyes — two seats complete and rematch with 200ms delay", async ({
     await b.close();
   }
 });
+// The guide's maze gives a safe route. Ride each shortcut, then continue
+// from its actual destination instead of walking through the skipped cells.
+async function walkMaze(walker: Page, guide: Page, maze: any) {
+  const path = route(maze);
+  expect(path[0]).toBe(maze.pos);
+  let state = maze;
+  for (let i = 1; i < path.length; i++) {
+    const delta = path[i] - path[i - 1];
+    const direction = [-maze.w, 1, maze.w, -1].indexOf(delta);
+    expect(direction).toBeGreaterThanOrEqual(0);
+    const ferry = state.ferry?.from === path[i] ? state.ferry : null;
+    if (ferry) {
+      const target = guide.locator(".ferry57 button.target");
+      await expect(target).toHaveCount(1);
+      await expect(walker.locator(".ferry57 button.target")).toHaveCount(0);
+      await target.click();
+      const sign = walker.locator(".ferry57 button").filter({ hasText: "TA" });
+      await expect(sign).toHaveCount(1);
+      if (maze.round === 0 && state.sails === 0) {
+        await walker
+          .locator(".ferry57 button")
+          .filter({ hasNotText: "TA" })
+          .first()
+          .click();
+        await expect(guide.locator(".ferry57")).toContainText("灯号不合");
+      }
+      await sign.click();
+      for (const page of [walker, guide]) {
+        await expect(page.locator(".ferry57")).toContainText("航道已亮");
+      }
+      const landing = path.indexOf(ferry.to, i + 1);
+      expect(landing).toBeGreaterThan(i);
+      i = landing;
+    }
+    if (i === 1) {
+      await walker
+        .getByRole("button", {
+          name: ["向上", "向右", "向下", "向左"][direction],
+          exact: true,
+        })
+        .click();
+    } else {
+      await walker.keyboard.press(
+        ["ArrowUp", "ArrowRight", "ArrowDown", "ArrowLeft"][direction],
+      );
+    }
+    // The socket observer runs before simulated latency. Pace the next
+    // keypress by the partner's rendered position, not just the raw frame.
+    await guide.waitForFunction(
+      ({ n, pos }) => {
+        const d = (window as any).observed.game.data;
+        const runner = document.querySelector<HTMLElement>(".maze-player");
+        if (!runner || d.lastMove !== n) return false;
+        const x = Math.round((parseFloat(runner.style.left) * d.w) / 100);
+        const y = Math.round((parseFloat(runner.style.top) * d.h) / 100);
+        return y * d.w + x === pos;
+      },
+      { n: state.lastMove + 1, pos: path[i] },
+      { timeout: 5000 },
+    );
+    state = await data(guide);
+    expect(state.pos).toBe(path[i]);
+    if (ferry) {
+      await expect(walker.locator(".ferry57")).toContainText("渡船抵岸");
+      await expect(
+        walker.getByRole("button", { name: "用护身灯照亮周围" }),
+      ).toBeVisible();
+      expect((await data(walker)).pos).toBe(ferry.to);
+    }
+  }
+  expect(state.sails).toBe(maze.ferryTotal);
+  if (maze.key >= 0) expect(state.hasKey).toBe(true);
+  for (const page of [walker, guide]) {
+    await expect(page.locator(".maze-win")).toContainText("找到出口啦！");
+    expect((await data(page)).pos).toBe(maze.exit);
+  }
+}
 test("puzzle-us — two seats complete and rematch with 200ms delay", async ({
   browser,
 }) => {
@@ -673,6 +754,8 @@ test("puzzle-us — two seats complete and rematch with 200ms delay", async ({
       pieces: 24,
       image: "scene:sakura",
     });
+    await expect(one.locator(".piece-tray")).toBeVisible();
+    await one.getByRole("button", { name: "自由拖拼", exact: true }).click();
     await expect(one.getByLabel("双人拼图桌面")).toBeVisible();
     await one.getByLabel("双人拼图桌面").scrollIntoViewIfNeeded();
     const d0 = await data(one),
@@ -709,7 +792,19 @@ test("puzzle-us — two seats complete and rematch with 200ms delay", async ({
       piece.id,
       { timeout: 15000 },
     );
-    await one.mouse.move(screen.x + 30, screen.y + 20, { steps: 5 });
+    await two.waitForFunction(
+      (id) =>
+        (window as any).observed.game.data.groups.find((g: any) => g.id === id)
+          ?.lockedBy === 0,
+      piece.id,
+      { timeout: 5000 },
+    );
+    // Drag from the scattered location into the corresponding photo cell.
+    await one.mouse.move(
+      screen.x - (piece.x * scale * rect.width) / 720,
+      screen.y - (piece.y * scale * rect.height) / 500,
+      { steps: 8 },
+    );
     await one.mouse.up();
     await one.waitForFunction(
       (id) =>
@@ -720,21 +815,48 @@ test("puzzle-us — two seats complete and rematch with 200ms delay", async ({
     );
     await one.getByRole("button", { name: "看原图", exact: true }).click();
     await expect(one.locator(".puzzle-preview")).toBeVisible();
-    let rounds = 0;
-    while (rounds++ < 24) {
-      const d = await data(one),
-        g = d.groups.find((x: any) => !x.placed);
-      if (!g) break;
-      // Allow the server's action bucket to refill between the two-action moves.
-      await one.waitForTimeout(120);
-      await game(one, "grab", { gid: g.id });
-      await game(one, "drop", { gid: g.id, x: 0, y: 0 });
-      if (rounds === 1)
-        await one.screenshot({
-          path: "test-results/all-puzzle.png",
-          fullPage: true,
-        });
-      if (await one.locator(".result-page").isVisible()) break;
+    await one.getByRole("button", { name: "收起原图", exact: true }).click();
+    await one.getByRole("button", { name: "回相册", exact: true }).click();
+    const pages = [one, two];
+    for (const page of pages) {
+      await expect(page.locator(".game-mini-stats")).toContainText(
+        "已拼 1 / 24",
+      );
+    }
+    await one.screenshot({
+      path: "test-results/all-puzzle.png",
+      fullPage: true,
+    });
+    // First pass a corner to the partner, then trade places for each piece.
+    const first = one.locator(".piece-tray .swatch").first();
+    await first.click();
+    await one.getByRole("button", { name: "传给 TA", exact: true }).click();
+    await expect(
+      two.getByRole("button", { name: "TA 传来了", exact: true }),
+    ).toBeVisible();
+    for (let placed = 1; placed < 24; placed++) {
+      const page = pages[placed % 2];
+      const tile =
+        placed === 1
+          ? page.locator(".piece-tray .swatch", { hasText: "接" })
+          : page.locator(".piece-tray .swatch").first();
+      const number = (await tile.getAttribute("aria-label"))!;
+      expect(number).toMatch(/^拼片 \d+$/);
+      const index = Number(number.slice(3)) - 1;
+      await tile.click();
+      const cell =
+        Math.floor(index / d0.cols) + 1 + "行" + ((index % d0.cols) + 1) + "列";
+      await page.getByRole("button", { name: cell, exact: true }).click();
+      if (placed < 23) {
+        for (const p of pages) {
+          await expect(p.locator(".game-mini-stats")).toContainText(
+            "已拼 " + (placed + 1) + " / 24",
+          );
+          await expect(p.locator(".piece-tray")).toContainText(
+            "接力 " + (placed + 1) + " · 有保护",
+          );
+        }
+      }
     }
     await result(one, two);
     expect(
@@ -1129,6 +1251,7 @@ test("my-eyes — guide sees hearts and patrolling ghosts from round three", asy
       expect((await data(walker)).hearts).toBeUndefined();
       await expect(guide.locator(".maze-cell.heart").first()).toBeVisible();
       if (round === 0) {
+        await walker.getByText("快捷回应 · 告诉搭档", { exact: true }).click();
         await walker.getByRole("button", { name: "爱你哟" }).click();
         await expect(guide.locator(".maze-signal.reply")).toHaveText("爱你哟");
       }
@@ -1139,19 +1262,14 @@ test("my-eyes — guide sees hearts and patrolling ghosts from round three", asy
         await walker.screenshot({ path: "test-results/eyes-walker-r3.png" });
         break;
       }
-      let last = m.pos;
-      for (const [n, cell] of route(m).slice(1).entries()) {
-        const delta = cell - last,
-          dir = delta === 1 ? 1 : delta === -1 ? 3 : delta === m.w ? 2 : 0;
-        await walker.waitForTimeout(60);
-        await game(walker, "move", { round, n, dir });
-        last = cell;
-      }
+      await walkMaze(walker, guide, m);
       await walker.getByRole("button", { name: "交换身份，下一关 →" }).click();
-      await one.waitForFunction(
-        (r) => (window as any).observed.game.data.round === r,
-        round + 1,
-      );
+      for (const page of [one, two]) {
+        await page.waitForFunction(
+          (r) => (window as any).observed.game.data.round === r,
+          round + 1,
+        );
+      }
     }
     expect(errors).toEqual([]);
   } finally {
@@ -1176,7 +1294,17 @@ test("tide-chess — two seats play 12 simultaneous turns through the board", as
   one.on("pageerror", (e) => errors.push(e.message));
   two.on("pageerror", (e) => errors.push(e.message));
   // 依次试手牌：能出就出，船要先点棋子再点终点
-  async function playTurn(page: Page) {
+  async function playTurn(page: Page, seat: 0 | 1, turn: number) {
+    const ports = page.locator(".ha-shores button");
+    await expect(ports).toHaveCount(3);
+    if (turn >= 4) {
+      const previous = (await data(page)).previous[seat];
+      await expect(ports.nth(previous)).toBeDisabled();
+      await expect(ports.nth(previous)).toContainText("休");
+    }
+    const port = (turn + seat) % 3;
+    await ports.nth(port).click();
+    await expect(ports.nth(port)).toHaveAttribute("aria-pressed", "true");
     const cards = page.locator(".tide-card");
     const count = await cards.count();
     // 先取消上一次留下的选择（收回后牌仍是选中的）
@@ -1227,23 +1355,39 @@ test("tide-chess — two seats play 12 simultaneous turns through the board", as
     expect(await bottom(one)).toBe(5);
     expect(await bottom(two)).toBe(41);
     for (let turn = 0; turn < 12; turn++) {
-      await playTurn(one);
+      await playTurn(one, 0, turn);
       // 对方还没出时，看不到你出了什么
-      expect((await data(two)).pick).toBeNull();
-      expect((await data(two)).picked[0]).toBe(true);
+      await expect(two.getByLabel("已出牌")).toBeVisible();
+      expect((await data(one)).dock).toBe(turn % 3);
+      const other = await data(two);
+      expect(other.pick).toBeNull();
+      expect(other.picked[0]).toBe(true);
+      expect(other.dock).toBe(-1);
       if (turn === 0) {
         await one.getByRole("button", { name: "收回" }).click();
         await expect(one.locator(".tide-card")).toHaveCount(4);
-        await playTurn(one);
+        await expect(two.getByLabel("已出牌")).toBeHidden();
+        expect((await data(one)).dock).toBe(-1);
+        await playTurn(one, 0, turn);
       }
-      await playTurn(two);
+      await playTurn(two, 1, turn);
       await one.waitForFunction(
         (t) =>
           (window as any).observed.game?.data.turn > t ||
           (window as any).observed.room.phase === "result",
         turn,
       );
-      if (turn < 11) await expect(one.locator(".tide-reveal")).toBeVisible();
+      if (turn < 11) {
+        for (const page of [one, two]) {
+          await expect(page.locator(".tide-reveal")).toBeVisible();
+          const state = await data(page);
+          expect(state.turn).toBe(turn + 1);
+          expect(state.previous).toEqual([turn % 3, (turn + 1) % 3]);
+          expect(state.last.outcomes).not.toContain("timeout");
+        }
+        expect((await data(one)).scores).toEqual((await data(two)).scores);
+        expect((await data(one)).freight).toEqual((await data(two)).freight);
+      }
     }
     await expect(one.locator(".result-page")).toBeVisible({ timeout: 20000 });
     await expect(two.locator(".result-page")).toBeVisible();
@@ -1275,10 +1419,14 @@ test("tide-chess async — the table card shows whose turn it is and survives a 
     await two.getByRole("button", { name: "进入房间 ❤" }).click();
     await expect(one.locator(".tide-entry")).toContainText("开一局慢棋");
     await one.locator(".tide-entry").click();
+    await expect(one.getByRole("dialog", { name: "潮汐棋" })).toContainText(
+      "放回背包",
+    );
+    await expect(two.locator(".tide-entry")).toContainText("开一局慢棋");
+    await one.getByRole("button", { name: "开一局慢棋", exact: true }).click();
     await expect(two.locator(".tide-entry.yours")).toContainText(
       "1/12 · 轮到你",
     );
-    await one.locator(".tide-entry").click();
     await expect(one.locator(".tide-overlay")).toBeVisible();
     await expect(one).toHaveURL(/#tide$/);
     // 出一张能放的牌
@@ -1355,7 +1503,7 @@ test("island — plant, partner waters, harvest after real time, craft and ship 
     await advance(8.1);
     const ripe = one.locator(".shore.mine .plot.ripe");
     await expect(ripe).toHaveCount(1, { timeout: 15000 });
-    // 连点三下只收一次，东西飞进背包
+    // 双击只收一次，东西飞进背包
     await ripe.dblclick();
     await expect(one.getByRole("button", { name: "背包，2 件" })).toBeVisible();
     await one.getByRole("button", { name: "工坊" }).click();
@@ -1377,7 +1525,7 @@ test("island — plant, partner waters, harvest after real time, craft and ship 
     await advance(1.1);
     await two
       .getByRole("button", { name: /^打开 .* 的纸船$/ })
-      .click({ force: true, timeout: 15000 });
+      .click({ timeout: 15000 });
     await expect(two.locator(".letter-paper")).toHaveText("想你");
     // 服务器拒绝时说清原因，并回到真实状态
     await one.route(

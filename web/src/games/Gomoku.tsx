@@ -1,3 +1,4 @@
+import "./companion.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
 import { forbiddenMove, shiftTarget } from "../../../shared/games/gomoku/rules";
@@ -149,7 +150,7 @@ export default function Gomoku(p: GameProps) {
   const captures=board.flatMap((x,i)=>x===-1&&blossom(board,i,p.seat,d.move).length>0&&onAxis(i)&&!(d.forbidden&&p.seat===d.blackSeat&&forbiddenMove(board,i,p.seat))?[i]:[]);
   return (
     <section
-      class="extra-stage gomoku-stage gl-lake blossom57"
+      class="extra-stage paper-table gomoku-stage gl-lake blossom57"
       data-testid="gomoku-stage"
     >
       <div class="bo-header"><Cherry step={d.move}/><b>樱花棋院</b></div>

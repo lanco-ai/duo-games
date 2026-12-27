@@ -1,12 +1,12 @@
 .couple-new-stage {
-  max-width: 700px;
-  margin: auto;
-  padding: clamp(10px, 3vw, 22px);
-  background: #fff8ed;
-  border: 3px solid #694d4d;
-  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
-  box-shadow: 0 5px 0 #cf9a87;
-  color: #523c47;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: clamp(9px, 2.8vw, 15px);
+  background: var(--paper);
+  border: 1px solid white;
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
 }
 .couple-new-stage button {
   touch-action: manipulation;
@@ -26,18 +26,18 @@
 }
 .couple-bar button,
 .couple-new-stage button {
-  border: 2px solid #ac7373;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff3e2;
-  color: #553e48;
+  background: var(--tint);
+  color: var(--accent);
   padding: 9px 12px;
   font-weight: 700;
 }
 .couple-new-stage .primary,
 .couple-new-stage .charge-button {
-  background: #ff8a9f;
+  background: var(--accent);
   color: #fff;
-  border-color: #b6506c;
+  border-color: var(--accent);
 }
 .survival-scene {
   position: relative;

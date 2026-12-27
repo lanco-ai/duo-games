@@ -119,7 +119,10 @@ describe("real HTTP and WebSocket server", () => {
   });
   it("runs subpath HTTP+WS, rejects bad version and unauthorized hello", async () => {
     const { url, ws } = await setup("/duo/");
-    expect((await request(url, "health")).body.ok).toBe(true);
+    expect((await request(url, "health")).body).toMatchObject({
+      ok: true,
+      version: VERSION,
+    });
     const host = (await request(url, "rooms", "POST", { profile })).body;
     const bad = client(ws, host.code, "not-the-token");
     await bad.wait((m) => m.t === "err" && m.code === "BAD_TOKEN");
@@ -127,22 +130,24 @@ describe("real HTTP and WebSocket server", () => {
     expect(await good.wait((m) => m.t === "welcome")).toMatchObject({
       seat: 0,
     });
-    const v = new WebSocket(ws);
-    sockets.push(v);
-    const response = new Promise<any>((resolve) =>
-      v.on("message", (d) => resolve(JSON.parse(d.toString()))),
-    );
-    v.on("open", () =>
-      v.send(
-        JSON.stringify({
-          t: "hello",
-          code: host.code,
-          token: host.token,
-          v: 999,
-        }),
-      ),
-    );
-    expect(await response).toMatchObject({ t: "err", code: "VERSION" });
+    for (const version of [VERSION - 1, 999]) {
+      const v = new WebSocket(ws);
+      sockets.push(v);
+      const response = new Promise<any>((resolve) =>
+        v.on("message", (d) => resolve(JSON.parse(d.toString()))),
+      );
+      v.on("open", () =>
+        v.send(
+          JSON.stringify({
+            t: "hello",
+            code: host.code,
+            token: host.token,
+            v: version,
+          }),
+        ),
+      );
+      expect(await response).toMatchObject({ t: "err", code: "VERSION" });
+    }
   });
   it("preserves action ordering with server latency injection and deduplicates chat-card proposals", async () => {
     const { url, ws } = await setup("/", 50);

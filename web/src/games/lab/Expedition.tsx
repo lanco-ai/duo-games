@@ -1,8 +1,9 @@
 import { useState, useRef } from "preact/hooks";
-import { nums, matrix, Glow, Track, Select, type Props } from "./Bits";
+import { nums, matrix, Track, Select, type Props } from "./Bits";
 import { animals } from "../../../../shared/mini/album";
 import { photoUrl } from "../album";
 import "./expedition.css";
+import "./sea-chart.css";
 
 export function Bomb({ d, seat, v, off, go }: Props) {
   const { n, probes, level, readings, news, count, remaining } = d;
@@ -377,6 +378,243 @@ export function Proof({ d, seat, v, go, off }: Props) {
   );
 }
 
+// A compact coastal chart for the three starting harbours. Keep the map
+// ornamental: the full, named rows below it are the only hit targets.
+function RescueCoast() {
+  return (
+    <svg class="sea-atlas" viewBox="0 0 360 150" aria-hidden="true">
+      <defs>
+        <linearGradient id="sea-day" x2="0" y2="1">
+          <stop stop-color="#abc3d1" />
+          <stop offset="1" stop-color="#f9e8c7" />
+        </linearGradient>
+        <linearGradient id="sea-lagoon" x2=".2" y2="1">
+          <stop stop-color="#95bcbc" />
+          <stop offset=".65" stop-color="#527e91" />
+          <stop offset="1" stop-color="#38566e" />
+        </linearGradient>
+        <linearGradient id="sea-wall">
+          <stop stop-color="#a0aba8" />
+          <stop offset=".42" stop-color="#fff6de" />
+          <stop offset="1" stop-color="#fffbec" />
+        </linearGradient>
+      </defs>
+      <path d="M0 0H360V74H0Z" fill="url(#sea-day)" />
+      <circle cx="247" cy="50" r="32" fill="#fff5d8" opacity=".28" />
+      <circle cx="247" cy="50" r="23" fill="#fff4d5" />
+      <path
+        d="M0 32Q43 31 70 37T156 35M181 45Q213 43 242 44M256 32H324"
+        fill="none"
+        stroke="#fff7df"
+        opacity=".52"
+        stroke-width="2"
+      />
+      <path
+        d="M0 27L31 36L52 44L99 32L130 45L159 43L183 55L219 64H360V74H0Z"
+        fill="#95a9ae"
+      />
+      <path
+        d="M360 18L331 26L315 38L282 45L269 55L242 65H360Z"
+        fill="#879da6"
+      />
+      <path
+        d="M360 35L328 41L299 59L272 65H360ZM0 42Q48 39 85 47T185 65H0Z"
+        fill="#648292"
+      />
+      <path d="M0 63H360V150H0Z" fill="url(#sea-lagoon)" />
+      {nums(45).map((i) => (
+        <path
+          d={
+            "M" +
+            ((i * 97) % 360) +
+            " " +
+            (66 + ((i * 73) % 86)) +
+            "h" +
+            ((i % 5) * 4 + 5)
+          }
+          stroke="#daeae1"
+          stroke-width={i % 3 ? 1 : 1.7}
+          opacity={i % 4 ? ".32" : ".58"}
+          stroke-linecap="round"
+        />
+      ))}
+      {nums(14).map((i) => (
+        <path
+          d={
+            "M" +
+            (245 - ((i * 7) % 23)) +
+            " " +
+            (64 + i * 3.6) +
+            "h" +
+            ((i % 4) * 7 + 3)
+          }
+          stroke="#fff4c7"
+          stroke-width="2"
+          opacity={1 - i / 16}
+          stroke-linecap="round"
+        />
+      ))}
+      <g stroke="#405c70" fill="none" stroke-width="1.6" stroke-linecap="round">
+        <path d="M133 20q7 -1 10 5q4 -7 12 -6M166 33q5 0 8 3q3 -5 9 -5M118 31q5 0 7 3q2 -4 7 -4" />
+      </g>
+      <path
+        d="M0 63L32 52L63 57L83 64L103 85L157 106L140 113H83L74 132L0 144Z"
+        fill="#d0dfd2"
+        opacity=".64"
+      />
+      <path
+        d="M0 61L32 53L70 56L98 81L147 105L87 107L65 125L0 140Z"
+        fill="#d6c1a0"
+      />
+      <path d="M0 65L41 46L70 54L98 81L109 89L68 112L0 132Z" fill="#42666b" />
+      <path d="M0 59L36 46L63 52L89 73L42 76L19 93L0 94Z" fill="#7c9584" />
+      {[
+        [2, 30, 12],
+        [22, 40, 8],
+        [95, 85, 7],
+        [16, 89, 12],
+        [82, 102, 7],
+        [114, 92, 9],
+      ].map(([x, y, r]) => (
+        <path
+          transform={"translate(" + x + " " + y + ") scale(" + r / 12 + ")"}
+          fill="#374f5a"
+          d="M-12 11L-8 -1L1 -4L14 1L18 11Z"
+        />
+      ))}
+      <g transform="translate(55 71)">
+        <path
+          d="M-15 0L-9 -43H9L15 0Z"
+          stroke="#506577"
+          fill="url(#sea-wall)"
+        />
+        <path
+          d="M-10 -34H10L11 -25H-11ZM-13 -16H13L14 -8H-14Z"
+          fill="#b4523e"
+        />
+        <path
+          d="M-14 -44H14M-11 -46V-55H11V-46M-3 -21H1M-3 -2V-7H3V-2"
+          fill="#ffdf87"
+          stroke="#334e5e"
+          stroke-width="2.7"
+        />
+        <path d="M-15 -55L0 -64L15 -55Z" fill="#b4523e" />
+        <path d="M-5 -55V-45M5 -55V-45" stroke="#7b6344" stroke-width="2" />
+        <path d="M-15 0H15L21 8H-21Z" fill="#405566" />
+      </g>
+      <path
+        d="M295 111L308 101L334 96L360 73V150H310L301 133L281 121Z"
+        fill="#9bb3a7"
+      />
+      <path
+        d="M298 116L321 104L341 100L360 88V150H322L315 133Z"
+        fill="#c2ad8a"
+      />
+      <path d="M300 127L327 111L347 104L360 92V150H308Z" fill="#455e62" />
+      <path
+        d="M125 81C187 51 276 80 223 93S132 123 186 128Q233 132 276 118"
+        fill="none"
+        stroke="#fff4cb"
+        stroke-width="1.8"
+        stroke-dasharray="4 4"
+      />
+      {[
+        [126, 80],
+        [222, 94],
+        [277, 118],
+      ].map(([x, y]) => (
+        <g transform={"translate(" + x + " " + y + ")"}>
+          <circle r="10" fill="#eff6ec" opacity=".35" />
+          <circle r="5" fill="#d39449" stroke="#fff7dc" stroke-width="2" />
+        </g>
+      ))}
+      <path d="M164 105H203L195 114H171Z" fill="#323f53" />
+      <path
+        d="M184 70V105M182 78L166 101H182ZM187 78L201 101H187Z"
+        fill="#fff5d7"
+        stroke="#fff5d7"
+        stroke-linejoin="round"
+      />
+      <path
+        d="M184 71L195 74L184 77ZM166 106H201L199 109H168Z"
+        fill="#d4704e"
+      />
+    </svg>
+  );
+}
+function SeaMark({
+  kind,
+}: {
+  kind: "buoy" | "flag" | "port" | "sonar" | "helm" | "wave";
+}) {
+  return (
+    <svg
+      class={"sea-mark sea-" + kind}
+      viewBox="0 0 32 32"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      {kind === "flag" ? (
+        <>
+          <path d="M9 28V4M5 28H15" stroke-width="2.6" />
+          <path
+            d="M10 5L28 10L10 17Z"
+            stroke="#ffead5"
+            fill="#d35840"
+            stroke-width="1.4"
+          />
+        </>
+      ) : kind === "buoy" ? (
+        <>
+          <circle cx="16" cy="16" r="12" stroke="#903e34" stroke-width="6" />
+          <circle cx="16" cy="16" r="12" stroke="#fdf2dd" stroke-width="5" />
+          <circle
+            cx="16"
+            cy="16"
+            r="12"
+            stroke="#cc573c"
+            stroke-dasharray="8 10.85"
+            stroke-dashoffset="4"
+            stroke-linecap="butt"
+            stroke-width="5"
+          />
+        </>
+      ) : kind === "port" ? (
+        <>
+          <circle cx="16" cy="6" r="3" />
+          <path d="M16 26V9M10 13H22M4 17Q6 26 16 27Q26 26 28 17M4 22V17L9 19M23 19L28 17V22" />
+        </>
+      ) : kind === "sonar" ? (
+        <>
+          <circle cx="16" cy="16" r="12" />
+          <path d="M24 7L16 16M23 16a7 7 0 1 1-7-7" />
+          <circle cx="16" cy="16" r="1.4" fill="currentColor" />
+        </>
+      ) : kind === "helm" ? (
+        <>
+          <path
+            d="M16 2L20 12L30 16L20 20L16 30L12 20L2 16L12 12Z"
+            fill="none"
+            stroke-width="1.5"
+          />
+          <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+          <path d="M8 9A10 10 0 0 1 11 6M21 6A10 10 0 0 1 25 10M24 23A10 10 0 0 1 21 26M11 26A10 10 0 0 1 7 22" />
+        </>
+      ) : (
+        <path d="M2 16Q5 12 9 16T16 16T23 16T30 16" stroke-width="2.5" />
+      )}
+    </svg>
+  );
+}
+const harbours = [
+  { i: 9, name: "北湾", perk: "多一次声呐", icon: "sonar" },
+  { i: 27, name: "中港", perk: "从海图中央出发", icon: "helm" },
+  { i: 54, name: "南岛", perk: "自带一次防雷气囊", icon: "buoy" },
+] as const;
 export function Sea({ d, seat, off, v, act }: Props) {
   const {
     open,
@@ -395,240 +633,195 @@ export function Sea({ d, seat, off, v, act }: Props) {
   const marked = flagMode[seat];
   if (!buoys.length)
     return (
-      <div class="lx dark">
-        <div class="lx-scene archipelago">
-          <svg viewBox="0 0 360 340">
-            <defs>
-              <radialGradient id="shallows">
-                <stop stop-color="#78dbbf" />
-                <stop offset="1" stop-color="#126388" />
-              </radialGradient>
-            </defs>
-            <rect width="360" height="340" fill="url(#shallows)" />
-            {nums(120).map((i) => (
+      <div class="ocean sea-harbours">
+        <RescueCoast />
+        <h3>{own ? "从哪里启航" : "等搭档选择母港"}</h3>
+        {harbours.map(({ i, name, perk, icon }) => (
+          <button
+            class="portname"
+            disabled={off || !own}
+            onClick={() => act("dig", { i })}
+          >
+            <SeaMark kind={icon} />
+            <strong>{name}</strong>
+            <span>{perk}</span>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
               <path
-                d="M-6 0q3-4 7 0t7 0"
-                stroke="#e2fcf3"
-                stroke-width="1.4"
-                opacity=".4"
+                d="M5 3L10 8L5 13"
                 fill="none"
-                transform={`translate(${(i * 71) % 360} ${(i * i * 49) % 340})`}
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
               />
-            ))}
-            <path
-              d="M40 76 Q172 26 243 89T161 157T31 249T286 263"
-              fill="none"
-              stroke="#f5eca4"
-              stroke-dasharray="5 5"
-              stroke-width="3"
-            />
-            {[
-              [74, 88],
-              [176, 183],
-              [278, 270],
-              [299, 39],
-              [48, 311],
-            ].map(([x, y], j) => (
-              <g transform={`translate(${x} ${y}) scale(${j > 2 ? 0.55 : 1})`}>
-                <ellipse rx="59" ry="32" fill="#bdf1d6" opacity=".45" />
-                <ellipse rx="51" ry="25" fill="#c58448" />
-                <ellipse cy="-4" rx="51" ry="25" fill="#ffe3a1" />
-                <ellipse cy="-9" rx="38" ry="16" fill="#90b95c" />
-                <path d="M-12 -4L-7 -45H8L13 -4Z" fill="#fff4d3" />
-                <path
-                  d="M-10 -15L-9 -24H11L12 -15ZM-8 -32H10V-40H-8Z"
-                  fill="#d45236"
-                />
-                <path
-                  d="M-14 -45H14V-51H-14ZM-13 -62L0 -73L13 -62Z"
-                  fill="#2a3c48"
-                />
-                <rect x="-8" y="-62" width="16" height="12" fill="#ffdd56" />
-                <path
-                  d="M-33 -3Q-25 -24 -39 -33"
-                  fill="none"
-                  stroke="#925336"
-                  stroke-width="5"
-                />
-                <path
-                  d="M-39 -32Q-51 -54 -63 -25Q-55 -32 -42 -30Q-28 -45 -15 -27Q-26 -27 -38 -30Q-54 -32 -47 -10Z"
-                  fill="#1a7655"
-                />
-                {j < 3 && (
-                  <text
-                    x="0"
-                    y="15"
-                    font-size="16"
-                    text-anchor="middle"
-                    fill="#1e393c"
-                  >
-                    {j + 1}
-                  </text>
-                )}
-              </g>
-            ))}
-          </svg>
-          {[9, 27, 54].map((port, i) => (
-            <button
-              class="portname"
-              style={{
-                top: [17, 46, 72][i] + "%",
-                left: [39, 64, 26][i] + "%",
-              }}
-              disabled={off || !own}
-              onClick={() => act("dig", { i: port })}
-            >
-              {["北湾 · 加声呐", "中港 · 居中", "南岛 · 带气囊"][i]}
-            </button>
-          ))}
-        </div>
-        <div class="lx-note">
-          选择母港后生成十颗水雷。你们轮流开航道，另一人用声呐探测。安全格四向连通才能救回浮标。
-        </div>
+            </svg>
+          </button>
+        ))}
+        <p class="sea-guide">
+          两人轮流开格，另一位可探测雷区。沿上下左右连通 3 座浮标，插对至少 5
+          面旗且不误标，或打开全部安全格。
+        </p>
       </div>
     );
+  const scope =
+    open.length < 18 ? "整行" : open.length < 36 ? "周围九格" : "单格";
+  const canGuard = scans > 0 && !rescue && open.length >= 18;
+  const help = !own
+    ? !scans
+      ? open.length < 36
+        ? "声呐已用完，再开到 " + (open.length < 18 ? 18 : 36) + " 格可补充。"
+        : "声呐已用完，等搭档开格后换手。"
+      : "点海图探测" + scope + "，每次消耗一次声呐。"
+    : marked
+      ? "点未开格立旗，再点撤旗。插旗不会换手。"
+      : rescued === 3
+        ? "浮标已救齐！至少插对 5 面旗且不误标，或打开全部安全格。"
+        : "数字含斜角。旗数相符可点数字展开周围，救生圈格安全。";
   return (
-    <div class="lx dark ocean">
-      <div class="lx-scene abyss">
-        <svg viewBox="0 0 360 83">
-          <Glow h={80} />
-          <g transform="translate(25 0)">
-            <path
-              d="M40 26V11H62V27"
-              stroke="#ffc760"
-              stroke-width="7"
-              fill="none"
-            />
-            <path d="M16 43L0 32V64L16 54" fill="#f58c36" />
-            <rect
-              x="13"
-              y="22"
-              width="102"
-              height="49"
-              rx="26"
-              fill="#ffd453"
-              stroke="#754433"
-              stroke-width="3"
-            />
-            <path d="M17 60H109Q105 72 79 72H42Q22 72 17 60" fill="#e97636" />
-            {[40, 65, 90].map((x) => (
-              <circle
-                cx={x}
-                cy="44"
-                r="9"
-                stroke="#ad6429"
-                stroke-width="4"
-                fill="#246886"
-              />
-            ))}
-          </g>
-          <path d="M141 42L299 2V80L141 54" fill="#fffbb526" />
-          {nums(3).map((i) => (
-            <g transform={`translate(${204 + i * 53} 44)`}>
-              <path d="M0 28V-24" stroke="#d4f0ee" stroke-width="3" />
-              <circle
-                r="14"
-                fill={i < rescued ? "#75e1ae" : "#fb8365"}
-                stroke="#fff1db"
-                stroke-width="4"
-              />
-              <path
-                d="M-22 20q8-8 22 0t22 0"
-                stroke="#80e2f1"
-                stroke-width="4"
-                fill="none"
-              />
-            </g>
-          ))}
-        </svg>
-        <div class="lgrid depth" style={matrix(8)}>
-          {numbers.map((n: number, i: number) => {
-            const buoy = buoys.includes(i),
-              seen = n >= 0;
-            return (
-              <button
-                class={
-                  "square " +
-                  (seen ? (route.includes(i) ? "channel " : "clear ") : "") +
-                  (buoy ? "buoy " : "") +
-                  (area.includes(i) ? "ping " : "")
-                }
-                aria-label={
-                  i + 1 + "号" + (buoy ? "浮标" : seen ? n + "雷" : "海域")
-                }
-                disabled={
-                  off ||
-                  (own
-                    ? (seen &&
-                        (marked ||
-                          !n ||
-                          !numbers.some(
-                            (value: number, j: number) =>
-                              value < 0 && !flags.includes(j) &&
-                              Math.abs((j % 8) - (i % 8)) <= 1 &&
-                              Math.abs((j >> 3) - (i >> 3)) <= 1,
-                          ) ||
-                          flags.filter(
-                            (f: number) =>
-                              Math.abs((f % 8) - (i % 8)) <= 1 &&
-                              Math.abs((f >> 3) - (i >> 3)) <= 1,
-                          ).length !== n)) ||
-                      (!marked && flags.includes(i))
-                    : !scans || !buoys.length)
-                }
-                onClick={() => act(own ? "dig" : "ping", { i })}
-              >
-                {flags.includes(i)
-                  ? "⚑"
-                  : seen
-                    ? n || (i === d.harbour ? "港" : "")
-                    : buoy
-                      ? "◉"
-                      : "∿"}
-                {buoy && seen && <small>◉</small>}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div class="lx-info">
-        <span>已插旗 {flags.length} / 10</span>
+    <div class="ocean sea-route">
+      <div class="sea-readings">
         <span>
-          {area.length ? "探测区 " + count + " 雷" : "声呐 ×" + scans}
+          <SeaMark kind="flag" />
+          标雷{" "}
+          <b>
+            {flags.length}
+            <small>/10</small>
+          </b>
         </span>
-        <span>已开 {open.length} 格</span>
+        <span>
+          <SeaMark kind="sonar" />
+          声呐 <b>{scans}</b>
+        </span>
+        <span>
+          <SeaMark kind="port" />
+          已开{" "}
+          <b>
+            {open.length}
+            <small>/54</small>
+          </b>
+        </span>
+      </div>
+      <div class="depth" style={matrix(8)}>
+        {numbers.map((n: number, i: number) => {
+          const buoy = buoys.includes(i),
+            seen = n >= 0,
+            linked = route.includes(i),
+            flag = flags.includes(i),
+            inArea = area.includes(i);
+          const near = (j: number) =>
+            Math.abs((j % 8) - (i % 8)) <= 1 &&
+            Math.abs((j >> 3) - (i >> 3)) <= 1;
+          const sweep =
+            seen &&
+            n > 0 &&
+            !marked &&
+            numbers.some(
+              (value: number, j: number) =>
+                value < 0 && !flags.includes(j) && near(j),
+            ) &&
+            flags.filter(near).length === n;
+          const disabled =
+            off || (own ? (seen ? !sweep : !marked && flag) : !scans);
+          return (
+            <button
+              class={[
+                seen ? (linked ? "channel" : "clear") : "covered",
+                buoy && "buoy",
+                inArea && "ping",
+                flag && "flag",
+                own && sweep && "sweep",
+                i === d.harbour && "home",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              data-count={n}
+              aria-label={
+                i +
+                1 +
+                "号" +
+                (i === d.harbour
+                  ? "母港"
+                  : buoy
+                    ? linked
+                      ? "已救浮标"
+                      : "浮标"
+                    : flag
+                      ? "已插旗"
+                      : seen
+                        ? n + "雷"
+                        : "海域") +
+                (inArea ? "，声呐范围" : "")
+              }
+              disabled={disabled}
+              onClick={() => act(own ? "dig" : "ping", { i })}
+            >
+              {flag ? (
+                <SeaMark kind="flag" />
+              ) : seen ? (
+                n || (i === d.harbour ? <SeaMark kind="port" /> : null)
+              ) : buoy ? (
+                <SeaMark kind="buoy" />
+              ) : (
+                <SeaMark kind="wave" />
+              )}
+              {buoy && seen && (
+                <small class={linked ? "saved" : ""}>
+                  {linked ? "✓" : <SeaMark kind="buoy" />}
+                </small>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <div class="sea-report" role="status">
+        <span>
+          {area.length ? "虚线内 " + count + " 雷" : "浮标沿四向连通母港"}
+        </span>
+        <span>
+          {rescue === 1
+            ? "气囊保护中"
+            : rescue
+              ? "气囊已用"
+              : open.length < 18
+                ? "开 18 格解锁气囊"
+                : scans
+                  ? "可用声呐换气囊"
+                  : "声呐已用完"}
+        </span>
       </div>
       {own ? (
-        <div class="lx-row">
+        <div class="lx-row sea-tools">
           <button
-            class={!marked ? "pick" : ""}
+            aria-pressed={!marked}
             disabled={off || !marked}
             onClick={() => act("mode")}
           >
+            <SeaMark kind="port" />
             挖开水道
           </button>
           <button
-            class={marked ? "pick" : ""}
+            aria-pressed={marked}
             disabled={off || marked}
             onClick={() => act("mode")}
           >
-            ⚑ 标雷
+            <SeaMark kind="flag" />
+            标雷
           </button>
         </div>
       ) : (
         <button
-          class="go"
-          disabled={off || !scans || !!rescue || open.length < 18}
+          class="sea-guard"
+          disabled={off || !canGuard}
           onClick={() => act("guard")}
         >
-          {rescue === 1 ? "气囊已就绪" : rescue ? "气囊已用" : "消耗一次声呐保护搭档"}
+          <SeaMark kind="buoy" />
+          {rescue === 1
+            ? "已保护搭档"
+            : rescue
+              ? "气囊已用"
+              : "用 1 次声呐保护搭档"}
         </button>
       )}
-      <div class="lx-foot">
-        {rescued === 3
-          ? "浮标已救齐！至少插 5 面旗且全部标对，或挖完安全格。"
-          : "连通 3 浮标且全对标旗 ≥5，或挖完安全格。数字含斜角，浮标本身安全。"}
-      </div>
+      <p class="sea-guide">{help}</p>
     </div>
   );
 }

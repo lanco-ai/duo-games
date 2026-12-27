@@ -564,3 +564,5 @@
     min-height: 35px;
   }
 }
+
+.ts-oracle > div > small, .ct .t42-trade > small {font-size:12px}

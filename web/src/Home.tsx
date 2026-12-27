@@ -17,9 +17,11 @@ import {
 } from "./api";
 import { Catalog, GameInfo } from "./ui/catalog";
 import { Modal, ProfileForm, copyText } from "./ui/common";
-import { Logo, Scene, TetheredPair } from "./art/ui";
-import { IslandMini } from "./art/island";
-import { TideMini } from "./art/tide";
+import { TetheredPair } from "./art/ui";
+import coast from "./assets/folio/coast.webp";
+import island from "./assets/folio/island.webp";
+import horizon from "./assets/folio/horizon.webp";
+import { featured, featureCover } from "./ui/covers";
 import { Icon } from "./ui/icons";
 export function Home({ online }: { online: number | null }) {
   const [creating, setCreating] = useState(false),
@@ -29,7 +31,9 @@ export function Home({ online }: { online: number | null }) {
     ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [selected, setSelected] = useState<GameMeta | null>(null),
+    [selected, setSelected] = useState<GameMeta | null>(
+      () => games.find((g) => location.hash === "#play/" + g.id) ?? null,
+    ),
     [wantGame, setWantGame] = useState(""),
     [code, setCode] = useState(""),
     [joining, setJoining] = useState(false),
@@ -172,39 +176,35 @@ export function Home({ online }: { online: number | null }) {
     back ? location.assign(roomLink(last!) + hash) : startCreate(false, hash);
   return (
     <div class="home-page">
-      <Scene ground />
       <main class="home-shell" id="games">
         <section class="home-lead">
-          <div class="home-title">
-            <Logo />
-            <h1 class="sr-only">二人世界</h1>
+          <div class="home-cover">
+            <img src={coast} alt="" width={752} height={496} />
           </div>
           <div class={"home-panel" + (back ? " with-pair" : "")}>
-            {back && (
-              <div class="home-pair" aria-hidden="true">
-                <TetheredPair
-                  size={64}
-                  left={appearances[0] || me || null}
-                  right={appearances[1]}
-                />
-              </div>
-            )}
-            {back ? (
-              <a class="home-go" href={roomLink(last!) + "#island"}>
-                <Icon name="home" /> 回到我们的岛
-              </a>
-            ) : (
-              <button class="home-go" onClick={() => startCreate(false)}>
-                <Icon name="heart" /> 创建房间，邀请 TA
+            <span class="home-seal" aria-hidden="true">
+              <Icon name="heart" size={21} />
+            </span>
+            <h1>二人世界</h1>
+            <div class="paper-title home-intro">和 TA 一起玩的小游戏</div>
+            <div class="home-actions">
+              {back ? (
+                <a class="home-go" href={roomLink(last!) + "#island"}>
+                  <Icon name="home" /> 回到我们的岛
+                </a>
+              ) : (
+                <button class="home-go" onClick={() => startCreate(false)}>
+                  <Icon name="heart" /> 创建房间，邀请 TA
+                </button>
+              )}
+              <button
+                class="home-alt join-trigger"
+                aria-expanded={joining}
+                onClick={() => setJoining(!joining)}
+              >
+                <Icon name="key" /> 我有房间码
               </button>
-            )}
-            <button
-              class="home-alt join-trigger"
-              aria-expanded={joining}
-              onClick={() => setJoining(!joining)}
-            >
-              <Icon name="key" /> 我有房间码
-            </button>
+            </div>
             {joining && (
               <form
                 class="code-form"
@@ -264,6 +264,15 @@ export function Home({ online }: { online: number | null }) {
                 </button>
               </form>
             )}
+            {back && (
+              <div class="home-pair" aria-hidden="true">
+                <TetheredPair
+                  size={52}
+                  left={appearances[0] || me || null}
+                  right={appearances[1]}
+                />
+              </div>
+            )}
             <div class="home-links">
               {back && (
                 <button class="text-button" onClick={() => startCreate(false)}>
@@ -284,31 +293,61 @@ export function Home({ online }: { online: number | null }) {
             </div>
           </div>
         </section>
-        <section class="home-features" aria-label="主角玩法">
+        <section class="home-features" aria-label="推荐玩法">
           <button class="feature feature-island" onClick={() => go("#island")}>
-            <span class="feature-art">
-              <IslandMini />
-            </span>
+            <img src={island} alt="" />
             <b>半途岛</b>
-            <span>一起种地、做东西、寄纸船，把岛养大</span>
+            <span>种花、寄船，一起养座岛</span>
           </button>
           <button class="feature feature-tide" onClick={() => go("#tide")}>
-            <span class="feature-art">
-              <TideMini />
-            </span>
+            <img src={horizon} alt="" />
             <b>潮汐棋</b>
-            <span>同时出牌，在涨落的潮水里抢分</span>
+            <span>看准涨落，暗中出牌</span>
           </button>
+          {featured.map((id, i) => {
+            const game = games.find((g) => g.id === id)!;
+            return (
+              <button
+                key={id}
+                class="feature feature-new"
+                onClick={() => setSelected(game)}
+              >
+                <img src={featureCover(id)} alt="" />
+                <b>
+                  {game.name}
+                  <small>新</small>
+                </b>
+                <span>
+                  {i ? "敢接 TA 递来的这杯吗？" : "翻牌猜猜 TA 的心意"}
+                </span>
+              </button>
+            );
+          })}
         </section>
         <div class="home-more">
           <button
             class="more-games"
             aria-expanded={allGames}
-            onClick={() => setAllGames(!allGames)}
+            onClick={() => {
+              setAllGames(!allGames);
+              if (!allGames)
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector(".home-more")
+                    ?.scrollIntoView({ block: "start" }),
+                );
+            }}
           >
-            全部小游戏 · {games.length}
+            <Icon name="grid" size={18} /> 全部小游戏 · {games.length}{" "}
+            <Icon name="down" size={16} />
           </button>
-          {allGames && <p><a href="./together.html" class="home-chip">双人邮册 · 看全部挑战 ↗</a></p>}
+          {allGames && (
+            <p>
+              <a href="./together.html" class="home-chip">
+                双人邮册 · 看全部挑战 ↗
+              </a>
+            </p>
+          )}
           {allGames && <Catalog pick={setSelected} />}
         </div>
         <footer class="home-foot">
@@ -331,9 +370,27 @@ export function Home({ online }: { online: number | null }) {
       {selected && (
         <GameInfo
           game={selected}
-          close={() => setSelected(null)}
+          resume={
+            last
+              ? () => {
+                  sessionStore.setItem(
+                    roomStorageKey("propose." + last),
+                    selected.id,
+                  );
+                  location.assign(roomLink(last));
+                }
+              : undefined
+          }
+          close={() => {
+            setSelected(null);
+            if (location.hash.startsWith("#play/"))
+              history.replaceState(null, "", BASE);
+          }}
           start={() => {
             setSelected(null);
+            if (location.hash.startsWith("#play/"))
+              history.replaceState(null, "", BASE);
+            setWantHash("");
             setWantGame(selected.id);
             setRandomMode(false);
             setCreating(true);
@@ -350,7 +407,7 @@ export function Home({ online }: { online: number | null }) {
           {ticket ? (
             <div class="match-wait" role="status">
               <div class="match-spinner" aria-hidden="true">
-                🎲
+                <Icon name="shuffle" size={36} />
               </div>
               <h3>正在寻找一起玩的伙伴…</h3>
               <p>匹配成功后会自动进入双人房间，请保持页面打开。</p>
@@ -406,7 +463,8 @@ export function Home({ online }: { online: number | null }) {
             天没有活动的房间会自动清理，也可以在房间设置里解散房间。浏览器清除数据后，需使用原设备生成的换设备链接恢复座位。
           </p>
           <p class="muted small-print">
-            标题字体：马善政毛笔楷书、Patrick Hand（均为 SIL Open Font License 1.1）
+            标题字体：马善政毛笔楷书、Patrick Hand（均为 SIL Open Font License
+            1.1）
           </p>
         </Modal>
       )}

@@ -20,6 +20,8 @@ import {
 import { CoopKitchen, HideSeek } from "./couple-action";
 import { PuckSling } from "./puck-sling";
 import { LoveSlots } from "./slots";
+import { FateTarot } from "./fate-tarot";
+import { AnimalTavern } from "./animal-tavern";
 import { TideChess } from "./tide";
 import { MiniEngine } from "./mini";
 import { isMini } from "../../shared/mini/meta";
@@ -51,6 +53,8 @@ export function createGame(
     "puck-sling": PuckSling,
     "love-slots": LoveSlots,
     "tide-chess": TideChess,
+    "fate-tarot": FateTarot,
+    "animal-tavern": AnimalTavern,
   }[id as Exclude<ExtraId, `m-${string}`>];
   return new constructor(run, options, seed, at, ctx);
 }

@@ -175,6 +175,11 @@ export const quests: Record<string, Quest> = {
   "couple-ludo": ["旅行手记 · 留下 3 条回忆", (s) => s.memories >= 3],
   "hide-seek": ["追踪高手 · 四轮至少找出两次", (s) => s.found >= 2],
   "couple-jump": ["跳台达人 · 一局拿到三星", (s) => s.stars === 3],
+  "fate-tarot": ["星轨相连 · 连续猜中 3 次", (s) => s.best >= 3],
+  "animal-tavern": [
+    "藏一手 · 叫板猜对和虚报得手各至少 1 次",
+    (s) => s.caught0 + s.caught1 >= 1 && s.bluff0 + s.bluff1 >= 1,
+  ],
   "tide-chess": ["千变万化 · 合用至少 6 种牌", (s) => s.variety >= 6],
 };
 export function award(log: Journeys, id: string, stats: Stats, star: boolean) {

@@ -13,28 +13,28 @@
   user-select: none;
   -webkit-user-select: none;
   min-height: 46px;
-  border: 2px solid #614235;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  box-shadow: 0 4px #764737;
+  box-shadow: 0 2px #405c741f;
   font-size: 18px;
 }
 .reflex button:active:not(:disabled) {
   transform: translateY(3px);
-  box-shadow: 0 1px #764737;
+  box-shadow: none;
 }
 .reflex button.ref-hit {
   width: min(100%, 280px);
   justify-self: center;
-  color: #4d3023;
+  color: white;
   min-height: 66px;
   font-size: 24px;
-  background: #ffd469;
+  background: var(--accent);
+  box-shadow: inset 0 -3px #263a4e42;
 }
 .reflex .ref-hit.bonus {
-  background: #ffaf37;
-  box-shadow:
-    0 4px #764737,
-    0 0 0 5px #ffdb6a91;
+  color: #5d411e;
+  background: #f9dc96;
+  box-shadow: inset 0 -3px #bb82343d, 0 0 0 3px #e1ae5061;
 }
 .ref-hint {
   font-size: 13px;
@@ -45,8 +45,8 @@
 
 .ref-ring {
   padding: 14px;
-  border: 2px solid #72462f;
-  border-radius: 24px 17px 23px 18px;
+  border: 1px solid #2945512b;
+  border-radius: 18px;
 }
 .ref-ring {
   background: linear-gradient(

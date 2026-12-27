@@ -9,6 +9,8 @@ const paintings = import.meta.glob<string>("../assets/album/*.webp", {
 });
 
 const palettes = [
+  ["#44507a", "fate-tarot"],
+  ["#7e5034", "animal-tavern"],
   [
     "#0d686d",
     "m-tug m-stopwatch m-quickdraw m-rps m-morra m-predict m-whack m-capturego m-breakthrough m-memory",

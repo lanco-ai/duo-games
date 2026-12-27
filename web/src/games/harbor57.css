@@ -1,235 +1,171 @@
-.ha57 {
-  width: min(100%, 440px);
-  margin: auto;
+.ha57.tide-stage {
   display: grid;
-  gap: 6px;
-  border-radius: 20px;
-  border: 2px solid #163853;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--t-gap);
+  --bay-height: clamp(245px, min(90vw, 100svh - 507px), 412px);
   padding: 10px;
-  background: linear-gradient(#123752, #0b555c);
-  box-shadow: inset 0 0 0 2px #c38c54;
-  color: #fff8db;
-  font:
-    700 14px/1.25 system-ui,
-    sans-serif;
-  box-sizing: border-box;
+  border-radius: 21px;
+  background: var(--t-paper);
+  border: 1px solid #fffc;
+  box-shadow: 0 5px 21px #47372111;
 }
-.ha57 button {
-  font: inherit;
-  position: relative;
-  min-height: 0;
-  padding: 0;
-  min-width: 0;
-  border: 0;
-  cursor: pointer;
-}
-.ha-head,
-.ha-row,
-.ha-info,
-.ha-shores,
-.ha-hand {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  justify-content: space-between;
-}
-.ha-head strong {
-  padding: 4px 10px;
-  background: #ffe8b4;
-  color: #743f23;
-  border-radius: 10px;
-}
-.ha-head strong:last-child {
-  color: #17496c;
-  background: #cdf0ff;
-}
-.ha-chart {
-  position: relative;
-  display: flex;
-  gap: 3px;
-  align-items: end;
-  height: 47px;
-  isolation: isolate;
-  background: linear-gradient(#70ccdf, #fbb88f);
-  border-radius: 8px;
-  overflow: hidden;
-  padding: 0 6px 3px;
-}
-.ha-chart svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-}
-.ha-chart span {
-  flex: 1;
-  text-align: center;
-  font-size: 12px;
-  background: #142d4ca6;
-  color: white;
-  border-radius: 5px;
-  line-height: 17px;
-}
-.ha-chart span.now,
-.ha57 button.on {
-  background: #ffcb5f !important;
-  color: #3d2c19 !important;
-  box-shadow: 0 0 0 2px white inset;
-}
-.ha-chart span.past {
-  opacity: 0.57;
-}
-.ha-deck {
+.ha57 .ha-shores {
   display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
 }
 .ha57 .ha-shores button,
-.ha57 .ha-row button {
-  flex: 1;
-  padding: 9px 0;
-  background: #367d81;
-  color: #fffce9;
-  border-radius: 8px;
-  font-size: 13px;
+.ha57 .ha-row > button:not(.ha-send) {
+  font-weight: 600;
+  padding: 4px 2px;
+  background: #f4f3ec;
+  color: var(--t-blue);
 }
-.ha-fjord {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  grid-template-rows: repeat(7, 1fr);
-  gap: 2px;
-  background: #16364e;
-  padding: 3px;
-  border-radius: 10px;
-  aspect-ratio: 1.18;
-}
-.ha57 .ha-fjord button {
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  opacity: 1;
-}
-.ha-fjord .dry {
-  background: #cc9e65;
-}
-.ha-fjord .wet {
-  background:
-    repeating-radial-gradient(
-      ellipse at 65% 122%,
-      transparent 0 7px,
-      #6adcdf55 8px 9px
-    ),
-    linear-gradient(30deg, #1b779b, #53b6b8);
-}
-.ha-fjord button:nth-child(2n + 3) {
-  margin-left: 3px;
-}
-.ha57 .ha-fjord button.route {
-  box-shadow: inset 0 0 0 2px #ffd25c;
-}
-.ha57 .ha-fjord button.can:after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1.5px dashed #ffffc5;
-  border-radius: 5px;
-}
-.ha57 .ha-fjord button.selected {
-  background: #fff1ac;
-}
-.ha-fjord i {
-  position: absolute;
-  top: 0;
-  left: 2px;
-  color: #ffea55;
-  font-size: 17px;
-  text-shadow: 0 1px 3px #5e3521;
-  font-style: normal;
-  z-index: 1;
-}
-.ha-fjord span,
-.ha-fjord button > svg {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  height: 93%;
-  width: auto;
-  aspect-ratio: 1;
-  border-radius: 50%;
-}
-.ha-fjord span.mine {
-  background: #ffd79e;
-}
-.ha-fjord span.their {
-  background: #a8ddff;
-}
-.ha-fjord span svg {
-  width: 100%;
-  height: auto;
-}
-.ha-info {
-  font-size: 13px;
-}
-.ha-info b {
-  color: #ffdb63;
-}
-.ha-hand button {
-  flex: 1;
-  display: grid;
-  justify-items: center;
-  padding: 5px 0;
-  background: #f5e6bf;
-  color: #432e25;
-  border-radius: 9px;
-}
-.ha-hand button svg {
-  height: 41px;
-  width: 41px;
-}
-.ha-hand button small {
-  font-size: 11px;
-}
-.ha57 .ha-row button.ha-send {
-  background: #ffb452;
-  color: #542a16;
-  flex: 1.5;
-  box-shadow: inset 0 -3px #cb7e3d;
-}
-.ha57 .ha-detail,
-.ha-result {
-  font-size: 12px;
-  line-height: 1.4;
-  color: #fff3cd;
-}
-.ha-result {
-  text-align: center;
-}
-
 .ha57 .ha-shores button {
+  font-size: 14px;
+  min-height: 35px;
+  border-radius: 10px;
+}
+.ha57 .ha-shores button:disabled,
+.ha57 .ha-row > button:not(.ha-send):disabled {
+  color: #858683;
+  background: #f8f7f2;
+}
+.ha57 .ha-shores button.on,
+.ha57 .ha-shores button.on:disabled,
+.ha57 .ha-row > button:not(.ha-send).on {
+  background: #e2ebf0;
+  border-color: #617e95;
+  color: #36516b;
+  box-shadow: inset 0 0 0 0.5px #617e95;
+}
+.ha57 .ha-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  min-height: 23px;
+  font-size: 13px;
+}
+.ha57 .ha-info strong {
+  font-weight: 600;
+  text-align: left;
+}
+.ha57 .ha-info button,
+.tide-stage .tide-future button {
+  color: var(--t-blue);
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: 600;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ha57 .ha-row {
+  display: flex;
+  gap: 6px;
+}
+.ha57 .ha-row button:not(.ha-send) {
+  flex: 1;
+  font-size: 13px;
+}
+.ha57 .ha-row .ha-send {
+  width: 35%;
+}
+.ha57 .ha-sealed {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 4px 0;
-  gap: 3px;
+  gap: 6px;
+  margin-right: auto;
+  font-size: 14px;
 }
-.ha57 .ha-shores svg {
-  width: 31%;
-  height: 27px;
+.ha57 .ha-sealed .tide-glyph {
+  width: 38px;
+  height: 38px;
 }
-.ha57 .ha-fjord .ha-scenery {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  opacity: 0.76;
-  pointer-events: none;
+.ha57 .ha-detail {
+  font-size: 12px;
+  text-align: left;
 }
-.ha57 .ha-fjord .dry {
-  background: linear-gradient(#edc681, #b68a56);
+.ha57 .ha-detail summary {
+  display: flex;
+  align-items: center;
+  color: var(--t-sand);
+  gap: 6px;
+  min-height: 26px;
+  cursor: pointer;
+  list-style: none;
 }
-.ha57 .ha-fjord .wet {
-  background: linear-gradient(17deg, #116891, #43aea9);
+.ha57 .ha-detail summary::-webkit-details-marker {
+  display: none;
 }
-.ha57 .ha-fjord .selected {
-  background: #fff4b6;
+.ha57 .ha-detail summary b {
+  font-weight: 600;
+  flex: 1;
+}
+.ha57 .ha-detail summary span {
+  color: #5c6a73;
+}
+.ha57 .ha-detail summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  border-bottom: 1.5px solid #5c6a73;
+  border-right: 1.5px solid #5c6a73;
+  margin-right: 4px;
+  margin-bottom: 3px;
+}
+.ha57 .ha-detail[open] summary::after {
+  transform: rotate(225deg);
+  margin-bottom: -4px;
+}
+.ha57 .ha-detail p {
+  margin: 5px 0;
+  line-height: 1.6;
+  color: #565f64;
+}
+@media (max-height: 730px) {
+  .ha57.tide-stage {
+    --bay-height: clamp(224px, min(86vw, 100svh - 433px), 337px);
+    padding: 7px;
+  }
+  .ha57 .ha-shores button {
+    min-height: 32px;
+  }
+  .ha57 .ha-info {
+    font-size: 12px;
+    min-height: 21px;
+  }
+}
+@media (max-height: 665px) {
+  .ha57.tide-stage {
+    --t-gap: 4px;
+    padding-block: 5px;
+  }
+  .ha57 .ha-detail summary {
+    min-height: 24px;
+  }
+  .ha57 .tide-scoreboard > div {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+}
+
+.ha57 .ha-info .tide-reveal {
+  flex: 1;
+  justify-content: flex-start;
+  gap: 10px;
+}
+@media (max-width: 375px) {
+  .ha57 .ha-info .tide-reveal {
+    gap: 6px;
+    font-size: 11px;
+  }
+  .ha57 .tide-reveal .tide-glyph {
+    display: none;
+  }
 }

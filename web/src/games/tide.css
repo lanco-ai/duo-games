@@ -1,1174 +1,331 @@
-/* 潮汐棋：和半途岛同一套手绘视觉语言（铅笔棕细描边、不规整圆角、浅投影、奶油纸面、毛笔字标题）。
- * 层次：海（背景）→ 海湾棋盘（地形 → 水 → 棋子）→ 抬头信息 / 侧栏 → 结算与提示。
- * 所有类名和动画都以 tide- 开头，不影响站内其他页面。 */
+/* Both room and slow play share the same chart, card faces and score strip. */
 .tide-stage,
 .tide-overlay,
-.tide-entry {
-  --ink: #4a2e1d;
-  --paper: #fff8e1;
-  --card: #fffdf6;
-  --gold: #ffd23f;
-  --sea-top: #7fd0f5;
-  --sea: #4fb3e8;
-  --sea-deep: #2f93cf;
+button.tide-entry {
+  --t-ink: #384b57;
+  --t-paper: #fffdf5;
+  --t-blue: #425e77;
+  --t-stroke: #415c7424;
+  --t-muted: #6b706e;
+  --t-sand: #967144;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  color: var(--t-ink);
+}
+.tide-stage,
+.tide-stage *,
+.tide-overlay,
+.tide-overlay * {
+  box-sizing: border-box;
 }
 .tide-stage {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   width: 100%;
-  max-width: 480px;
-  margin: 0 auto;
-  padding: 10px 10px 14px;
-  border: 2px solid var(--pencil);
-  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
-  color: var(--ink);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cpath d='M8 30q10-8 20 0t20 0M68 50q10-8 20 0t20 0M70 12q8-6 16 0' fill='none' stroke='%23ffffff' stroke-opacity='.25' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"),
-    radial-gradient(
-      ellipse at 50% 40%,
-      var(--sea-top),
-      var(--sea) 55%,
-      var(--sea-deep)
-    );
-  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-.tide-stage button {
-  font: inherit;
-  color: inherit;
-}
-.tide-stage :focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 2px;
-}
-
-/* ---------- 抬头信息 ---------- */
-.tide-hud {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.tide-round {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
-  cursor: pointer;
-  transition:
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-.tide-round svg {
-  width: 22px;
-  height: 22px;
-}
-.tide-round:active {
-  transform: translateY(3px);
-  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
-}
-.tide-scoreboard {
-  flex: 1;
+  max-width: 490px;
   min-width: 0;
-  display: grid;
-  grid-template-columns: minmax(0, auto) auto minmax(0, auto);
-  justify-content: center;
-  gap: 10px;
-  align-items: center;
-  height: 52px;
-  padding: 0 8px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
+  margin-inline: auto;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  --t-gap: clamp(6px, 1svh, 10px);
+  --t-chart: clamp(34px, 4.9svh, 45px);
+  --t-icon: clamp(29px, 4.8svh, 44px);
+  --t-ui: clamp(40px, 5.5svh, 48px);
 }
-.tide-side {
-  position: relative;
+.tide-stage button,
+.tide-overlay button,
+button.tide-entry {
+  appearance: none;
+  -webkit-appearance: none;
+  box-shadow: none;
+  outline-offset: 2px;
+  border: 1px solid var(--t-stroke);
+  margin: 0;
+  background: #f3f3ed;
+  color: var(--t-ink);
+  font: inherit;
+  letter-spacing: normal;
+  touch-action: manipulation;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+  text-shadow: none;
+  border-radius: 12px;
+  transition: background-color 0.16s;
+}
+.tide-stage button:disabled,
+.tide-overlay button:disabled {
+  cursor: default;
+  opacity: 1;
+  filter: none;
+  color: #757c7d;
+}
+.tide-stage button:focus-visible,
+.tide-overlay button:focus-visible {
+  outline: 2px solid #997246;
+}
+.tide-stage button:enabled:active,
+.tide-overlay button:enabled:active {
+  background: #e5e6dd;
+  transform: none;
+}
+.tide-stage svg {
+  display: block;
+  pointer-events: none;
+}
+.tide-overlay button.tide-go,
+.tide-stage button.tide-go {
+  background: var(--t-blue);
+  color: white;
+  border: 0;
+  border-radius: 14px;
+  min-height: var(--t-ui, 46px);
+  font-size: 16px;
+  font-weight: 650;
+  box-shadow: inset 0 -2px #2638493a;
+  padding: 7px 10px;
+}
+.tide-stage button.tide-go:disabled {
+  background: #e7eae6;
+  color: #66706e;
+  box-shadow: none;
+  font-size: 14px;
+}
+.tide-stage button.tide-go:enabled:active,
+.tide-overlay button.tide-go:enabled:active {
+  background: #354d64;
+}
+.tide-stage .tide-scoreboard {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.tide-scoreboard > div {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  color: var(--t-sand);
+  font-size: 14px;
+  line-height: 1.25;
+  min-width: 56px;
+}
+.tide-scoreboard > div > span {
+  font: 600 12px/1.2 system-ui;
+  color: var(--t-muted);
+}
+.tide-stage .tide-side {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  line-height: 1.3;
+  font-weight: 600;
 }
-.tide-side:not(.me) {
+.tide-side:last-child {
   flex-direction: row-reverse;
 }
-.tide-avatar {
-  position: relative;
+.tide-side i {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 2.5px solid var(--player);
+  width: 10px;
+  height: 10px;
+  background: var(--team);
   border-radius: 50%;
-  background: #fff;
-  overflow: visible;
+  box-shadow:
+    0 0 0 2px white,
+    0 0 0 3px var(--t-stroke);
+  margin-inline: 4px;
 }
-.tide-avatar svg {
-  width: 40px !important;
-  height: 40px !important;
-  margin-top: 4px;
-}
-.tide-status {
-  position: absolute;
-  right: -6px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: #efe4cf;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 900;
-  line-height: 1;
-}
-.tide-status.done {
-  background: #8fd36b;
-}
-.tide-name {
-  min-width: 0;
+.tide-side > span {
+  max-width: 7em;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 800;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.tide-score {
-  font-family: var(--display);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+.tide-side small {
+  color: #437568;
+  font-weight: 800;
 }
-.tide-score.pop {
-  animation: tide-pop 0.5s cubic-bezier(0.3, 1.8, 0.5, 1);
-}
-.tide-gain {
-  position: absolute;
-  top: -14px;
-  right: 0;
-  padding: 0 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--gold);
-  font-size: 12px;
-  font-style: normal;
-  font-weight: 900;
-  animation: tide-rise 1.6s ease-out forwards;
-}
-.tide-side:not(.me) .tide-gain {
-  right: auto;
-  left: 0;
-}
-.tide-vs {
-  padding: 0 4px;
-  font-family: var(--display);
+.tide-side b {
   font-size: 22px;
-  color: #9a7d63;
+  font-weight: 650;
+  color: var(--t-blue);
+  margin-left: auto;
 }
-.tide-turn {
-  flex: none;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  min-width: 50px;
-  padding: 4px 8px;
-  border: 2px solid var(--pencil);
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
+.tide-side:last-child b {
+  margin-right: auto;
+  margin-left: 0;
 }
-.tide-turn > b {
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.tide-turn small {
-  font-size: 12px;
-  color: #9a7d63;
-}
-.tide-clock {
-  --left: 1;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: conic-gradient(var(--ink) calc(var(--left) * 360deg), #efe4cf 0);
-  font-size: 11px;
-  font-weight: 900;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  position: relative;
-}
-.tide-clock::before {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: var(--card);
-}
-.tide-clock {
-  isolation: isolate;
-}
-.tide-clock::before {
-  z-index: -1;
-}
-.tide-clock.urgent {
-  color: #c23e6a;
-  animation: tide-blink 0.8s ease-in-out infinite;
-}
-.tide-live {
-  padding: 1px 8px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: #efe4cf;
-  font-size: 11px;
-  font-weight: 900;
-  cursor: pointer;
-}
-.tide-live.on {
-  background: #e8436d;
-  color: #fff;
-}
-
-/* ---------- 潮汐曲线 ---------- */
-.tide-chart {
-  position: relative;
-  height: 46px;
-  margin-top: 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: var(--card);
-}
-.tide-chart svg {
-  border-radius: 13px;
-}
-.tide-chart svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.tide-chart-water {
-  fill: #9bddf7;
-}
-.tide-chart-line {
-  fill: none;
-  stroke: var(--sea-deep);
-  stroke-width: 3;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.tide-chart-past {
-  fill: rgba(239, 228, 207, 0.75);
-}
-.tide-chart-label {
-  position: absolute;
-  top: -11px;
-  right: 12px;
-  z-index: 2;
-  padding: 0 8px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.5;
-}
-.tide-chart-now {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  transform: translate(-50%, -50%);
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--gold);
-  font-family: var(--display);
-  font-size: 15px;
-  transition:
-    left 0.5s,
-    top 0.5s;
-}
-
-/* ---------- 海湾棋盘 ---------- */
-.tide-main {
-  display: grid;
-  gap: 10px;
-}
-.tide-bay-wrap {
-  display: grid;
-  gap: 8px;
-}
-.tide-bay {
-  display: grid;
-  grid-template-columns: repeat(var(--cols), 1fr);
-  gap: 3px;
-  width: min(100%, calc((100dvh - 420px) * 6 / 7));
-  min-width: 250px;
-  margin: 0 auto;
-  padding: 5px;
-  border: 2px solid var(--pencil);
-  border-radius: 20px 9px 18px 11px / 11px 18px 9px 20px;
-  background: #c79a62;
-  box-shadow: 1px 5px 0 rgba(91, 58, 38, 0.3);
-}
-.tide-cell {
-  position: relative;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  overflow: visible;
-  transition: transform 0.15s;
-}
-/* 地形 */
-.tide-cell.mine {
-  background:
-    radial-gradient(
-        circle at 30% 30%,
-        rgba(255, 255, 255, 0.4) 0 2px,
-        transparent 3px
-      )
-      0 0 / 12px 12px,
-    #f3d9a4;
-}
-.tide-cell.theirs {
-  background:
-    radial-gradient(
-        circle at 30% 30%,
-        rgba(255, 255, 255, 0.3) 0 2px,
-        transparent 3px
-      )
-      0 0 / 12px 12px,
-    #e6cc96;
-}
-.tide-cell.flat {
-  background: repeating-linear-gradient(170deg, #d9bd86 0 5px, #ccae76 5px 8px);
-}
-/* 水：盖在地形上面 */
-.tide-cell::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M2 8q5-5 10 0t10 0' fill='none' stroke='%23ffffff' stroke-opacity='.55' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
-      0 0 / 24px 12px,
-    linear-gradient(
-      170deg,
-      rgba(127, 208, 245, 0.92),
-      rgba(63, 160, 220, 0.92)
-    );
-  opacity: 0;
-  transition: opacity 0.5s;
-}
-.tide-cell.wet::before {
-  opacity: 1;
-}
-.tide-cell > * {
-  position: relative;
-  z-index: 1;
-}
-/* 选牌后：不能点的格子压暗，能点的保持明亮 */
-.tide-bay.choosing .tide-cell:not(.option):not(.picked) {
-  filter: brightness(0.72) saturate(0.7);
-  transition: filter 0.2s;
-}
-/* 可点 */
-.tide-cell.option {
-  cursor: pointer;
-  box-shadow: inset 0 0 0 3px #fff;
-  animation: tide-breathe 1.6s ease-in-out infinite;
-}
-@media (hover: hover) {
-  .tide-cell.option:hover {
-    transform: translateY(-2px);
-    box-shadow:
-      inset 0 0 0 3px #fff,
-      1px 3px 0 rgba(91, 58, 38, 0.3);
-  }
-}
-.tide-cell.option:active {
-  transform: scale(0.92);
-}
-.tide-cell:disabled {
-  cursor: default;
-  opacity: 1;
-}
-.tide-cell.picked {
-  box-shadow:
-    inset 0 0 0 3.5px var(--ink),
-    0 0 0 3px var(--gold);
-  animation: none;
-  z-index: 2;
-}
-.tide-cell.last-mine {
-  box-shadow: inset 0 0 0 3px var(--me);
-}
-.tide-cell.last-theirs {
-  box-shadow: inset 0 0 0 3px var(--them);
-}
-.tide-cell.caught::after {
-  content: "";
-  position: absolute;
-  inset: 18%;
-  z-index: 2;
-  background:
-    linear-gradient(45deg, transparent 44%, #e8436d 44% 56%, transparent 56%),
-    linear-gradient(-45deg, transparent 44%, #e8436d 44% 56%, transparent 56%);
-  animation: tide-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-/* 棋子 */
-.tide-token {
-  display: grid;
-  place-items: center;
-  width: 88%;
-  height: 88%;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow:
-    inset 0 0 0 3px var(--owner),
-    1px 3px 0 rgba(91, 58, 38, 0.3);
-  animation: tide-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.tide-token:not(.active) {
-  background: #ece3d2;
-}
-.tide-token .piece-art {
-  width: 82%;
-  height: 82%;
-}
-.tide-ghost {
-  display: grid;
-  place-items: center;
-  width: 80%;
-  height: 80%;
-  opacity: 0.55;
-}
-.tide-ghost .piece-art {
-  width: 100%;
-  height: 100%;
-}
-.tide-plus {
-  position: absolute !important;
-  top: -6px;
-  right: -4px;
-  z-index: 3 !important;
-  padding: 0 4px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--gold);
-  font-size: 10px;
-  font-style: normal;
-  font-weight: 900;
-  line-height: 1.3;
-  pointer-events: none;
-  animation: tide-rise 1.4s ease-out 0.2s both;
-}
-
-/* ---------- 侧栏：揭晓、手牌、出牌 ---------- */
-.tide-panel {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-.tide-reveal {
-  position: relative;
-  display: grid;
-  gap: 8px;
-  padding: 12px 8px 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  background: var(--paper);
-  animation: tide-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
-}
-.tide-reveal h4 {
-  position: absolute;
-  top: -12px;
-  left: 14px;
-  margin: 0;
-  padding: 0 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  line-height: 1.5;
-  font-family: var(--display);
-  font-size: 14px;
-  font-weight: 400;
-  color: #6b4f3a;
-}
-.tide-reveal-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.tide-mini {
-  display: grid;
-  grid-template-columns: 32px 1fr auto;
+.tide-stage .tide-chart {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 8px 3px 3px;
-  border: 2.5px solid var(--player);
-  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
-  background: var(--card);
+  gap: 8px;
+  overflow: hidden;
+  height: var(--t-chart);
+  padding: 0 6px 0 10px;
+  background: #f2f4ef;
+  border-radius: 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
-.tide-mini-card {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 42px;
-  border: 2px solid var(--pencil);
-  border-radius: 8px;
-  background: #fff;
+.tide-chart > div {
+  position: relative;
+  height: 100%;
+  flex: 1;
 }
-.tide-mini-card svg {
-  width: 28px;
-  height: 28px;
-}
-.tide-mini-card .card-back {
+.tide-chart svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
-.tide-mini-text {
+.tide-chart span {
+  position: absolute;
   display: grid;
-  min-width: 0;
+  place-items: center;
+  background: #f2f4ef;
+  border-radius: 50%;
+  font-weight: 650;
+  font-size: 11px;
+  line-height: 1.05;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  color: #485f70;
+}
+.tide-chart span.past {
+  color: #7f8e92;
+  font-weight: 450;
+}
+.tide-chart span.now {
+  background: #405f75;
+  color: #fffdf4;
+  box-shadow:
+    0 0 0 1px #faf6e5,
+    0 0 0 2px #c2a36e;
+  width: 18px;
+  height: 18px;
   font-size: 12px;
-  line-height: 1.3;
 }
-.tide-mini-text b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tide-mini-text em {
-  font-style: normal;
-  font-weight: 800;
-  color: #c23e6a;
-}
-.tide-mini strong {
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 400;
-  color: #2f8f4e;
-}
-
 .tide-hand {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 7px;
-  padding-right: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
 }
-.tide-card {
+.tide-hand button.tide-card {
   display: grid;
-  justify-items: center;
-  align-content: start;
+  place-items: center;
   gap: 1px;
-  min-height: 98px;
-  padding: 6px 3px 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
-  background: var(--card);
-  box-shadow: 0 4px 0 #c99a52;
-  cursor: pointer;
-  transition:
-    transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1),
-    box-shadow 0.18s;
+  flex: 1;
+  max-width: 32%;
+  padding: 5px 0;
+  background: linear-gradient(#fffef9, #f8f5eb);
+  color: var(--t-ink);
+  box-shadow: 0 2px 3px #493a2310;
+  line-height: 1.35;
 }
-.tide-card .card-art {
-  width: 40px;
-  height: 40px;
+.tide-card svg {
+  height: var(--t-icon);
+  width: 100%;
 }
 .tide-card b {
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 400;
-  line-height: 1.1;
+  font-size: 14px;
 }
 .tide-card small {
-  font-size: 11px;
-  line-height: 1.25;
-  color: #6b4f3a;
-  text-align: center;
-}
-@media (hover: hover) {
-  .tide-card:hover:not(:disabled) {
-    transform: translateY(-4px);
-  }
-}
-.tide-card:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 2px 0 #c99a52;
-}
-.tide-card.selected {
-  transform: translateY(-10px);
-  background: #fff6cf;
-  box-shadow:
-    0 0 0 3px var(--gold),
-    0 10px 0 #c99a52;
-}
-.tide-card:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.tide-deck {
-  position: absolute;
-  top: -12px;
-  right: -8px;
-  width: 26px;
-  height: 36px;
-  transform: rotate(8deg);
-}
-.tide-deck .card-back {
-  width: 100%;
-  height: 100%;
-}
-.tide-deck b {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 13px;
-  font-weight: 900;
-  color: #fff;
-  transform: rotate(-8deg);
-}
-
-.tide-go {
-  position: relative;
-  width: 100%;
-  padding: 12px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: linear-gradient(#a6e07f, #6fcb45);
-  box-shadow: 0 5px 0 #3d7a22;
-  font-family: var(--display) !important;
-  font-size: 19px;
-  cursor: pointer;
-  transition:
-    transform 0.1s,
-    box-shadow 0.1s;
-}
-@media (hover: hover) {
-  .tide-go:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 7px 0 #3d7a22;
-  }
-}
-.tide-go:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 1px 0 #3d7a22;
-}
-.tide-go:disabled {
-  border-color: #cdb48e;
-  background: #fbf3e2;
-  box-shadow: 0 4px 0 #e3cfa5;
-  color: #8a6d52 !important;
-  cursor: default;
-  font-size: 16px;
-}
-.tide-go.busy {
-  color: transparent !important;
-}
-.tide-go.busy::after,
-.tide-chip.busy::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  margin: -11px 0 0 -11px;
-  border: 3px solid rgba(255, 255, 255, 0.85);
-  border-top-color: var(--ink);
-  border-radius: 50%;
-  animation: tide-spin 0.7s linear infinite;
-}
-
-.tide-waiting {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 2px solid var(--pencil);
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  background: var(--paper);
-}
-.tide-played {
-  position: relative;
-  width: 52px;
-  height: 72px;
-}
-.tide-played .card-back {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-6deg);
-}
-.tide-played-face {
-  position: absolute;
-  right: -10px;
-  bottom: -6px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--card);
-}
-.tide-played-face svg {
-  width: 26px;
-  height: 26px;
-}
-.tide-waiting-text {
-  display: grid;
-  gap: 2px;
-}
-.tide-waiting-text b {
-  font-family: var(--display);
-  font-size: 17px;
-  font-weight: 400;
-}
-.tide-waiting-text span {
-  font-size: 13px;
-  color: #6b4f3a;
-}
-.tide-chip {
-  position: relative;
-  padding: 7px 14px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
-  font-weight: 800;
-  cursor: pointer;
-}
-.tide-chip:active:not(:disabled) {
-  transform: translateY(2px);
-  box-shadow: none;
-}
-.tide-chip:disabled {
-  border-color: #cdb48e;
-  box-shadow: none;
-  color: #9a7d63;
-  cursor: default;
-}
-.tide-chip.danger {
-  background: #ffd9df;
-}
-.tide-end {
-  justify-self: center;
-  padding: 4px 10px;
-  border: 0;
-  background: none;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.tide-end-confirm {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-
-/* ---------- 异步对局：全屏海面 ---------- */
-.tide-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  overflow-y: auto;
-  background: var(--sea-deep);
-}
-.tide-overlay .tide-stage {
-  min-height: 100%;
-  max-width: none;
-  padding: max(12px, env(safe-area-inset-top)) 12px
-    max(14px, env(safe-area-inset-bottom));
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.tide-overlay .tide-stage > * {
-  width: 100%;
-  max-width: 480px;
-  margin-left: auto;
-  margin-right: auto;
-}
-.tide-overlay .tide-bay {
-  width: min(100%, calc((100dvh - 430px) * 6 / 7));
-}
-.tide-main {
-  grid-template-areas: "chart" "board" "panel";
-}
-.tide-chart {
-  grid-area: chart;
-}
-.tide-bay-wrap {
-  grid-area: board;
-}
-.tide-panel {
-  grid-area: panel;
-}
-@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
-  /* 横屏：左边棋盘，右边信息和手牌 */
-  .tide-overlay .tide-stage > * {
-    max-width: 1080px;
-  }
-  .tide-overlay .tide-hud {
-    max-width: 1080px;
-  }
-  .tide-overlay .tide-scoreboard {
-    flex: 0 1 auto;
-    margin: 0 auto;
-    padding: 0 18px;
-  }
-  .tide-overlay .tide-main {
-    grid-template-columns: auto 380px;
-    grid-template-areas: "board chart" "board panel";
-    grid-template-rows: auto 1fr;
-    justify-content: center;
-    align-items: start;
-    gap: 16px 28px;
-  }
-  .tide-overlay .tide-bay {
-    width: calc((100dvh - 120px) * 6 / 7);
-    max-width: 640px;
-  }
-  .tide-overlay .tide-chart {
-    height: 64px;
-  }
-
-  .tide-overlay .tide-card {
-    min-height: 124px;
-  }
-}
-.tide-result {
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  z-index: 70;
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  width: min(320px, calc(100vw - 32px));
-  padding: 22px 20px 18px;
-  transform: translate(-50%, -50%);
-  border: 2px solid var(--pencil);
-  border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
-  background: var(--paper);
-  box-shadow:
-    1px 10px 0 rgba(91, 58, 38, 0.3),
-    0 0 0 100vmax rgba(20, 30, 50, 0.35);
-  color: var(--ink);
-  animation: tide-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.tide-result b {
-  font-family: var(--display);
-  font-size: 30px;
-  font-weight: 400;
-}
-.tide-result-score {
-  font-family: var(--display);
-  font-size: 34px;
-  font-variant-numeric: tabular-nums;
-}
-.tide-result-score em {
-  font-family: var(--body);
-  font-size: 13px;
-  font-style: normal;
-  color: #6b4f3a;
-}
-.tide-toast {
-  position: fixed;
-  left: 50%;
-  bottom: max(24px, env(safe-area-inset-bottom));
-  z-index: 80;
-  margin: 0;
-  padding: 9px 18px;
-  transform: translateX(-50%);
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
-  color: var(--ink);
-  font-weight: 800;
+  font-size: clamp(10px, 3.05vw, 12px);
+  color: #5e6564;
   white-space: nowrap;
 }
-
-/* ---------- 大厅入口 ---------- */
-.tide-entry {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 12px;
-  padding: 10px 16px 10px 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
-  background: linear-gradient(135deg, #d6f1fd, #7fc8ee);
-  box-shadow: 0 5px 0 #23709f;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.15s;
+.tide-hand button.tide-card.selected {
+  background: #e4edf0;
+  color: #2d516a;
+  border-color: var(--t-blue);
+  box-shadow: inset 0 0 0 1px var(--t-blue);
 }
-.tide-entry:active {
-  transform: translateY(3px);
+.tide-hand button.tide-card.selected small {
+  color: #365568;
 }
-.tide-entry.yours {
-  background: linear-gradient(135deg, #fff2c2, #ffd23f);
-  box-shadow: 0 5px 0 #c98410;
-}
-.tide-entry-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 2px solid var(--pencil);
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: #fffdf6;
-}
-.tide-entry-icon svg {
-  width: 44px;
-  height: 44px;
-}
-.tide-entry-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.tide-entry-text b {
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 400;
-}
-.tide-entry-text small {
-  font-size: 14px;
-  color: #6b4f3a;
-}
-.tide-entry.yours small {
-  color: #8a4b00;
-  font-weight: 800;
-}
-.tide-entry-score {
-  font-family: var(--display);
-  font-size: 22px;
+.tide-stage .tide-clock {
+  color: var(--t-blue);
+  font-size: 13px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-
-@keyframes tide-in {
-  from {
-    opacity: 0;
-    scale: 0.6;
-  }
+.tide-stage .tide-clock.urgent {
+  color: #ae5447;
 }
-@keyframes tide-pop {
-  40% {
-    scale: 1.35;
-  }
-}
-@keyframes tide-rise {
-  0% {
-    opacity: 0;
-    translate: 0 6px;
-  }
-  15%,
-  70% {
-    opacity: 1;
-    translate: 0 -4px;
-  }
-  100% {
-    opacity: 0;
-    translate: 0 -14px;
-  }
-}
-@keyframes tide-breathe {
-  50% {
-    box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.35);
-  }
-}
-@keyframes tide-blink {
-  50% {
-    opacity: 0.45;
-  }
-}
-@keyframes tide-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tide-stage *,
-  .tide-stage *::before,
-  .tide-stage *::after,
-  .tide-result {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* 房间里的实时对局：上有房间标题、下有表情栏，棋盘按剩余高度算；结算浮在棋盘底部，3 秒后淡出 */
-.tide-stage.compact .tide-bay {
-  width: min(100%, calc((100dvh - 560px) * 6 / 7));
-  min-width: 228px;
-}
-.tide-stage.compact .tide-chart {
-  height: 38px;
-}
-.tide-stage.compact .tide-bay-wrap {
-  position: relative;
-}
-.tide-stage.compact .tide-reveal {
-  position: absolute;
-  left: 4px;
-  right: 4px;
-  bottom: 8px;
-  z-index: 5;
-  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
-  pointer-events: none;
-  animation:
-    tide-in 0.35s cubic-bezier(0.3, 1.4, 0.5, 1),
-    tide-fade 0.4s ease-in 3s forwards;
-}
-.tide-stage.compact .tide-card {
-  min-height: 88px;
-}
-.tide-stage.compact .tide-card .card-art {
-  width: 34px;
-  height: 34px;
-}
-@keyframes tide-fade {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-.tide-stage.compact .tide-turn {
+.tide-stage .tide-reveal {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 52px;
+  justify-content: space-between;
+  font-size: 12px;
+  min-height: 25px;
 }
-.tide-stage.compact .tide-card small {
-  display: none;
+.tide-reveal b {
+  font-weight: 500;
+  color: var(--t-muted);
 }
-.tide-stage.compact .tide-card {
-  min-height: 0;
-  padding-bottom: 8px;
-}
-.tide-stage.compact .tide-go {
-  padding: 10px;
-}
-@media (min-width: 900px) {
-  .tide-stage.compact .tide-bay {
-    width: min(100%, calc((100dvh - 470px) * 6 / 7));
-  }
-}
-
-.tide-note {
-  margin: 0;
-  padding: 6px 12px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: #e2f7d2;
-  font-size: 13px;
-  font-weight: 800;
-  text-align: center;
-}
-.tide-reward {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 10px;
-  border: 2.5px dashed #c99a52;
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  font-size: 14px;
-  font-weight: 800;
-  text-align: center;
-}
-.tide-reward-art {
-  width: 72px;
-  height: 72px;
-}
-.tide-reward-art svg {
-  width: 100%;
-  height: 100%;
-}
-.tide-reward-items {
+.tide-reveal > div {
   display: flex;
-  gap: 8px;
-}
-.tide-reward-items > span {
-  position: relative;
-  width: 44px;
-  height: 44px;
-}
-.tide-reward-items svg {
-  width: 100%;
-  height: 100%;
-}
-.tide-reward-items b {
-  position: absolute;
-  right: -6px;
-  top: -6px;
-  min-width: 20px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-}
-.tide-future {
-  display: flex;
+  gap: 3px;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-weight: 700;
-  font-size: clamp(11px, 3.2vw, 13px);
-  color: #234d54;
-  border-radius: 12px;
-  padding: 5px;
-  background: #d6efee;
 }
-.tide-future strong {
-  color: #27605d;
+.tide-reveal strong {
+  color: var(--t-blue);
 }
-.tide-stage .tide-future button {
-  padding: 5px 10px;
-  color: #224348;
-  font-size: 12px;
-  font-weight: 700;
-  min-height: 34px;
-  border: 1px solid #397779;
-  border-radius: 14px;
-  background: white;
+.tide-reveal .tide-glyph {
+  height: 21px;
+  width: 21px;
+}
+.tide-reveal small {
+  font-size: 11px;
+  color: var(--t-sand);
+}
+@media (max-width: 360px) {
+  .tide-stage .tide-reveal {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .tide-reveal .tide-glyph {
+    display: none;
+  }
+  .tide-hand {
+    gap: 4px;
+  }
+  .tide-stage .tide-scoreboard {
+    gap: 7px;
+  }
+  .tide-scoreboard > div {
+    font-size: 13px;
+    min-width: 46px;
+  }
+  .tide-stage .tide-side {
+    gap: 4px;
+  }
+  .tide-side b {
+    font-size: 19px;
+  }
+  .tide-card small {
+    letter-spacing: -0.3px;
+  }
+}
+@media (max-height: 730px) {
+  .tide-stage {
+    --t-gap: 5px;
+    --t-ui: 38px;
+    --t-icon: 29px;
+    --t-chart: 32px;
+  }
+  .tide-hand button.tide-card {
+    padding-block: 4px;
+  }
+  .tide-chart span.now {
+    width: 16px;
+    height: 16px;
+  }
 }

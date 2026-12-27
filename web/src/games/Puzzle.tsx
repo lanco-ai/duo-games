@@ -1,4 +1,5 @@
 import "./duet-aids.css";
+import "./case-paper.css";
 import { PieceTray } from "./PieceTray";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { tileBand } from "./ClassicTools";
@@ -76,7 +77,7 @@ export default function Puzzle(p: GameProps) {
       ctx.strokeStyle = "rgba(255,255,255,.55)";
       ctx.lineWidth = 2.4;
       ctx.stroke(path);
-      ctx.strokeStyle = "#5B3A26";
+      ctx.strokeStyle = "#5b6060";
       ctx.lineWidth = 1.3;
       ctx.stroke(path);
       return { canvas: c, margin };
@@ -254,14 +255,14 @@ export default function Puzzle(p: GameProps) {
     const c = canvas.current,
       ctx = c?.getContext("2d");
     if (!ctx || !c) return;
-    ctx.fillStyle = "#204955";
+    ctx.fillStyle = "#d3dcda";
     ctx.fillRect(0, 0, 720, 500);
     for (let i = 0; i < 9; i++) {
-      ctx.fillStyle = i % 2 ? "#285161" : "#2b5664";
+      ctx.fillStyle = i % 2 ? "#dbe3e1" : "#d8e1df";
       ctx.fillRect(0, i * 58, 720, 56);
-      ctx.fillStyle = "#153b40";
+      ctx.fillStyle = "#ced7d6";
       ctx.fillRect(0, i * 58 + 56, 720, 2);
-      ctx.strokeStyle = "rgba(140,85,40,.18)";
+      ctx.strokeStyle = "rgba(77,102,104,.065)";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       for (let k = 0; k < 3; k++) {
@@ -274,8 +275,8 @@ export default function Puzzle(p: GameProps) {
     ctx.save();
     ctx.translate(pan.current.x, pan.current.y);
     ctx.scale(pan.current.scale, pan.current.scale);
-    ctx.fillStyle = "#FFF8E8";
-    ctx.strokeStyle = "#5B3A26";
+    ctx.fillStyle = "#fffdf5";
+    ctx.strokeStyle = "#5b6060";
     ctx.lineWidth = 4 / pan.current.scale;
     ctx.fillRect(-6, -6, d.width + 12, d.height + 12);
     ctx.strokeRect(-6, -6, d.width + 12, d.height + 12);
@@ -331,7 +332,7 @@ export default function Puzzle(p: GameProps) {
         hy = hand.current.y,
         tint = p.room.profiles[(1 - p.seat) as 0 | 1]?.color || "#4D9DFF";
       ctx.fillStyle = tint;
-      ctx.strokeStyle = "#5B3A26";
+      ctx.strokeStyle = "#5b6060";
       ctx.lineWidth = 2.2 * k;
       ctx.beginPath();
       ctx.ellipse(hx, hy + 6 * k, 9 * k, 8 * k, 0, 0, Math.PI * 2);
@@ -382,10 +383,10 @@ export default function Puzzle(p: GameProps) {
     .filter((g: Group) => g.placed)
     .reduce((n: number, g: Group) => n + g.pieces.length, 0);
   return (
-    <section class={"puzzle-game " + (desk ? "free-desk" : "photo-desk")}>
+    <section class={"puzzle-game case-paper " + (desk ? "free-desk" : "photo-desk")}>
       <div class="game-mini-stats">
         <span>
-          已拼好 {done} / {d.cols * d.rows}
+          已拼 {done} / {d.cols * d.rows}
         </span>
         <span>
           你 {d.counts[p.seat]} · TA {d.counts[1 - p.seat]} · 各{" "}
@@ -403,10 +404,10 @@ export default function Puzzle(p: GameProps) {
         />
       )}
       <div class="puzzle-tools">
-        <button class="secondary small" onClick={() => toggleDesk(!desk)}>
+        <button class="secondary small" aria-pressed={desk} onClick={() => toggleDesk(!desk)}>
           {desk ? "回相册" : "自由拖拼"}
         </button>
-        <button class="secondary small" onClick={() => setPreview(!preview)}>
+        <button class="secondary small" aria-expanded={preview} onClick={() => setPreview(!preview)}>
           {preview ? "收起原图" : "看原图"}
         </button>
         <button

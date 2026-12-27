@@ -66,24 +66,31 @@
   background: #fff8e6;
   min-width: 0;
   min-height: 40px;
-  box-shadow: inset 0 -3px #5533202b;
+  box-shadow: inset 0 -1px #55332025;
   line-height: 1.38;
 }
 .stx [aria-pressed="true"] {
-  color: #222631;
-  background: #ffd361;
-  outline: 2px solid #302335;
-  box-shadow: inset 0 -4px #da8d29;
+  color: #60471d;
+  background: #feefcd;
+  outline: 2px solid #c39952;
+  outline-offset: -2px;
+  box-shadow: none;
 }
 .stx button:disabled {
   opacity: 0.62;
 }
 .stx button.go {
-  background: var(--on, #8a2933);
-  color: var(--btn, #fff9dc);
+  background: var(--accent);
+  color: white;
+  box-shadow: inset 0 -2px #203c542f;
   min-height: 44px;
   flex: 1;
   font-size: 16px;
+}
+.stx:is(.duel, .vault, .bridge, .luggage, .fuse) button.go {
+  background: #edf0ed;
+  color: #344f67;
+  box-shadow: none;
 }
 .stx input,
 .stx textarea {
@@ -114,8 +121,6 @@
 .stx.duel {
   --paper: #632f35;
   --stxt: #ffdf9f;
-  --on: #ffcc50;
-  --btn: #582820;
 }
 .duel-ring,
 .stx-sea,
@@ -207,7 +212,6 @@
 .stx.bridge {
   --paper: #12364d;
   --stxt: #edfffb;
-  --on: #246b65;
 }
 .stx-sea {
   aspect-ratio: 340/211;
@@ -283,8 +287,6 @@
 .stx.vault {
   --paper: #293e44;
   --stxt: #f6e4b4;
-  --on: #e8734e;
-  --btn: #2a1e21;
   background: repeating-linear-gradient(
     15deg,
     #25353e,
@@ -373,7 +375,6 @@
 }
 .stx.bloom {
   --paper: #ffdfd0;
-  --on: #ad405c;
 }
 .stx-vase {
   position: relative;
@@ -400,7 +401,7 @@
   margin: auto;
 }
 .bloom-list small {
-  font-size: 11px;
+  font-size: 12px;
 }
 .stx.bloom textarea {
   height: 64px;
@@ -408,7 +409,6 @@
 }
 .stx.outing {
   --paper: #f7dc98;
-  --on: #18675d;
 }
 .daytrip {
   aspect-ratio: 340/152;
@@ -474,8 +474,6 @@
 .stx.luggage {
   --paper: #316560;
   --stxt: #fff0d3;
-  --on: #ffce66;
-  --btn: #423429;
 }
 .bag-frame {
   position: relative;
@@ -540,8 +538,6 @@
 .stx.fuse {
   --paper: #2e2e3b;
   --stxt: #eaf0dc;
-  --on: #ffb848;
-  --btn: #282432;
 }
 .fuse-bomb {
   background: #151c29;

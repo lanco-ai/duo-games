@@ -194,6 +194,60 @@ describe("async tide chess", () => {
     expect((await tide(1, { cmd: "new" })).status).toBe(200);
   });
 
+  it("keeps the new live timer when a previous visit leaves late", async () => {
+    const call = await boot(
+      ":memory:",
+      new Spy(generateKeys("https://example.com/")),
+    );
+    const host = (
+      await call("rooms", {
+        profile: { nickname: "甲", avatar: "🐰", color: "#FF6B6B" },
+      })
+    ).body;
+    const peer = (
+      await call("rooms/" + host.code + "/join", {
+        profile: { nickname: "乙", avatar: "🐻", color: "#4D9DFF" },
+      })
+    ).body;
+    const tide = async (token: string, body: object) => {
+      const res = await call("rooms/" + host.code + "/tide", body, token);
+      expect(res.status).toBe(200);
+      return res.body.match;
+    };
+    const watch = (visit: number, on: boolean) =>
+      tide(host.token, { cmd: "watch", on, visit });
+    await tide(host.token, { cmd: "new" });
+    await tide(peer.token, { cmd: "watch", on: true, visit: 1 });
+    await watch(1, true);
+    await watch(3, true);
+    const live = await tide(host.token, { cmd: "live", on: true });
+    expect(live.deadline).toBeGreaterThan(Date.now());
+    // Visit 1 has a late heartbeat. Visit 2 had both messages delayed.
+    for (const id of [1, 2]) {
+      await watch(id, true);
+      const stillLive = await watch(id, false);
+      expect(stillLive.deadline).toBe(live.deadline);
+      expect(stillLive.together).toBe(true);
+    }
+    const left = await watch(3, false);
+    expect(left.deadline).toBe(0);
+    expect(left.together).toBe(false);
+    expect((await watch(3, true)).together).toBe(false);
+    // Leave can also arrive before its first heartbeat.
+    await watch(4, false);
+    expect((await watch(4, true)).together).toBe(false);
+    expect((await watch(5, true)).together).toBe(true);
+    expect((await watch(4, false)).together).toBe(true);
+    // Visiting is transient. A client-provided high number must not keep
+    // either seat present or suppress reminders when the room goes quiet.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 61000);
+    await tide(peer.token, { cmd: "watch", on: true, visit: 2 });
+    app!.tides.tick(Date.now());
+    // The other player staying on the board does not retain an old visit.
+    expect((await watch(1, true)).together).toBe(true);
+  });
+
   it("lets either player end a stuck game", async () => {
     const spy = new Spy(generateKeys("https://example.com/"));
     const call = await boot(":memory:", spy);

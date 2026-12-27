@@ -1,3 +1,4 @@
+import "./action-paper.css";
 import { aimPath, aimPull } from "./sling-aim";
 import { useRef, useState } from "preact/hooks";
 import * as sim from "../../../shared/games/puck-sling/sim";
@@ -259,14 +260,16 @@ export default function Sling(p: GameProps) {
   });
   const clock = `${Math.floor(hud.left / 60)}:${String(hud.left % 60).padStart(2, "0")}`;
   return (
-    <section class="action-game sling-game">
+    <section class="action-game sling-game action-paper">
       <div class="game-mini-stats">
-        <span style={{ color: color(mySeat) }}>你的半场 {hud.mine}</span>
+        <span class="rink-side" style={{ "--team": color(mySeat) }}>
+          <i/><span>你的半场</span><b>{hud.mine}</b>
+        </span>
         <strong>
           {["定门", "漂移", "急流"][hud.stage]} · {clock}
         </strong>
-        <span style={{ color: color(1 - mySeat) }}>
-          {nickname(p, 1 - mySeat)} {hud.theirs}
+        <span class="rink-side" style={{ "--team": color(1 - mySeat) }}>
+          <i/><span>{nickname(p, 1 - mySeat)}</span><b>{hud.theirs}</b>
         </span>
       </div>
       <div class="bounce-stage sling-stage">
@@ -280,9 +283,7 @@ export default function Sling(p: GameProps) {
           onLostPointerCapture={cancel}
         />
       </div>
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13 }}
-      >
+      <div class="rink-control">
         <button
           class="secondary small"
           aria-pressed={armed === hud.stage}

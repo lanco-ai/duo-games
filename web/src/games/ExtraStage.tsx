@@ -1,3 +1,4 @@
+import "./table.css";
 import { lazy, Suspense } from "preact/compat";
 import "./couple.css";
 import "./classic-boards.css";
@@ -20,6 +21,8 @@ const components = {
   "couple-jump": lazy(() => import("./Jump")),
   "puck-sling": lazy(() => import("./Sling")),
   "love-slots": lazy(() => import("./Slots")),
+  "fate-tarot": lazy(() => import("./FateTarot")),
+  "animal-tavern": lazy(() => import("./AnimalTavern")),
   "tide-chess": lazy(() => import("./Tide")),
 };
 const MiniStage = lazy(() => import("./MiniStage"));

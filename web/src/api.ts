@@ -10,9 +10,11 @@ export async function api(
   method = "GET",
   value?: unknown,
   token?: string,
+  options?: Pick<RequestInit, "keepalive">,
 ) {
   const response = await fetch(BASE + "api/" + path, {
     method,
+    keepalive: options?.keepalive,
     headers: {
       ...(value ? { "Content-Type": "application/json" } : {}),
       ...(token ? { Authorization: "Bearer " + token } : {}),

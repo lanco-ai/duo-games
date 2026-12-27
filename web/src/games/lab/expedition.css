@@ -190,47 +190,6 @@
   padding: 8px 4px;
   letter-spacing: 2px;
 }
-.abyss {
-  background: linear-gradient(#096579, #0d4566 34%, #0d1939);
-  padding: 0 7px 9px;
-}
-.depth {
-  gap: 2px !important;
-}
-.mini-stage .lx .depth button {
-  background: linear-gradient(135deg, #207494, #17395e);
-  border: 1px solid #4387a2;
-  color: #66a6c3;
-  border-radius: 7px;
-  opacity: 1;
-  font-size: 17px;
-}
-.mini-stage .lx .depth button.channel,
-.mini-stage .lx .depth button.clear {
-  background: #70c8bf;
-  color: #152c48;
-  border: 0;
-}
-.mini-stage .lx .depth button.clear {
-  background: #afd3e1;
-}
-.mini-stage .lx .depth button.buoy {
-  outline: 2px solid #ffa755;
-  outline-offset: -2px;
-  color: #fff6b3;
-}
-.depth small {
-  position: absolute;
-  top: 1px;
-  right: 3px;
-  color: #ef703a;
-  font-size: 11px;
-}
-.mini-stage .lx .depth button.ping {
-  outline: 2px dashed #fff;
-  outline-offset: -2px;
-}
-
 .wild {
   aspect-ratio: 1.72;
   background: #163142;
@@ -272,16 +231,4 @@
   inset: auto 0 0;
   padding: 24px 10px 10px;
   background: linear-gradient(transparent, #0f2035f2);
-}
-.mini-stage .lx .portname {
-  position: absolute;
-  background: #143c4be8;
-  border: 2px solid #f6d791;
-  color: white;
-  font-size: 13px;
-  opacity: 1;
-  padding: 5px 8px;
-}
-.mini-stage .lx .portname:disabled {
-  background: #162743b3;
 }

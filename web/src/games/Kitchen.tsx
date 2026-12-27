@@ -81,6 +81,7 @@ const kitchenThemes = [
   { id: "cake", icon: "🎂", sub: "纪念日，一起做一个大蛋糕" },
 ];
 import "./signal42.css";
+import "./case-paper.css";
 export default function Kitchen(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -509,13 +510,13 @@ export default function Kitchen(p: GameProps) {
     (s.id === "pot" && d.pot);
   return (
     <section
-      class={"couple-new-stage kitchen-stage diner-map57 kitchen-" + theme.id}
+      class={"couple-new-stage kitchen-stage diner-map57 case-paper kitchen-" + theme.id}
       data-testid="kitchen-stage"
     >
       <header class="kitchen-top">
         <div>
           <b>
-            {theme.icon} {d.levelName}
+            {d.levelName}
           </b>
           <small>{theme.sub}</small>
         </div>
@@ -533,7 +534,7 @@ export default function Kitchen(p: GameProps) {
             "kitchen-clock" + (left !== null && left <= 20 ? " urgent" : "")
           }
         >
-          {left === null ? "∞ 超时 " + d.missed + "/5" : "⏱ " + left + "s"}
+          {left === null ? "∞ 超时 " + d.missed + "/5" : left + " 秒"}
         </span>
       </header>
       <div class="kitchen-rail">
@@ -599,7 +600,7 @@ export default function Kitchen(p: GameProps) {
       </div>
       <div class="diner57">
         <div class="awning"></div>
-        <div class="counter"><b>双人传菜台 · 余 {d.remaining} 份</b><span>{box?names[box.kind]+" · "+Math.max(0,Math.ceil((box.until-p.now)/1000))+" 秒":d.receipt||"出餐后补货"}</span></div>
+        <div class="counter"><b>传菜台 · 余 {d.remaining} 份</b><span>{box?names[box.kind]+" · "+Math.max(0,Math.ceil((box.until-p.now)/1000))+" 秒":d.receipt||"出餐后补货"}</span></div>
         {!box?<div class="belt">{["lettuce","tomato","meat","bread"].map(kind=><button disabled={p.disabled||!canLoad(kind)} data-kind={kind} onClick={()=>act(chef,"load",{id:order!.id,kind,seq:d.boxes})}>
           <Pantry id={kind} label={names[kind]}/>{names[kind]}</button>)}</div>:box.by===chef&&!p.local?<div class="belt">
           <div style={{left:(1-Math.max(0,(box.until-p.now)/(d.beltTime*1000)))*65+"%"}}><Pantry id={box.kind} label={names[box.kind]}/></div>
@@ -682,18 +683,18 @@ export default function Kitchen(p: GameProps) {
               height="40"
               patternUnits="userSpaceOnUse"
             >
-              <rect width="40" height="40" fill="#cb8150"/>
-              <path d="M0 0H20V20H0M20 20H40V40H20Z" fill="#d99762"/>
-              <path d="M0 20H40M20 0V40M0 0H40V40" stroke="#88563d" fill="none"/>
+              <rect width="40" height="40" fill="#d5b28a"/>
+              <path d="M0 0H20V20H0M20 20H40V40H20Z" fill="#ebcca6"/>
+              <path d="M0 20H40M20 0V40M0 0H40V40" stroke="#bfa07b" fill="none"/>
               <path d="M2 2H18M22 22H38M2 22H18M22 2H38" stroke="#ffe3ab" stroke-width="2" opacity=".75"/>
-              <path d="M6 7H15M8 14H18M24 28H36M24 10H37M2 26H12" stroke="#8c553487"/>
+              <path d="M6 7H15M8 14H18M24 28H36M24 10H37M2 26H12" stroke="#98694645"/>
             </pattern>
           </defs>
           <rect width="320" height="320" fill="url(#cafe-floor)" />
-          <path d="M0 0H320V34H0ZM0 287H320V320H0ZM0 35H29V286H0ZM291 35H320V286H291Z" fill="#285952" stroke="#442e30" stroke-width="2"/>
-          {[12,287].map(y=><g transform={"translate(0 "+y+")"}><path d="M0 0H320M0 19H320" stroke="#99bba1" stroke-width="2"/>{Array.from({length:15},(_,i)=><circle cx={12+21*i} cy="10" r="5" fill="#30463e" stroke="#a5ba94"/>)}</g>)}
-          <rect x="82" y="74" width="156" height="172" rx="47" fill="#ac432f" stroke="#703b32" stroke-width="3"/>
-          <rect x="92" y="84" width="136" height="152" rx="37" fill="#b14532" stroke="#ffbf72" stroke-width="3" stroke-dasharray="6 5"/>
+          <path d="M0 0H320V34H0ZM0 287H320V320H0ZM0 35H29V286H0ZM291 35H320V286H291Z" fill="#526d78" stroke="#506877" stroke-width="2"/>
+          {[12,287].map(y=><g transform={"translate(0 "+y+")"}><path d="M0 0H320M0 19H320" stroke="#b6c8c1" stroke-width="2"/>{Array.from({length:15},(_,i)=><circle cx={12+21*i} cy="10" r="5" fill="#526d78" stroke="#a5ba94"/>)}</g>)}
+          <rect x="82" y="74" width="156" height="172" rx="47" fill="#be7153" stroke="#985741" stroke-width="3"/>
+          <rect x="92" y="84" width="136" height="152" rx="37" fill="#b2644b" stroke="#f4ce9d" stroke-width="3" stroke-dasharray="6 5"/>
           <ellipse cx="160" cy="159" rx="53" ry="45" fill="#f3b766"/>
           <path d="M116 154C114 119 204 119 204 154Z" fill="#ea9944" stroke="#62322a" stroke-width="3"/>
           <path d="M116 154L127 161L139 154L154 163L175 154L187 161L204 154" fill="#92bf59" stroke="#417141" stroke-width="4"/>
@@ -835,7 +836,7 @@ export default function Kitchen(p: GameProps) {
           return (
             <div class={"kitchen-controls"+(manual?" steering":"")}>
               <b>
-                {nickname(p, seat)} · {label(d.players[seat].held)}
+                {p.local ? nickname(p,seat) : "你"} · {label(d.players[seat].held)}
               </b>
               <div class="kitchen-pad-row">
                 <button class="steer57" aria-pressed={manual} onClick={()=>toggle(!manual)}>{manual?"收起":"方向键"}</button>
@@ -886,7 +887,7 @@ export default function Kitchen(p: GameProps) {
                   <small>
                     {destination ? "前往中" : exchange ? "交换" : station
                       ? stationName[station.id.replace(/\d$/, "")]
-                      : "点台走近"}
+                      : "点工作台"}
                   </small>
                 </button>
               </div>
@@ -901,7 +902,7 @@ export default function Kitchen(p: GameProps) {
       </div>
       <p class="muted kitchen-help">
         {warning ||
-          (p.local ? "点厨师换人，再点工作台寻路。" : "点工作台自动走近。")}
+          (p.local ? "点厨师换人，再点工作台寻路。" : "点工作台走近，")}
         切菜、洗碗按住两秒。
       </p>
     </section>

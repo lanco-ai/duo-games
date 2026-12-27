@@ -299,17 +299,25 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           s.id === nextId ? g.next : g.spot,
           mat.place(s.x, 0, s.z, spin),
         );
-    // Name tags over each spot on the list.
+    // Project within the actual CSS viewport. Off-screen labels used to
+    // leave slivers of letters behind the compass and minimap on small phones.
+    const viewW = c.clientWidth, viewH = c.clientHeight;
     (dd.list as Spot[]).forEach((s, i) => {
       const el = tags.current[i];
       if (!el) return;
-      const q = project(vp, s.x, 14, s.z, c.clientWidth, c.clientHeight);
+      const q = project(vp, s.x, 14, s.z, viewW, viewH);
       const far = Math.hypot(s.x - p.x, s.z - p.z);
-      if (!q || s.done || far > 120 || (s !== destination && far > 50)) {
+      const half = Math.ceil(s.name.length * 7.5 + 14);
+      if (
+        !q || s.done || far > 120 || (s !== destination && far > 50) ||
+        q.x < half || q.x + half > viewW || q.y < 32 || q.y > viewH ||
+        (q.y < 100 && (q.x < 58 + half || q.x > viewW - 92 - half))
+      ) {
         el.style.display = "none";
         return;
       }
       el.style.display = "";
+      el.style.visibility = "visible";
       el.style.transform = `translate(${q.x}px, ${q.y}px) translate(-50%, -100%)`;
     });
   });

@@ -1,3 +1,4 @@
+import { PairLine } from "./PairLine";
 import "./duet-aids.css";
 import "./observatory.css";
 import "./postcards42.css";
@@ -21,7 +22,10 @@ export default function Mind(p: GameProps) {
   const revealed = d.answers && p.now >= d.revealAt,
     last=d.history.at(-1) as string[]|undefined;
   return (
-    <section class="extra-stage mind-stage sea-link" data-testid="mind-stage">
+    <section class="extra-stage paper-table mind-stage sea-link" data-testid="mind-stage">
+      <PairLine game={p} role={i => d.voted.every(Boolean)
+        ? (d.submitted[i] ? "已写好" : "联想中")
+        : (d.voted[i] ? "已选好" : "选贝壳")} />
       <Shells d={d} send={send} seat={p.seat} off={!!p.disabled}/>
 
       {d.topic && d.topic !== "自由联想" && (

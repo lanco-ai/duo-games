@@ -1,3 +1,4 @@
+import "./action-paper.css";
 import { useEffect, useRef, useState } from "preact/hooks";
 import * as sim from "../../../shared/games/heart-bounce/sim";
 import { useEvents, useFrame, useGame, typing, type GameProps } from "./common";
@@ -489,13 +490,13 @@ export default function Bounce(p: GameProps) {
     );
   }
   return (
-    <section class="action-game bounce-game hoops">
+    <section class="action-game bounce-game hoops action-paper">
       <div class="game-mini-stats bounce-top">
         <span class="heart-pill" aria-label="剩余爱心">
           {"♥".repeat(flight.lives)}
           {"♡".repeat(3 - flight.lives)}
         </span>
-        <strong class="bounce-scene-name">📍 {stageName}</strong>
+        <strong class="bounce-scene-name">{stageName}</strong>
         <span>
           最佳 {flight.best}
           {flight.best >= 10
@@ -507,7 +508,7 @@ export default function Bounce(p: GameProps) {
       </div>
       <ol class="bounce-route" aria-label="四段场景">
         {bounceStages.map((s, i) => (
-          <li class={flight.best >= s.from ? "reached" : ""}>
+          <li class={flight.best >= s.from ? "reached" : ""} aria-current={s.name === stageName ? "step" : undefined}>
             <b>{s.from}+</b>
             {s.name}
           </li>

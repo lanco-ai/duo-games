@@ -1,3 +1,4 @@
+import "./action-paper.css";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import "./case57.css"
 import type { ComponentChildren } from "preact";
@@ -753,7 +754,7 @@ export default function RedThread(p: GameProps) {
               ? "线快绷紧，靠近 TA"
               : "一起向上";
   return (
-    <section class="action-game red-game knotted lantern57">
+    <section class="action-game red-game knotted lantern57 action-paper">
       <div class="game-mini-stats">
         <span>↑ {stats.height} 米</span>
         <span class="heart-pill">♥ {stats.hearts}</span>
@@ -777,21 +778,23 @@ export default function RedThread(p: GameProps) {
           <span>抓力 {Math.ceil((self.stamina * 100) / sim.STAMINA)}%</span>
         )}
       </div>
-      <div class="knot-route">
-        <b>
-          {level.name} · {stats.guard ? "有护绳" : "无护绳"}
-        </b>
-        <span>
-          {stats.weave
-            ? "合力结绳 " +
-              Math.floor((stats.weave * 100) / sim.WEAVE_FRAMES) +
-              "%"
-            : stats.nextKnot > stats.bothHeight
-              ? "两人到 " + stats.nextKnot + " 米可再结绳"
-              : "同高站稳，双人按住「抓」结绳"}
-        </span>
+      <div class="thread-guide">
+        <div class="knot-route">
+          <b>
+            {level.name} · {stats.guard ? "有护绳" : "无护绳"}
+          </b>
+          <span>
+            {stats.weave
+              ? "合力结绳 " +
+                Math.floor((stats.weave * 100) / sim.WEAVE_FRAMES) +
+                "%"
+              : stats.nextKnot > stats.bothHeight
+                ? "两人到 " + stats.nextKnot + " 米可再结绳"
+                : "同高站稳，双人按住「抓」结绳"}
+          </span>
+        </div>
+        <div class="lift57-route">{stats.liftTrail?"起飞 · 左右调整落点":stats.nextLift>stats.bothHeight?"合跃 "+stats.lifts+" 次 · 两人到 "+stats.nextLift+" 米再充能":"两人站稳 · 同时按住合跃，越过多层台阶"}</div>
       </div>
-      <div class="lift57-route">{stats.liftTrail?"起飞 · 左右调整落点":stats.nextLift>stats.bothHeight?"合跃 "+stats.lifts+" 次 · 两人到 "+stats.nextLift+" 米再充能":"两人站稳 · 同时按住合跃，越过多层台阶"}</div>
       <div class="red-stage" ref={box}>
         <canvas ref={canvas} aria-label="一线牵攀登画面" />
         {message && (

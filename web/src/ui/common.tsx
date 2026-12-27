@@ -1,3 +1,4 @@
+import { Icon } from "./icons";
 import { localStore } from "../storage";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
@@ -10,11 +11,15 @@ export function Modal({
   close,
   wide = false,
   dismissable = true,
+  footer,
+  cover,
 }: {
   title: string;
   children: ComponentChildren;
   close: () => void;
   wide?: boolean;
+  footer?: ComponentChildren;
+  cover?: string;
   // When false, only the × button closes it: a stray tap on the backdrop
   // or a back gesture must not cancel something both players agreed on.
   dismissable?: boolean;
@@ -25,10 +30,20 @@ export function Modal({
     el.showModal();
     return () => el.close();
   }, []);
+  const closeButton = (
+    <button
+      type="button"
+      class="close-button"
+      aria-label="关闭"
+      onClick={close}
+    >
+      <Icon name="close" size={20} />
+    </button>
+  );
   return (
     <dialog
       ref={ref}
-      class={wide ? "wide-dialog" : ""}
+      class={wide ? "wide-dialog" : cover ? "game-dialog" : ""}
       onCancel={(e) => {
         e.preventDefault();
         if (dismissable) close();
@@ -39,13 +54,23 @@ export function Modal({
       }}
     >
       <div class="sheet">
-        <div class="sheet-top">
-          <h2 class="ribbon">{title}</h2>
-          <button class="close-button" aria-label="关闭" onClick={close}>
-            ×
-          </button>
+        {cover ? (
+          closeButton
+        ) : (
+          <div class="sheet-top">
+            <h2 class="ribbon">{title}</h2>
+            {closeButton}
+          </div>
+        )}
+        <div class="sheet-body">
+          {cover && (
+            <div class="intro-art">
+              <img src={cover} alt="" decoding="async" />
+            </div>
+          )}
+          {children}
         </div>
-        <div class="sheet-body">{children}</div>
+        {footer && <div class="sheet-foot">{footer}</div>}
       </div>
     </dialog>
   );
@@ -80,7 +105,7 @@ export function ProfileForm({
       }}
     >
       <div class="profile-preview">
-        <Critter avatar={avatar} color={color} mood="joy" size={104} />
+        <Critter avatar={avatar} color={color} mood="joy" size={76} />
         <span class="name-tag" style={{ "--player": color }}>
           {name.trim() || "你的名字"}
         </span>
@@ -95,7 +120,7 @@ export function ProfileForm({
             aria-pressed={avatar === a}
             onClick={() => setAvatar(a)}
           >
-            <Critter avatar={a} color={color} size={48} shadow={false} />
+            <Critter avatar={a} color={color} size={44} shadow={false} />
           </button>
         ))}
       </div>

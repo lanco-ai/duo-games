@@ -33,28 +33,88 @@ export async function observe(context: BrowserContext) {
 export const gameData = (page: Page) =>
   page.evaluate(() => (window as any).duoTest.game?.data);
 
-export async function firstDifference(page: Page) {
-  const panels = page.locator(".spot-panel svg"),
-    top = panels.nth(0),
-    bottom = panels.nth(1);
-  const original = await top
-    .locator("g[data-id]")
-    .evaluateAll((nodes) =>
-      nodes.map((n) => ({ id: n.getAttribute("data-id"), html: n.innerHTML })),
-    );
-  const modified = await bottom
-    .locator("g[data-id]")
-    .evaluateAll((nodes) =>
-      nodes.map((n) => ({ id: n.getAttribute("data-id"), html: n.innerHTML })),
-    );
-  const difference = original.find(
-    (item) =>
-      modified.find((other) => other.id === item.id)?.html !== item.html,
+// Read just the two pictures a player can compare. Neither server state nor
+// the random seed is needed to distinguish the six visible changes.
+async function tutorialDifferences(page: Page) {
+  const pictures = page.locator(".spot-panel > svg");
+  await expect(pictures).toHaveCount(2);
+  const [original, modified] = await pictures.evaluateAll((images) =>
+    images.map((image) =>
+      Array.from(image.querySelectorAll("g[data-id]"), (node) => {
+        const props = node.querySelectorAll<SVGGElement>(
+          ":scope > g[transform]",
+        );
+        const scale = Array.from(props[0].transform.baseVal).find(
+          (t) => t.type === SVGTransform.SVG_TRANSFORM_SCALE,
+        )!.matrix.a;
+        return {
+          id: node.getAttribute("data-id")!,
+          count: props.length,
+          scale,
+          color: props[0].querySelector("path")!.getAttribute("fill"),
+          striped: !!node.querySelector(":scope > g:not([transform])"),
+        };
+      }),
+    ),
   );
-  expect(difference).toBeDefined();
-  await top
-    .locator('g[data-id="' + difference!.id + '"] rect')
-    .click({ force: true });
+  const changes = original.flatMap((before) => {
+    const after = modified.find((entry) => entry.id === before.id);
+    const kind = !after
+      ? "消失"
+      : after.count > before.count
+        ? "增多"
+        : after.scale * before.scale < 0
+          ? "反向"
+          : after.scale > before.scale
+            ? "放大"
+            : after.striped !== before.striped
+              ? "条纹"
+              : after.color !== before.color
+                ? "变色"
+                : null;
+    return kind ? [{ id: before.id, kind }] : [];
+  });
+  expect(changes).toHaveLength(5);
+  return changes;
+}
+
+export async function solveDifferences(one: Page, two: Page, limit = 5) {
+  const changes = await tutorialDifferences(one);
+  for (const [i, { id, kind }] of changes.slice(0, limit).entries()) {
+    const [finder, judge] = i % 2 ? [two, one] : [one, two];
+    const pair = finder.locator(".spot-pair");
+    // The slider clips one image. Click the visible layer at the object's
+    // centre, including the case where the altered object has disappeared.
+    const position = await pair
+      .locator(`.spot-panel:first-child g[data-id="${id}"] > rect`)
+      .evaluate((hit) => {
+        const r = hit.getBoundingClientRect();
+        const zone = hit.closest(".spot-pair")!.getBoundingClientRect();
+        return {
+          x: r.left + r.width / 2 - zone.left,
+          y: r.top + r.height / 2 - zone.top,
+        };
+      });
+    await pair.click({ position });
+    await expect(finder.locator(".case-kinds button:enabled")).toHaveCount(0);
+    await expect(judge.locator(".case-kinds button:enabled")).toHaveCount(6);
+    await expect(judge.getByTestId("spot-stage")).toContainText(
+      `找到 ${i} / 5`,
+    );
+    await judge.getByRole("button", { name: kind, exact: true }).click();
+    if (i + 1 < changes.length) {
+      for (const page of [one, two]) {
+        await expect(page.getByTestId("spot-stage")).toContainText(
+          `找到 ${i + 1} / 5`,
+        );
+        await expect(page.locator(".case-kinds button:enabled")).toHaveCount(0);
+      }
+    }
+  }
+}
+
+export async function firstDifference(one: Page, two: Page) {
+  await solveDifferences(one, two, 1);
 }
 
 // Follow clear aisles through the real continuous keyboard controls.

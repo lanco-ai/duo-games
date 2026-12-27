@@ -84,7 +84,7 @@ test("matched players can interact in all six new games", async ({
     await finish();
 
     await start("各看一半");
-    await firstDifference(one);
+    await firstDifference(one, two);
     await expect(two.getByTestId("spot-stage")).toContainText("找到 1 / 5");
     await finish();
 
@@ -104,6 +104,7 @@ test("matched players can interact in all six new games", async ({
     await kitchenWalk(one, 0, 0.6, 0.7);
     await one.getByRole("button", { name: "操作🍅", exact: true }).click();
     await expect(one.getByTestId("kitchen-stage")).toContainText("待处理");
+    await expect(two.locator(".chef.player-0 .chef-held")).toHaveText("🍅");
     await finish();
 
     await start("心动棋");
@@ -133,14 +134,34 @@ test("matched players can interact in all six new games", async ({
     await finish();
 
     await start("房间里的秘密");
-    for (const id of [8, 0, 3])
-      await two
-        .getByRole("button", { name: new RegExp("^布置.* " + id + "$") })
-        .click();
+    const doors = (page: Page) =>
+      page.getByTestId("hide-stage").locator(".doors");
+    await doors(two).getByRole("button", { name: /卧室/ }).click();
+    await two
+      .getByRole("button", { name: "布置窗帘后 8", exact: true })
+      .click();
+    await doors(two).getByRole("button", { name: /客厅/ }).click();
+    await two
+      .getByRole("button", { name: "布置沙发下 0", exact: true })
+      .click();
+    await two
+      .getByRole("button", { name: "布置书柜旁 3", exact: true })
+      .click();
+    await expect(two.locator(".house-spot.chosen")).toHaveCount(1);
+    await expect(two.locator(".house-spot.trap")).toHaveCount(2);
     await two.getByRole("button", { name: "藏好了", exact: true }).click();
     await expect(one.getByTestId("hide-stage")).toContainText("还可搜查 6 次");
     await expect(one.locator(".hide-apartment button.chosen")).toHaveCount(0);
-    await one.getByRole("button", { name: /^搜查.* 8$/ }).click();
+    await doors(one).getByRole("button", { name: /卧室/ }).click();
+    await expect(
+      doors(two).getByRole("button", { name: /卧室.*有人搜查/ }),
+    ).toBeVisible();
+    await expect(
+      one.locator(".house-spot.chosen, .house-spot.trap"),
+    ).toHaveCount(0);
+    await one
+      .getByRole("button", { name: "搜查窗帘后 8", exact: true })
+      .click();
     await expect(one.getByTestId("hide-stage")).toHaveAttribute(
       "data-phase",
       "round-end",
@@ -152,9 +173,18 @@ test("matched players can interact in all six new games", async ({
     await finish();
 
     await start("双人跳一跳");
+    const levelFlight = (page: Page) =>
+      page.getByRole("button", { name: "平飞 · 中", exact: true });
+    await expect(levelFlight(one)).toBeDisabled();
+    await levelFlight(two).click();
+    await expect(levelFlight(one)).toHaveAttribute("aria-pressed", "true");
     await jump(one);
-    await expect(two.getByTestId("jump-stage")).toContainText("轮到玩家 2");
-    await expect(one.getByTestId("jump-stage")).toContainText("稳稳落地");
+    for (const page of [one, two]) {
+      await expect(page.getByTestId("jump-stage")).toContainText("轮到玩家 2");
+      await expect(page.getByTestId("jump-stage")).toContainText("稳稳落地");
+    }
+    await expect(levelFlight(one)).toBeEnabled();
+    await expect(levelFlight(two)).toBeDisabled();
     await finish();
 
     await start("双人跳一跳", async (page) => {

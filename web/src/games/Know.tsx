@@ -1,3 +1,4 @@
+import { PairLine } from "./PairLine";
 import "./duet-aids.css";
 import "./observatory.css";
 import "./postcards42.css";
@@ -45,7 +46,9 @@ export default function Know(p: GameProps) {
   };
   const waiting=d.lane<0&&d.offers.length>0;
   return (
-    <section class="extra-stage know-stage portrait-game" data-sky={d.tier} data-testid="know-stage">
+    <section class="extra-stage paper-table know-stage portrait-game" data-sky={d.tier} data-testid="know-stage">
+      <PairLine game={p} role={i => d.submitted[i] ? "已交卷" :
+        d.mode === "blind" ? "独立作答" : i === d.hero ? "主角" : "猜答案"}/>
       <Gallery d={d} seat={p.seat} off={!!p.disabled} send={send}/>
       {!waiting&&<>
       <span class="game-eyebrow">

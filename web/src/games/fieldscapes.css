@@ -290,7 +290,7 @@
   position: relative;
 }
 .ex-game.ex-quarto .ex-bench {
-  width: min(91%, 33svh);
+  width: min(91%, 30svh);
   background: radial-gradient(circle, #352b4b, #271f38 70%);
   padding: 2cqw;
   border-radius: 15%;

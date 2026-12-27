@@ -34,19 +34,19 @@
   min-width: 0;
   padding: 10px 3px;
   min-height: 44px;
-  border: 1.5px solid #734735;
-  background: #ffebc4;
+  border: 1px solid var(--line);
+  background: var(--tint);
   font-size: 14px;
-  color: #683920;
-  box-shadow: 0 3px #734735;
+  color: var(--accent);
+  box-shadow: 0 2px #405c7414;
 }
 .port-actions button:last-child,
 .farm-tools button:nth-child(2) {
   flex: 1.45;
-  background: #176365;
+  background: var(--accent);
   color: white;
-  border-color: #173b49;
-  box-shadow: 0 3px #173b49;
+  border-color: transparent;
+  box-shadow: inset 0 -2px #203c542f;
 }
 .farm {
   --grass: #236361;
@@ -199,6 +199,7 @@
 }
 .farm-rival small,
 .farm-rival strong {
+  font-size: 12px;
   flex-shrink: 0;
   max-width: 21%;
   text-align: center;

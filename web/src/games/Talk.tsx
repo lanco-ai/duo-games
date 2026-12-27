@@ -1,3 +1,4 @@
+import "./table.css";
 import "./duet-aids.css";
 import { useEffect, useState } from "preact/hooks";
 import "./couple.css";

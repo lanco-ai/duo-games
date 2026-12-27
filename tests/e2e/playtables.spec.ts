@@ -27,9 +27,10 @@ test("two mobile players share the new tables", async ({ browser }) => {
     await btn(b, "进入房间 ❤").click();
     await expect(a.locator(".couple-names")).toContainText("鹿角");
     await btn(a, "闯关地图").click();
-    await expect(a.locator(".route-sheet")).toContainText("果园大作战");
+    const route = a.getByLabel("选择路线").locator("option:checked");
+    await expect(route).toContainText("果园大作战");
     await btn(a, "下一条路线").click();
-    await expect(a.locator(".route-sheet")).toContainText("双人解谜社");
+    await expect(route).toContainText("双人解谜社");
     if (process.env.DUO_SNAP)
       await a.screenshot({ path: "test-results/trails.png" });
     await a.locator(".route-sheet li button").first().click();
@@ -62,7 +63,8 @@ test("two mobile players share the new tables", async ({ browser }) => {
       await expect(a.locator(".game-overlay")).toBeVisible();
       for (const p of [a, b]) {
         await expect(p.locator(".game-overlay")).toBeHidden();
-        await expect(p.locator(".mini-stage")).toBeVisible();
+        await expect(p.locator(`.mini-stage[data-game="${id}"]`)).toBeVisible();
+        await expect(p.locator(".stage-loading")).toBeHidden();
         await expect
           .poll(() =>
             p.evaluate(() => document.documentElement.scrollWidth - innerWidth),
@@ -72,6 +74,8 @@ test("two mobile players share the new tables", async ({ browser }) => {
       if (id === "melon") await expect(a.locator(".melon-slice")).toBeEnabled();
       if (process.env.DUO_SNAP)
         await b.screenshot({ path: "test-results/" + id + ".png" });
+      const players = async (selector: string) =>
+        (await a.locator(selector).count()) ? [a, b] : [b, a];
       if (id === "snake") {
         const head = (p: Page) => p.locator("[data-head]").first();
         await a.waitForTimeout(1900);
@@ -94,19 +98,38 @@ test("two mobile players share the new tables", async ({ browser }) => {
         );
       }
       if (id === "liar") {
-        const [x, y] = (await a.locator(".bid-controls").count())
-          ? [a, b]
-          : [b, a];
-        await btn(x, "4 个").tap();
-        await btn(x, "5 点").tap();
+        const [x, y] = await players("[data-bid]:enabled");
+        for (const p of [x, y])
+          await expect(p.locator(".ft-dice .ft-die")).toHaveCount(5);
+        await x.locator('[data-count="4"]').tap();
+        await x.locator('[data-face="5"]').tap();
         if (process.env.DUO_SNAP) {
           await x.waitForTimeout(850);
           await x.screenshot({ path: "test-results/bid.png" });
         }
         await btn(x, "喊 4 个 5 点").tap();
-        await expect(y.locator(".dice-call")).toContainText("4 个");
-        await btn(y, "不信，开骰").tap();
-        await expect(x.locator(".last-roll .cube-die")).toHaveCount(8);
+        await expect(y.locator(".ft-duel strong")).toContainText("4 个");
+        await expect(y.locator(".ft-duel .ft-die")).toHaveAttribute(
+          "aria-label",
+          "5 点",
+        );
+        await btn(y, "抓谎 · 不足 4 个").tap();
+        for (const p of [x, y]) {
+          const dice = p.locator(".ft-dice .ft-die");
+          await expect(dice).toHaveCount(10);
+          const hits = await dice.evaluateAll(
+            (all) =>
+              all.filter((die) =>
+                ["1 点", "5 点"].includes(die.getAttribute("aria-label")!),
+              ).length,
+          );
+          await expect(p.locator(".tb-bottom")).toContainText(
+            `实有 ${hits} 个`,
+          );
+          await expect(p.locator(".mini-bar .post-score")).toHaveText(
+            hits < 4 === (p === x) ? ["3", "4"] : ["4", "3"],
+          );
+        }
       }
       if (id === "melon") {
         const jar = a.locator(".arena-melon canvas");
@@ -126,19 +149,34 @@ test("two mobile players share the new tables", async ({ browser }) => {
         await expect(b.locator(".mini-stage")).toContainText("一刀切了 4 个");
       }
       if (id === "taboo") {
-        const word = await a.locator(".word-ticket strong").innerText();
-        await expect(b.locator(".word-ticket")).not.toContainText(word);
-        await a.locator(".word-compose input").fill(word);
-        await expect(btn(a, "发送")).toBeDisabled();
-        await a.locator(".word-compose input").fill("试试联想");
-        await btn(a, "发送").tap();
-        await b.locator(".word-compose input").fill(word);
-        await btn(b, "猜！").tap();
-        await expect(a.locator(".word-last")).toContainText("+3");
-        await expect(b.locator(".ban-chips")).toBeVisible();
+        const word = await a.locator(".vault-card > b").innerText();
+        await expect(b.locator(".vault-card > b")).toHaveText(/^[？\s]+$/);
+        await expect(b.locator(".vault-card")).not.toContainText(word);
+        const clue = a.locator(".vault input");
+        await clue.fill(word);
+        await expect(btn(a, "发送线索")).toBeDisabled();
+        await expect(a.locator(".vault-no .bad").first()).toBeVisible();
+        await clue.fill("试试联想");
+        await btn(a, "发送线索").tap();
+        await expect(b.locator(".vault-log")).toContainText("试试联想");
+        await b
+          .locator(".vault-options")
+          .getByRole("button", { name: word, exact: true })
+          .tap();
+        await btn(b, "确认选择").tap();
+        // 首条猜中得 3 分，短波频道再加 2 分。
+        for (const p of [a, b]) {
+          await expect(p.locator(".vault-log")).toContainText(
+            word + " · 第 1 条猜中 +5",
+          );
+          await expect(p.locator(".mini-bar .post-score")).toHaveText([
+            "5",
+            "5",
+          ]);
+        }
+        await expect(b.locator(".vault-no")).toBeVisible();
+        await expect(a.locator(".vault-card > b")).toHaveText(/^[？\s]+$/);
       }
-      const players = async (selector: string) =>
-        (await a.locator(selector).count()) ? [a, b] : [b, a];
       if (id === "onestroke") {
         const [x, y] = await players('.pt-step[aria-label^="走"]');
         await y.locator(".pt-step.available").first().tap();
@@ -156,11 +194,27 @@ test("two mobile players share the new tables", async ({ browser }) => {
         await expect(y.locator(".pt-six button").first()).toBeEnabled();
       }
       if (id === "sudoku") {
-        await a.locator(".pt-n:enabled").first().tap();
-        await expect(b.locator(".pt-n.watching")).toHaveCount(1);
-        await a.locator(".pt-pencil button").tap();
-        await a.locator(".pt-six button:enabled").first().tap();
-        await expect(b.locator(".pt-n.watching small")).toBeVisible();
+        const [x, y] = await players(".porcelain button:enabled");
+        const cells = await x.locator(".glaze button").allTextContents();
+        expect(cells).toHaveLength(16);
+        const first = cells.findIndex((v) => v.includes("和"));
+        expect(first).toBeGreaterThanOrEqual(0);
+        const answer = firstKiln(cells);
+        await y.locator(".glaze button").nth(first).tap();
+        await expect(x.locator(".glaze .indicated")).toHaveCount(2);
+        await x.locator(".glaze button").nth(first).tap();
+        await x
+          .locator(".porcelain button")
+          .filter({ hasText: answer.join("") })
+          .tap();
+        for (const p of [x, y]) {
+          for (const [offset, value] of answer.entries())
+            await expect(
+              p.locator(".glaze button").nth(first + offset),
+            ).toHaveText(String(value));
+          await expect(p.locator(".ivory")).toContainText("失误 0/6");
+        }
+        await expect(y.locator(".porcelain button").first()).toBeEnabled();
       }
       if (id === "hanoi") {
         const [x, y] = await players(".pt-peaks button:enabled");
@@ -194,17 +248,21 @@ test("two mobile players share the new tables", async ({ browser }) => {
         await expect(y.locator(".orchard-key:enabled").first()).toBeVisible();
       }
       if (id === "mazeduo") {
-        const right = await a
-          .locator('[data-maze="13"]')
-          .evaluate(
-            (cell) =>
-              getComputedStyle(cell).backgroundColor === "rgb(255, 248, 236)",
-          );
+        const right = await a.locator('[data-maze="13"]:not(.grove)').count();
         const dir = right ? "右" : "下";
         await btn(a, "提示" + dir).tap();
-        await expect(b.locator(".mini-status")).toContainText("TA 说");
+        await expect(b.locator(".mini-status")).toContainText(/TA 说/);
+        await expect(b.locator(".mini-status")).toContainText(dir);
         await btn(b, "向" + dir).tap();
-        await expect(a.locator(".mini-bar")).toContainText("1/80 步");
+        for (const p of [a, b]) {
+          await expect(p.locator(".mini-bar")).toContainText(
+            "1/80 步 · 撞墙 0/",
+          );
+          await expect(p.locator(".runner")).toHaveAttribute(
+            "data-maze",
+            right ? "13" : "23",
+          );
+        }
       }
       await a.getByLabel("退出本局").click();
       await btn(a, "结束本局").click();
@@ -217,3 +275,41 @@ test("two mobile players share the new tables", async ({ browser }) => {
     await b.context().close();
   }
 });
+
+// First board: horizontal pairs on a 4×4 grid. Use only the visible
+// numbers and pair sums, since both the puzzle and the options vary by run.
+function firstKiln(cells: string[]) {
+  const grid = cells.map((s) => Number(s) || 0);
+  const fits = (i: number, n: number) =>
+    !grid.some(
+      (v, j) =>
+        v === n &&
+        (Math.floor(i / 4) === Math.floor(j / 4) ||
+          i % 4 === j % 4 ||
+          (Math.floor(i / 8) === Math.floor(j / 8) &&
+            Math.floor((i % 4) / 2) === Math.floor((j % 4) / 2))),
+    );
+  function fill(): boolean {
+    const i = grid.indexOf(0);
+    if (i < 0) return true;
+    const sum = Number(cells[i].match(/\d+/)?.[0]);
+    for (let left = 1; left <= 4; left++) {
+      const right = sum - left;
+      if (
+        !(right >= 1 && right <= 4) ||
+        left === right ||
+        !fits(i, left) ||
+        !fits(i + 1, right)
+      )
+        continue;
+      grid[i] = left;
+      grid[i + 1] = right;
+      if (fill()) return true;
+      grid[i] = grid[i + 1] = 0;
+    }
+    return false;
+  }
+  const start = grid.indexOf(0);
+  expect(fill()).toBe(true);
+  return grid.slice(start, start + 2);
+}

@@ -283,12 +283,13 @@
   font-size: 14px;
   min-height: 38px;
   border-radius: 12px;
-  background: #964330;
-  color: #fff7e2;
-  border-color: #6f2819;
+  background: #f8ebe6;
+  color: #934737;
+  border: 1px solid #9d42332e;
 }
 .pump-station button.pump-team[aria-pressed="true"] {
-  background: #286766;
+  background: #9a4b43;
+  color: var(--paper);
 }
 
 .mint {

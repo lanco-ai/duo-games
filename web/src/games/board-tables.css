@@ -136,15 +136,17 @@
 .bt-row .bt-go {
   min-width: 34%;
   min-height: 42px;
-  border: 2px solid var(--ink);
-  box-shadow: 0 3px #aa755d;
-  background: #ffda78;
+  border: 1px solid transparent;
+  color: white;
+  box-shadow: inset 0 -2px #203c542f;
+  background: var(--accent);
   border-radius: 12px;
 }
 .bt-row .bt-go:disabled {
-  color: #85695b;
-  background: #eadac4;
-  border-color: #c5a187;
+  color: #727875;
+  background: var(--tint);
+  border-color: transparent;
+  box-shadow: none;
 }
 @keyframes bt-fall {
   0% {

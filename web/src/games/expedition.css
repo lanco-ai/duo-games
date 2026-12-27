@@ -145,13 +145,12 @@
   flex: 1;
   min-height: 42px;
   font-size: 15px;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid #48322540;
-  border-bottom-width: 3px;
+  background: var(--tint);
+  color: var(--accent);
+  border: 1px solid #405c741f;
 }
 .ex-game .ex-tools button.ex-confirm {
-  background: var(--ink);
+  background: var(--accent);
   color: white;
   flex: 2.5;
   letter-spacing: 0.03em;

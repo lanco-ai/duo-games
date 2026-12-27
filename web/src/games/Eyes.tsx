@@ -13,6 +13,7 @@ import { Critter } from "../art/ui";
 import { sfx } from "./sfx";
 import { extendRoute } from "./play-assist";
 import "./play-assist.css";
+import "./case-paper.css";
 const sweet = [
   "第一步，从相信 TA 开始。",
   "萤火虫说：你们走得好默契。",
@@ -210,7 +211,7 @@ export default function Eyes(p: GameProps) {
   return (
     <section
       data-forest={d.round % 3}
-      class="extra-stage eyes-stage riverside57"
+      class="extra-stage eyes-stage riverside57 case-paper"
       data-testid="eyes-stage"
     >
       <div class="stage-score">
@@ -219,7 +220,7 @@ export default function Eyes(p: GameProps) {
           {walker ? "你是行者" : "你是引路人"}
         </span>
         <b>
-          ★ {d.stars} · 💗 {d.got.length}/{d.heartGoal}
+          ★ {d.stars} · ♥ {d.got.length}/{d.heartGoal}
         </b>
       </div>
       {d.stage==="walking"&&<div class="ferry57">
@@ -240,10 +241,10 @@ export default function Eyes(p: GameProps) {
           <text x="317" y="16" text-anchor="end" fill="white" font-size="13" font-weight="bold">渡口 {d.sails}/{d.ferryTotal}</text>
         </svg>
         {d.sails<d.ferryTotal&&<div>{["月","星","日","山","云"].slice(0,d.band).map((t,i)=><button class={d.peek===i?"target":""} disabled={p.disabled||d.open||d.stage!=="walking"} aria-pressed={d.tuning[p.seat]===i} onClick={()=>send("tune",{round:d.round,sails:d.sails,marker:i})}>{t}{d.tuning[1-p.seat]===i?" · TA":""}</button>)}</div>}
-        <b>{d.passage||(d.sails===d.ferryTotal?"向出口前进":walker?"跟着引路人选同一灯号，解锁渡船捷径":"选金边灯号，把行者带到紫色渡口")}</b>
-        <span>{d.lantern>=0?"还剩 "+d.fuse+" 步接灯":walker?"听指挥 · 走进灯光补充护身灯":"点格子照路 · 余光 "+d.lights+" 次"}</span>
+        <b>{d.passage||(d.sails===d.ferryTotal?"向出口前进":walker?"和引路人选同一盏灯，解锁渡船":"选金边灯号，把行者带到紫色渡口")}</b>
+        <span>{d.lantern>=0?"还剩 "+d.fuse+" 步接灯":walker?"走进灯光，补充护身灯":"点格子照路 · 余光 "+d.lights+" 次"}</span>
       </div>}
-      {walker&&d.ward&&d.stage==="walking"&&<button class="secondary small" disabled={p.disabled} onClick={()=>send("flare",{round:d.round})}>消耗护身灯 · 照亮周围地形</button>}
+      {walker&&d.ward&&d.stage==="walking"&&<button class="secondary small use-flare" disabled={p.disabled} onClick={()=>send("flare",{round:d.round})}>用护身灯照亮周围</button>}
       <div
         class={
           walker && d.stage === "walking"

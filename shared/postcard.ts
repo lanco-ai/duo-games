@@ -148,6 +148,8 @@ export const goals: Record<string, Goal> = {
   "couple-ludo": ["20 回合内抵达终点", (s) => s.moves <= 20],
   "hide-seek": ["双方都拿到 80 分", (s) => Math.min(s.score0, s.score1) >= 80],
   "couple-jump": ["连续 3 次落在中心", (s) => s.chain >= 3],
+  "fate-tarot": ["六题里一起猜中至少 4 次", (s) => s.hits >= 4],
+  "animal-tavern": ["两人合计叫板猜对至少 2 次", (s) => s.caught0 + s.caught1 >= 2],
   "tide-chess": ["两个人合用至少 4 种牌", (s) => s.variety >= 4],
 };
 export function stamp(id: string, s: Stats, prior = 0) {

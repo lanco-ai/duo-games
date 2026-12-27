@@ -22,13 +22,11 @@
   justify-content: center;
   gap: 7px;
   min-width: 0;
-  border: 2px solid #735743;
-  border-radius: 14px;
-  box-shadow:
-    inset 0 2px #ffffff6e,
-    0 3px #735743;
-  color: #67412a;
-  background: linear-gradient(#fffbea, #ffe4b4);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 2px #46556912;
+  color: var(--accent);
+  background: var(--tint);
   font-size: 14px;
   padding: 7px 2px;
   min-height: 42px;
@@ -39,25 +37,22 @@
 }
 .fl-game .fl-keys button[aria-pressed="true"],
 .fl-game .fl-keys .fl-launch {
-  color: #fff9df;
-  background: linear-gradient(#298475, #176056);
-  border-color: #134f48;
-  box-shadow:
-    inset 0 2px #b4ffef5c,
-    0 3px #134f48;
+  color: var(--paper);
+  background: var(--accent);
+  border-color: transparent;
+  box-shadow: inset 0 -2px #203c542f;
 }
 .fl-game .fl-keys .fl-caution {
-  color: #8f291f;
-  background: #ffe9de;
-  border-color: #9a463a;
-  box-shadow: 0 3px #9a463a;
+  color: #8c473c;
+  background: #ffede7;
+  border-color: #c587753d;
 }
 .fl-game .fl-keys button:disabled {
   opacity: 1;
-  background: #ece7dc;
-  color: #796c61;
-  border-color: #cdbca9;
-  box-shadow: 0 2px #cdbca9;
+  background: #edeee9;
+  color: #747776;
+  border-color: transparent;
+  box-shadow: none;
   cursor: default;
 }
 .fl-game .fl-keys button:enabled:active {
@@ -174,7 +169,6 @@
   width: 17px;
 }
 .mini-stage[data-game="pipes"] {
-  background: linear-gradient(#fff8d7, #fbefcb);
   gap: 5px;
 }
 .pump-station.fl-game {

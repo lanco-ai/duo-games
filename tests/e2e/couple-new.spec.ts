@@ -26,7 +26,45 @@ async function start(p: Page, name: string, setup?: () => Promise<void>) {
   ).toBeEnabled();
   if (setup) await setup();
   await p.getByRole("button", { name: "我准备好了", exact: true }).click();
+  await expect(p.getByLabel("退出本局")).toBeVisible({ timeout: 20000 });
   await expect(p.locator(".game-overlay")).toBeHidden({ timeout: 20000 });
+}
+
+async function enterRoom(page: Page, name: string) {
+  const door = page
+    .getByTestId("hide-stage")
+    .locator(".doors")
+    .getByRole("button", { name: new RegExp(name) });
+  await door.click();
+  await expect(door).toHaveAttribute("aria-pressed", "true");
+}
+
+async function hideBehindCurtain(page: Page) {
+  await enterRoom(page, "卧室");
+  await page.getByRole("button", { name: "布置窗帘后 8", exact: true }).click();
+  await expect(page.locator(".house-spot.chosen")).toHaveCount(1);
+  await enterRoom(page, "客厅");
+  await page.getByRole("button", { name: "布置沙发下 0", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "藏好了", exact: true }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "布置书柜旁 3", exact: true }).click();
+  await expect(page.locator(".house-spot.trap")).toHaveCount(2);
+  await page.getByRole("button", { name: "藏好了", exact: true }).click();
+}
+
+async function inspectBedroom(page: Page) {
+  await expect(page.getByTestId("hide-stage")).toContainText("还可搜查 6 次");
+  await expect(
+    page.locator(".hide-apartment button.chosen, .hide-apartment button.trap"),
+  ).toHaveCount(0);
+  await enterRoom(page, "卧室");
+  await expect(
+    page.getByRole("button", { name: "搜查窗帘后 8", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.locator(".hide-apartment button.chosen, .hide-apartment button.trap"),
+  ).toHaveCount(0);
 }
 
 test("local seats can choose dice and pass turns with separate authority", async ({
@@ -70,11 +108,7 @@ test("local hide-and-seek covers the hiding place on handoff", async ({
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
-    for (const id of [8, 0, 3])
-      await p
-        .getByRole("button", { name: new RegExp("^布置.* " + id + "$") })
-        .click();
-    await p.getByRole("button", { name: "藏好了", exact: true }).click();
+    await hideBehindCurtain(p);
     await expect(
       p.getByRole("heading", { name: "请交给玩家 1", exact: true }),
     ).toBeVisible();
@@ -82,13 +116,13 @@ test("local hide-and-seek covers the hiding place on handoff", async ({
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
-    await expect(p.getByTestId("hide-stage")).toContainText("还可搜查 6 次");
-    await expect(p.locator(".hide-apartment button.chosen")).toHaveCount(0);
+    await inspectBedroom(p);
     await p.getByRole("button", { name: /^搜查.* 8$/ }).click();
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
     await expect(p.getByTestId("hide-stage")).toContainText("本轮已结束");
+    await expect(p.locator(".hide-panel")).toContainText("窗帘后");
   } finally {
     await c.close();
   }
@@ -134,7 +168,14 @@ test("same device opens both kitchen and jumping controls with separate seat aut
   await start(p, "双人厨房");
   await expect(p.getByTestId("kitchen-stage")).toBeVisible();
   await expect(p.locator(".game-overlay")).toBeHidden({ timeout: 12000 });
-  await p.screenshot({ path: "test-results/new-kitchen.png", fullPage: true });
+  const sticks = p.getByRole("button", { name: "方向键", exact: true });
+  await expect(sticks).toHaveCount(2);
+  await sticks.first().click();
+  await expect(p.locator(".kitchen-controls")).toHaveCount(2);
+  await p.screenshot({
+    path: test.info().outputPath("new-kitchen.png"),
+    fullPage: true,
+  });
   await expect(p.getByRole("group", { name: "玩家1摇杆" })).toBeVisible();
   await expect(p.getByRole("group", { name: "玩家2摇杆" })).toBeVisible();
   expect(
@@ -186,9 +227,9 @@ test("same device opens both kitchen and jumping controls with separate seat aut
   await p.getByRole("button", { name: "换个游戏" }).click();
   await start(p, "双人跳一跳");
   await expect(p.getByTestId("jump-stage")).toBeVisible();
-  await expect(
-    p.getByRole("button", { name: /玩家一：按住蓄力/ }),
-  ).toBeVisible();
+  const firstPad = p.getByRole("button", { name: /玩家一：按住蓄力/ });
+  await expect(firstPad).toBeVisible();
+  await expect(firstPad).toBeEnabled();
   await expect(
     p.getByRole("button", { name: /玩家二：按住蓄力/ }),
   ).toBeDisabled();
@@ -213,7 +254,7 @@ test("two remote seats see shared difference progress and can reconnect", async 
   await expect(one.locator(".game-overlay")).toBeHidden({ timeout: 20000 });
   await expect(one.getByTestId("spot-stage")).toBeVisible();
   await expect(two.getByTestId("spot-stage")).toBeVisible();
-  await firstDifference(one);
+  await firstDifference(one, two);
   await expect(one.getByTestId("spot-stage")).toContainText("找到 1 / 5");
   await expect(two.getByTestId("spot-stage")).toContainText("找到 1 / 5");
   await two.reload();
@@ -238,11 +279,7 @@ test("local hiding partner can relocate and play dead behind a handoff cover", a
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
-    for (const id of [8, 0, 3])
-      await p
-        .getByRole("button", { name: new RegExp("^布置.* " + id + "$") })
-        .click();
-    await p.getByRole("button", { name: "藏好了", exact: true }).click();
+    await hideBehindCurtain(p);
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
@@ -269,20 +306,24 @@ test("local hiding partner can relocate and play dead behind a handoff cover", a
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
-    await expect(p.locator(".hide-apartment button.chosen")).toHaveCount(0);
+    await inspectBedroom(p);
     await p.getByRole("button", { name: /^搜查.* 7$/ }).click();
     await expect(p.getByTestId("hide-stage")).toContainText("很安静");
+    await expect(p.getByTestId("hide-stage")).toContainText("还可搜查 5 次");
     await p.getByRole("button", { name: /^搜查.* 7$/ }).click();
     await p
       .getByRole("button", { name: "准备好了，打开我的视图", exact: true })
       .click();
     await expect(p.getByTestId("hide-stage")).toContainText("本轮已结束");
+    await expect(p.locator(".hide-panel")).toContainText("床底下");
   } finally {
     await c.close();
   }
 });
 
-test("same-device partner can bet and hand back the pig dice", async ({ browser }) => {
+test("same-device partner can bet and hand back the pig dice", async ({
+  browser,
+}) => {
   const { c, p } = await newRoom(browser);
   try {
     await localPartner(p);

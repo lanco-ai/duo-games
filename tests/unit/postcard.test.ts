@@ -6,7 +6,7 @@ import { newIsland, apply, HOUR } from "../../shared/island/rules";
 import { Store } from "../../server/store";
 import { RoomManager } from "../../server/rooms";
 it("matches every registered game to a stamp and keeps existing gold", () => {
-  expect(games.length).toBe(101);
+  expect(games.length).toBe(103);
   expect(Object.keys(goals).sort()).toEqual(games.map((g) => g.id).sort());
   for (const g of games) expect(stamp(g.id, {}, 3).mark).toBe(3);
 });

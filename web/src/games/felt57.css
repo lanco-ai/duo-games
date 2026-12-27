@@ -655,6 +655,12 @@
   inset: 0;
   z-index: -1;
 }
+.tb57 .ft-chart button.reach:not(.aim) > span {
+  border-radius: 12px;
+  padding: 2px 5px;
+  background: #154158e8;
+  color: #fffdf5;
+}
 .tb57 .ft-chart button.reach {
   background: #104a6650;
   border-color: #c4f9ec;
@@ -737,6 +743,9 @@
 .ft-rail > em,
 .ft-ticket > em {
   font-style: normal;
+}
+.tb57 .ft-rail > span:not(.ft-ticket) {
+  color: #3c4447;
 }
 .tb57 .ft-rail .ft-ticket {
   background: #fffef0;
@@ -859,6 +868,10 @@
     0 0 0 3px #fdbe50,
     0 0 18px 2px #ffb628;
 }
+.tb57.tb-sevens .ft-hand button {
+  aspect-ratio: auto;
+  height: clamp(39px, 5.9svh, 64px);
+}
 .tb57.tb-crazy8 .ft-hand button {
   aspect-ratio: 4/4.9;
 }
@@ -921,6 +934,12 @@
 .tb57 .ft-lagoon {
   height: 187px;
   padding: 21px 9px 14px;
+}
+.tb57 .ft-lagoon button > b {
+  padding: 3px 5px;
+  color: #fffdf5;
+  background: #143957e8;
+  border-radius: 10px;
 }
 .tb57 .ft-lagoon button {
   min-height: 52px;

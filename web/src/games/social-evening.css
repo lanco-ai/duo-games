@@ -2,7 +2,7 @@
   margin-bottom: -6px;
 }
 .sa-evening .talk-overline {
-  border: 1px solid #ffd08366;
+  background:#f6edd7;
 }
 .sa-evening .talk-card:not(.revealed) {
   width: min(100%, 350px);
@@ -27,10 +27,8 @@
 }
 .sa-evening .talk-card.revealed {
   background: linear-gradient(#ffefc9, #fff9eb);
-  box-shadow:
-    0 4px #933848,
-    inset 0 0 0 4px #fff9ef,
-    inset 0 0 0 6px #d1845a;
+  border:1px solid #d6c8a1;
+  box-shadow: inset 0 0 0 4px #fffdf7,inset 0 0 0 5px #d5b6858c;
   padding: 18px;
 }
 .sa-lanes {
@@ -40,7 +38,7 @@
 .sa-lanes small {
   display: block;
   margin: 0 0 9px;
-  color: #f9e9cb;
+  color: var(--ink-2);
   font-weight: 700;
 }
 .sa-lanes > div {
@@ -49,9 +47,9 @@
   justify-content: center;
 }
 .sa-lanes button {
-  background: #392f56;
-  color: #fff5db;
-  border: 1px solid #dcaa78;
+  background:var(--tint);
+  color:var(--accent);
+  border:1px solid var(--line);
   border-radius: 11px;
   padding: 6px 2px;
   min-height: 45px;
@@ -60,9 +58,8 @@
   font-weight: 700;
 }
 .sa-lanes button[aria-pressed="true"] {
-  color: #46233a;
-  background: linear-gradient(#ffe6a5, #ffb962);
-  box-shadow: 0 0 15px #ffc76a77;
+  color:white;
+  background:var(--accent);
 }
 .sa-evening .echo-options {
   background: #2b1c44;
@@ -89,4 +86,14 @@
   font-size: 13px;
   line-height: 1.6;
   max-width: 300px;
+}
+
+.sa-evening .talk-hint {margin-bottom:0}
+.sa-evening .sa-lanterns {max-height:clamp(120px,23dvh,224px)}
+@media(max-height:725px) {
+  .talk-stage.sa-evening {padding:8px;gap:6px}
+  .sa-evening .talk-turn svg {height:45px;width:45px}
+  .sa-evening .talk-card:not(.revealed) {min-height:150px;gap:3px}
+  .sa-evening .talk-turn {margin:0}
+  .sa-evening .sa-lanes small {margin-bottom:4px}
 }

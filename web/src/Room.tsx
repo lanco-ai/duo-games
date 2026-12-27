@@ -1,10 +1,9 @@
 import { localStore, sessionStore } from "./storage";
-const Expedition = lazy(()=>import("./ui/Expedition"));
 import { goals } from "../../shared/postcard";
 import "./post.css";
 import { RuleList } from "./ui/rules";
 import { isExtra, type ExtraView } from "../../shared/games/types";
-import { lazy, Suspense } from "preact/compat";
+import { createPortal, lazy, Suspense } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { games, type GameMeta } from "../../shared/catalog";
 import { readyBlockReason } from "../../shared/room";
@@ -35,10 +34,12 @@ import {
   sideRoom,
 } from "./api";
 import { Transport } from "./net/transport";
-import { Catalog, GameInfo } from "./ui/catalog";
+import { cover, featureCover } from "./ui/covers";
+import { Catalog, GameInfo, GameSummary } from "./ui/catalog";
 import { Couple, Modal, ProfileForm, copyText, unlockSound } from "./ui/common";
-import { Critter, GameIcon, Scene, TetheredPair } from "./art/ui";
+import { Critter, TetheredPair } from "./art/ui";
 import { Icon } from "./ui/icons";
+import { Reaction, reactions } from "./ui/Reaction";
 import {
   disablePush,
   enablePush,
@@ -46,6 +47,7 @@ import {
   resyncPush,
   type PushState,
 } from "./push";
+const Expedition = lazy(() => import("./ui/Expedition"));
 const ExtraStage = lazy(() => import("./games/ExtraStage"));
 const Setup = lazy(() => import("./games/Setup"));
 const Finale = lazy(() => import("./ui/Finale"));
@@ -65,6 +67,30 @@ type PublicRoom = {
   hostOnline: boolean;
   availableColors: string[];
 };
+function Notice({ message, clear }: { message: string; clear?: () => void }) {
+  // Native modal dialogs are above the whole page. Put feedback in the
+  // open sheet so a validation message never lands behind the backdrop.
+  const [sheet, setSheet] = useState<Element | null>(null);
+  useEffect(() => {
+    setSheet(
+      [...document.querySelectorAll("dialog[open] > .sheet")].at(-1) ?? null,
+    );
+  });
+  const item = (
+    <div
+      class={"toast" + (clear ? " error" : "")}
+      role={clear ? "alert" : "status"}
+      onClick={clear}
+    >
+      {message}
+    </div>
+  );
+  return sheet ? createPortal(item, sheet) : item;
+}
+
+const supportsSharedScreen = (id?: string) =>
+  !!id && games.some((g) => g.id === id && g.devices === "both");
+
 export function Room({ code }: { code: string }) {
   const [token, setToken] = useState(
       localStore.getItem(roomStorageKey("token." + code)) || "",
@@ -73,6 +99,7 @@ export function Room({ code }: { code: string }) {
       localStore.getItem(roomStorageKey("localPeer." + code)) || "",
     ),
     [localGame, setLocalGame] = useState<ExtraView | null>(null),
+    [checkedLocal, setCheckedLocal] = useState(!!localToken),
     [localConnected, setLocalConnected] = useState(false),
     [localSequence, setLocalSequence] = useState(0),
     [publicRoom, setPublicRoom] = useState<PublicRoom | null>(null),
@@ -236,8 +263,11 @@ export function Room({ code }: { code: string }) {
       clearTimeout(reactionTimer.current);
     };
   }, [token, code]);
+  // Recovery may replace a stale primary token mid-request. That must
+  // not cancel the single outstanding check for the other seat.
+  const hasPrimary = !!token;
   useEffect(() => {
-    if (!token || localToken || attemptedLocalRecovery.current) return;
+    if (!hasPrimary || localToken || attemptedLocalRecovery.current) return;
     attemptedLocalRecovery.current = true;
     let cancelled = false;
     void api("device/recover", "POST", { code, slot: "local" })
@@ -250,11 +280,14 @@ export function Room({ code }: { code: string }) {
           setLocalToken(recovered.token);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setCheckedLocal(true);
+      });
     return () => {
       cancelled = true;
     };
-  }, [token, code]);
+  }, [hasPrimary, code]);
   useEffect(() => {
     if (!localToken || !token) return;
     const url = new URL(BASE + "ws", location.origin);
@@ -318,6 +351,14 @@ export function Room({ code }: { code: string }) {
     const t = localTransport.current,
       r = localRoom.current;
     if (!localToken || !localConnected || !t || !r || !room) return;
+    // The two sockets may be on different updates during a reconnect.
+    // Never sign the shared seat up for a hidden-hand, two-screen game.
+    if (
+      room.phase !== r.phase ||
+      room.proposal?.gameId !== r.proposal?.gameId ||
+      !supportsSharedScreen(room.proposal?.gameId)
+    )
+      return;
     let action: Action | null = null;
     if (room.phase === "proposed" && room.proposal?.by === 0)
       action = { type: "accept" };
@@ -337,6 +378,7 @@ export function Room({ code }: { code: string }) {
     localSequence,
     room?.phase,
     room?.proposal?.by,
+    room?.proposal?.gameId,
     room?.ready[0],
     room?.ready[1],
     room?.online[0],
@@ -361,16 +403,33 @@ export function Room({ code }: { code: string }) {
     return () => clearTimeout(timer);
   }, [error]);
   useEffect(() => {
+    if (!room) return;
+    const key = roomStorageKey("propose." + code);
+    const wanted = sessionStore.getItem(key);
+    if (!wanted) return;
+    // Device recovery can resolve after the primary socket. Don't issue an
+    // invitation to the other seat of this same phone while it is loading.
     if (
-      room &&
-      ["lobby", "waiting"].includes(room.phase) &&
-      sessionStore.getItem(roomStorageKey("propose." + code))
-    ) {
-      const wanted = sessionStore.getItem(roomStorageKey("propose." + code))!;
-      sessionStore.removeItem(roomStorageKey("propose." + code));
-      void send({ type: "propose", gameId: wanted });
+      room.profiles[1] &&
+      !localToken &&
+      !checkedLocal &&
+      !supportsSharedScreen(wanted)
+    )
+      return;
+    // A returning player may land in the middle of an invitation or a game.
+    // Consume the intent once and never start a stale offer after that game.
+    sessionStore.removeItem(key);
+    if (!["lobby", "waiting"].includes(room.phase)) {
+      setToast("房间里有一局还没结束，先回来看看吧");
+      return;
     }
-  }, [room?.phase]);
+    const chosen = games.find((g) => g.id === wanted);
+    if (chosen && localToken && chosen.devices !== "both") {
+      setSelected(chosen);
+      return;
+    }
+    void send({ type: "propose", gameId: wanted });
+  }, [code, room?.phase, localToken, checkedLocal]);
   useEffect(() => {
     if (room?.phase !== "playing") return;
     let lock: any,
@@ -401,10 +460,37 @@ export function Room({ code }: { code: string }) {
     : "";
   useEffect(() => {
     if (viewKey !== "result") setResultImage("");
+    if (viewKey !== "play") {
+      setPanel((prev) =>
+        ["exit", "challenge", "rules"].includes(prev) ? "" : prev,
+      );
+    }
     if (viewKey === "play" || viewKey === "result") window.scrollTo(0, 0);
   }, [viewKey]);
+  // A proposal can arrive while either player is browsing far down the shelf.
+  useEffect(() => {
+    if (room?.phase === "proposed") {
+      document.querySelector(".proposal")?.scrollIntoView({ block: "nearest" });
+    }
+  }, [room?.phase, room?.proposal?.gameId]);
   async function send(a: Action) {
     if (!transport.current || !current.current) return false;
+    if (localToken) {
+      if (
+        (a.type === "propose" || a.type === "nextStop") &&
+        !supportsSharedScreen(a.gameId)
+      ) {
+        setSelected(games.find((g) => g.id === a.gameId) ?? null);
+        return false;
+      }
+      if (
+        (a.type === "accept" || a.type === "ready" || a.type === "rematch") &&
+        !supportsSharedScreen(current.current.proposal?.gameId)
+      ) {
+        setToast("这款需要两台设备，先回大厅换一款吧");
+        return false;
+      }
+    }
     busyCount.current++;
     setBusy(true);
     try {
@@ -431,7 +517,17 @@ export function Room({ code }: { code: string }) {
     }
   }
   async function joinLocal() {
-    if (!room || room.profiles[1] || seat !== 0) return;
+    if (
+      !room ||
+      room.profiles[1] ||
+      seat !== 0 ||
+      waitingForTide ||
+      busyCount.current ||
+      busy ||
+      (current.current?.proposal &&
+        !supportsSharedScreen(current.current.proposal.gameId))
+    )
+      return;
     try {
       setBusy(true);
       const color = COLORS.find((c) => c !== room.profiles[0]?.color)!;
@@ -481,8 +577,10 @@ export function Room({ code }: { code: string }) {
     isPlaying = room && ["playing", "countdown", "paused"].includes(room.phase);
   const p0 = room?.profiles[0],
     p1 = room?.profiles[1] || null,
-    night = !!isPlaying && ["talk-cards", "heartbeat"].includes(activeGame.id),
-    proposer = room?.proposal?.by;
+    proposer = room?.proposal?.by,
+    needsPartnerScreen =
+      !!room?.proposal && !supportsSharedScreen(room.proposal.gameId),
+    waitingForTide = !p1 && location.hash === "#tide";
   const appearances =
       room?.profiles || (token ? roomAppearances(code) : [null, null]),
     statusLeft =
@@ -499,21 +597,27 @@ export function Room({ code }: { code: string }) {
   if (fatal)
     return (
       <div class="status-page">
-        <Scene ground />
         <div class="panel status-panel">
           <Couple left={statusLeft} right={statusRight} mood="sad" size={84} />
           <h1>{fatal}</h1>
-          <p>属于你们的快乐，随时可以重新开始。</p>
-          <a class="go big" href={BASE}>
-            回到首页
-          </a>
+          {fatal === errors.VERSION ? (
+            <button class="go big" onClick={() => location.reload()}>
+              刷新后回到房间
+            </button>
+          ) : (
+            <>
+              <p>属于你们的快乐，随时可以重新开始。</p>
+              <a class="go big" href={BASE}>
+                回到首页
+              </a>
+            </>
+          )}
         </div>
       </div>
     );
   if (!token)
     return (
       <div class="join-page">
-        <Scene ground />
         <header class="home-top">
           <a class="pill-link" href={BASE}>
             <Icon name="home" /> 二人世界
@@ -550,9 +654,8 @@ export function Room({ code }: { code: string }) {
                 <div>
                   <span class="eyebrow">给你的专属邀请</span>
                   <h1>
-                    「{publicRoom.host.nickname}」邀请你
-                    <br />
-                    进入 TA 的二人世界
+                    <strong>{publicRoom.host.nickname}</strong>
+                    邀你来二人世界
                   </h1>
                   <p class="room-code">
                     房间 <b>{displayCode}</b>
@@ -585,7 +688,6 @@ export function Room({ code }: { code: string }) {
   if (!room)
     return (
       <div class="status-page">
-        <Scene ground />
         <div class="panel status-panel">
           <Couple left={statusLeft} right={statusRight} size={72} />
           <h2>{status}</h2>
@@ -598,6 +700,28 @@ export function Room({ code }: { code: string }) {
   const partnerOnline = room.online[other] && !room.away[other],
     readyBlocked = readyBlockReason(room),
     countdown = Math.max(1, Math.ceil(((room.startAt || now) - now) / 1000));
+  const socialBar = (
+    <div class="social-bar">
+      <div class="reactions">
+        {reactions.map((e) => (
+          <button
+            aria-label={"发送" + e}
+            disabled={status !== "已连接"}
+            onClick={() => transport.current?.send({ t: "react", e })}
+          >
+            <Reaction value={e} />
+          </button>
+        ))}
+      </div>
+      <button
+        class="chat-toggle"
+        aria-label="💬 聊天"
+        onClick={() => setPanel("chat")}
+      >
+        <Icon name="chat" size={19} /> 聊天
+      </button>
+    </div>
+  );
   return (
     <div
       class={
@@ -609,7 +733,6 @@ export function Room({ code }: { code: string }) {
             : "lobby")
       }
     >
-      {room.phase !== "result" && <Scene variant={night ? "night" : "day"} />}
       {!isPlaying && (
         <header class="room-topbar">
           <a href={BASE} class="round-small room-back" aria-label="回首页">
@@ -644,7 +767,7 @@ export function Room({ code }: { code: string }) {
                 <TetheredPair
                   left={p0!}
                   right={p1}
-                  size={96}
+                  size={80}
                   mood={p1 ? "joy" : "normal"}
                   leftOnline={room.online[0]}
                   rightOnline={room.online[1]}
@@ -663,7 +786,7 @@ export function Room({ code }: { code: string }) {
                   class="name-tag"
                   style={{ "--player": p1?.color || "#B9A89A" }}
                 >
-                  {p1?.nickname || "等 TA 来"}
+                  {p1?.nickname || "等 TA 加入…"}
                 </span>
               </div>
             </div>
@@ -685,31 +808,67 @@ export function Room({ code }: { code: string }) {
                   ? room.away[other]
                     ? "TA 暂时离开了"
                     : "TA 在线"
-                  : "等 TA 上线"}{" "}
-              · {pair}ms
+                  : p1
+                    ? "等 TA 上线"
+                    : "房间已创建"}
+              {partnerOnline &&
+                pair > 0 &&
+                status === "已连接" &&
+                " · " + pair + "ms"}
             </button>
             {!p1 && (
               <div class="invite-box panel">
-                <h3>等 TA 加入…</h3>
-                <p>把链接发给 TA，或点下面的房间号复制给 TA。</p>
+                <p>把房间码或邀请链接发给 TA</p>
                 <button
                   class="post-code"
                   onClick={copyRoomCode}
                   aria-label="复制邀请房间号"
                 >
-                  {code}
+                  {code} <Icon name="copy" size={17} />
                 </button>
                 <button class="go wide" onClick={copyInvite}>
-                  复制邀请链接 ↗
+                  <Icon name="share" size={19} /> 复制邀请链接 ↗
                 </button>
                 {seat === 0 && (
-                  <button
-                    class="secondary wide"
-                    disabled={busy}
-                    onClick={() => void joinLocal()}
-                  >
-                    在这台设备上双人玩
-                  </button>
+                  <>
+                    <button
+                      class="secondary wide"
+                      disabled={busy || needsPartnerScreen || waitingForTide}
+                      onClick={() => void joinLocal()}
+                    >
+                      在这台设备上双人玩
+                    </button>
+                    {location.hash === "#island" && (
+                      <p class="screen-requirement">
+                        TA 加入后会打开半途岛。两台设备可以互相浇水、寄信。
+                      </p>
+                    )}
+                    {waitingForTide && (
+                      <>
+                        <p class="screen-requirement">
+                          慢棋需要两台设备。TA 加入后，就会打开潮汐棋。
+                        </p>
+                        <button
+                          class="text-button"
+                          onClick={() => {
+                            history.replaceState(
+                              null,
+                              "",
+                              location.pathname + location.search,
+                            );
+                            setToast("留在房间，挑个游戏吧");
+                          }}
+                        >
+                          先不下慢棋
+                        </button>
+                      </>
+                    )}
+                    {needsPartnerScreen && (
+                      <p class="screen-requirement">
+                        这款需要两台设备。想同屏玩，请先取消提议。
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             )}
@@ -721,7 +880,7 @@ export function Room({ code }: { code: string }) {
                 }
                 role="status"
               >
-                <GameIcon id={activeGame.id} />
+                <img class="proposal-thumb" src={cover(activeGame.id)} alt="" />
                 <span>
                   {proposer === seat
                     ? "你"
@@ -796,33 +955,39 @@ export function Room({ code }: { code: string }) {
                 )}
               </button>
             </nav>
+            {socialBar}
           </section>
-          <div class="lobby-games underground">
-            {p1 && token && (
-              <Suspense fallback={null}>
-                <IslandEntry
-                  code={code}
-                  token={token}
-                  seat={seat}
-                  profiles={room.profiles}
-                  transport={transport.current}
-                  now={now}
-                />
-              </Suspense>
-            )}
-            {p1 && token && (
-              <Suspense fallback={null}>
-                <TideTable
-                  code={code}
-                  token={token}
-                  seat={seat}
-                  profiles={room.profiles}
-                  transport={transport.current}
-                  now={now}
-                />
-              </Suspense>
-            )}
+          <div class="lobby-games">
+            <div class="room-features">
+              {p1 && token && (checkedLocal || localToken) && (
+                <Suspense fallback={null}>
+                  <IslandEntry
+                    sameDevice={!!localToken}
+                    code={code}
+                    token={token}
+                    seat={seat}
+                    profiles={room.profiles}
+                    transport={transport.current}
+                    now={now}
+                  />
+                </Suspense>
+              )}
+              {p1 && token && (checkedLocal || localToken) && (
+                <Suspense fallback={null}>
+                  <TideTable
+                    sameDevice={!!localToken}
+                    code={code}
+                    token={token}
+                    seat={seat}
+                    profiles={room.profiles}
+                    transport={transport.current}
+                    now={now}
+                  />
+                </Suspense>
+              )}
+            </div>
             <Catalog
+              chat={() => setPanel("chat")}
               stamps={room.stamps || {}}
               journeys={room.journeys}
               pick={setSelected}
@@ -847,17 +1012,28 @@ export function Room({ code }: { code: string }) {
             >
               <Icon name="close" />
             </button>
-            <div class="hud-title">
-              <b>{activeGame.name}</b>
-              <small title={activeGame.tagline}>
-                <Suspense fallback={goals[activeGame.id]?.[0] || activeGame.tagline}>
-                  <Expedition mode="hud" game={activeGame} room={room}/>
-                </Suspense>
-              </small>
-            </div>
             <button class="hud-net" onClick={() => setPanel("net")}>
               <i class={pair > 250 ? "red" : pair >= 120 ? "yellow" : ""} />
-              {pair}ms
+              {pair > 0 ? pair + "ms" : "测速中"}
+            </button>
+            <div
+              class="hud-title"
+              data-long={
+                activeGame.name.length > 7
+                  ? "long"
+                  : activeGame.name.length > 5
+                    ? "mid"
+                    : undefined
+              }
+            >
+              <b>{activeGame.name}</b>
+            </div>
+            <button
+              class="round-small quest-hud"
+              aria-label="查看本局挑战与奖励"
+              onClick={() => setPanel("challenge")}
+            >
+              <Icon name="star" size={19} />
             </button>
             <button
               class="round-small"
@@ -961,7 +1137,13 @@ export function Room({ code }: { code: string }) {
         </main>
       )}
       {room.phase === "result" && room.result && (
-        <Suspense fallback={<p class="center" role="status">正在整理这一局…</p>}>
+        <Suspense
+          fallback={
+            <p class="center" role="status">
+              正在整理这一局…
+            </p>
+          }
+        >
           <Finale
             key={room.result.endedAt}
             game={activeGame}
@@ -974,42 +1156,25 @@ export function Room({ code }: { code: string }) {
             onSave={setResultImage}
             onJournal={() => setPanel("journal")}
             onChat={(text) => {
-              transport.current?.send({ t: "chat", text: ("聊聊这题：" + text).slice(0, 200) });
+              transport.current?.send({
+                t: "chat",
+                text: ("聊聊这题：" + text).slice(0, 200),
+              });
               setPanel("chat");
             }}
           />
         </Suspense>
       )}
-      <div class="social-bar">
-        <div class="reactions">
-          {["❤️", "😂", "😘", "👏", "🥺"].map((e) => (
-            <button
-              aria-label={"发送" + e}
-              disabled={status !== "已连接"}
-              onClick={() => transport.current?.send({ t: "react", e })}
-            >
-              {e}
-            </button>
-          ))}
-        </div>
-        <button class="chat-toggle" onClick={() => setPanel("chat")}>
-          💬 聊天
-        </button>
-      </div>
+      {(isPlaying || room.phase === "result") && socialBar}
       {reaction && (
         <div class="floating-reaction" aria-live="polite">
           {reaction}
         </div>
       )}
-      {toast && (
-        <div class="toast" role="status">
-          {toast}
-        </div>
-      )}
-      {error && (
-        <div class="toast error" role="alert" onClick={() => setError("")}>
-          {error}
-        </div>
+      {error ? (
+        <Notice message={error} clear={() => setError("")} />
+      ) : (
+        toast && <Notice message={toast} />
       )}
       {new URLSearchParams(location.search).has("debug") && (
         <pre class="debug">
@@ -1044,47 +1209,77 @@ export function Room({ code }: { code: string }) {
       {room.phase === "intro" && (
         <Modal
           title={activeGame.name}
+          cover={featureCover(activeGame.id)}
           dismissable={false}
           close={() => void send({ type: "cancel" })}
+          footer={
+            <>
+              <div class="ready-row">
+                {room.profiles.map(
+                  (p, i) =>
+                    p && (
+                      <div
+                        class={
+                          "ready-status" + (room.ready[i] ? " is-ready" : "")
+                        }
+                      >
+                        <Critter
+                          avatar={p.avatar}
+                          color={p.color}
+                          mood={room.ready[i] ? "joy" : "normal"}
+                          size={36}
+                        />
+                        <b>{p.nickname}</b>
+                        <small>{room.ready[i] ? "已准备" : "看规则中"}</small>
+                      </div>
+                    ),
+                )}
+              </div>
+              {localToken && needsPartnerScreen && (
+                <p role="status">
+                  这款需要两台设备。请关闭准备页，选一款同屏游戏。
+                </p>
+              )}
+              {readyBlocked && (
+                <p class="muted center" role="status">
+                  {errors[readyBlocked]}
+                </p>
+              )}
+              <button
+                class="primary big wide"
+                disabled={
+                  busy ||
+                  room.ready[seat] ||
+                  (!!localToken && needsPartnerScreen) ||
+                  !!readyBlocked ||
+                  status !== "已连接"
+                }
+                onClick={() => {
+                  unlockSound();
+                  if (activeGame.id === "heartbeat") {
+                    if (localStore.getItem("duo.inputOffset") === null) {
+                      document
+                        .querySelector(".calibration")
+                        ?.scrollIntoView({ block: "center" });
+                      setError("先跟着节拍完成 8 次校准，再开始吧。");
+                      return;
+                    }
+                    window.dispatchEvent(new Event("duo-audio-unlock"));
+                  }
+                  void send({ type: "ready" });
+                }}
+              >
+                {room.ready[seat] ? "等 TA 准备好…" : "我准备好了"}
+              </button>
+            </>
+          }
         >
-          <div class="intro-art">
-            <GameIcon id={activeGame.id} />
-            <div>
-              <p class="intro-tagline">{activeGame.tagline}</p>
-              <p class="intro-meta">
-                {activeGame.tags.join(" · ")} · {activeGame.duration} ·{" "}
-                {activeGame.net}
-              </p>
-            </div>
-          </div>
-          <div class="post-note">
-            <small>
-              第 {(room.series?.rounds || 0) + 1} 局 ·
-              连玩三局或一方先赢两局，回大厅重置
-            </small>
-            <br />
-            <b>
-              双人挑战 ·{" "}
-              {room.stamps?.[activeGame.id] === 3 ? "已点亮" : "金色印章"}
-            </b>
-            <div>{goals[activeGame.id]?.[0]}</div>
-            <Suspense fallback={null}>
-              <Expedition mode="intro" game={activeGame} room={room}/>
-            </Suspense>
-            {activeGame.id === "draw-guess" && (
-              <small>从连续猜中第二题起，每题多 1 分</small>
-            )}
-            {activeGame.id === "spot-difference" && (
-              <small>换个人找到下一处，多 2 秒</small>
-            )}
-          </div>
-          <p class="intro-text">{activeGame.intro}</p>
-          <RuleList game={activeGame} />
+          <GameSummary
+            game={activeGame}
+            round={(room.series?.rounds || 0) + 1}
+          />
           {activeGame.id === "talk-cards" ? (
             <>
-              <p class="muted">
-                轻点卡堆抽卡 · 点按钮收藏或写下回答 · 延迟友好
-              </p>
               <fieldset disabled={room.proposal?.by !== seat || busy}>
                 <label>
                   玩法{" "}
@@ -1164,49 +1359,36 @@ export function Room({ code }: { code: string }) {
               />
             </Suspense>
           ) : null}
-          <div class="ready-row">
-            {room.profiles.map(
-              (p, i) =>
-                p && (
-                  <div
-                    class={"ready-status" + (room.ready[i] ? " is-ready" : "")}
-                  >
-                    <Critter
-                      avatar={p.avatar}
-                      color={p.color}
-                      mood={room.ready[i] ? "joy" : "normal"}
-                      size={58}
-                    />
-                    <b>{p.nickname}</b>
-                    <small>{room.ready[i] ? "✓ 已准备" : "… 还在看规则"}</small>
-                  </div>
-                ),
+          <h3 class="rules-title">
+            怎么玩{" "}
+            <small>
+              <Icon name="wifi" size={16} />
+              {activeGame.net}
+            </small>
+          </h3>
+          <RuleList game={activeGame} />
+          <details class="post-note">
+            <summary>
+              本局挑战与奖励
+              <Icon name="down" size={16} />
+            </summary>
+            <small>连玩三局或一方先赢两局，回大厅重置</small>
+            <br />
+            <b>
+              双人挑战 ·{" "}
+              {room.stamps?.[activeGame.id] === 3 ? "已点亮" : "金色印章"}
+            </b>
+            <div>{goals[activeGame.id]?.[0]}</div>
+            <Suspense fallback={null}>
+              <Expedition mode="intro" game={activeGame} room={room} />
+            </Suspense>
+            {activeGame.id === "draw-guess" && (
+              <small>从连续猜中第二题起，每题多 1 分</small>
             )}
-          </div>
-          {readyBlocked && (
-            <p class="muted center" role="status">
-              {errors[readyBlocked]}
-            </p>
-          )}
-          <button
-            class="primary big wide"
-            disabled={
-              busy || room.ready[seat] || !!readyBlocked || status !== "已连接"
-            }
-            onClick={() => {
-              unlockSound();
-              if (activeGame.id === "heartbeat") {
-                if (localStore.getItem("duo.inputOffset") === null) {
-                  setError("先跟着节拍完成 8 次校准，再开始吧。");
-                  return;
-                }
-                window.dispatchEvent(new Event("duo-audio-unlock"));
-              }
-              void send({ type: "ready" });
-            }}
-          >
-            {room.ready[seat] ? "等 TA 准备好…" : "我准备好了"}
-          </button>
+            {activeGame.id === "spot-difference" && (
+              <small>换个人找到下一处，多 2 秒</small>
+            )}
+          </details>
         </Modal>
       )}
       {["gallery", "history", "library"].includes(panel) && (
@@ -1278,28 +1460,92 @@ export function Room({ code }: { code: string }) {
           close={() => setPanel("")}
         />
       )}
-      {panel === "rules" && (
-        <Modal title="怎么玩" close={() => setPanel("")}>
+      {panel === "challenge" && isPlaying && (
+        <Modal
+          title="本局挑战与奖励"
+          close={() => setPanel("")}
+          footer={
+            <button class="primary wide" onClick={() => setPanel("")}>
+              回到对局
+            </button>
+          }
+        >
+          <div class="quest-card">
+            <b>
+              <Icon name="star" size={16} />{" "}
+              {room.stamps?.[activeGame.id] === 3 ? "已获得金章" : "金色印章"}
+            </b>
+            <p>{goals[activeGame.id]?.[0]}</p>
+            <Suspense fallback={null}>
+              <Expedition mode="intro" game={activeGame} room={room} />
+            </Suspense>
+          </div>
+        </Modal>
+      )}
+      {panel === "rules" && isPlaying && (
+        <Modal
+          title="怎么玩"
+          close={() => setPanel("")}
+          footer={
+            <button class="primary wide" onClick={() => setPanel("")}>
+              回到对局
+            </button>
+          }
+        >
+          <div class="rule-preview">
+            <img src={cover(activeGame.id)} alt="" />
+            <div>
+              <h3>{activeGame.name}</h3>
+              <p>{activeGame.intro || activeGame.tagline}</p>
+            </div>
+          </div>
           <RuleList game={activeGame} />
-          <p class="post-note">双人挑战 · {goals[activeGame.id]?.[0]}</p>
-          <p>{activeGame.intro}</p>
         </Modal>
       )}
       {panel === "net" && (
         <Modal title="我们的连接" close={() => setPanel("")}>
-          <p>两人之间约 {pair}ms</p>
-          <p>
-            我的往返延迟：{Math.round(transport.current?.rtts[seat] || 0)}ms
-          </p>
-          <p>
-            TA 的往返延迟：{Math.round(transport.current?.rtts[other] || 0)}ms
-          </p>
+          <div class="pair-timing">
+            <strong>
+              <Icon name="wifi" size={20} />
+              {status !== "已连接"
+                ? status
+                : !p1
+                  ? "等待搭档加入"
+                  : !partnerOnline
+                    ? "等 TA 回来"
+                    : pair > 0
+                      ? "两人之间约 " + pair + " ms"
+                      : "正在测量延迟…"}
+            </strong>
+            <dl>
+              {[seat, other].map((s) => {
+                const rtt = Math.round(transport.current?.rtts[s] || 0);
+                return (
+                  <div key={s}>
+                    <dt>{s === seat ? "我" : "TA"}的往返延迟</dt>
+                    <dd>
+                      {rtt > 0 &&
+                      room.online[s] &&
+                      !room.away[s] &&
+                      status === "已连接"
+                        ? rtt + " ms"
+                        : "—"}
+                    </dd>
+                  </div>
+                );
+              })}
+            </dl>
+          </div>
           <p class="muted">
-            {status}。{activeGame.net}；实时动作游戏在较高延迟时可能短暂停顿。
+            {isPlaying &&
+              "本局 · " + activeGame.name + " · " + activeGame.net + "。"}
+            {pair > 250 && partnerOnline
+              ? "延迟较高，轮流落子或聊天类游戏会更顺畅。"
+              : "延迟越低，你们越能同时看到对方的动作。"}
           </p>
         </Modal>
       )}
-      {panel === "exit" && (
+      {panel === "exit" && isPlaying && (
         <Modal title="现在结束这局吗？" close={() => setPanel("")}>
           <p>退出后这局就结束了，TA 也会看到结算。已经写下的回答会保留。</p>
           <button

@@ -30,7 +30,7 @@ import {
   CropArt,
   DockArt,
   DropArt,
-  IslandMini,
+  ShoreArt,
   DecorArt,
   LandmarkArt,
   ItemArt,
@@ -42,11 +42,11 @@ import "./island.css";
 type Bag = Partial<Record<Item, number>>;
 const total = (bag: Bag) =>
   Object.values(bag).reduce((a, b) => a + (b ?? 0), 0);
-/** 剩余时间：1 时 05 分 / 25 分 */
+/** 田地角标只占一行，整点不补零。 */
 const left = (ms: number) => {
   const m = Math.max(1, Math.ceil(ms / 60000));
   return m >= 60
-    ? `${Math.floor(m / 60)} 时 ${String(m % 60).padStart(2, "0")} 分`
+    ? `${Math.floor(m / 60)}时${m % 60 ? String(m % 60).padStart(2, "0") + "分" : ""}`
     : `${m} 分`;
 };
 const stageOf = (p: Plot, now: number): 0 | 1 | 2 => {
@@ -75,7 +75,28 @@ type Panel =
   | { kind: "letter"; boat: Boat };
 type Flyer = { id: number; item: Item; x: number; y: number; n: number };
 
+function Arrow() {
+  return (
+    <svg
+      class="isle-arrow"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        d="m9 5 7 7-7 7"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+        fill="none"
+      />
+    </svg>
+  );
+}
 export function IslandEntry(p: {
+  sameDevice?: boolean;
   code: string;
   token: string;
   seat: Seat;
@@ -131,6 +152,9 @@ export function IslandEntry(p: {
     const t = setTimeout(() => setToast(""), 2600);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    if (panel || seed || !open) setToast("");
+  }, [panel, seed, open]);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => {
@@ -206,10 +230,10 @@ export function IslandEntry(p: {
   const summary = docked.length
     ? "有纸船靠岸"
     : ripe
-      ? `${ripe} 块地可以收`
+      ? `${ripe} 块地可以收获`
       : growing
         ? `${growing} 块地在长`
-        : "去种点什么";
+        : "种田，互寄纸船";
   const needs = upgradeNeeds(s.level);
   const boxHave = Object.keys(needs).reduce(
     (a, k) => a + Math.min(s.box[k as Item] ?? 0, needs[k as Item]!),
@@ -217,6 +241,18 @@ export function IslandEntry(p: {
   );
   const boxAll = Object.values(needs).reduce((a, b) => a + (b ?? 0), 0);
 
+  const canHelp = s.plots[other].some(
+    (p) => p.crop && p.readyAt > now && p.wateredAt === null,
+  );
+  const hint = docked.length
+    ? "点纸船，看看对岸寄来了什么"
+    : ripe
+      ? "点金色田地收获，去工坊做成材料"
+      : canHelp
+        ? "点对岸的水滴，帮 TA 缩短一半等待时间"
+        : growing < s.plots[me].length
+          ? "点自己岸上的 ＋ 播种，等 TA 来浇水"
+          : "等作物长大时，也可以去工坊做点东西";
   const plot = (x: Plot, i: number, mine: boolean) => {
     const key = (mine ? "m" : "t") + i;
     const ready = !!x.crop && x.readyAt <= now;
@@ -234,8 +270,11 @@ export function IslandEntry(p: {
       ? `${ITEM_NAMES[x.crop]}，${ready ? "熟了" : "还要 " + left(x.readyAt - now)}${x.wateredAt !== null ? (x.twin ? "，双生收成加一" : "，浇过水") : ""}`
       : "空地";
     const onClick = async (e: JSX.TargetedMouseEvent<HTMLButtonElement>) => {
+      if (pending === key) return;
       const el = e.currentTarget;
       if (action === "plant") {
+        // 收获的第二次点按不应立刻弹出播种菜单。
+        if (e.detail > 1) return;
         const r = el.getBoundingClientRect();
         const below = r.top < 260;
         setSeed({
@@ -256,7 +295,7 @@ export function IslandEntry(p: {
               ? "双生花开！时间减半，收成 +1"
               : `帮 ${partner} 浇好了，${ITEM_NAMES[x.crop!]}快了一半`,
           );
-      }
+      } else if (x.crop) setToast((mine ? "" : partner + "的") + label);
     };
     return (
       <button
@@ -283,8 +322,8 @@ export function IslandEntry(p: {
                 ? "，点了浇水"
                 : "")
         }
-        aria-disabled={!action}
-        onClick={action ? onClick : undefined}
+        aria-disabled={!action && !x.crop}
+        onClick={action || x.crop ? onClick : undefined}
       >
         <span class="soil" aria-hidden="true" />
         {x.crop && (
@@ -297,8 +336,12 @@ export function IslandEntry(p: {
         )}
         {canWater && (
           <span class="water-badge" aria-hidden="true">
-            {x.twin ? "+1" : ""}
             <DropArt />
+          </span>
+        )}
+        {x.twin && (
+          <span class="twin-badge" aria-hidden="true">
+            +1
           </span>
         )}
         {!x.crop && mine && <span class="plus" aria-hidden="true" />}
@@ -310,9 +353,14 @@ export function IslandEntry(p: {
   const sailing = s.boats.filter((b) => b.arrivesAt > now);
   const progress = (b: Boat) =>
     Math.min(1, Math.max(0, (now - b.sentAt) / (b.arrivesAt - b.sentAt)));
+  const sent = s.boats.filter((b) => b.from === me && b.arrivesAt <= now);
+  // 每个方向显示最先到达的船，余下的同向船只合并计数。
+  const routes = [me, other]
+    .map((from) => sailing.filter((b) => b.from === from))
+    .filter((boats) => boats.length);
   const mineFirst = me === 1; // 横屏时按地理：西岸在左
   const decorRow = (seat: Seat) => {
-    const list = s.decor?.[seat] ?? [];
+    const list = Array.from(new Set(s.decor?.[seat] ?? []));
     return list.length ? (
       <div
         class="decor-row"
@@ -337,20 +385,20 @@ export function IslandEntry(p: {
       class={"shore theirs " + (other === 1 ? "west" : "east")}
       aria-label={SHORE_NAMES[other] + " · " + partner}
     >
+      <ShoreArt side={other === 1 ? "west" : "east"} />
       <h3 class="shore-tag">
         {SHORE_NAMES[other]} · {partner}
       </h3>
-      <div class="plots" style={{ "--n": s.plots[other].length }}>
+      <div class="plots" style={{ "--n": Math.min(s.plots[other].length, 4) }}>
         {s.plots[other].map((x, i) => plot(x, i, false))}
       </div>
       {decorRow(other)}
-      {s.boats
-        .filter((b) => b.from === me && b.arrivesAt <= now)
-        .map(() => (
-          <span class="moored" title={partner + " 还没打开"}>
-            <BoatArt letter />
-          </span>
-        ))}
+      {sent.length > 0 && (
+        <span class="moored" title={partner + " 还没打开"}>
+          <BoatArt letter />
+          {sent.length > 1 && <b>×{sent.length}</b>}
+        </span>
+      )}
     </section>
   );
   const shoreMine = (
@@ -358,50 +406,28 @@ export function IslandEntry(p: {
       class={"shore mine " + (me === 1 ? "west" : "east")}
       aria-label={SHORE_NAMES[me] + " · 你"}
     >
+      <ShoreArt side={me === 1 ? "west" : "east"} />
       <h3 class="shore-tag">{SHORE_NAMES[me]} · 你</h3>
-      <div class="plots" style={{ "--n": s.plots[me].length }}>
+      <div class="plots" style={{ "--n": Math.min(s.plots[me].length, 4) }}>
         {s.plots[me].map((x, i) => plot(x, i, true))}
       </div>
       {decorRow(me)}
-      <div class="buildings">
+      {docked.slice(0, 1).map((b) => (
         <button
-          class="building"
-          aria-label="工坊"
-          onClick={() => setPanel({ kind: "craft" })}
+          class={"docked-boat" + (pending === "o" + b.id ? " busy" : "")}
+          aria-label={"打开 " + partner + " 的纸船"}
+          onClick={async (e) => {
+            const el = e.currentTarget;
+            if (await act({ cmd: "open", boat: b.id }, "o" + b.id)) {
+              setPanel({ kind: "letter", boat: b });
+              fly(el, b.items);
+            }
+          }}
         >
-          <WorkshopArt />
-          <span>工坊</span>
+          <BoatArt letter />
+          <span>拆信{docked.length > 1 ? ` ×${docked.length}` : ""}</span>
         </button>
-        <div class="dock-wrap">
-          <button
-            class="building"
-            aria-label="码头，寄纸船"
-            onClick={() => {
-              setCargo({});
-              setNote("");
-              setPanel({ kind: "boat" });
-            }}
-          >
-            <DockArt />
-            <span>码头</span>
-          </button>
-          {docked.map((b) => (
-            <button
-              class={"docked-boat" + (pending === "o" + b.id ? " busy" : "")}
-              aria-label={"打开 " + partner + " 的纸船"}
-              onClick={async (e) => {
-                const el = e.currentTarget;
-                if (await act({ cmd: "open", boat: b.id }, "o" + b.id)) {
-                  setPanel({ kind: "letter", boat: b });
-                  fly(el, b.items);
-                }
-              }}
-            >
-              <BoatArt letter />
-            </button>
-          ))}
-        </div>
-      </div>
+      ))}
     </section>
   );
 
@@ -411,105 +437,150 @@ export function IslandEntry(p: {
         class={"isle-entry" + (ripe || docked.length ? " alert" : "")}
         onClick={() => show(true)}
       >
-        <span class="isle-entry-icon">
-          <IslandMini />
-        </span>
+        <span class="isle-entry-icon" aria-hidden="true" />
         <span class="isle-entry-text">
           <b>半途岛</b>
           <small>{summary}</small>
         </span>
         <span class="isle-entry-level">Lv {s.level}</span>
+        <Arrow />
       </button>
 
       {open && (
         <div class="isle" role="dialog" aria-label="半途岛">
-          <div class={"world" + (mineFirst ? " mine-west" : "")}>
-            {mineFirst ? shoreMine : shoreTheirs}
-            <div class="strait" aria-label="海峡">
-              {landmarks.length > 0 && (
-                <div
-                  class="landmarks"
-                  aria-label={
-                    "地标：" + landmarks.map(([, l]) => l.name).join("、")
-                  }
-                >
-                  {landmarks.map(([, l]) => (
-                    <span class="landmark" title={l.name}>
-                      <LandmarkArt id={l.id} />
-                    </span>
-                  ))}
+          <div class="isle-page">
+            <header class="isle-head">
+              <button
+                class="hud-round"
+                aria-label="收起岛"
+                onClick={() => show(false)}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M15 5l-7 7 7 7"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <h2>半途岛</h2>
+              <button
+                ref={bagRef}
+                key={"bag" + bump}
+                class={"hud-bag" + (bump ? " bump" : "")}
+                aria-label={`背包，${total(bag)} 件`}
+                onClick={() => setPanel({ kind: "bag" })}
+              >
+                <BagArt />
+                <b>{total(bag)}</b>
+              </button>
+            </header>
+
+            <div class="isle-card">
+              <div class={s.plots[me].length > 4 ? "world two-rows" : "world"}>
+                {mineFirst ? shoreMine : shoreTheirs}
+                <div class="strait" aria-label="海峡">
+                  {landmarks.length > 0 && (
+                    <div
+                      class="landmarks"
+                      aria-label={
+                        "地标：" + landmarks.map(([, l]) => l.name).join("、")
+                      }
+                    >
+                      {landmarks.map(([, l]) => (
+                        <span class="landmark" title={l.name}>
+                          <LandmarkArt id={l.id} />
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {routes.map((boats) => {
+                    const b = boats[0];
+                    const t = progress(b),
+                      toMe = b.from === other;
+                    return (
+                      <span
+                        class={"sailing " + (toMe ? "to-me" : "to-them")}
+                        style={{
+                          "--x": b.from === 1 ? t : 1 - t,
+                          "--y": toMe ? t : 1 - t,
+                        }}
+                        title={
+                          (toMe ? partner + " 寄来的纸船" : "寄给 " + partner) +
+                          "，还要 " +
+                          left(b.arrivesAt - now)
+                        }
+                      >
+                        <BoatArt letter={toMe} />
+                        <small>
+                          {boats.length > 1 ? `×${boats.length} · ` : ""}
+                          {left(b.arrivesAt - now)}
+                        </small>
+                      </span>
+                    );
+                  })}
                 </div>
-              )}
-              {sailing.map((b) => {
-                const t = progress(b),
-                  toMe = b.from === other;
-                return (
-                  <span
-                    class={"sailing " + (toMe ? "to-me" : "to-them")}
-                    style={{ "--t": toMe === mineFirst ? 1 - t : t }}
-                    title={
-                      (toMe ? partner + " 寄来的纸船" : "寄给 " + partner) +
-                      "，还要 " +
-                      left(b.arrivesAt - now)
-                    }
+                {mineFirst ? shoreTheirs : shoreMine}
+              </div>
+
+              <footer class="isle-deck">
+                <button
+                  class="level-chip"
+                  aria-label={`岛 ${s.level} 级，建设箱 ${boxHave}/${boxAll}`}
+                  onClick={() => setPanel({ kind: "build" })}
+                >
+                  <ShellBadge level={s.level} />
+                  <b>建设箱</b>
+                  {s.level < MAX_LEVEL ? (
+                    <>
+                      <span class="level-bar">
+                        <i style={{ width: `${(boxHave / boxAll) * 100}%` }} />
+                      </span>
+                      <em>
+                        {boxHave}/{boxAll}
+                      </em>
+                    </>
+                  ) : (
+                    <span class="level-max">满级</span>
+                  )}
+                  <Arrow />
+                </button>
+
+                <p class="isle-hint">
+                  {p.sameDevice && !ripe && !docked.length
+                    ? "同屏可以种田，对岸浇水和收信需要另一台设备"
+                    : hint}
+                </p>
+                <div class="buildings">
+                  <button
+                    class="building"
+                    aria-label="工坊"
+                    onClick={() => setPanel({ kind: "craft" })}
                   >
-                    <BoatArt letter={toMe} />
-                    <small>{left(b.arrivesAt - now)}</small>
-                  </span>
-                );
-              })}
+                    <WorkshopArt />
+                    <span>工坊</span>
+                  </button>
+                  <div class="dock-wrap">
+                    <button
+                      class="building"
+                      aria-label="码头，寄纸船"
+                      onClick={() => {
+                        setCargo({});
+                        setNote("");
+                        setPanel({ kind: "boat" });
+                      }}
+                    >
+                      <DockArt />
+                      <span>码头</span>
+                    </button>
+                  </div>
+                </div>
+              </footer>
             </div>
-            {mineFirst ? shoreTheirs : shoreMine}
           </div>
-
-          <header class="hud hud-left">
-            <button
-              class="hud-round"
-              aria-label="收起岛"
-              onClick={() => show(false)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="M15 5l-7 7 7 7"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="3"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
-            <button
-              class="level-chip"
-              aria-label={`岛 ${s.level} 级，建设箱 ${boxHave}/${boxAll}`}
-              onClick={() => setPanel({ kind: "build" })}
-            >
-              <ShellBadge level={s.level} />
-              {s.level < MAX_LEVEL ? (
-                <span class="level-bar">
-                  <i style={{ width: `${(boxHave / boxAll) * 100}%` }} />
-                  <em>
-                    {boxHave}/{boxAll}
-                  </em>
-                </span>
-              ) : (
-                <span class="level-max">满级</span>
-              )}
-            </button>
-          </header>
-          <div class="hud hud-right">
-            <button
-              ref={bagRef}
-              key={"bag" + bump}
-              class={"hud-bag" + (bump ? " bump" : "")}
-              aria-label={`背包，${total(bag)} 件`}
-              onClick={() => setPanel({ kind: "bag" })}
-            >
-              <BagArt />
-              <b>{total(bag)}</b>
-            </button>
-          </div>
-
           {flyers.map((f) => {
             const bagRect = bagRef.current?.getBoundingClientRect();
             return (
@@ -569,7 +640,7 @@ export function IslandEntry(p: {
                           ? "寄给 " + partner
                           : panel.kind === "build"
                             ? s.level < MAX_LEVEL
-                              ? `建设箱 · 升到 Lv ${s.level + 1}`
+                              ? "建设箱"
                               : "岛已经满级"
                             : partner + " 的纸船"}
                   </h3>
@@ -582,7 +653,7 @@ export function IslandEntry(p: {
                       <path
                         d="M6 6l12 12M18 6L6 18"
                         stroke="currentColor"
-                        stroke-width="3"
+                        stroke-width="2"
                         stroke-linecap="round"
                       />
                     </svg>
@@ -609,11 +680,16 @@ export function IslandEntry(p: {
                       ) : null;
                     })
                   ) : (
-                    <div class="stickers">
-                      {Array.from({ length: 8 }, () => (
-                        <span class="sticker slot" aria-hidden="true" />
-                      ))}
-                    </div>
+                    <>
+                      <p class="isle-guide">
+                        背包还空着。点空地种下海莓，成熟后再点一下就能收进来。
+                      </p>
+                      <div class="stickers">
+                        {Array.from({ length: 4 }, () => (
+                          <span class="sticker slot" aria-hidden="true" />
+                        ))}
+                      </div>
+                    </>
                   ))}
 
                 {panel.kind === "craft" && (
@@ -642,6 +718,7 @@ export function IslandEntry(p: {
                                 }
                               >
                                 <ItemArt item={k as Item} />
+                                <small>{ITEM_NAMES[k as Item]}</small>
                                 <b>
                                   {bag[k as Item] ?? 0}/{n}
                                 </b>
@@ -682,8 +759,19 @@ export function IslandEntry(p: {
                   </div>
                 )}
 
-                {panel.kind === "boat" && (
+                {panel.kind === "boat" && p.sameDevice && (
+                  <p class="isle-guide">
+                    这间房在同屏玩，对岸收不到纸船。想互寄信件，请新建房间，邀请
+                    TA 用另一台设备加入。
+                  </p>
+                )}
+                {panel.kind === "boat" && !p.sameDevice && (
                   <>
+                    <p class="isle-guide">
+                      {(bag.paper ?? 0) < 1
+                        ? "去工坊用 2 份月麦做 1 张纸，就能折纸船。"
+                        : "1 小时后抵达对岸。可以只写一句话，也能带上最多 3 种礼物。"}
+                    </p>
                     <div class="cargo">
                       {(Object.keys(bag) as Item[])
                         .filter((k) => (bag[k] ?? 0) - (BOAT_COST[k] ?? 0) > 0)
@@ -712,7 +800,7 @@ export function IslandEntry(p: {
                                 <b>{n}</b>
                                 <button
                                   aria-label={"多放一个" + ITEM_NAMES[k]}
-                                  disabled={n >= max || full}
+                                  disabled={n >= Math.min(99, max) || full}
                                   onClick={() => set(n + 1)}
                                 >
                                   +
@@ -725,6 +813,7 @@ export function IslandEntry(p: {
                     <label class="note-field">
                       <span>夹一句话</span>
                       <textarea
+                        aria-label="夹一句话"
                         maxLength={NOTE_MAX}
                         rows={2}
                         value={note}
@@ -810,7 +899,11 @@ export function IslandEntry(p: {
                         );
                       })}
                     </div>
-                  ) : null)}
+                  ) : (
+                    <p class="isle-guide">
+                      两岸的田地和海峡里的四处地标都已建好。
+                    </p>
+                  ))}
 
                 {panel.kind === "letter" && (
                   <div class="letter">
@@ -845,7 +938,7 @@ export function IslandEntry(p: {
             >
               <ShellBadge level={leveled} />
               <b>岛升到 Lv {leveled}</b>
-              <span>两边各多了一块地</span>
+              <span>{unlockAt(leveled)}</span>
             </div>
           )}
           {toast && (
