@@ -61,9 +61,21 @@ const rated = new Set([
   "heart-bounce",
 ]);
 
-export function artwork(id: string, result: GameResult, seat: Seat = 0) {
+export function artwork(
+  id: string,
+  result: GameResult,
+  seat: Seat = 0,
+  shared = false,
+) {
   const { stats } = result;
-  const outcome = ending(id, result, seat);
+  const duel = stats.winner === 0 || stats.winner === 1;
+  // In pass-and-play there is only one screen. Celebrate the winner of
+  // the match without interpreting the host as the player looking at it.
+  const outcome = ending(
+    id,
+    result,
+    shared && duel ? (stats.winner as Seat) : seat,
+  );
   const missed = outcome === "loss" || outcome === "aborted";
   const scene = missed ? "loss" : outcome === "draw" ? "draw" : "win";
   const stars =
@@ -78,9 +90,8 @@ export function artwork(id: string, result: GameResult, seat: Seat = 0) {
     : outcome === "draw"
       ? "#884264"
       : (accents.get(id) ?? "#18655d");
-  const duel = stats.winner === 0 || stats.winner === 1;
   const label = {
-    win: duel ? "你赢了" : "一起通关",
+    win: duel ? (shared ? "胜负已分" : "你赢了") : "一起通关",
     loss: duel ? "惜败" : "未通关",
     draw: "平局",
     complete: "本局完成",
@@ -145,7 +156,12 @@ export function keepsake(
   const header = label === game ? game : game + "  ·  " + label;
   line("✦    " + header + "    ✦", 710, 44, "#916534", true);
   line(value, 826, 108, art.color, true);
-  line(names.join("   ♥   "), 962, 40, "#493d36");
+  // A score alone cannot convey a tie-break. Name the winner on the
+  // exported card as well, even when the image is viewed outside the room.
+  const players = names.map((name, i) =>
+    !result.aborted && result.stats.winner === i ? name + "（胜）" : name,
+  );
+  line(players.join("   ♥   "), 962, 40, "#493d36");
   c.fillStyle = "#cab58e";
   c.fillRect(295, 1035, 370, 2);
   line(

@@ -134,7 +134,7 @@ export default function Finale({
 }: Props) {
   const result = room.result!,
     { primary, stats } = result;
-  const art = artwork(game.id, result, seat);
+  const art = artwork(game.id, result, seat, shared);
   const photo = useRef<HTMLImageElement>(null);
   const [loaded, ready] = useState(false);
   const [failed, fail] = useState(false);
@@ -185,7 +185,7 @@ export default function Finale({
               <div class={won && stats.winner === i ? "laureate" : ""}>
                 <i style={{ background: room.profiles[i]?.color }} />
                 <span>{name}</span>
-                {seat === i && <small>我</small>}
+                {!shared && seat === i && <small>我</small>}
               </div>
             ))}
             <Medal
@@ -301,7 +301,9 @@ export default function Finale({
                   </p>
                   {series && series.wins.some(Boolean) && (
                     <p>
-                      本组胜局　你 {series.wins[seat]} ∶ {series.wins[other]} TA
+                      本组胜局　{shared ? names[seat] : "你"}{" "}
+                      {series.wins[seat]} ∶ {series.wins[other]}{" "}
+                      {shared ? names[other] : "TA"}
                     </p>
                   )}
                 </div>
