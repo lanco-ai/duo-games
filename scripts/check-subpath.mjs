@@ -25,13 +25,40 @@ try {
   const one = await a.newPage(),
     two = await b.newPage();
   const errors = [];
+  const baseUrl = "http://127.0.0.1:" + port + "/duo/";
+  const recoveryUrl = baseUrl + "api/device/recover";
+  const missingSlots = [];
   for (const page of [one, two]) {
     page.on("pageerror", (e) => errors.push(e.message));
+    // Neither fresh browser has a second seat. The guest also has no
+    // primary seat before joining. Only those probes may return 401.
+    page.on("response", (res) => {
+      if (res.status() < 400) return;
+      if (
+        res.url() === recoveryUrl &&
+        res.status() === 401 &&
+        res.request().method() === "POST"
+      ) {
+        missingSlots.push(
+          (page === one ? "host." : "guest.") +
+            res.request().postDataJSON().slot,
+        );
+        return;
+      }
+      errors.push(res.status() + " " + new URL(res.url()).pathname);
+    });
     page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text());
+      if (m.type() !== "error") return;
+      if (
+        m.location().url === recoveryUrl &&
+        m.text().startsWith("Failed to load resource:") &&
+        m.text().includes("401 (Unauthorized)")
+      )
+        return;
+      errors.push(m.text());
     });
   }
-  await one.goto("http://127.0.0.1:" + port + "/duo/");
+  await one.goto(baseUrl);
   await one.getByRole("button", { name: /创建房间，邀请/ }).click();
   await one.getByLabel("你的昵称").fill("子路径甲");
   await one.getByRole("button", { name: "创建我们的房间 ❤" }).click();
@@ -54,6 +81,11 @@ try {
   await expect(two.getByTestId("card-question")).toHaveText(
     await one.getByTestId("card-question").textContent(),
   );
+  expect(missingSlots.sort()).toEqual([
+    "guest.local",
+    "guest.primary",
+    "host.local",
+  ]);
   expect(errors).toEqual([]);
   console.log(
     "PASS: /duo/ assets, routes, HTTP, WebSocket, lazy game chunk and synced card on two clients",

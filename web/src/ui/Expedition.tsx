@@ -1,5 +1,3 @@
-import { useState } from "preact/hooks";
-import { goals } from "../../../shared/postcard";
 import { quests } from "../../../shared/quests";
 import { trails, onward } from "../../../shared/trails";
 import type { GameMeta } from "../../../shared/catalog";
@@ -9,7 +7,7 @@ import "./expedition.css";
 type Props = {
   game: GameMeta;
   room: RoomView;
-  mode: "hud" | "intro" | "result";
+  mode: "intro" | "result";
   shared?: boolean;
   disabled?: boolean;
   go?: (id: string) => void;
@@ -26,19 +24,7 @@ export default function Expedition({
   const marks = room.stamps || {},
     log = room.journeys || {};
   const [plays, stars, gems] = log[id] || [0, 0, 0];
-  const [toggle, setToggle] = useState(false);
-  const gem = quests[id][0],
-    showGem = toggle !== !gems;
-  if (mode === "hud")
-    return (
-      <button
-        class="quest-hud"
-        aria-label={"切换金章和宝石目标，当前" + (showGem ? gem : goals[id][0])}
-        onClick={() => setToggle(!toggle)}
-      >
-        {showGem ? "◆ " + gem : "★ " + goals[id][0]}
-      </button>
-    );
+  const gem = quests[id][0];
   if (mode === "intro")
     return (
       <div class="quest-gem">

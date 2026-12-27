@@ -5,21 +5,24 @@
   box-sizing: border-box;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
-  border-radius: 22px;
-  border: 2px solid #613e39;
-  box-shadow:
-    0 4px #c37d62,
-    0 7px #613e39;
-  gap: 10px;
-  background: #fff9ed;
-  padding: clamp(9px, 2.6vw, 15px);
+  border-radius: 24px;
+  border: 1px solid #fff;
+  box-shadow: var(--shadow);
+  gap: 8px;
+  background: var(--paper);
+  padding: 8px;
   font-size: 15px;
 }
 .mini-stage .mini-bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
   gap: 4px;
   margin: 0;
+  min-height: 39px;
+  border-bottom: 1px dashed var(--line);
+  padding: 0 0 6px;
+  color: var(--ink);
 }
 .mini-stage .mini-me {
   padding: 4px 6px;
@@ -28,7 +31,7 @@
   width: fit-content;
   max-width: 100%;
   font-size: 14px;
-  font-weight: 750;
+  font-weight: 600;
 }
 .mini-me .player-label {
   overflow: hidden;
@@ -43,16 +46,19 @@
   flex: none;
 }
 .mini-stage .mini-bar small {
-  max-width: 28vw;
+  max-width: min(32vw,150px);
   text-align: center;
-  font-size: 11px;
-  font-weight: 700;
+  text-wrap: balance;
+  font-size: 12px;
+  line-height:1.38;
+  font-weight: 600;
+  color: #746441;
 }
 .mini-stage .mini-status {
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
-  color: #684535;
+  color: var(--accent);
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
@@ -83,10 +89,10 @@
 .mini-stage
   :is(.mini-input, .mini-buttons[data-count="1"])
   button:not(:disabled) {
-  background: #ffca61;
-  border-color: #784325;
-  color: #51352a;
-  box-shadow: 0 2px #965323;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  box-shadow: inset 0 -2px #0002;
 }
 .mini-stage .mini-buttons[data-count="1"] button {
   min-width: 55%;
@@ -187,9 +193,6 @@
   background: #fffef9;
   min-height: 58px;
   border-radius: 8px;
-}
-.mini-stage[data-game="snake"] {
-  background: #fff6d9;
 }
 .orchard-wrap {
   text-align: center;
@@ -612,7 +615,7 @@
   }
   .mini-stage .mini-bar small {
     max-width: 34vw;
-    font-size: 10px;
+    font-size: 11px;
   }
   .bid-set {
     gap: 4px;

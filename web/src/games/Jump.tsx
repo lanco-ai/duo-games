@@ -1,3 +1,4 @@
+import "./action-paper.css";
 import { useRef, useState, useEffect } from "preact/hooks";
 import type { GameProps } from "./common";
 import { useGame, nickname } from "./common";
@@ -524,8 +525,9 @@ export default function Jump(p: GameProps) {
     controls.current.forEach((c) => c?.up(e));
   return (
     <section
-      class={"couple-new-stage jump-stage glider57 jump-level-" + level}
+      class={"couple-new-stage jump-stage glider57 action-paper jump-level-" + level}
       data-testid="jump-stage"
+      data-guiding={d.mode === "relay" && !p.local && relaySeat !== p.seat}
     >
       <header class="jump-top">
         <div class="jump-title">
@@ -538,8 +540,8 @@ export default function Jump(p: GameProps) {
           </small>
         </div>
         <span class="jump-lives" aria-label={"剩余生命 " + d.lives}>
-          {"❤️".repeat(d.lives)}
-          {"🤍".repeat(Math.max(0, 3 - d.lives))}
+          {"♥".repeat(d.lives)}
+          {"♡".repeat(Math.max(0, 3 - d.lives))}
         </span>
       </header>
       <div class="jump-track" aria-label={`第 ${d.step}/${d.total ?? "∞"} 跳`}>

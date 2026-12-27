@@ -1,3 +1,4 @@
+import { PairLine } from "./PairLine";
 import "./duet-aids.css";
 import "./wish.css";
 import "./social-orbit.css";
@@ -114,17 +115,19 @@ export default function Slots(p: GameProps) {
           : nickname(p, seat);
   return (
     <section
-      class="couple-new-stage slots-stage sp-slots"
+      class="couple-new-stage paper-table slots-stage sp-slots"
+      data-phase={d.phase}
       data-stage={stage}
       data-testid="slots-stage"
     >
+      <PairLine game={p} role={i => i === puller ? "拉杆" : "喊停"} />
       <header class="couple-bar">
         <b>
           第 {Math.min(d.pull + 1, d.maxPulls)}/{d.maxPulls} 次
         </b>
-        <b class="slots-coins">🪙 {d.coins}</b>
+        <b class="slots-coins">爱心币 {d.coins}</b>
         <span>
-          🎫 {d.wishes[p.seat]}
+          心愿券 {d.wishes[p.seat]}
           {p.local ? " / " + d.wishes[1 - p.seat] : ""}
         </span>
       </header>
@@ -317,14 +320,14 @@ export default function Slots(p: GameProps) {
               拉杆后余 {Math.max(0, d.coins - bet)} 枚 · 完成任务 {d.sweet} 次
             </small>
             <button
-              class="primary slot-lever"
+              class="primary slot-lever" aria-label="拉下拉杆 🎰"
               disabled={p.disabled || bet > d.coins}
               onClick={() => {
                 sfx.lever();
                 void act("spin", { pull: d.pull, bet, marked: lamp }, puller);
               }}
             >
-              拉下拉杆 🎰
+              拉下拉杆
             </button>
           </div>
         ) : (
@@ -430,6 +433,8 @@ export default function Slots(p: GameProps) {
           )}
         </div>
       )}
+      <details class="slot-cheers">
+      <summary>给转盘加油</summary>
       <div class="slot-reactions" aria-label="表情">
         {reactions.map((emoji) => (
           <button
@@ -441,6 +446,7 @@ export default function Slots(p: GameProps) {
           </button>
         ))}
       </div>
+      </details>
       {d.log.length > 0 && (
         <ol class="slot-log" aria-label="最近的转动">
           {[...d.log].reverse().map((x: any) => (

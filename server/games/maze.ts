@@ -10,6 +10,18 @@ const directions = [
   [-1, 0],
 ];
 export function makeMaze(round: number, seed: number) {
+  const patrols = round < 2 ? 0 : round < 4 ? 1 : 2;
+  // Some layouts are one long corridor. Keep their critical path safe rather
+  // than putting a ghost on it. Retries are bounded and replayable. Seed 2
+  // has enough accessible side branches at every difficulty.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const layout = buildMaze(round, (seed + attempt * 0x9e3779b9) >>> 0, patrols);
+    if (layout.ghosts.length === patrols) return layout;
+  }
+  return buildMaze(round, 2, patrols);
+}
+
+function buildMaze(round: number, seed: number, patrols: number) {
   const [w, h] = [
       [7, 9],
       [9, 9],
@@ -135,23 +147,26 @@ export function makeMaze(round: number, seed: number) {
       ).slice(0, heartCount - hearts.length),
     );
   const ghosts: number[][] = [];
-  if (round >= 2) {
+  if (patrols) {
     const taken = new Set(hearts);
     for (const first of shuffled(side, seed + 17)) {
-      if (ghosts.length >= (round >= 4 ? 2 : 1)) break;
-      if (taken.has(first) || ghosts.some((g) => g.includes(first))) continue;
+      if (ghosts.length >= patrols) break;
+      if (taken.has(first)) continue;
       const lane = [first];
       while (lane.length < 4) {
         const step = neighbours(lane.at(-1)!).find(
           (c) =>
             !reserved.has(c) &&
             !lane.includes(c) &&
-            !ghosts.some((g) => g.includes(c)),
+            !taken.has(c),
         );
         if (step === undefined) break;
         lane.push(step);
       }
-      if (lane.length >= 2) ghosts.push(lane);
+      if (lane.length >= 2) {
+        ghosts.push(lane);
+        for (const c of lane) taken.add(c);
+      }
     }
   }
   // Pick shortcuts on the safe route, never bypass an objective or a collectible.

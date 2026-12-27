@@ -1,0 +1,333 @@
+.mini-stage[data-game="sweeper"] .ocean {
+  display: grid;
+  gap: clamp(7px, 1.1svh, 11px);
+  width: 100%;
+  max-width: 454px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr);
+  color: #364b59;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  letter-spacing: normal;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ocean :is(svg, small) {
+  pointer-events: none;
+}
+.ocean .sea-mark {
+  width: 1.3em;
+  height: 1.3em;
+  display: block;
+  flex: none;
+}
+.ocean .sea-guide {
+  margin: 0;
+  padding: 0 6px;
+  text-align: center;
+  font-size: 13px;
+  color: #5e625e;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.ocean .sea-atlas {
+  width: 100%;
+  display: block;
+  border-radius: 15px;
+}
+.ocean.sea-harbours h3 {
+  font-size: 18px;
+  font-weight: 650;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  letter-spacing: 0.08em;
+  color: #836842;
+  margin: 6px 0;
+}
+.sea-harbours h3::before,
+.sea-harbours h3::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #bfa273);
+}
+.sea-harbours h3::after {
+  transform: rotate(180deg);
+}
+.ocean button {
+  touch-action: manipulation;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  text-shadow: none;
+}
+.ocean button:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.mini-stage .ocean .portname {
+  display: grid;
+  align-items: center;
+  text-align: left;
+  height: clamp(53px, 8svh, 67px);
+  grid-template-columns: 38px auto minmax(0, 1fr) 16px;
+  gap: clamp(6px, 2.5vw, 12px);
+  padding: 0 14px;
+  border: 1px solid #dcd9cf;
+  border-radius: 15px;
+  box-shadow: 0 2px 5px #3443540b;
+  background: linear-gradient(160deg, #fffefb, #f7f6ee);
+}
+.ocean .portname .sea-mark {
+  padding: 6px;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: #e2e9ea;
+}
+.ocean .portname .sea-helm {
+  background: #f3e9d4;
+  color: #8c713f;
+}
+.ocean .portname .sea-buoy {
+  background: #f8eae1;
+}
+.ocean .portname strong {
+  font-size: 17px;
+}
+.ocean .portname span {
+  color: #606663;
+  font-size: 14px;
+}
+.ocean .portname:disabled svg:last-child {
+  visibility: hidden;
+}
+.ocean .portname:disabled {
+  box-shadow: none;
+  color: #616665;
+}
+.ocean button:enabled:active {
+  transform: translateY(1px);
+  filter: brightness(0.93);
+}
+.ocean button:focus-visible {
+  outline: 3px solid #b67a2f;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.ocean .sea-readings,
+.ocean .sea-report {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ocean .sea-readings {
+  padding: 9px;
+  gap: 4px;
+  background: #f0f1eb;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #566066;
+}
+.ocean .sea-report {
+  font-size: 12.5px;
+  color: #6b6860;
+  padding-inline: 3px;
+}
+.ocean .sea-readings span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.ocean .sea-readings b {
+  font-size: 15px;
+  color: #35516a;
+  font-variant-numeric: tabular-nums;
+}
+.ocean .sea-readings small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.ocean .depth {
+  width: 100%;
+  max-width: clamp(310px, 55svh, 454px);
+  margin-inline: auto;
+  box-sizing: border-box;
+  display: grid;
+  position: relative;
+  grid-template-rows: repeat(8, 1fr);
+  aspect-ratio: 1;
+  background: #d7dfd9;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px #aab6b580;
+  isolation: isolate;
+}
+.mini-stage .ocean .depth button {
+  display: grid;
+  position: relative;
+  place-items: center;
+  min-height: 0;
+  font:
+    700 clamp(15px, 4.8vw, 22px) / 1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  border-radius: 5px;
+  color: #f9f5e5;
+  background: linear-gradient(145deg, #567c92, #38566f);
+  box-shadow:
+    inset 0 1px 0 #a6c5cc77,
+    inset 0 -2px 1px #183b5366;
+}
+.ocean .depth .sea-wave {
+  color: #d6e7ea;
+  opacity: 0.57;
+  width: 45%;
+}
+.ocean .depth button:first-child {
+  border-top-left-radius: 10px;
+}
+.ocean .depth button:nth-child(8) {
+  border-top-right-radius: 10px;
+}
+.ocean .depth button:nth-child(57) {
+  border-bottom-left-radius: 10px;
+}
+.ocean .depth button:last-child {
+  border-bottom-right-radius: 10px;
+}
+.mini-stage .ocean .depth .channel,
+.mini-stage .ocean .depth .clear {
+  color: #354b62;
+  background: #eaf4f2;
+  box-shadow: none;
+}
+.mini-stage .ocean .depth .clear {
+  background: #fff6de;
+}
+.mini-stage .ocean .depth [data-count="2"] {
+  color: #166355;
+}
+.mini-stage .ocean .depth [data-count="3"] {
+  color: #a6422e;
+}
+.mini-stage .ocean .depth [data-count="4"] {
+  color: #67446a;
+}
+.mini-stage .ocean .depth .home {
+  background: #e0ceb0;
+  color: #524531;
+}
+.mini-stage .ocean .depth button.covered.buoy {
+  background: linear-gradient(150deg, #648892, #486785);
+  box-shadow: inset 0 0 0 2px #ecc677;
+}
+.mini-stage .ocean .depth .flag {
+  background: #334559;
+}
+.mini-stage .ocean .depth .sweep {
+  box-shadow: inset 0 0 0 2px #5e9e92;
+}
+.ocean .depth button.ping::after {
+  content: "";
+  border: 2px dashed #ffe5aa;
+  position: absolute;
+  inset: 1px;
+  border-radius: 5px;
+  pointer-events: none;
+}
+.ocean .depth button.ping:not(.covered)::after {
+  border-color: #956117;
+}
+.ocean .depth .buoy small {
+  position: absolute;
+  right: 1px;
+  top: 1px;
+  font:
+    700 10px/1 system-ui,
+    sans-serif;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.ocean .depth .buoy small.saved {
+  background: #357266;
+  color: #fff;
+  width: 12px;
+  height: 12px;
+}
+.ocean .sea-tools {
+  gap: 7px;
+}
+.mini-stage .ocean .sea-tools button,
+.mini-stage .ocean button.sea-guard {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: center;
+  min-height: 45px;
+  background: #f1f1ec;
+  color: #48535e;
+  font-size: 15px;
+  font-weight: 600;
+  border-radius: 14px;
+  border: 1px solid #ddded8;
+  box-shadow: 0 2px 0 #d4d7d0;
+}
+.mini-stage .ocean .sea-tools button[aria-pressed="true"],
+.mini-stage .ocean button.sea-guard:enabled {
+  background: #415c74;
+  border-color: #3e576e;
+  color: #fff;
+  box-shadow: 0 3px 0 #31485c;
+}
+.mini-stage .ocean button.sea-guard:disabled {
+  color: #656c6a;
+  box-shadow: none;
+}
+@media (max-width: 350px) {
+  .ocean .sea-readings {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .ocean .sea-readings span {
+    gap: 2px;
+  }
+  .ocean .sea-readings b {
+    font-size: 14px;
+  }
+  .mini-stage .ocean .portname {
+    padding: 0 9px;
+    grid-template-columns: 34px auto minmax(0, 1fr) 14px;
+  }
+}
+@media (max-height: 745px) {
+  .mini-stage[data-game="sweeper"] .ocean {
+    gap: 6px;
+  }
+  .ocean .sea-readings {
+    padding-block: 5px;
+  }
+  .ocean .sea-guide {
+    font-size: 12px;
+    line-height: 1.38;
+  }
+  .mini-stage .ocean .sea-tools button,
+  .mini-stage .ocean button.sea-guard {
+    min-height: 41px;
+  }
+  .ocean.sea-harbours h3 {
+    margin: 0;
+  }
+}

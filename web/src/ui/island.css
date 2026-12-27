@@ -1,1180 +1,1156 @@
-/* 半途岛
- * 层次：海（最底）→ 两岸陆地 → 地块与作物、建筑 → 抬头信息 → 种子气泡/面板 → 飞行物与提示
- * 统一语言：铅笔棕细描边、不规整的手绘圆角、底部浅投影表示“可按”、奶油纸面板、毛笔字做标题。 */
+/* 半途岛和潮汐棋在同一间大厅，入口均采用横向小图。 */
+button.isle-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  width: 100%;
+  min-height: 68px;
+  border: 1px solid #415c7421;
+  border-radius: 16px;
+  background: #fffdf5;
+  box-shadow: 0 2px 7px #4a423709;
+  color: #364e62;
+  text-align: left;
+  font: 500 14px/1.4 var(--body);
+}
+.isle-entry-icon {
+  width: 66px;
+  height: 50px;
+  flex: none;
+  border-radius: 10px;
+  background: center/cover url(../assets/folio/island.webp);
+}
+.isle-entry-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.isle-entry-text b {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.isle-entry-text small,
+.isle-entry-level {
+  font-size: 12px;
+  color: #777269;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.isle-entry-level {
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.isle-entry.alert small {
+  color: #916829;
+  font-weight: 650;
+}
+.isle-arrow {
+  flex: none;
+  color: #73766e;
+}
+@media (max-width: 360px), (min-width: 850px) and (max-width: 980px) {
+  .isle-entry-level {
+    display: none;
+  }
+}
+
+/* 顶栏与海图同宽，横屏时海图按地理方向展开。 */
 .isle {
-  --ink: #4a2e1d;
-  --paper: #fff8e1;
-  --card: #fffdf6;
-  --sand: #f3d9a4;
-  --grass: #7cc46a;
-  --grass-dark: #5fae4c;
-  --sea: #4fb3e8;
-  --gold: #ffd23f;
-  --hud-top: max(12px, env(safe-area-inset-top));
+  --blue: #415c74;
+  --milk: #fffdf5;
+  --line: #dcd5c578;
+  --light: #f1f1e9;
+  --soft: #726f66;
   position: fixed;
   inset: 0;
-  z-index: 60;
-  overflow: hidden;
-  color: var(--ink);
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='60'%3E%3Cpath d='M8 30q10-8 20 0t20 0M68 50q10-8 20 0t20 0M70 12q8-6 16 0' fill='none' stroke='%23ffffff' stroke-opacity='.28' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse at 50% 45%, #7fd0f5 0%, #4fb3e8 55%, #2f93cf 100%);
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
+  z-index: 90;
+  padding: max(10px, env(safe-area-inset-top))
+    max(11px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(11px, env(safe-area-inset-left));
+  color: #3c4144;
+  background: linear-gradient(
+    165deg,
+    #e1e1db,
+    #edeae3 43%,
+    #f5f2ea 84%,
+    #e8e7e0
+  );
+  font: 16px/1.5 var(--body);
+  isolation: isolate;
+  overscroll-behavior: contain;
+  overflow: auto;
 }
 .isle button {
-  font: inherit;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  line-height: 1.35;
+  touch-action: manipulation;
+  font-family: inherit;
   color: inherit;
-  cursor: pointer;
 }
-.isle :focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
+.isle button:focus-visible,
+.isle-entry:focus-visible {
+  outline: 3px solid #63859f;
+  outline-offset: 2px;
 }
-
-/* ---------- 世界：两岸 + 海峡 ---------- */
-.isle .world {
-  position: absolute;
-  inset: calc(var(--hud-top) + 84px) 12px max(16px, env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  grid-template-rows: auto clamp(48px, 9vh, 96px) auto;
-  align-content: center;
-  justify-items: center;
-  gap: 6px;
-  max-width: 620px;
-  margin: 0 auto;
+.isle button:disabled,
+.isle button[aria-disabled="true"] {
+  cursor: default;
 }
-/* 竖屏：自己的岸永远在下面 */
-.isle .world.mine-west > .shore.mine {
-  order: 3;
+.isle button:active:enabled:not([aria-disabled="true"]),
+button.isle-entry:active {
+  scale: 0.97;
 }
-.isle .world.mine-west > .strait {
-  order: 2;
+.isle svg {
+  display: block;
 }
-.isle .world.mine-west > .shore.theirs {
-  order: 1;
+.isle-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 580px;
+  min-height: min(100%, 520px);
+  height: 100%;
+  max-height: 1000px;
+  margin: auto;
 }
-@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
-  /* 横屏：按地理摆，西岸在左、东岸在右 */
-  .isle .world {
-    inset: calc(var(--hud-top) + 72px) 28px 28px;
-    grid-template-rows: minmax(0, 1fr);
-    grid-template-columns: auto clamp(110px, 12vw, 200px) auto;
-    justify-content: center;
-    align-items: center;
-    max-width: none;
-  }
-  .isle .world > .strait {
-    align-self: stretch;
-    width: 100%;
-  }
-  .isle .world > .shore.west {
-    order: 1 !important;
-  }
-  .isle .world > .strait {
-    order: 2 !important;
-  }
-  .isle .world > .shore.east {
-    order: 3 !important;
-  }
+.isle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 3px;
 }
-
-.isle .shore {
+.isle-head h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #3d5465;
+  font: 400 25px/1.3 var(--display);
+  letter-spacing: 0.06em;
+}
+.isle-head h2::before,
+.isle-head h2::after {
+  content: "";
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b39a68);
+}
+.isle-head h2::after {
+  rotate: 180deg;
+}
+.isle :is(.hud-round, .hud-bag, .sheet-close) {
   position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #fffdf5ed;
+  color: #56564e;
+  box-shadow: 0 2px 8px #4b40350a;
+}
+.isle :is(.hud-round, .sheet-close) svg {
+  width: 22px;
+}
+.isle .hud-bag svg {
+  width: 30px;
+  filter: saturate(0.66);
+}
+.isle .hud-bag b,
+.isle .sticker b,
+.isle .flyer b {
+  position: absolute;
+  bottom: -1px;
+  right: -3px;
+  min-width: 19px;
+  border: 1.5px solid var(--milk);
+  border-radius: 99px;
+  padding: 0 4px;
+  background: var(--blue);
+  color: #fff;
+  font: 600 11px/17px var(--body);
+}
+.isle .bump {
+  animation: isle-bump 0.38s ease-out;
+}
+
+.isle-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 26px;
+  background: var(--milk);
+  box-shadow: 0 6px 24px #514b4012;
+}
+.isle .world {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: fit-content;
-  max-width: 100%;
-  min-width: min(100%, 300px);
-  padding: 46px 40px 34px;
+  justify-content: safe center;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 21px 21px 13px 13px;
+  background:
+    center/cover url(../assets/folio/water.webp),
+    #aad7d2;
+  padding: 0 0 18px;
 }
-.isle .shore.theirs {
-  min-width: min(100%, 240px);
-  padding: 40px 34px 26px;
-}
-/* 陆地：草地 + 描边 + 沙滩 + 浅水 */
-.isle .shore::before {
+.isle .world::before {
   content: "";
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  border: 2px solid var(--pencil);
-  border-radius: 44% 56% 48% 52% / 40% 44% 56% 60%;
-  background:
-    radial-gradient(
-        circle at 20% 30%,
-        rgba(255, 255, 255, 0.18) 0 6px,
-        transparent 7px
-      )
-      0 0 / 46px 40px,
-    radial-gradient(
-        circle at 70% 70%,
-        rgba(40, 90, 30, 0.14) 0 4px,
-        transparent 5px
-      )
-      0 0 / 38px 34px,
-    linear-gradient(170deg, #9ad884, var(--grass) 55%, var(--grass-dark));
-  box-shadow:
-    0 0 0 9px var(--sand),
-    0 0 0 12px rgba(91, 58, 38, 0.85),
-    0 0 0 26px rgba(255, 255, 255, 0.22),
-    0 16px 0 12px rgba(20, 80, 120, 0.22);
+  z-index: -1;
+  inset: 0 0 auto;
+  height: clamp(90px, 24dvh, 220px);
+  background: center 55% / cover url(../assets/folio/horizon.webp);
+  mask-image: linear-gradient(#000 48%, transparent);
 }
-.isle .shore.theirs::before {
-  border-radius: 52% 48% 56% 44% / 46% 52% 48% 54%;
+.isle .world::after {
+  content: "";
+  order: -2;
+  flex: 0 1 clamp(58px, 13dvh, 146px);
+  min-height: 44px;
 }
-.isle .shore > * {
+.isle .shore {
+  --cell: clamp(48px, min(16vw, 8dvh), 78px);
   position: relative;
-  z-index: 1;
+  isolation: isolate;
+  flex: none;
+  order: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: min(100%, 470px);
+  padding: 46px 0 35px;
+}
+.isle .shore.theirs {
+  --cell: clamp(45px, min(14vw, 7dvh), 68px);
+  order: -1;
+  width: min(93%, 420px);
+  padding: 43px 0 29px;
+}
+.isle .shore-art {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px #31525029);
+}
+.isle .shore.west .shore-art {
+  scale: -1 1;
 }
 .isle .shore-tag {
-  position: absolute !important;
-  top: -14px;
-  left: 50%;
-  margin: 0;
-  padding: 3px 12px;
-  transform: translateX(-50%);
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  font-family: var(--display);
-  font-size: 14px;
-  font-weight: 400;
+  position: absolute;
+  top: 2px;
+  display: block;
   white-space: nowrap;
-  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
+  max-width: 70%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  padding: 5px 14px;
+  border: 1px solid #ffffffbd;
+  border-radius: 99px;
+  font: 600 14px/1.4 var(--body);
+  letter-spacing: 0.015em;
+  background: var(--milk);
+  color: #40576a;
+  box-shadow: 0 2px 6px #2b59452b;
 }
-.isle .shore.mine .shore-tag {
-  background: var(--gold);
+.isle .mine .shore-tag {
+  background: var(--blue);
+  color: #fff;
 }
-
-/* ---------- 地块 ---------- */
 .isle .plots {
-  /* 手机上一行最多 4 块，按屏幕宽度缩，地多了也放得下 */
-  --size: min(clamp(56px, 21vw, 100px), calc((100vw - 150px) / 4));
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px 12px;
-  max-width: calc(var(--size) * 4 + 36px);
+  display: grid;
+  grid-template-columns: repeat(var(--n), var(--cell));
+  gap: 6px;
 }
-.isle .shore.theirs .plots {
-  --size: min(clamp(44px, 14vw, 76px), calc((100vw - 170px) / 4));
-  gap: 10px;
-}
-@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
-  .isle .plots {
-    --size: clamp(96px, min(17vh, 10.5vw), 168px);
-    gap: 24px 20px;
-  }
-  .isle .shore.theirs .plots {
-    --size: clamp(80px, min(14vh, 8.6vw), 140px);
-    gap: 20px 16px;
-  }
-  .isle .shore {
-    padding: 56px 52px 40px;
-  }
-  .isle .building .building-art {
-    width: clamp(96px, 8.5vw, 132px);
-  }
-  .isle .shore-tag {
-    font-size: 16px;
-  }
+.isle .plot > span {
+  pointer-events: none;
 }
 .isle .plot {
+  display: grid;
+  place-items: center;
   position: relative;
-  width: var(--size);
-  height: var(--size);
-  padding: 0;
-  border: 0;
-  background: none;
-  transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.isle .plot[aria-disabled="true"] {
-  cursor: default !important;
+  width: var(--cell);
+  height: var(--cell);
+  border-radius: 16px;
+  isolation: isolate;
 }
 .isle .soil {
   position: absolute;
-  inset: 22% 0 0;
-  border: 2px solid var(--pencil);
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: repeating-linear-gradient(
-    175deg,
-    #a3713f 0 7px,
-    #8a5a31 7px 11px
-  );
-  box-shadow:
-    inset 0 -6px 0 rgba(0, 0, 0, 0.18),
-    1px 4px 0 rgba(91, 58, 38, 0.3);
-  transition: background 0.4s;
-}
-.isle .plot.wet .soil {
+  inset: 8% 0 5%;
+  z-index: -1;
+  border-radius: 29%;
   background:
-    radial-gradient(
-      ellipse at 30% 30%,
-      rgba(255, 255, 255, 0.28) 0 10%,
-      transparent 11%
-    ),
-    repeating-linear-gradient(175deg, #7a4f2b 0 7px, #5f3c20 7px 11px);
-}
-.isle .plot.ripe.actionable .soil {
+    repeating-linear-gradient(-7deg, #784f321f 0 2px, transparent 3px 8px),
+    linear-gradient(#b28756, #926948);
+  border: 1px solid #956c48;
   box-shadow:
-    inset 0 -6px 0 rgba(0, 0, 0, 0.18),
-    1px 4px 0 rgba(91, 58, 38, 0.3),
-    0 0 0 4px var(--gold),
-    0 0 18px 4px rgba(255, 210, 63, 0.6);
+    inset 0 2px 5px #64371238,
+    0 2px #f4eabc9c;
 }
-.isle .crop {
-  position: absolute;
-  left: -8%;
-  right: -8%;
-  bottom: 14%;
-  height: 104%;
-  pointer-events: none;
-  transform-origin: 50% 100%;
-  animation: isle-crop-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.isle .crop svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-.isle .plot.ripe .crop {
-  animation:
-    isle-crop-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1),
-    isle-sway 2.4s ease-in-out 0.4s infinite;
-}
-.isle .timer {
-  position: absolute;
-  left: 50%;
-  bottom: -9px;
-  z-index: 2;
-  padding: 1px 7px;
-  transform: translateX(-50%);
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  font-size: 11px;
-  font-weight: 800;
-  line-height: 1.4;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.isle .water-badge {
-  position: absolute;
-  top: 6%;
-  right: -10%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 46%;
-  aspect-ratio: 1;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
-  animation: isle-nudge 1.6s ease-in-out infinite;
-}
-.isle .water-badge svg {
-  width: 74%;
-  height: 74%;
+.isle .empty:not(.actionable) .soil {
+  filter: saturate(0.73) brightness(1.15);
 }
 .isle .plus {
-  position: absolute;
-  inset: 22% 0 0;
+  position: relative;
   display: grid;
   place-items: center;
-  opacity: 0.5;
-  transition: opacity 0.15s;
+  width: 50%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #fffbebed;
 }
 .isle .plus::before,
 .isle .plus::after {
   content: "";
   position: absolute;
-  width: 32%;
-  height: 5px;
+  width: 48%;
+  height: 2px;
+  background: #866340;
   border-radius: 3px;
-  background: #ffe9c4;
 }
 .isle .plus::after {
-  transform: rotate(90deg);
+  rotate: 90deg;
 }
-@media (hover: hover) {
-  .isle .plot.actionable:hover {
-    transform: translateY(-4px);
-  }
-  .isle .plot.empty.actionable:hover .plus {
-    opacity: 1;
-  }
-}
-.isle .plot.actionable:active {
-  transform: scale(0.94);
-}
-.isle .plot.actionable:focus-visible .plus {
-  opacity: 1;
-}
-.isle .busy::after {
-  content: "";
+.isle .crop {
+  display: block;
+  width: 112%;
   position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 3;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
-  border: 3.5px solid rgba(255, 255, 255, 0.85);
-  border-top-color: var(--ink);
+  left: -6%;
+  bottom: 3%;
+  transform-origin: center bottom;
+  animation: isle-crop-in 0.35s ease-out;
+}
+.isle .crop svg {
+  width: 100%;
+  filter: drop-shadow(0 2px 1px #4830204d);
+}
+.isle .planted:not(.ripe) .crop {
+  bottom: 19%;
+}
+.isle .wet .soil {
+  filter: brightness(0.83);
+}
+.isle .wet .timer {
+  background: #dff3f8;
+  color: #27526c;
+}
+.isle .twin-badge {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  border-radius: 20px;
+  padding: 1px 5px;
+  color: #775321;
+  background: #ffebaa;
+  font-size: 12px;
+  font-weight: 700;
+}
+.isle .ripe .soil {
+  border-color: #ffda77;
+  box-shadow:
+    0 0 0 2px #ffe7a5,
+    0 0 10px #ffec73;
+}
+.isle .ripe.actionable .crop {
+  animation: isle-sway 2.4s ease-in-out infinite;
+}
+.isle .water-badge {
+  position: absolute;
+  right: -5%;
+  top: -7%;
+  width: 48%;
+  aspect-ratio: 1;
   border-radius: 50%;
-  animation: isle-spin 0.7s linear infinite;
-}
-.isle .shake {
-  animation: isle-shake 0.45s;
-}
-
-/* ---------- 建筑 ---------- */
-.isle .buildings {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  width: 100%;
-  max-width: calc(var(--size, 96px) * 4 + 36px);
-  margin-top: 4px;
-}
-.isle .building {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  padding: 0;
-  border: 0;
-  background: none;
-  transition: transform 0.16s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-.isle .building .building-art {
-  width: clamp(64px, 18vw, 92px);
-  height: auto;
-}
-.isle .building span {
-  margin-top: -4px;
-  padding: 1px 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  font-family: var(--display);
-  font-size: 13px;
-}
-@media (hover: hover) {
-  .isle .building:hover {
-    transform: translateY(-4px);
-  }
-}
-.isle .building:active {
-  transform: scale(0.95);
-}
-.isle .dock-wrap {
-  position: relative;
-}
-.isle .docked-boat {
-  position: absolute;
-  right: -22px;
-  bottom: 30px;
-  width: 64px;
-  padding: 0;
-  border: 0;
-  background: none;
-  animation: isle-bob 1.4s ease-in-out infinite;
-}
-.isle .docked-boat svg {
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 0 6px rgba(255, 210, 63, 0.9));
-}
-.isle .moored {
-  position: absolute !important;
-  right: -18px;
-  bottom: -14px;
-  width: 44px;
-  opacity: 0.9;
-  animation: isle-bob 1.8s ease-in-out infinite;
-}
-.isle .moored svg {
-  width: 100%;
-  height: auto;
-}
-
-/* ---------- 海峡与航行的纸船 ---------- */
-.isle .strait {
-  position: relative;
-  justify-self: stretch;
-  width: 100%;
-}
-.isle .sailing {
-  --t: 0;
-  position: absolute;
-  top: 50%;
-  left: calc(var(--t) * (100% - 64px));
-  display: grid;
-  justify-items: center;
-  width: 64px;
-  transform: translateY(-50%);
-  transition:
-    left 1s linear,
-    top 1s linear;
-  animation: isle-rock 2.6s ease-in-out infinite;
-}
-.isle .sailing svg {
-  width: 100%;
-  height: auto;
-}
-.isle .sailing.to-them svg {
-  transform: scaleX(-1);
-}
-.isle .sailing small {
-  margin-top: -4px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(255, 253, 246, 0.92);
-  font-size: 10px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
-  .isle .sailing {
-    top: calc(var(--t) * (100% - 64px));
-    left: 50%;
-    transform: translateX(-50%);
-  }
-}
-
-/* ---------- 抬头信息 ---------- */
-.isle .hud {
-  position: absolute;
-  top: var(--hud-top);
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.isle .hud-left {
-  left: 14px;
-}
-.isle .hud-right {
-  right: 14px;
-}
-.isle .hud-round,
-.isle .level-chip,
-.isle .hud-bag {
-  border: 2px solid var(--pencil);
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
-  transition:
-    transform 0.12s,
-    box-shadow 0.12s;
-}
-.isle .hud-round {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #3154684d;
+  animation: isle-nudge 2.6s infinite;
 }
-.isle .hud-round svg {
-  width: 24px;
-  height: 24px;
+.isle .water-badge svg {
+  width: 84%;
+}
+.isle .timer,
+.isle .sailing small {
+  position: absolute;
+  bottom: -3px;
+  font: 600 11px/1.6 var(--body);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-radius: 9px;
+  padding: 0 3px;
+  background: #fffdf4f5;
+  color: #424f5a;
+}
+.isle .decor-row {
+  display: flex;
+  position: absolute;
+  bottom: 0;
+  gap: 5px;
+  pointer-events: none;
+}
+.isle .decor svg,
+.isle .landmark svg {
+  width: 32px;
+  filter: drop-shadow(0 1px 2px #314f4e3b);
+}
+.isle .docked-boat,
+.isle .moored {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 650;
+  border-radius: 50px;
+  color: #3b5366;
+  background: var(--milk);
+  box-shadow: 0 2px 6px #37536b33;
+}
+.isle .docked-boat {
+  right: 3%;
+  top: -18px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid #e6c683;
+  font-size: 13px;
+}
+.isle .moored {
+  left: 5%;
+  bottom: -6px;
+  padding: 1px 6px;
+  height: 27px;
+  font-size: 12px;
+}
+.isle .docked-boat svg,
+.isle .moored svg {
+  width: 32px;
+}
+.isle .strait {
+  position: relative;
+  flex: 1 0 28px;
+  width: 90%;
+  max-height: 122px;
+  pointer-events: none;
+}
+.isle .strait:has(.sailing, .landmarks) {
+  min-height: 78px;
+}
+.isle .sailing {
+  position: absolute;
+  left: 23%;
+  top: calc(25px + (100% - 72px) * var(--y));
+  translate: -50% -50%;
+  display: grid;
+  justify-items: center;
+}
+.isle .sailing.to-me {
+  left: 77%;
+}
+.isle .sailing svg {
+  width: 48px;
+  filter: drop-shadow(0 3px 2px #203c5638);
+  animation: isle-bob 3s ease-in-out infinite;
+}
+.isle .sailing small {
+  bottom: -12px;
+  font-size: 11px;
+}
+.isle .landmarks {
+  display: flex;
+  gap: 6px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+.isle .strait:has(.sailing) .landmarks {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0;
+}
+
+/* 一眼看到下一步，工坊与码头始终在拇指附近。 */
+.isle-deck {
+  display: grid;
+  justify-items: center;
+  padding: 0 10px 10px;
 }
 .isle .level-chip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 14px 0 4px;
-  border-radius: 999px;
-}
-.isle .shell-badge {
-  width: 54px;
-  height: 54px;
-  margin: -6px 0 -6px -8px;
-}
-.isle .shell-number {
-  font-family: var(--display);
-  font-size: 22px;
-  fill: var(--ink);
-}
-.isle .level-bar {
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
   position: relative;
-  width: clamp(84px, 22vw, 140px);
-  height: 20px;
-  overflow: hidden;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: #efe4cf;
-}
-.isle .level-bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: linear-gradient(#a6e07f, #5fae4c);
-  transition: width 0.6s cubic-bezier(0.3, 1.2, 0.5, 1);
-}
-.isle .level-bar em {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-style: normal;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-}
-.isle .level-max {
-  font-family: var(--display);
+  color: var(--blue);
   font-size: 15px;
 }
-.isle .hud-bag {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 58px;
-  height: 58px;
-  padding: 0;
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
+.isle .shell-badge {
+  width: 56px;
+  filter: drop-shadow(0 3px 4px #56483124);
 }
-.isle .hud-bag svg {
-  width: 42px;
-  height: 42px;
+.isle .level-chip .shell-badge {
+  margin-top: -20px;
 }
-.isle .hud-bag b {
-  position: absolute;
-  right: -8px;
-  bottom: -8px;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 6px;
-  border: 2.5px solid var(--card);
-  border-radius: 13px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 13px;
-  line-height: 21px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.isle .level-bar,
+.isle .build-bar {
+  display: block;
+  height: 7px;
+  background: #ebe9de;
+  border-radius: 8px;
+  overflow: hidden;
 }
-.isle .hud-bag.bump {
-  animation: isle-bump 0.4s cubic-bezier(0.3, 1.8, 0.5, 1);
+.isle .level-bar {
+  width: clamp(60px, 24vw, 160px);
 }
-@media (hover: hover) {
-  .isle .hud-round:hover,
-  .isle .level-chip:hover,
-  .isle .hud-bag:hover {
-    transform: translateY(-2px);
-    box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
-  }
-}
-.isle .hud-round:active,
-.isle .level-chip:active,
-.isle .hud-bag:active {
-  transform: translateY(3px);
-  box-shadow: 1px 1px 0 rgba(91, 58, 38, 0.3);
-}
-
-/* ---------- 飞进背包 ---------- */
-.isle .flyer {
-  position: fixed;
-  z-index: 80;
-  width: 48px;
-  height: 48px;
-  pointer-events: none;
-  animation: isle-fly 0.72s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
-}
-.isle .flyer svg {
-  width: 100%;
+.isle .level-bar i,
+.isle .build-bar i {
+  display: block;
   height: 100%;
-  filter: drop-shadow(1px 3px 0 rgba(91, 58, 38, 0.3));
+  background: linear-gradient(90deg, #c19c63, #e2c78b);
+  border-radius: inherit;
 }
-.isle .flyer b {
-  position: absolute;
-  right: -10px;
-  top: -8px;
-  padding: 0 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--gold);
-  font-size: 13px;
+.isle .level-chip em {
+  font: 600 14px/1.4 var(--body);
+  font-variant-numeric: tabular-nums;
+  color: #806436;
 }
-
-/* ---------- 种子气泡 ---------- */
-.isle .seed-back {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
+.isle-hint {
+  margin: 0 0 14px;
+  font-size: clamp(13px, 3.6vw, 15px);
+  text-align: center;
+  color: #625d52;
 }
-.isle .seed-pop {
-  --arrow: 0px;
-  position: fixed;
-  display: flex;
-  gap: 6px;
-  padding: 8px;
-  transform: translate(-50%, calc(-100% - 12px));
-  border: 2px solid var(--pencil);
-  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
-  background: var(--paper);
-  box-shadow: 1px 6px 0 rgba(91, 58, 38, 0.3);
-  animation: isle-pop-up 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.isle .seed-pop.below {
-  transform: translate(-50%, 12px);
-}
-.isle .seed-pop::after {
-  content: "";
-  position: absolute;
-  left: calc(50% + var(--arrow) - 9px);
-  bottom: -11px;
-  width: 16px;
-  height: 16px;
-  transform: rotate(45deg);
-  border: 2px solid var(--pencil);
-  border-top: 0;
-  border-left: 0;
-  background: var(--paper);
-}
-.isle .seed-pop.below::after {
-  top: -11px;
-  bottom: auto;
-  transform: rotate(225deg);
-}
-.isle .seed {
-  position: relative;
+.isle .buildings {
   display: grid;
-  justify-items: center;
-  width: 64px;
-  padding: 4px 2px 6px;
-  border: 2.5px solid transparent;
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: none;
-  transition: transform 0.12s;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
 }
-.isle .seed svg {
-  width: 46px;
-  height: 46px;
+.isle .building {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: white;
+  width: 100%;
+  min-height: 52px;
+  background: var(--blue);
+  border-radius: 16px;
+  font-size: 17px;
+  font-weight: 650;
+  box-shadow: inset 0 -2px #24354329;
 }
-.isle .seed b {
-  font-family: var(--display);
-  font-size: 14px;
-  font-weight: 400;
+.isle .dock-wrap .building {
+  background: var(--light);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px #415c7424;
 }
-.isle .seed small {
-  font-size: 11px;
-  color: #6b4f3a;
+.isle .building-art {
+  width: 33px;
+  filter: saturate(0.78);
 }
-.isle .seed.special {
-  border-color: var(--gold);
-  background: #fff2c2;
-}
-@media (hover: hover) {
-  .isle .seed:hover:not(:disabled) {
-    transform: translateY(-3px);
-    background: #fff;
-    border-color: var(--ink);
+
+@media (max-height: 720px) {
+  .isle-page {
+    gap: 6px;
+  }
+  .isle-deck {
+    padding: 0 6px 6px;
+  }
+  .isle .level-chip {
+    min-height: 46px;
+  }
+  .isle .level-chip .shell-badge {
+    width: 46px;
+  }
+  .isle .building {
+    min-height: 46px;
+  }
+  .isle-hint {
+    margin-bottom: 8px;
+  }
+  .isle .world::after {
+    min-height: 35px;
+  }
+  .isle .shore,
+  .isle .shore.theirs {
+    padding: 35px 0 24px;
+  }
+  .isle .timer {
+    font-size: 10px;
   }
 }
-.isle .seed:active:not(:disabled) {
-  transform: scale(0.94);
-}
-.isle .seed:disabled {
-  opacity: 0.45;
-  cursor: wait !important;
-}
-@media (max-width: 460px) {
-  .isle .seed-pop {
-    gap: 2px;
-    padding: 6px;
+/* 早期窄屏手机的满级海图也要容得下两排田、四个地标和两条航线。 */
+@media (orientation: portrait) and (max-height: 680px) {
+  .isle .world.two-rows {
+    padding-bottom: 6px;
   }
-  .isle .seed {
-    width: 62px;
+  .isle .world.two-rows::after {
+    min-height: 8px;
   }
-  .isle .seed svg {
-    width: 40px;
-    height: 40px;
+  .isle .world.two-rows .shore {
+    --cell: clamp(44px, 7dvh, 48px);
+    padding: 28px 0 19px;
+  }
+  .isle .world.two-rows .plots {
+    gap: 4px;
+  }
+  .isle .world.two-rows .shore-tag {
+    top: 0;
+    padding: 3px 12px;
+    font-size: 13px;
+  }
+  .isle .world.two-rows .strait {
+    min-height: 64px;
+  }
+  .isle .world.two-rows .sailing {
+    top: calc(22px + (100% - 64px) * var(--y));
+  }
+  .isle .world.two-rows .sailing svg {
+    width: 37px;
+  }
+  .isle .world.two-rows .decor svg {
+    width: 23px;
+  }
+  .isle .world.two-rows .landmark svg {
+    width: 25px;
+  }
+}
+@media (min-width: 660px) and (orientation: landscape) {
+  .isle-page {
+    max-width: 1000px;
+  }
+  .isle .world {
+    flex-direction: row;
+    align-items: safe center;
+    padding: clamp(25px, 7dvh, 98px) 4px 15px;
+  }
+  .isle .world::before {
+    height: clamp(100px, 26dvh, 190px);
+  }
+  .isle .world::after {
+    display: none;
+  }
+  .isle .world .shore {
+    --cell: clamp(45px, 6.9vw, 76px);
+    width: 43%;
+    padding: 41px 0 34px;
+  }
+  .isle .shore.west {
+    order: -1;
+  }
+  .isle .shore.east {
+    order: 1;
+  }
+  .isle .strait {
+    height: 100%;
+    width: auto;
+    max-height: 300px;
+  }
+  .isle .sailing,
+  .isle .sailing.to-me {
+    left: calc(15px + (100% - 30px) * var(--x));
+    top: 23%;
+  }
+  .isle .sailing.to-me {
+    top: 77%;
+  }
+  .isle .landmarks {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+  }
+  .isle .buildings {
+    max-width: 500px;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 660px) {
+  .isle {
+    padding-block: 5px;
+  }
+  .isle-deck {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 0 4px 3px;
+  }
+  .isle .level-chip {
+    min-height: 39px;
+  }
+  .isle .level-chip .shell-badge {
+    width: 42px;
+    margin-top: -10px;
+  }
+  .isle .level-bar {
+    width: 90px;
+  }
+  .isle-hint {
+    grid-column: 1;
+    font-size: 12px;
+    margin: 0;
+  }
+  .isle .buildings {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+  .isle .world .shore {
+    padding: 35px 0 27px;
+  }
+  .isle .landmark svg {
+    width: 24px;
+  }
+  .isle .sailing svg {
+    width: 36px;
+  }
+  .isle .sailing {
+    top: 17%;
+  }
+  .isle .sailing.to-me {
+    top: 80%;
   }
 }
 
-/* ---------- 面板 ---------- */
+/* 种子靠近点中的空地，背包与加工面板从下方打开。 */
+.isle .seed-back,
 .isle .sheet-back {
   position: fixed;
   inset: 0;
-  z-index: 75;
+  background: #2437474f;
+  z-index: 70;
+  animation: isle-fade 0.18s ease-out;
+}
+.isle .seed-back {
+  background: #23344429;
+}
+.isle .seed-pop {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  translate: -50% calc(-100% - 15px);
+  transform-origin: center bottom;
+  width: min(390px, 100vw - 20px);
+  padding: 9px;
+  border-radius: 20px;
+  background: var(--milk);
+  box-shadow: 0 8px 26px #33463945;
+  animation: isle-pop-up 0.18s ease-out;
+}
+.isle .seed-pop.below {
+  translate: -50% 15px;
+  transform-origin: center top;
+}
+.isle .seed-pop::before {
+  content: "";
+  position: absolute;
+  display: block;
+  bottom: -6px;
+  left: calc(50% + var(--arrow));
+  width: 14px;
+  height: 14px;
+  background: var(--milk);
+  translate: -50% 0;
+  rotate: 45deg;
+}
+.isle .seed-pop.below::before {
+  top: -6px;
+  bottom: auto;
+}
+.isle .seed {
+  display: grid;
+  justify-items: center;
+  padding: 3px 1px 6px;
+  gap: 2px;
+  font-size: 14px;
+  color: #374f64;
+  border-radius: 12px;
+}
+.isle .seed.special {
+  background: #f5ecd4;
+  color: #785727;
+}
+.isle .seed svg {
+  width: min(13vw, 53px);
+}
+.isle .seed small {
+  font-size: 12px;
+  color: #726f66;
+}
+.isle .sheet-back {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(30, 20, 10, 0.42);
-  animation: isle-fade 0.18s;
+  padding: 10px 10px max(10px, env(safe-area-inset-bottom));
 }
 .isle .sheet {
-  width: 100%;
-  max-width: 540px;
-  max-height: 86dvh;
-  overflow-y: auto;
-  padding: 16px 16px max(18px, env(safe-area-inset-bottom));
-  border: 2px solid var(--pencil);
-  border-bottom: 0;
-  border-radius: 28px 28px 0 0;
-  background: var(--paper);
-  animation: isle-sheet-up 0.24s cubic-bezier(0.3, 1.2, 0.5, 1);
-}
-@media (min-width: 700px) {
-  .isle .sheet-back {
-    align-items: center;
-  }
-  .isle .sheet {
-    border-bottom: 2px solid var(--pencil);
-    border-radius: 28px 13px 26px 15px / 15px 26px 13px 28px;
-    box-shadow: 1px 10px 0 rgba(91, 58, 38, 0.3);
-    animation: isle-pop-up 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
-  }
+  display: block;
+  position: relative;
+  width: min(100%, 480px);
+  margin: 0;
+  padding: 0 18px 20px;
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--milk);
+  color: #384a58;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 16px 50px #18252c30;
+  animation: isle-sheet-up 0.24s ease-out;
+  scrollbar-width: thin;
 }
 .isle .sheet-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 66px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 8px;
+  background: var(--milk);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 6px;
 }
 .isle .sheet-head h3 {
+  font-size: 22px;
   margin: 0;
-  font-family: var(--display);
-  font-size: 23px;
-  font-weight: 400;
+  color: var(--blue);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 .isle .sheet-close {
-  display: grid;
-  place-items: center;
+  background: var(--light);
   width: 40px;
   height: 40px;
-  padding: 0;
-  border: 2px solid var(--pencil);
-  border-radius: 50%;
-  background: var(--card);
-  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.3);
-}
-.isle .sheet-close svg {
-  width: 18px;
-  height: 18px;
-}
-.isle .sheet-close:active {
-  transform: translateY(2px);
   box-shadow: none;
 }
 .isle .bag-group h4 {
-  margin: 4px 2px 8px;
-  font-size: 13px;
-  color: #6b4f3a;
+  font-size: 14px;
+  margin: 17px 0 8px;
 }
 .isle .stickers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
-  gap: 10px;
-  margin-bottom: 12px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 9px;
 }
 .isle .sticker {
   position: relative;
   display: grid;
   justify-items: center;
-  padding: 8px 4px 6px;
-  border: 2px solid var(--pencil);
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  background: var(--card);
-  box-shadow: 1px 3px 0 rgba(91, 58, 38, 0.2);
+  min-height: 68px;
+  align-content: center;
+  border-radius: 12px;
+  padding-bottom: 5px;
+  background: #f2f0e6;
 }
-.isle .sticker svg {
-  width: 46px;
-  height: 46px;
-}
-.isle .sticker small {
-  font-size: 12px;
-  font-weight: 700;
+.isle .slot {
+  background: #f2f0e666;
+  border: 1px dashed #c8c3ad;
 }
 .isle .sticker b {
-  position: absolute;
-  top: -8px;
-  right: -6px;
-  min-width: 24px;
-  padding: 0 6px;
-  border: 2px solid var(--card);
-  border-radius: 12px;
-  background: var(--ink);
-  color: #fff;
-  font-size: 12px;
-  line-height: 20px;
-  text-align: center;
+  bottom: auto;
+  top: -4px;
 }
-.isle .sticker.slot {
-  height: 86px;
-  border: 2.5px dashed #d8c4a0;
-  background: none;
-  box-shadow: none;
+.isle .sticker svg {
+  width: 80%;
+  max-width: 60px;
 }
-
-.isle .recipes,
-.isle .build,
-.isle .cargo {
-  display: grid;
-  gap: 8px;
+.isle .sticker small {
+  font-weight: 600;
+  font-size: 13px;
 }
-.isle .recipe {
-  display: grid;
-  grid-template-columns: auto 24px auto 1fr auto;
+.isle .isle-guide,
+.isle .build-unlock {
+  margin: 12px 0 15px;
+  color: var(--soft);
+  font-size: 14px;
+  line-height: 1.8;
+}
+.isle :is(.recipe, .cargo-row, .build-row) {
+  display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 6px;
-  padding: 8px 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  background: var(--card);
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
 }
-.isle .recipe.short {
-  background: #f6eedd;
-  border-color: #cdb48e;
+.isle :is(.recipe, .cargo-row, .build-row):last-child {
+  border-bottom: 0;
 }
 .isle .recipe-in {
   display: flex;
-  gap: 4px;
+  gap: 5px;
+  width: 34%;
+  justify-content: center;
 }
-.isle .need {
-  position: relative;
+.isle :is(.need, .recipe-out) {
   display: grid;
   justify-items: center;
+  align-items: center;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.isle .recipe-in .need {
+  width: 50%;
+}
+.isle .recipe b {
+  color: #49715b;
+  font-size: 12px;
+  font-weight: 600;
+}
+.isle .recipe .lack b {
+  color: #995133;
+}
+.isle .recipe small {
+  font-size: 13px;
+}
+.isle .recipe-arrow {
+  position: relative;
+  height: 1.5px;
+  background: #b49257;
+  width: 16px;
+}
+.isle .recipe-arrow::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border: solid #b49257;
+  border-width: 1.5px 1.5px 0 0;
+  translate: 0 -50%;
+  rotate: 45deg;
+}
+.isle .recipe-out {
+  font-weight: 600;
+  gap: 2px;
+}
+.isle .recipe-out svg,
+.isle .build-row svg {
   width: 46px;
 }
 .isle .need svg,
-.isle .recipe-out svg {
-  width: 38px;
-  height: 38px;
-}
-.isle .need b {
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.isle .need.lack b {
-  color: #c23e6a;
-}
-.isle .need.lack svg {
-  opacity: 0.55;
-}
-.isle .recipe-arrow {
-  justify-self: center;
-  width: 0;
-  height: 0;
-  border-left: 2.5px solid var(--pencil);
-  border-top: 8px solid transparent;
-  border-bottom: 8px solid transparent;
-}
-.isle .recipe-out {
-  display: grid;
-  justify-items: center;
-  min-width: 52px;
-}
-.isle .recipe-out small {
-  font-family: var(--display);
-  font-size: 13px;
+.isle .cargo-row svg {
+  width: 36px;
 }
 .isle .chip-button,
 .isle .big-action {
-  position: relative;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: linear-gradient(#a6e07f, #6fcb45);
-  box-shadow: 0 4px 0 #3d7a22;
-  font-family: var(--display) !important;
-  white-space: nowrap;
-  transition:
-    transform 0.1s,
-    box-shadow 0.1s;
+  background: var(--blue);
+  color: white;
+  font-weight: 600;
+  border-radius: 13px;
+  padding: 9px 4px;
+  min-height: 44px;
 }
 .isle .chip-button {
-  grid-column: 5;
-  min-width: 68px;
-  padding: 7px 14px;
-  font-size: 15px;
+  width: clamp(83px, 24vw, 110px);
+  font-size: 14px;
 }
 .isle .big-action {
   display: block;
   width: 100%;
-  margin-top: 6px;
-  padding: 13px;
-  font-size: 19px;
+  min-height: 50px;
+  margin: 17px 0 0;
 }
-@media (hover: hover) {
-  .isle .chip-button:hover:not(:disabled),
-  .isle .big-action:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 #3d7a22;
-  }
-}
-.isle .chip-button:active:not(:disabled),
-.isle .big-action:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #3d7a22;
-}
-.isle .chip-button:disabled,
-.isle .big-action:disabled {
-  border-color: #cdb48e;
-  background: #efe4cf;
-  box-shadow: none;
-  color: #9a7d63 !important;
-  cursor: not-allowed !important;
-  font-family: var(--body) !important;
-  font-size: 13px;
-}
-.isle .big-action:disabled {
-  font-size: 16px;
-}
-.isle .chip-button.busy,
-.isle .big-action.busy {
-  color: transparent !important;
-  pointer-events: none;
-}
-
-.isle .cargo-row {
-  display: grid;
-  grid-template-columns: 40px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border: 2.5px solid #d8c4a0;
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: var(--card);
+.isle :is(.chip-button, .big-action):disabled {
+  background: var(--light);
+  color: #736f63;
+  opacity: 1;
+  font-weight: 500;
 }
 .isle .cargo-row.on {
-  border-color: var(--ink);
-}
-.isle .cargo-row svg {
-  width: 38px;
-  height: 38px;
-}
-.isle .cargo-row > span:first-of-type {
-  font-weight: 800;
+  color: #305f81;
+  font-weight: 650;
 }
 .isle .stepper {
   display: flex;
   align-items: center;
-  gap: 8px;
+  margin-left: auto;
 }
 .isle .stepper button {
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 2px solid var(--pencil);
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: var(--card);
+  background: #edf1f2;
+  color: var(--blue);
   font-size: 20px;
-  font-weight: 800;
-  line-height: 1;
 }
 .isle .stepper button:disabled {
-  border-color: #d8c4a0;
-  color: #cdb48e;
-  cursor: not-allowed !important;
+  opacity: 0.48;
 }
 .isle .stepper b {
-  min-width: 20px;
+  font-size: 15px;
   text-align: center;
-  font-variant-numeric: tabular-nums;
+  min-width: 34px;
 }
 .isle .note-field {
-  position: relative;
   display: grid;
-  gap: 4px;
-  margin: 12px 0 4px;
-  font-weight: 800;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin: 14px 0 0;
+  gap: 7px;
+}
+.isle .note-field span {
+  font-weight: 650;
   font-size: 14px;
 }
-.isle .note-field textarea {
-  padding: 10px 12px 18px;
-  resize: none;
-  border: 2px solid var(--pencil);
-  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
-  background:
-    repeating-linear-gradient(transparent 0 27px, #eadbbd 27px 28px) 0 9px,
-    #fffdf6;
-  font: 16px/28px var(--body);
-  color: var(--ink);
-}
 .isle .note-field small {
-  position: absolute;
-  right: 12px;
-  bottom: 6px;
-  font-size: 11px;
-  font-weight: 400;
-  color: #9a7d63;
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12px;
+  color: var(--soft);
 }
-
-.isle .build-row {
-  display: grid;
-  grid-template-columns: 44px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 18px 8px 16px 10px / 10px 16px 8px 18px;
-  background: var(--card);
+.isle .note-field textarea {
+  grid-column: 1 / -1;
+  width: 100%;
+  resize: vertical;
+  min-height: 78px;
+  border-radius: 14px;
+  border: 1px solid #cfcbbd;
+  outline-color: var(--blue);
+  padding: 11px;
+  background: white;
+  color: #3c4144;
 }
-.isle .build-row svg {
-  width: 42px;
-  height: 42px;
+.isle .build-unlock {
+  background: #f6eed6;
+  color: #795d34;
+  padding: 10px 12px;
+  border-radius: 13px;
 }
 .isle .build-text {
+  flex: 1;
   display: grid;
-  gap: 3px;
-}
-.isle .build-text b {
-  font-family: var(--display);
-  font-weight: 400;
-  font-size: 15px;
-}
-.isle .build-bar {
-  position: relative;
-  height: 12px;
-  overflow: hidden;
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: #efe4cf;
-}
-.isle .build-bar i {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: linear-gradient(#a6e07f, #5fae4c);
-  transition: width 0.5s;
+  gap: 5px;
 }
 .isle .build-text small {
   font-size: 12px;
-  color: #6b4f3a;
-  font-variant-numeric: tabular-nums;
+  color: var(--soft);
 }
-.isle .build-row .chip-button {
-  grid-column: 3;
-}
-
 .isle .letter-paper {
-  margin: 0 0 14px;
-  padding: 14px 16px;
-  border: 2px solid var(--pencil);
-  border-radius: 6px 20px 6px 20px;
-  background:
-    repeating-linear-gradient(transparent 0 29px, #eadbbd 29px 30px) 0 13px,
-    #fffdf6;
-  font-size: 17px;
-  line-height: 30px;
-  transform: rotate(-1deg);
+  border-radius: 14px;
+  padding: 16px;
+  font: 20px/1.65 var(--display);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: repeating-linear-gradient(#f9f2de 0 32px, #e7dfcf 32px 33px) 0
+    12px;
+}
+@media (max-width: 360px) {
+  .isle .sheet-head h3 {
+    font-size: 19px;
+  }
+  .isle .docked-boat {
+    right: 1%;
+    padding-inline: 5px;
+  }
+  .isle .docked-boat svg {
+    width: 26px;
+  }
+  .isle .landmark svg,
+  .isle .decor svg {
+    width: 27px;
+  }
+  .isle .sheet {
+    padding-inline: 12px;
+  }
+  .isle .recipe {
+    gap: 4px;
+  }
+  .isle .chip-button {
+    font-size: 13px;
+  }
+  .isle .need svg {
+    width: 32px;
+  }
+}
+@media (min-width: 650px) {
+  .isle .sheet-back {
+    align-items: center;
+  }
 }
 
-/* ---------- 升级与提示 ---------- */
-.isle .level-up {
+/* 手势反馈和进度。 */
+.isle .busy {
+  pointer-events: none;
+  opacity: 0.68;
+}
+.isle .shake {
+  animation: isle-shake 0.35s;
+}
+.isle .flyer {
   position: fixed;
-  left: 50%;
-  top: 30%;
-  z-index: 85;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 18px 28px;
-  transform: translate(-50%, -50%);
-  border: 2px solid var(--pencil);
-  border-radius: 26px 12px 24px 14px / 14px 24px 12px 26px;
-  background: var(--paper);
-  box-shadow: 1px 8px 0 rgba(91, 58, 38, 0.3);
-  animation: isle-level-up 2.6s cubic-bezier(0.3, 1.5, 0.5, 1) forwards;
+  z-index: 80;
+  pointer-events: none;
+  width: 48px;
+  animation: isle-fly 0.72s ease-in-out forwards;
 }
-.isle .level-up .shell-badge {
-  width: 84px;
-  height: 84px;
-  margin: 0;
+.isle .flyer svg {
+  width: 100%;
 }
-.isle .level-up b {
-  font-family: var(--display);
-  font-size: 24px;
-  font-weight: 400;
-}
-.isle .level-up span {
-  font-size: 14px;
-  color: #6b4f3a;
-}
+.isle .level-up,
 .isle .isle-toast {
   position: fixed;
-  left: 50%;
-  bottom: max(24px, env(safe-area-inset-bottom));
   z-index: 90;
-  margin: 0;
-  padding: 9px 18px;
-  transform: translateX(-50%);
-  border: 2px solid var(--pencil);
-  border-radius: 999px;
-  background: var(--card);
-  box-shadow: 1px 4px 0 rgba(91, 58, 38, 0.3);
-  font-weight: 800;
+  pointer-events: none;
+  left: 50%;
+  text-align: center;
+  box-shadow: 0 6px 24px #23445424;
+}
+.isle .level-up {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  top: 50%;
+  translate: -50% -50%;
+  padding: 20px 26px;
   white-space: nowrap;
-  animation: isle-toast-in 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+  background: var(--milk);
+  border-radius: 22px;
+  color: var(--blue);
+  animation: isle-level-up 2.8s ease-out both;
 }
-
-/* ---------- 大厅入口 ---------- */
-.isle-entry {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  margin-bottom: 12px;
-  padding: 10px 16px 10px 10px;
-  border: 2px solid var(--pencil);
-  border-radius: 22px 10px 20px 12px / 12px 20px 10px 22px;
-  background: linear-gradient(135deg, #e2f7d2, #8fd36b);
-  box-shadow: 0 5px 0 #3d7a22;
-  color: #4a2e1d;
-  text-align: left;
-  transition: transform 0.15s;
+.isle .level-up b {
+  font: 23px var(--display);
 }
-.isle-entry:active {
-  transform: translateY(3px);
-}
-.isle-entry.alert {
-  background: linear-gradient(135deg, #fff2c2, #ffd23f);
-  box-shadow: 0 5px 0 #c98410;
-}
-.isle-entry-icon {
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border: 2px solid var(--pencil);
-  border-radius: 16px 7px 14px 9px / 9px 14px 7px 16px;
-  background: #bfe6ff;
-}
-.isle-entry-icon svg {
-  width: 44px;
-  height: 44px;
-}
-.isle-entry-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-}
-.isle-entry-text b {
-  font-family: var(--display);
-  font-size: 20px;
-  font-weight: 400;
-}
-.isle-entry-text small {
+.isle .isle-toast {
+  top: calc(max(10px, env(safe-area-inset-top)) + 64px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 18px;
   font-size: 14px;
-  color: #6b4f3a;
+  color: white;
+  background: #334f64f2;
+  border-radius: 18px;
+  width: max-content;
+  max-width: 90%;
+  animation: isle-toast-in 0.18s ease-out;
 }
-.isle-entry.alert small {
-  color: #8a4b00;
-  font-weight: 800;
-}
-.isle-entry-level {
-  font-family: var(--display);
-  font-size: 20px;
-}
-
 @keyframes isle-crop-in {
   from {
     transform: scale(0.3);
@@ -1194,16 +1170,6 @@
 @keyframes isle-bob {
   50% {
     transform: translateY(-5px) rotate(-3deg);
-  }
-}
-@keyframes isle-rock {
-  50% {
-    margin-top: -4px;
-  }
-}
-@keyframes isle-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 @keyframes isle-shake {
@@ -1279,57 +1245,4 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-/* 装饰：摆在各自岸上；地标：立在海峡里 */
-.isle .decor-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 2px;
-  max-width: calc(var(--size, 96px) * 4 + 36px);
-}
-.isle .decor {
-  width: clamp(34px, 9vw, 52px);
-  height: clamp(34px, 9vw, 52px);
-  animation: isle-crop-in 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.isle .decor svg {
-  width: 100%;
-  height: 100%;
-}
-.isle .landmarks {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  pointer-events: none;
-}
-.isle .landmark {
-  width: clamp(44px, 12vw, 64px);
-  height: clamp(52px, 14vw, 76px);
-}
-.isle .landmark svg {
-  width: 100%;
-  height: 100%;
-}
-@media (min-aspect-ratio: 5/4) and (min-width: 900px) {
-  .isle .landmarks {
-    flex-direction: column;
-  }
-  .isle .landmark {
-    width: 72px;
-    height: 86px;
-  }
-}
-.isle .build-unlock {
-  margin: 0 0 4px;
-  padding: 6px 12px;
-  border: 2.5px dashed #c99a52;
-  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
-  font-weight: 800;
-  font-size: 14px;
-  text-align: center;
 }

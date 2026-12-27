@@ -21,6 +21,8 @@ export const extraIds = [
   "puck-sling",
   "love-slots",
   "tide-chess",
+  "fate-tarot",
+  "animal-tavern",
 ] as const;
 export type BaseExtraId = (typeof extraIds)[number];
 /** The original games plus every mini game (ids starting with m-). */
@@ -75,6 +77,8 @@ export const defaults: Record<BaseExtraId, GameOptions> = {
   "puck-sling": { minutes: 3 },
   "love-slots": { pulls: 10 },
   "tide-chess": {},
+  "fate-tarot": {},
+  "animal-tavern": {},
 };
 export function isExtra(id: string): id is ExtraId {
   return (extraIds as readonly string[]).includes(id) || isMini(id);

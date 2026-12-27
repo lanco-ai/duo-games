@@ -709,12 +709,6 @@
   }
 }
 
-.mini-stage[data-game="mathrace"] {
-  background: #172b46;
-  color: #ffefa9;
-  border-color: #0c2240;
-}
-.mini-stage[data-game="mathrace"] .mini-status,
 .rx.m-mathrace > small,
 .rx.m-mathrace .rx-head,
 .rx.m-mathrace .rx-route b {

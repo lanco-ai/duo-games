@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useState, useEffect, useRef } from "preact/hooks";
 import { lazy, Suspense } from "preact/compat";
 import { RuleList } from "./rules";
 import {
@@ -8,10 +8,12 @@ import {
   type GameMeta,
 } from "../../../shared/catalog";
 import { Modal } from "./common";
-import { GameIcon } from "../art/ui";
+import { Icon } from "./icons";
+import { cover, featureCover, featured } from "./covers";
 const Trails = lazy(() => import("./Trails"));
 export function Catalog({
   pick,
+  chat,
   pair,
   wanted,
   stamps,
@@ -19,6 +21,7 @@ export function Catalog({
   sameDevice,
 }: {
   pick: (g: GameMeta) => void;
+  chat?: () => void;
   pair?: number;
   wanted?: string;
   stamps?: Record<string, number>;
@@ -30,6 +33,20 @@ export function Catalog({
   const [shared, setShared] = useState(false);
   const [showMap, setMap] = useState(false);
   const [fresh, setFresh] = useState(false);
+  const search = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const element = search.current;
+    if (!element || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setPinned(entry.boundingClientRect.bottom <= 3),
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  function backToSearch() {
+    search.current?.scrollIntoView({ block: "start" });
+  }
   const list = games.filter(
     (g) =>
       (!shared || g.devices === "both") &&
@@ -42,34 +59,44 @@ export function Catalog({
       (filter === "全部" || gameGroup(g) === filter) &&
       (!sameDevice || g.devices === "both"),
   );
+  const showcase =
+    filter === "全部" && !shared && !fresh && !query.trim() && !sameDevice;
   const count = games.filter((g) => stamps?.[g.id]).length;
   return (
     <section class="catalog">
       <div class="section-heading">
-        <h2 class="wood-sign">挑个游戏，一起玩</h2>
+        <h2 class="paper-title">挑个游戏，一起玩</h2>
       </div>
-      <div class="post-search">
+      <div class="post-search" ref={search}>
         {stamps && (
           <div class="post-count">
             <b>
               双人邮册 · {count} / {games.length}
             </b>
             <progress max={games.length} value={count} />
-            <small title="金章和双人宝石">★ {Object.values(stamps).filter(n=>n===3).length}　◆ {Object.values(journeys||{}).filter(x=>x[2]).length}</small>
+            <small title="金章和双人宝石">
+              ★ {Object.values(stamps).filter((n) => n === 3).length}　◆{" "}
+              {Object.values(journeys || {}).filter((x) => x[2]).length}
+            </small>
           </div>
         )}
         <div class="post-line">
-          <input
-            type="search"
-            placeholder="搜游戏名、玩法或标签"
-            aria-label="搜索游戏"
-            value={query}
-            onInput={(e) => setQuery(e.currentTarget.value)}
-          />
+          <label class="search-box">
+            <Icon name="search" size={19} />
+            <input
+              type="search"
+              placeholder="搜游戏名、玩法或标签"
+              aria-label="搜索游戏"
+              value={query}
+              onInput={(e) => setQuery(e.currentTarget.value)}
+            />
+          </label>
           <button
+            class="shuffle"
             disabled={!pool.length}
             onClick={() => pick(pool[Math.floor(Math.random() * pool.length)])}
           >
+            <Icon name="shuffle" size={18} />
             替我挑
           </button>
         </div>
@@ -107,16 +134,33 @@ export function Catalog({
           </Suspense>
         </Modal>
       )}
-      <div class="filters" aria-label="游戏分类">
+      <div class={"filters" + (pinned ? " pinned" : "")} aria-label="游戏分类">
+        {pinned && (
+          <button
+            class="to-search"
+            aria-label="回到游戏搜索"
+            onClick={backToSearch}
+          >
+            <Icon name="search" size={19} />
+          </button>
+        )}
         {["全部", ...gameGroups].map((f) => (
           <button
             aria-pressed={filter === f}
             class={f === filter ? "chip active" : "chip"}
-            onClick={() => setFilter(f)}
+            onClick={() => {
+              setFilter(f);
+              if (pinned) backToSearch();
+            }}
           >
             {f}
           </button>
         ))}
+        {pinned && chat && (
+          <button class="to-chat" aria-label="打开房间聊天" onClick={chat}>
+            <Icon name="chat" size={19} />
+          </button>
+        )}
       </div>
       {!list.some((g) => filter === "全部" || gameGroup(g) === filter) && (
         <button
@@ -131,108 +175,154 @@ export function Catalog({
           没找到，看看全部
         </button>
       )}
-      {gameGroups
-        .filter((group) => list.some((g) => gameGroup(g) === group))
-        .filter((group) => filter === "全部" || filter === group)
-        .map((group) => (
-          <section class="catalog-group" aria-label={group + "游戏"}>
+      {[...(showcase ? ["新上桌"] : []), ...gameGroups].map((group) => {
+        const shelf = list.filter((g) =>
+          showcase && featured.includes(g.id)
+            ? group === "新上桌"
+            : gameGroup(g) === group && (filter === "全部" || filter === group),
+        );
+        if (!shelf.length) return null;
+        return (
+          <section
+            key={group}
+            class="catalog-group"
+            aria-label={group + "游戏"}
+          >
             <h3 class="catalog-group-title">{group}</h3>
             <div class="game-grid">
-              {list
-                .filter((g) => gameGroup(g) === group)
-                .map((g) => (
-                  <button
-                    class={
-                      "game-card" +
-                      (sameDevice && g.devices !== "both" ? " needs-pair" : "")
-                    }
-                    onClick={() => pick(g)}
-                    aria-label={"了解" + g.name}
-                  >
-                    <GameIcon id={g.id} />
-                    {wanted === g.id && <span class="want-badge">TA 想玩</span>}
-                    <span class="game-name">
-                      {g.name}
-                      {!!stamps?.[g.id] && (
-                        <small class="post-mark">
-                          {" "}
-                          {stamps[g.id] === 3 ? "♥♥" : "♥"}
-                        </small>
-                      )}
-                    </span>
-                    <span class="game-tagline">{g.tagline}</span>
+              {shelf.map((g) => (
+                <button
+                  key={g.id}
+                  class={
+                    "game-card" +
+                    (sameDevice && g.devices !== "both" ? " needs-pair" : "")
+                  }
+                  onClick={() => pick(g)}
+                  aria-label={"了解" + g.name}
+                >
+                  <span class="game-print">
+                    <img
+                      src={cover(g.id)}
+                      alt=""
+                      width={340}
+                      height={224}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {wanted === g.id ? (
+                      <span class="want-badge">TA 想玩</span>
+                    ) : (
+                      !!stamps?.[g.id] && (
+                        <span
+                          class="post-mark"
+                          aria-label={stamps[g.id] === 3 ? "金章" : "已玩过"}
+                        >
+                          <Icon
+                            name={stamps[g.id] === 3 ? "star" : "check"}
+                            size={16}
+                          />
+                        </span>
+                      )
+                    )}
+                  </span>
+                  <span class="game-name">{g.name}</span>
+                  <span class="game-tagline">{g.tagline}</span>
+                  <span class="game-meta">
                     <span class="device-tag">
                       {g.devices === "both" ? "一台设备也能玩" : "两台设备"}
                     </span>
-                    <span class="game-meta">
-                      {g.tags.join(" · ")} · {g.duration}
-                    </span>
-                    <span
-                      class={
-                        "network-tag " +
-                        (g.net === "需稳定网络"
-                          ? pair !== undefined && pair <= 250
-                            ? ""
-                            : "amber"
-                          : "")
-                      }
-                    >
-                      <i />
-                      {pair !== undefined
-                        ? g.net === "需稳定网络" && pair > 250
-                          ? "可能会卡"
-                          : "网络 ✓"
-                        : g.net}
-                    </span>
-                  </button>
-                ))}
+                    {g.net === "需稳定网络" &&
+                    pair !== undefined &&
+                    pair > 250 ? (
+                      <span class="network-tag">可能会卡</span>
+                    ) : (
+                      <span>{g.duration}</span>
+                    )}
+                  </span>
+                </button>
+              ))}
             </div>
           </section>
-        ))}
+        );
+      })}
     </section>
   );
 }
+
+export function GameSummary({
+  game,
+  round,
+}: {
+  game: GameMeta;
+  round?: number;
+}) {
+  return (
+    <header class="game-summary">
+      <p class="intro-meta">
+        {round ? "第 " + round + " 局" : game.tags.join(" · ")}　·　
+        {game.duration}　·　
+        {game.devices === "both" ? "一台也能玩" : "两台设备"}
+      </p>
+      <h2>{game.name}</h2>
+      <p class="intro-tagline">{game.tagline}</p>
+      {game.intro && game.intro !== game.tagline && (
+        <p class="intro-text">{game.intro}</p>
+      )}
+    </header>
+  );
+}
+
 export function GameInfo({
   game,
   close,
   start,
+  resume,
   sameDevice,
 }: {
   game: GameMeta;
   close: () => void;
   start: () => void;
+  resume?: () => void;
   sameDevice?: boolean;
 }) {
   // Games marked "pair" only drive one seat per screen; on a shared device
   // the second seat could never move, so they wait for a second device.
   const blocked = sameDevice && game.devices !== "both";
   return (
-    <Modal title={game.name} close={close}>
-      <div class="intro-art">
-        <GameIcon id={game.id} />
-        <div>
-          <p class="intro-tagline">{game.tagline}</p>
-          <p class="intro-meta">
-            {game.tags.join(" · ")} · {game.duration}
+    <Modal
+      title={game.name}
+      close={close}
+      cover={featureCover(game.id)}
+      footer={
+        blocked ? (
+          <p class="needs-pair-note">
+            这款需要两台设备，等 TA 用自己的手机加入后再一起玩吧。
           </p>
-        </div>
-      </div>
-      {game.intro !== game.tagline && <p class="intro-text">{game.intro}</p>}
-      <h3 class="rules-title">怎么玩</h3>
+        ) : resume ? (
+          <div class="resume-actions">
+            <button class="go" onClick={resume}>
+              回原房间玩
+            </button>
+            <button class="secondary" onClick={start}>
+              新建房间
+            </button>
+          </div>
+        ) : (
+          <button class="go big wide" onClick={start}>
+            一起玩这个 ❤
+          </button>
+        )
+      }
+    >
+      <GameSummary game={game} />
+      <h3 class="rules-title">
+        怎么玩{" "}
+        <small>
+          <Icon name="wifi" size={16} />
+          {game.net}
+        </small>
+      </h3>
       <RuleList game={game} />
-      <p class="muted center">
-        {game.devices === "both" ? "一台设备也能玩" : "两台设备"} · 网络：
-        {game.net}
-      </p>
-      {blocked ? (
-        <p class="needs-pair-note">
-          这款要两台设备各玩各的。等 TA 用自己的手机加入后再一起玩吧。
-        </p>
-      ) : (
-        <button class="go big wide" onClick={start}>
-          一起玩这个 ❤
-        </button>
-      )}
     </Modal>
   );
 }

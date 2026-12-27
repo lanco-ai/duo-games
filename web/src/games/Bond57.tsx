@@ -99,7 +99,7 @@ export function Gallery({ d, seat, send, off }: Front) {
               </button>
             ))}
           </div>
-          <p>后面的题可以先答。选得越远，答错扣的星越多。</p>
+          <p>猜对加星，猜错扣星。越靠右，分值越高。</p>
         </>
       ) : (
         <p>
@@ -199,7 +199,7 @@ export function Shells({ d, seat, send, off }: Front) {
                 ? "等 TA 秘密选贝壳"
                 : "各自选一枚，揭开后一起联想"}
             </p>
-            <div class="shell-options">
+            <div class="shell-options" data-count={choices.length}>
               {choices.map((x, i) => (
                 <button
                   disabled={off || d.voted[seat]}
@@ -312,6 +312,25 @@ export function Firecamp({ d, seat, send, off }: Front) {
                 disabled={off || d.picked[seat] || !d.reserves[i]}
                 aria-pressed={d.signal[seat] === i}
               >
+                <svg class="camp-gear" viewBox="0 0 60 48" fill="none" stroke="#604739" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.65" aria-hidden="true">
+                  {i === 0 ? <>
+                    <path d="m5 39 17-30 20 1 14 29Z" fill="#edbb72" />
+                    <path d="M22 9l16 30h18L42 10Z" fill="#cb815e" />
+                    <path d="m15 39 7-20 8 20Z" fill="#536578" />
+                    <path d="m18 5 4 5 4-5M5 36l-2 6m53-6 2 6" />
+                  </> : i === 1 ? <>
+                    <path d="M16 26 38 15l14 3v14L26 42l-10-2Z" fill="#ad7150"/>
+                    <ellipse cx="22" cy="33" rx="9" ry="8" fill="#f2ca8d"/>
+                    <path d="M25 27 47 17l-14-9L11 19l4 12Z" fill="#b67d57"/>
+                    <ellipse cx="17" cy="25" rx="8" ry="7" fill="#f8d09c"/>
+                    <path d="m29 19 10-5M31 32l11-5m-27-2q2-3 4 1m3 8q2-3 4 .5"/>
+                  </> : <>
+                    <path d="m11 44 16-20M19 16l18 12-12 10L14 29Z" fill="#bc615a" />
+                    <path d="m19 16 19-3-1 15Z" fill="#edba6e"/>
+                    <path d="m18 23 13 9m8-25 2-4m2 10 8-1m-8 6 5 5M22 9l-3-4" />
+                    <path d="M49 26q0 7-6 7 6 0 6 6 0-6 6-6-6 0-6-7Z" fill="#f5c974"/>
+                  </>}
+                </svg>
                 <strong>
                   {x} ×{d.reserves[i]}
                 </strong>

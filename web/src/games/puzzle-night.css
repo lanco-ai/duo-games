@@ -354,21 +354,18 @@
   border-radius: 5px;
 }
 
-.play-layout .mini-stage[data-game="snake"] {
-  background: #fff2d1;
-}
 .mini-stage .orchard-wrap .orchard {
   background: #1e4142;
   padding: 5px;
   border-radius: 16px;
-  border: 3px solid #a17244;
+  border: 1px solid #356455;
   color: #fff7db;
 }
 .mini-stage .orchard-wrap .orchard button.orchard-key {
-  background: linear-gradient(#d4f3b0, #6ec8a1);
-  border: 2px solid #173d3e;
-  box-shadow: inset 0 -4px #519280;
-  color: #073f44;
+  background: #f1f0d9;
+  border: 1px solid #eddbb1;
+  box-shadow: inset 0 -2px #bc9e5e42;
+  color: #214f47;
   border-radius: 16px;
 }
 .mini-stage .orchard-wrap .orchard button.orchard-key.down {

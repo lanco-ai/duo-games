@@ -1,3 +1,4 @@
+import "./companion.css";
 import "./duet-aids.css";
 import { useState, useEffect, useRef } from "preact/hooks";
 import { useGame, nickname, type GameProps } from "./common";
@@ -164,7 +165,7 @@ export default function Ludo(p: GameProps) {
               : "";
   return (
     <section
-      class="couple-new-stage ludo-stage lr-town"
+      class="couple-new-stage paper-table ludo-stage lr-town"
       data-testid="ludo-stage"
       data-phase={d.phase}
       data-turn={d.turn}
@@ -388,7 +389,7 @@ export default function Ludo(p: GameProps) {
             ))}
           </div>
           <small>
-            {plan === null ? "点路线或小骰子看落点 · 不会走棋" : forecast(plan)}
+            {plan === null ? "点骰子预览落点" : forecast(plan)}
           </small>
         </div>
       )}
@@ -403,7 +404,7 @@ export default function Ludo(p: GameProps) {
             <p>
               {can
                 ? (p.local ? nickname(p, d.turn) + "，" : "") +
-                  "摇一摇，投两颗骰子，只用其中一颗"
+                  "投两颗，选一颗走"
                 : `等 ${nickname(p, d.turn)} 投骰子…`}
             </p>
             <button

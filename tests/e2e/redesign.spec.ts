@@ -1,5 +1,10 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
-import { observe, gameData, kitchenWalk } from "./redesign-helpers";
+import {
+  observe,
+  gameData,
+  kitchenWalk,
+  solveDifferences,
+} from "./redesign-helpers";
 async function pair(browser: Browser) {
   const a = await browser.newContext({ viewport: { width: 375, height: 667 } }),
     b = await browser.newContext({ viewport: { width: 375, height: 667 } });
@@ -219,13 +224,24 @@ test("P3 both seats privately choose five answers, settle and rematch", async ({
     await expect(one.getByTestId("survival-stage")).toBeVisible();
     await expect(one.locator(".game-overlay")).toBeHidden();
     for (let idx = 0; idx < 5; idx++) {
-      await one.locator(".camp-stock button").nth(idx % 3).click();
-      await two.locator(".camp-stock button").nth((idx + 1) % 3).click();
+      await one
+        .locator(".camp-stock button")
+        .nth(idx % 3)
+        .click();
+      await two
+        .locator(".camp-stock button")
+        .nth((idx + 1) % 3)
+        .click();
       await one.locator(".answer-options button").nth(0).click();
       await expect(two.locator(".answer-pair")).toHaveCount(0);
       await two.locator(".answer-options button").nth(0).click();
       await expect(one.locator(".answer-pair")).toBeVisible();
-      await one.getByRole("button", { name: idx === 4 ? "查看求生指数" : "下一题", exact: true }).click();
+      await one
+        .getByRole("button", {
+          name: idx === 4 ? "查看求生指数" : "下一题",
+          exact: true,
+        })
+        .click();
     }
     await expect(one.locator(".result-page")).toContainText("我们的求生指数");
     await expect(two.locator(".result-page")).toContainText("100%");
@@ -255,32 +271,7 @@ test("P4 two browsers compare tutorial pictures, share finds, settle and rematch
     await start(one, two, "各看一半");
     await expect(one.getByTestId("spot-stage")).toBeVisible();
     await expect(one.locator(".game-overlay")).toBeHidden();
-    const top = one.locator(".spot-panel svg").nth(0),
-      bottom = one.locator(".spot-panel svg").nth(1);
-    const candidates = await top.locator("g[data-id]").evaluateAll((nodes) =>
-      nodes.map((n) => ({
-        id: n.getAttribute("data-id"),
-        html: n.innerHTML,
-      })),
-    );
-    const other = await bottom.locator("g[data-id]").evaluateAll((nodes) =>
-      nodes.map((n) => ({
-        id: n.getAttribute("data-id"),
-        html: n.innerHTML,
-      })),
-    );
-    const diffs = candidates.filter(
-      (x) => other.find((y) => y.id === x.id)?.html !== x.html,
-    );
-    expect(diffs).toHaveLength(5);
-    for (let i = 0; i < diffs.length; i++) {
-      const object = top.locator('g[data-id="' + diffs[i].id + '"] rect');
-      await object.click({ force: true });
-      if (i < 4)
-        await expect(two.getByTestId("spot-stage")).toContainText(
-          "找到 " + (i + 1) + " / 5",
-        );
-    }
+    await solveDifferences(one, two);
     await expect(one.locator(".result-page")).toContainText("找到了全部不同");
     await expect(two.locator(".result-page")).toContainText("5 / 5");
     await one.getByRole("button", { name: "再来一局", exact: true }).click();
@@ -373,7 +364,7 @@ test("P5 two partners choose dice and complete the cooperative route before rema
   }
 });
 
-test("P6 two browsers hide, search and exchange roles over three rounds then rematch", async ({
+test("P6 two browsers hide, search and exchange roles over four rounds then rematch", async ({
   browser,
 }) => {
   const { a, b, one, two } = await pair(browser);
@@ -381,16 +372,35 @@ test("P6 two browsers hide, search and exchange roles over three rounds then rem
     await start(one, two, "房间里的秘密");
     await expect(one.getByTestId("hide-stage")).toBeVisible();
     await expect(one.locator(".game-overlay")).toBeHidden();
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 4; round++) {
+      for (const page of [one, two]) {
+        await expect(page.getByTestId("hide-stage")).toHaveAttribute(
+          "data-round",
+          String(round),
+        );
+        await expect(page.getByTestId("hide-stage")).toContainText(
+          "第 " + (round + 1) + "/4 轮",
+        );
+      }
       const hider = Number(
         await one.getByTestId("hide-stage").getAttribute("data-hider"),
       );
       const hide = hider ? two : one,
         seek = hider ? one : two;
-      for (const id of [8, 0, 3])
+      expect(hider).toBe((round + 1) % 2);
+      const door = (p: Page, name: RegExp) =>
+        p
+          .getByTestId("hide-stage")
+          .locator(".doors")
+          .getByRole("button", { name });
+      await door(hide, /卧室/).click();
+      await hide.getByRole("button", { name: /^布置.* 8$/ }).click();
+      await door(hide, /客厅/).click();
+      for (const id of [0, 3])
         await hide
           .getByRole("button", { name: new RegExp("^布置.* " + id + "$") })
           .click();
+      await expect(hide.locator(".house-spot.trap")).toHaveCount(2);
       await hide.getByRole("button", { name: "藏好了", exact: true }).click();
       await expect(seek.getByTestId("hide-stage")).toHaveAttribute(
         "data-phase",
@@ -399,18 +409,27 @@ test("P6 two browsers hide, search and exchange roles over three rounds then rem
       await expect(seek.locator(".hide-apartment button.chosen")).toHaveCount(
         0,
       );
+      await door(seek, /卧室/).click();
+      await expect(door(hide, /卧室.*有人搜查/)).toBeVisible();
+      await expect(
+        seek.locator(".house-spot.chosen, .house-spot.trap"),
+      ).toHaveCount(0);
       await seek.getByRole("button", { name: /^搜查.* 8$/ }).click();
+      await expect(two.getByTestId("hide-stage")).toHaveAttribute(
+        "data-phase",
+        "round-end",
+      );
       await expect(one.getByTestId("hide-stage")).toHaveAttribute(
         "data-phase",
         "round-end",
       );
       await one
         .getByRole("button", {
-          name: round === 2 ? "查看结算" : "交换身份，下一轮",
+          name: round === 3 ? "查看结算" : "交换身份，下一轮",
           exact: true,
         })
         .click();
-      if (round < 2)
+      if (round < 3)
         await expect(one.getByTestId("hide-stage")).toHaveAttribute(
           "data-round",
           String(round + 1),

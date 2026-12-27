@@ -21,7 +21,7 @@ const routes = [
   [
     "夜市骰局",
     "算出风险，再藏住底牌",
-    "rps morra pig liar shutbox yacht blackjack",
+    "rps morra pig liar shutbox yacht blackjack animal-tavern",
   ],
   [
     "偷偷画给你",
@@ -36,7 +36,7 @@ const routes = [
   [
     "默契实验室",
     "从同一数字猜到同一心思",
-    "candy meld samewave wavelength mind-meld love-slots packing coop-kitchen",
+    "candy meld samewave wavelength mind-meld love-slots packing coop-kitchen fate-tarot",
   ],
   [
     "棋盘小镇",

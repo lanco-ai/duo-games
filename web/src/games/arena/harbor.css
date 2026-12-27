@@ -199,6 +199,7 @@
 }
 .farm-rival small,
 .farm-rival strong {
+  font-size: 12px;
   flex-shrink: 0;
   max-width: 21%;
   text-align: center;

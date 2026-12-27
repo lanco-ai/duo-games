@@ -1,3 +1,4 @@
+import { PairLine } from "./PairLine";
 import "./duet-aids.css";
 import {Firecamp} from "./Bond57";
 import "./survival-journey.css";
@@ -18,15 +19,18 @@ export default function Survival(p: GameProps) {
     act = (cmd: string, extra: any = {}) => send(cmd, { idx: d.idx, revision: d.revision, ...extra });
   return (
     <section
-      class="couple-new-stage survival-stage scenic-train trail-camp"
+      class="couple-new-stage paper-table survival-stage scenic-train trail-camp"
       data-testid="survival-stage"
     >
+      <PairLine game={p} role={i => d.phase === "choose" && !d.picked.every(Boolean)
+        ? (d.picked[i] ? "已装好物资" : "挑物资")
+        : (i === d.asker ? "提问" : "回答")} />
       <header class="couple-bar">
         <b>
           {d.chapterName} {d.idx + 1}/5
         </b>
         <b>
-          {"❤️".repeat(d.lives)} {d.points}分
+          <span class="camp-lives" aria-label={d.lives + " 颗心"}>{"♥".repeat(d.lives)}</span> {d.points} 分
         </b>
         <span>{Math.max(0, Math.ceil((d.deadline - p.now) / 1000))}s</span>
       </header>

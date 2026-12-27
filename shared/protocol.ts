@@ -6,8 +6,9 @@ import {
   type GameOptions,
 } from "./games/types";
 export type Seat = 0 | 1;
-// Physics changes require matching client and server simulations.
-export const VERSION = 9;
+// Client and server must agree on simulations and the complete set of
+// games. Older clients cannot render tarot/tavern proposals or views.
+export const VERSION = 10;
 export const ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const AVATARS = ["🐰", "🐻", "🐱", "🐶", "🦊", "🐧"];
 export const COLORS = [

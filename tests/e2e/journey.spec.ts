@@ -75,9 +75,9 @@ test("two players continue to the next stop, retaining shared progress", async (
     await btn(b, "好呀").tap();
     await expect(b.locator(".intro-art")).toBeVisible();
     await b.locator("dialog[open] .close-button").tap();
-    await expect(a.locator(".post-count")).toContainText("1 / 101");
+    await expect(a.locator(".post-count")).toContainText("1 / 103");
     await a.reload();
-    await expect(a.locator(".post-count")).toContainText("1 / 101");
+    await expect(a.locator(".post-count")).toContainText("1 / 103");
     expect(errors).toEqual([]);
   } finally {
     await Promise.all([a.context().close(), b.context().close()]);

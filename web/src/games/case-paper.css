@@ -1,0 +1,1391 @@
+/* 五张游戏桌共用纸卡，保留各自的棋盘、画布和局内反馈。 */
+.room-page
+  .play-layout
+  .case-paper:is(
+    .drawing-stage,
+    .eyes-stage,
+    .spot-stage,
+    .kitchen-stage,
+    .puzzle-game
+  ) {
+  --cp-blue: #415c74;
+  --cp-soft: #edf1f0;
+  --cp-edge: #415c7426;
+  --cp-gap: clamp(4px, calc(1.9dvh - 8px), 10px);
+  --cp-screen: calc(
+    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 21px;
+  box-shadow: var(--shadow);
+  padding: clamp(7px, 2.25vw, 12px);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  align-self: center;
+  max-height: none;
+  overflow: visible;
+  gap: var(--cp-gap);
+  font: 14px/1.4 var(--body);
+}
+.case-paper :is(button, input, summary) {
+  touch-action: manipulation;
+}
+.case-paper
+  > :is(.stage-score:first-child, .game-mini-stats, .spot-top, .kitchen-top) {
+  width: 100%;
+  margin: 0;
+  padding: 0 1px var(--cp-gap);
+  border-bottom: 1px dashed var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.case-paper:is(.drawing-stage, .eyes-stage, .puzzle-game)
+  > :is(.stage-score, .game-mini-stats)
+  > * {
+  color: var(--cp-blue);
+  font: 600 clamp(12px, 3.5vw, 14px) / 1.55 var(--body);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.case-paper:is(.drawing-stage, .eyes-stage, .puzzle-game)
+  > :is(.stage-score, .game-mini-stats)
+  > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+.case-paper:is(.drawing-stage, .eyes-stage, .puzzle-game)
+  > :is(.stage-score, .game-mini-stats)
+  > :last-child {
+  color: #826335;
+}
+.case-paper :is(.stage-score, .game-mini-stats) > :empty {
+  display: none;
+}
+.play-layout
+  .case-paper
+  :is(.spot-top .spot-clock, .kitchen-top .kitchen-clock, .draw-prompt span) {
+  color: #785c33;
+  background: #f8edd5;
+  font: 600 13px/1.5 var(--body);
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
+  border: 0;
+  border-radius: 16px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.play-layout
+  .case-paper
+  :is(.spot-top .spot-clock, .kitchen-top .kitchen-clock).urgent {
+  color: #a73f34;
+  background: #f9e7de;
+}
+.case-paper :is(.quick57, .kitchen57-more, .scene-more) summary {
+  cursor: pointer;
+  text-align: center;
+  padding: 0;
+  min-height: 32px;
+  color: var(--cp-blue);
+  font: 600 13px/32px var(--body);
+}
+.play-layout
+  .case-paper:is(.spot-stage, .kitchen-stage, .eyes-stage)
+  :is(.scene-more, .kitchen57-more, .quick57) {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 11px;
+  background: var(--cp-soft);
+  color: var(--ink);
+  width: 100%;
+}
+.case-paper:is(.spot-stage, .kitchen-stage, .eyes-stage) details[open] {
+  padding: 0 5px 6px;
+}
+.case-paper:is(.spot-stage, .kitchen-stage, .eyes-stage) details[open] summary {
+  color: var(--gold-dark);
+  margin-bottom: 4px;
+}
+
+/* 你画我猜。题词、接笔和工具都是画纸的一部分。 */
+.case-paper.drawing-stage .ink-trial,
+.case-paper.drawing-stage .spectrum-request {
+  background: none;
+  color: var(--muted);
+  gap: 6px;
+  font: 500 12px/1.5 var(--body);
+  padding: 0 2px;
+  justify-content: space-between;
+}
+.case-paper.drawing-stage .ink-trial b {
+  color: var(--cp-blue);
+  white-space: nowrap;
+}
+.case-paper.drawing-stage .ink-trial button,
+.case-paper.drawing-stage .spectrum-request button {
+  min-height: 33px;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.drawing-stage .ink-trial button:last-child {
+  background: var(--cp-soft);
+  color: var(--cp-blue);
+}
+.case-paper.drawing-stage.extra-stage .ink-workshop.word-choices {
+  text-align: center;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  gap: var(--cp-gap);
+  align-content: start;
+}
+.case-paper.drawing-stage .ink-workshop .gesture-studio {
+  background: linear-gradient(165deg, #e9f0ef, #f1f1e9);
+  color: var(--cp-blue);
+  border: 0;
+  border-radius: 16px;
+  gap: 8px;
+  padding: clamp(8px, 1.35dvh, 13px);
+}
+.case-paper.drawing-stage :is(.gesture-studio > b, .choice-spectrum > b) {
+  color: var(--cp-blue);
+  font-size: 15px;
+  font-weight: 650;
+}
+.case-paper.drawing-stage .gesture-studio small {
+  color: #666658;
+  font-size: 12px;
+}
+.case-paper.drawing-stage :is(.seed-inks, .word-strip) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+.case-paper.drawing-stage .gesture-studio .seed-inks button,
+.case-paper.drawing-stage .ink-workshop .word-strip .draw-book {
+  background: var(--paper);
+  border: 1px solid var(--cp-edge);
+  font: 600 14px/1.5 var(--body);
+  border-radius: 13px;
+  color: var(--cp-blue);
+  box-shadow: 0 2px 3px #2f475a0a;
+  transform: none;
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  justify-items: center;
+}
+.case-paper.drawing-stage
+  .gesture-studio
+  .seed-inks
+  button[aria-pressed="true"] {
+  outline: 2px solid var(--cp-blue);
+  outline-offset: -2px;
+}
+.case-paper.drawing-stage .gesture-studio .seed-inks svg {
+  width: 100%;
+  max-height: clamp(48px, 10dvh, 112px);
+  border-radius: 9px;
+}
+.case-paper.drawing-stage .word-choices h2 {
+  margin: clamp(4px, 1.6dvh, 16px) auto 0;
+  font-size: 23px;
+  color: var(--cp-blue);
+  text-shadow: none;
+}
+.case-paper.drawing-stage .word-choices p.muted {
+  margin: 0;
+  color: var(--muted);
+  font: 13px var(--body);
+}
+.case-paper.drawing-stage .ink-workshop .word-strip .draw-book {
+  background: linear-gradient(155deg, #fffbef, #f6edda);
+  color: #735634;
+  min-height: clamp(89px, 16dvh, 154px);
+  padding: 8px 2px;
+  gap: 6px;
+}
+.case-paper.drawing-stage .ink-workshop .word-strip .draw-book:nth-child(2) {
+  background: linear-gradient(155deg, #f3f7f7, #e3ecef);
+  color: #3c5c72;
+}
+.case-paper.drawing-stage .ink-workshop .word-strip .draw-book:nth-child(3) {
+  background: linear-gradient(155deg, #fff8f3, #f4e5dd);
+  color: #875340;
+}
+.case-paper.drawing-stage .word-strip .draw-book em {
+  color: #a97531;
+  font: 13px/1 var(--body);
+  letter-spacing: 2px;
+}
+.case-paper.drawing-stage .word-strip .draw-book strong {
+  font: 400 clamp(18px, 5vw, 23px) / 1.4 var(--display);
+  overflow-wrap: anywhere;
+}
+.case-paper.drawing-stage .word-strip .draw-book small {
+  font: 500 13px/1.4 var(--body);
+}
+.case-paper.drawing-stage .choice-spectrum {
+  padding: 12px 4px 7px;
+  color: var(--cp-blue);
+}
+.case-paper.drawing-stage .choice-spectrum > div {
+  gap: 8px;
+  padding: 12px 0;
+}
+.case-paper.drawing-stage .choice-spectrum button {
+  padding: 0;
+  max-width: 50px;
+  box-shadow: 0 0 0 1px var(--cp-edge);
+}
+.case-paper.drawing-stage .choice-spectrum button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--cp-blue);
+}
+.case-paper.drawing-stage
+  .choice-spectrum
+  button[aria-pressed="false"]:disabled {
+  opacity: 0.35;
+}
+.case-paper.drawing-stage .spectrum-request {
+  justify-content: center;
+  background: #f6f3e8;
+  padding: 2px 5px;
+  gap: 10px;
+}
+.case-paper.drawing-stage .spectrum-request span {
+  width: 17px;
+  height: 17px;
+}
+.case-paper.drawing-stage .draw-prompt {
+  padding: 0 2px;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: var(--cp-blue);
+}
+.case-paper.drawing-stage .draw-prompt strong {
+  font-size: 20px;
+}
+.case-paper.drawing-stage > small {
+  color: #856536;
+  text-align: center;
+  font-size: 12px;
+}
+.case-paper.drawing-stage .sketch-pad {
+  --tools: 366px;
+  --requested: 0px;
+  margin: 0 auto;
+  padding: 0;
+  box-shadow: none;
+  background: none;
+  width: min(
+    100%,
+    max(
+      172px,
+      calc(
+        var(--cp-screen) - var(--tools) - var(--requested) - 6 * var(--cp-gap)
+      )
+    )
+  );
+}
+.case-paper.drawing-stage .spectrum-request ~ .sketch-pad {
+  --requested: 42px;
+}
+.case-paper.drawing-stage .sketch-pad:not(:has(~ .draw-tools)) {
+  --tools: 305px;
+}
+.case-paper.drawing-stage .sketch-pad::before,
+.case-paper.drawing-stage .sketch-pad::after {
+  display: none;
+}
+.case-paper.drawing-stage .sketch-pad .drawing-canvas {
+  border-radius: 14px;
+  box-shadow: 0 2px 5px #233a4911;
+  border: 1px solid #d9d8cf;
+}
+.case-paper.drawing-stage .draw-tools {
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.case-paper.drawing-stage .draw-tools .ct-brush {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin: 0;
+  background: none;
+  padding: 0;
+}
+.case-paper.drawing-stage .draw-tools .ct-brush button,
+.case-paper.drawing-stage .draw-tools .game-actions button {
+  border-radius: 10px;
+  background: var(--cp-soft);
+  border: 0;
+  color: var(--cp-blue);
+  padding: 2px;
+  min-height: 36px;
+  box-shadow: none;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+}
+.case-paper.drawing-stage .draw-tools .ct-brush button {
+  min-height: 41px;
+}
+.case-paper.drawing-stage .draw-tools .ct-brush button[aria-pressed="true"],
+.case-paper.drawing-stage .draw-tools .game-actions .active {
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.drawing-stage .ink-palette {
+  padding: 1px 0;
+  gap: 6px;
+}
+.case-paper.drawing-stage .ink-palette button {
+  transform: none;
+  box-shadow: 0 0 0 1px var(--cp-edge);
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+}
+.case-paper.drawing-stage .ink-palette button.active {
+  box-shadow: 0 0 0 2px var(--cp-blue);
+}
+.case-paper.drawing-stage .guess-form {
+  display: flex;
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+.case-paper.drawing-stage .guess-form :is(input, button) {
+  min-height: 41px;
+  border: 1px solid var(--cp-edge);
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: 15px;
+}
+.case-paper.drawing-stage .guess-form input {
+  min-width: 0;
+  padding: 6px 10px;
+  flex: 1;
+  background: white;
+}
+.case-paper.drawing-stage .guess-form button {
+  background: var(--cp-blue);
+  color: white;
+  padding: 5px 13px;
+}
+.case-paper.drawing-stage .guesses:empty {
+  display: none;
+}
+.case-paper.drawing-stage .guesses {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  background: none;
+  padding: 0;
+  max-height: 33px;
+  scrollbar-width: thin;
+}
+.case-paper.drawing-stage .guesses p {
+  margin: 0;
+  flex: none;
+  background: var(--cp-soft);
+  color: var(--cp-blue);
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.case-paper.drawing-stage .draw-tools .agreement {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px;
+  background: var(--paper);
+}
+.case-paper.drawing-stage .agreement button {
+  padding: 4px 7px;
+  font-size: 13px;
+}
+@media (max-width: 350px) {
+  .case-paper.drawing-stage .ink-trial button {
+    padding-inline: 4px;
+    font-size: 11px;
+  }
+}
+
+/* 各看一半。两侧图像共享边界，保持指针和放大镜坐标一致。 */
+.play-layout .case-paper.spot-stage.archive57 {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.case-paper.spot-stage.archive57 .spot-top b,
+.case-paper.spot-stage.archive57 .scan57 {
+  font: 600 14px/1.5 var(--body);
+  color: var(--cp-blue);
+}
+.case-paper.spot-stage .case-caption {
+  background: none;
+  color: var(--cp-blue);
+  gap: 9px;
+  padding: 0 3px;
+  text-align: left;
+}
+.case-paper.spot-stage .case-caption small {
+  font: 12px/1.4 var(--body);
+  color: var(--muted);
+}
+.case-paper.spot-stage .case-caption b {
+  font-size: 14px;
+}
+.case-paper.spot-stage .case-caption button {
+  white-space: nowrap;
+  padding: 6px;
+  min-height: 36px;
+}
+.case-paper.spot-stage.archive57 .spot-pair.slide57,
+.case-paper.spot-stage.archive57 > .spot-panel {
+  width: 100%;
+  max-width: min(
+    100%,
+    max(184px, calc(var(--cp-screen) - 394px - 6 * var(--cp-gap)))
+  );
+  align-self: center;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.case-paper.spot-stage .spot-panel {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  transform: none;
+}
+.case-paper.spot-stage .spot-panel .spot-label {
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.spot-stage .spot-panel.mine .spot-label {
+  background: #865e39;
+}
+.case-paper.spot-stage .spot-pair.side .spot-panel {
+  border-radius: 12px;
+}
+.case-paper.spot-stage .slide57 > i {
+  background: white;
+  box-shadow: 0 0 0 1px #102b4d66;
+}
+.case-paper.spot-stage.archive57 .scan57 {
+  font-size: 12px;
+  gap: 10px;
+  padding: 0 3px;
+}
+.case-paper.spot-stage .scan57 input {
+  accent-color: var(--cp-blue);
+  min-height: 28px;
+  touch-action: pan-y;
+}
+.case-paper.spot-stage .spot-loupe.field-optics {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  gap: 7px;
+}
+.case-paper.spot-stage .spot-loupe.field-optics > div {
+  border: 1px solid var(--cp-edge);
+  border-radius: 12px;
+  max-width: min(50%, 16.8dvh);
+}
+.case-paper.spot-stage .spot-loupe.field-optics svg {
+  max-height: none;
+  aspect-ratio: 37/22;
+}
+.case-paper.spot-stage .case-kinds {
+  gap: 4px;
+}
+.case-paper.spot-stage.archive57 .case-kinds button {
+  gap: 3px;
+  background: #f5f4ee;
+  border: 1px solid var(--cp-edge);
+  border-radius: 12px;
+  padding: 4px 0;
+  box-shadow: none;
+  opacity: 1;
+  font-weight: 600;
+  color: #6c706f;
+}
+.case-paper.spot-stage .case-kinds button svg {
+  width: 31px;
+}
+.case-paper.spot-stage .case-kinds:not(.open) svg {
+  filter: saturate(0.62);
+}
+.case-paper.spot-stage.archive57 .case-kinds.open button {
+  background: white;
+  box-shadow: 0 1px 3px #30455d12;
+  border-color: #9db1bf;
+  color: var(--cp-blue);
+}
+.case-paper.spot-stage
+  .scene-more
+  :is(.field-link, .field-tracker, .ct-tools, .spot-tabs, .spot-phrases) {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  color: var(--cp-blue);
+  margin: 4px 0;
+  padding: 2px;
+  font-size: 12px;
+}
+.case-paper.spot-stage .scene-more .field-tracker {
+  grid-template-columns: repeat(3, 34px) 1fr;
+  gap: 4px;
+}
+.case-paper.spot-stage .scene-more .field-tracker span {
+  color: var(--cp-blue);
+}
+.case-paper.spot-stage
+  .scene-more
+  :is(.field-link, .field-tracker, .ct-tools, .spot-tabs, .spot-phrases)
+  button {
+  background: var(--paper);
+  border: 1px solid var(--cp-edge);
+  border-radius: 10px;
+  color: var(--cp-blue);
+  padding: 4px;
+  min-height: 34px;
+  font-size: 12px;
+  box-shadow: none;
+}
+.case-paper.spot-stage .scene-more .spot-tabs {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.case-paper.spot-stage
+  .scene-more
+  button:is([aria-pressed="true"], [aria-selected="true"]) {
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.spot-stage .scene-more .spot-phrases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.case-paper.spot-stage .scene-more .spot-phrases button {
+  min-width: 27%;
+}
+.case-paper.spot-stage .spot-signal {
+  margin: 0;
+  text-align: center;
+  padding: 6px;
+  border-radius: 10px;
+  background: #f5edd9;
+  color: #815c31;
+}
+
+/* 你是我的眼。方向在路径四周，引路人的快捷指令位于下方。 */
+.case-paper.eyes-stage .ferry57 {
+  gap: 6px;
+  background: none;
+  padding: 0;
+  color: var(--cp-blue);
+}
+.case-paper.eyes-stage .ferry57 svg {
+  border-radius: 12px;
+  max-height: 8dvh;
+  display: block;
+}
+.case-paper.eyes-stage .ferry57 div {
+  gap: 6px;
+}
+.case-paper.eyes-stage .ferry57 button {
+  font: 600 14px/1.25 var(--body);
+  min-height: 37px;
+  border: 1px solid var(--cp-edge);
+  border-radius: 12px;
+  background: var(--cp-soft);
+  color: var(--cp-blue);
+}
+.case-paper.eyes-stage .ferry57 button.target {
+  box-shadow: inset 0 0 0 2px #d4af64;
+  background: #fff4d8;
+  color: #78582e;
+}
+.case-paper.eyes-stage .ferry57 button[aria-pressed="true"] {
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.eyes-stage .ferry57 b {
+  font-size: 13px;
+}
+.case-paper.eyes-stage .ferry57 span {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: -3px;
+}
+.case-paper.eyes-stage
+  .ferry57:has(button:disabled)
+  button:not([aria-pressed="true"]) {
+  opacity: 0.65;
+}
+.case-paper.eyes-stage .guide-frame {
+  --available: calc(var(--cp-screen) - 446px - 4 * var(--cp-gap));
+  --ferry: 0px;
+}
+.case-paper.eyes-stage .use-flare ~ .guide-frame {
+  --ferry: 44px;
+}
+.case-paper.eyes-stage .guide-frame.walking {
+  grid-template-columns: clamp(38px, 10.7vw, 49px) minmax(0, 1fr) clamp(
+      38px,
+      10.7vw,
+      49px
+    );
+  grid-template-rows: 40px auto 40px;
+  gap: 4px;
+}
+.case-paper.eyes-stage.riverside57 .guide-frame.walking .maze-board,
+.case-paper.eyes-stage.riverside57 .guide-frame:not(.walking) .maze-board {
+  width: min(
+    100%,
+    calc(max(170px, var(--available) - var(--ferry)) * var(--ratio))
+  );
+  border: 1px solid var(--cp-edge);
+  box-shadow: 0 2px 5px #293d511a;
+  border-radius: 13px;
+  overflow: hidden;
+}
+.case-paper.eyes-stage .guide-frame:not(.walking) {
+  --available: calc(var(--cp-screen) - 432px - 5 * var(--cp-gap));
+}
+.case-paper.eyes-stage .guide-frame.walking .dpad .direction.pad-button {
+  display: grid;
+  place-content: center;
+  font: 500 24px/1 var(--body);
+  color: white;
+  background: var(--cp-blue);
+  border: 0;
+  box-shadow: inset 0 -2px #223c5436;
+  border-radius: 14px;
+  text-shadow: none;
+  height: 80px;
+}
+.case-paper.eyes-stage
+  .guide-frame.walking
+  .dpad
+  .direction:is(.dir-0, .dir-2) {
+  height: 40px;
+  width: 88px;
+}
+.case-paper.eyes-stage .guide-frame.walking .dpad .direction:active {
+  background: #27485e;
+  transform: scale(0.96);
+}
+.case-paper.eyes-stage
+  .guide-frame
+  .maze-board
+  .maze-cell.floor:not(.pier57, .dock57) {
+  background: #f4dfaf;
+  box-shadow: inset 0 0 0 0.5px #bc9556;
+  border-radius: 8px;
+}
+.case-paper.eyes-stage .guide-frame .maze-board .maze-cell.wall {
+  border-radius: 4px;
+}
+.case-paper.eyes-stage .guide-frame .maze-board .maze-cell.pier57,
+.case-paper.eyes-stage .guide-frame .maze-board .maze-cell.dock57 {
+  border-radius: 8px;
+}
+.case-paper.eyes-stage .guide-controls {
+  gap: 6px;
+  min-width: 0;
+}
+.case-paper.eyes-stage .guide-controls .game-actions .signal-button {
+  min-height: 41px;
+  background: var(--cp-blue);
+  color: white;
+  border: 0;
+  border-radius: 11px;
+}
+.case-paper.eyes-stage .guide-controls > .secondary,
+.case-paper.eyes-stage .use-flare {
+  background: #f5ecda;
+  color: #805e34;
+  border: 0;
+  min-height: 33px;
+  padding: 5px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+.case-paper.eyes-stage .guide-controls > p {
+  grid-column: 1/-1;
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+}
+.case-paper.eyes-stage .maze-win {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 4px 0;
+}
+.case-paper.eyes-stage .maze-win h3 {
+  color: var(--gold-dark);
+}
+.case-paper.eyes-stage .quick57 .game-actions {
+  gap: 5px;
+  display: flex;
+}
+.case-paper.eyes-stage .quick57 .chip {
+  background: white;
+  font-size: 13px;
+}
+@media (max-height: 710px) {
+  .case-paper.eyes-stage .ferry57 {
+    gap: 3px;
+  }
+  .case-paper.eyes-stage .ferry57 svg {
+    max-height: 5.6dvh;
+  }
+  .case-paper.eyes-stage .ferry57 button {
+    min-height: 34px;
+  }
+  .case-paper.eyes-stage .guide-frame.walking {
+    --available: calc(var(--cp-screen) - 428px);
+  }
+  .case-paper.eyes-stage .guide-frame:not(.walking) {
+    --available: calc(var(--cp-screen) - 402px);
+  }
+}
+
+/* 双人厨房。顶部接单，中间传菜、看地图，底部就近操作。 */
+.play-layout .case-paper.kitchen-stage.diner-map57 {
+  --accent: #415c74;
+  gap: clamp(3px, calc(1.4dvh - 6px), 7px);
+  display: flex;
+  flex-direction: column;
+}
+.case-paper.kitchen-stage .kitchen-top > div:first-child {
+  flex: 1;
+}
+.case-paper.kitchen-stage .kitchen-top b {
+  color: var(--cp-blue);
+  font-size: 19px;
+  font-weight: 400;
+}
+.case-paper.kitchen-stage .kitchen-top .kitchen-score b {
+  font: 650 15px var(--body);
+  color: #836334;
+}
+.case-paper.kitchen-stage .kitchen-top .kitchen-score small {
+  display: inline;
+  color: #836334;
+  font-size: 12px;
+}
+.case-paper.kitchen-stage .kitchen-rail {
+  background: none;
+  gap: 6px;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  scrollbar-width: thin;
+}
+.case-paper.kitchen-stage .kitchen-rail button.kitchen-ticket {
+  flex: 1 0 auto;
+  display: grid;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  min-width: 95px;
+  min-height: 53px;
+  grid-template-columns: max-content max-content;
+  gap: 1px 6px;
+  border-radius: 12px;
+  background: #f6f4ee;
+  border: 1px solid var(--line);
+  padding: 4px 6px 6px;
+  color: #615e57;
+  box-shadow: none;
+  transform: none;
+  font: 500 13px/1.3 var(--body);
+}
+.case-paper.kitchen-stage .kitchen-ticket::before {
+  display: none;
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket b {
+  font: 650 14px var(--body);
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket small {
+  color: inherit;
+  font-size: 11px;
+  text-align: center;
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket em {
+  background: #82a999;
+  height: 3px;
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket[aria-pressed="true"] {
+  background: #e9eff2;
+  border-color: #718ea3;
+  color: #354f65;
+  box-shadow: none;
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket.late em {
+  background: #bf5144;
+}
+.case-paper.kitchen-stage .kitchen-rail .kitchen-ticket.special {
+  outline: 2px solid #cc9453;
+  outline-offset: -2px;
+}
+.case-paper.diner-map57 .diner57 {
+  padding: 0 3px;
+  background: none;
+  color: var(--ink);
+}
+.case-paper.diner-map57 .diner57 .awning {
+  display: none;
+}
+.case-paper.kitchen-stage .diner57 .counter {
+  color: var(--cp-blue);
+  align-items: center;
+  font-size: 12px;
+}
+.case-paper.kitchen-stage .diner57 .counter span {
+  max-width: 60%;
+  text-align: right;
+}
+.case-paper.kitchen-stage .diner57 .belt {
+  padding: 0;
+  margin: 4px 0;
+  min-height: 46px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  gap: 6px;
+  align-items: stretch;
+}
+.case-paper.kitchen-stage .diner57 .belt:has(> div) {
+  background: repeating-linear-gradient(
+    105deg,
+    #e3ebe9 0 10px,
+    #d3dfdc 10px 12px
+  );
+}
+.case-paper.kitchen-stage .diner57 .belt > div {
+  height: 90%;
+  display: grid;
+  place-items: center;
+  max-width: 16%;
+  background: white;
+  border: 1px solid var(--cp-edge);
+  border-radius: 10px;
+}
+.case-paper.kitchen-stage .diner57 .belt > div svg {
+  height: 35px;
+  width: 35px;
+}
+.case-paper.kitchen-stage .diner57 .belt button {
+  min-width: 0;
+  min-height: 46px;
+  background: #f5edd9;
+  border: 1px solid #e6d3ac;
+  color: #70532f;
+  box-shadow: none;
+  border-radius: 11px;
+  font-weight: 600;
+}
+.case-paper.kitchen-stage .diner57 .belt button svg {
+  height: 25px;
+}
+.case-paper.kitchen-stage .diner57 .belt button:disabled {
+  opacity: 0.64;
+  background: #f0f0ea;
+  border-color: transparent;
+  color: #5e605a;
+}
+.case-paper.kitchen-stage .diner57 .belt.prep button,
+.case-paper.kitchen-stage .diner57 .belt > div + button {
+  background: #e9eff2;
+  color: var(--cp-blue);
+  border-color: var(--cp-edge);
+}
+.case-paper.kitchen-stage .diner57 small {
+  color: var(--muted);
+  font-size: 12px;
+  display: block;
+}
+.case-paper.kitchen-stage .kitchen-brief {
+  margin: 0;
+  background: #f7f3e9;
+  color: #775b37;
+  border-radius: 9px;
+  padding: 4px 7px;
+  gap: 4px;
+}
+.case-paper.kitchen-stage .kitchen-brief span {
+  color: var(--cp-blue);
+}
+.case-paper.kitchen-stage .kitchen-brief small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+.case-paper.kitchen-stage :is(.order-call, .rush-line) {
+  background: none;
+  color: var(--cp-blue);
+  padding: 3px;
+}
+.case-paper.kitchen-stage :is(.order-call, .rush-line) button {
+  background: var(--paper);
+  color: var(--cp-blue);
+  border: 1px solid var(--cp-edge);
+  border-radius: 9px;
+}
+.case-paper.kitchen-stage
+  :is(.order-call, .rush-line)
+  button[aria-pressed="true"] {
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.kitchen-stage.diner-map57 .kitchen-map {
+  --allowance: 458px;
+  width: min(100%, max(198px, calc(var(--cp-screen) - var(--allowance))));
+  border-radius: 15px;
+  margin: 0 auto;
+  border: 1px solid #68868c;
+  box-shadow: 0 3px 6px #3c475716;
+  background: #d7c4a7;
+  flex-shrink: 0;
+}
+.case-paper.kitchen-stage .kitchen-map button.kitchen-station {
+  border: 1px solid #52677696;
+  border-radius: 6px;
+  background: #f5e5c1;
+  box-shadow:
+    inset 0 -5px #a58662,
+    0 1px 3px #38425639;
+}
+.case-paper.kitchen-stage .kitchen-map .kitchen-station.needed {
+  background: #c6dfc3;
+  outline: 2px solid #4c806c;
+}
+.case-paper.kitchen-stage .kitchen-map .kitchen-station.near {
+  outline: 2px solid #ffe5a4;
+  outline-offset: -1px;
+  box-shadow:
+    0 1px 4px #bd7f38,
+    inset 0 -6px #946431;
+}
+.case-paper.kitchen-stage .kitchen-map .chef-flag {
+  background: #945037;
+}
+.case-paper.kitchen-stage .kitchen-pads {
+  gap: 4px;
+  margin: 0;
+}
+.case-paper.kitchen-stage .kitchen-controls:not(.steering) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64%;
+  gap: 3px;
+  align-items: center;
+}
+.case-paper.kitchen-stage .kitchen-controls > b {
+  font-size: 12px;
+  color: var(--cp-blue);
+  text-align: center;
+  min-width: 0;
+  word-break: break-all;
+}
+.case-paper.kitchen-stage .kitchen-controls .kitchen-pad-row,
+.case-paper.kitchen-stage .kitchen-controls:not(.steering) .kitchen-pad-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  width: 100%;
+  border-radius: 0;
+  flex-wrap: nowrap;
+}
+.case-paper.kitchen-stage .kitchen-controls .steer57 {
+  min-height: 42px;
+  min-width: 56px;
+  background: var(--cp-soft);
+  color: var(--cp-blue);
+  border-radius: 11px;
+  font-weight: 600;
+  flex: none;
+}
+.case-paper.kitchen-stage .kitchen-controls .kitchen-pad-row .kitchen-act {
+  display: flex;
+  flex-direction: row;
+  gap: 4px;
+  height: auto;
+  min-height: 42px;
+  min-width: 0;
+  width: auto;
+  flex: 1;
+  border: 0;
+  box-shadow: none;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--cp-blue);
+  color: white;
+}
+.case-paper.kitchen-stage
+  .kitchen-controls
+  .kitchen-pad-row
+  .kitchen-act:disabled {
+  background: #e6ecef;
+  color: #486177;
+  opacity: 1;
+}
+.case-paper.kitchen-stage .kitchen-controls .kitchen-pad-row .kitchen-act span {
+  font-size: 15px;
+}
+.case-paper.kitchen-stage .kitchen-act small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.case-paper.kitchen-stage .kitchen-brief,
+.case-paper.kitchen-stage .kitchen-help {
+  font-size: 12px;
+  margin: 0;
+}
+.case-paper.kitchen-stage .kitchen-controls .kitchen-help {
+  display: block;
+  grid-column: 1/-1;
+  line-height: 1.25;
+  color: var(--muted);
+}
+.case-paper.kitchen-stage .kitchen-controls.steering .kitchen-dpad {
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(3, 34px);
+  gap: 1px;
+}
+.case-paper.kitchen-stage .kitchen-dpad button {
+  background: var(--cp-blue);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.case-paper.kitchen-stage .kitchen-pads.two .kitchen-controls:not(.steering) {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.case-paper.kitchen-stage .kitchen-pads.two .kitchen-controls .steer57 {
+  min-width: 41px;
+}
+.case-paper.kitchen-stage .kitchen-pads.two .steering .kitchen-pad-row {
+  display: grid;
+  justify-content: stretch;
+}
+.case-paper.kitchen-stage:has(
+    .steering,
+    .kitchen-pads.two,
+    .kitchen-cake-progress
+  )
+  .kitchen-map {
+  --allowance: 556px;
+}
+@media (max-height: 760px) {
+  .case-paper.kitchen-stage.diner-map57 .kitchen-map {
+    --allowance: 426px;
+  }
+  .case-paper.kitchen-stage .kitchen-rail button.kitchen-ticket {
+    min-height: 44px;
+    padding: 2px 4px 5px;
+  }
+  .case-paper.kitchen-stage .diner57 .belt {
+    margin: 2px 0;
+    gap: 4px;
+    min-height: 43px;
+  }
+  .case-paper.kitchen-stage .diner57 .belt button {
+    min-height: 43px;
+  }
+  .case-paper.kitchen-stage .diner57 .belt button svg {
+    height: 21px;
+  }
+  .case-paper.kitchen-stage .kitchen-top {
+    padding-bottom: 3px;
+  }
+  .case-paper.kitchen-stage .kitchen-brief {
+    padding-block: 3px;
+  }
+  .case-paper.kitchen-stage .kitchen-top b {
+    font-size: 17px;
+  }
+  .case-paper.kitchen-stage .kitchen-brief span {
+    font-size: 11px;
+  }
+  .case-paper.kitchen-stage .kitchen57-more summary {
+    line-height: 28px;
+    min-height: 28px;
+  }
+  .case-paper.kitchen-stage .kitchen-controls.steering .kitchen-pad-row {
+    gap: 4px;
+  }
+  .case-paper.kitchen-stage .kitchen-controls.steering .kitchen-dpad {
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(3, 31px);
+  }
+}
+
+@media (max-height: 820px) {
+  .case-paper.kitchen-stage .kitchen-pads:not(.two) .kitchen-controls.steering {
+    position: relative;
+  }
+  .case-paper.kitchen-stage
+    .kitchen-pads:not(.two)
+    .kitchen-controls.steering
+    > b {
+    position: absolute;
+    top: 4px;
+    left: 0;
+    width: 25%;
+    font-size: 11px;
+  }
+  .case-paper.kitchen-stage .kitchen-pads:not(.two) .steering .kitchen-pad-row {
+    justify-content: space-between;
+  }
+  .case-paper.kitchen-stage .kitchen-pads:not(.two) .steering .steer57 {
+    align-self: end;
+    min-height: 36px;
+    flex: 0 0 25%;
+  }
+  .case-paper.kitchen-stage .kitchen-pads:not(.two) .steering .kitchen-dpad {
+    grid-template-rows: repeat(2, 35px);
+    grid-template-columns: repeat(3, 36px);
+    gap: 3px;
+  }
+  .case-paper.kitchen-stage .kitchen-pads:not(.two) .steering .dpad-down {
+    grid-area: 2/2;
+  }
+  .case-paper.kitchen-stage:has(.steering) .kitchen-map {
+    --allowance: 499px;
+  }
+}
+
+/* 拼出我们。两种布局共用同一张照片，拼片区保留交接和拖放层。 */
+.case-paper.puzzle-game .piece-tray {
+  background: none;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  gap: var(--cp-gap);
+  color: var(--cp-blue);
+  font-size: 13px;
+}
+.case-paper.puzzle-game .piece-tray header:first-child b {
+  color: #886a39;
+  font-size: 14px;
+}
+.case-paper.puzzle-game .piece-tray header button {
+  background: var(--cp-blue);
+  color: white;
+  border: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.case-paper.puzzle-game .piece-tray header button:disabled {
+  background: var(--cp-soft);
+  color: var(--muted);
+  opacity: 1;
+}
+.case-paper.puzzle-game .piece-tray .swatch {
+  border-radius: 12px;
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px var(--cp-edge);
+  padding: 0;
+}
+.case-paper.puzzle-game .piece-tray .swatch[aria-pressed="true"] {
+  border-color: var(--paper);
+  box-shadow: 0 0 0 2px #a57939;
+}
+.case-paper.puzzle-game .piece-tray .swatch b {
+  background: var(--cp-blue);
+  color: white;
+  font-size: 13px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.case-paper.puzzle-game .piece-tray .fit-grid {
+  background: #455865;
+  overflow: hidden;
+  gap: 1px;
+  border: 1px solid #405969;
+  border-radius: 14px;
+  padding: 0;
+}
+.case-paper.puzzle-game .piece-tray .fit-grid button {
+  border-radius: 0;
+  box-shadow: none;
+  text-shadow: 0 1px 4px #1e322f;
+  color: white;
+  font-size: 16px;
+}
+.case-paper.puzzle-game .piece-tray .fit-grid button.candidate {
+  box-shadow: inset 0 0 0 2px #f6d998;
+}
+.case-paper.puzzle-game .piece-tray .fit-grid button.candidate:enabled {
+  box-shadow: inset 0 0 0 3px #ffdf80;
+}
+.case-paper.puzzle-game .piece-tray small,
+.case-paper.puzzle-game .game-status {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+  text-align: center;
+}
+.case-paper.puzzle-game .puzzle-tools,
+.case-paper.puzzle-game .ct-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.case-paper.puzzle-game.photo-desk .ct-tools {
+  display: none;
+}
+.case-paper.puzzle-game :is(.ct-tools, .puzzle-tools) button:not(.round-small) {
+  flex: auto;
+  min-height: 41px;
+  padding: 5px 6px;
+  background: var(--cp-soft);
+  color: var(--cp-blue);
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.case-paper.puzzle-game .ct-tools button[aria-pressed="true"],
+.case-paper.puzzle-game
+  .puzzle-tools
+  button.secondary:is(:first-child, [aria-expanded="true"]) {
+  background: var(--cp-blue);
+  color: #fff;
+}
+.case-paper.puzzle-game .zoom-pill {
+  color: var(--cp-blue);
+  background: none;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0;
+  min-width: 32px;
+}
+.case-paper.puzzle-game .puzzle-preview {
+  width: min(100%, 380px);
+  border: 0;
+  border-radius: 14px;
+  max-height: 34dvh;
+  object-fit: contain;
+}
+/* 把原图和按钮放在一起，拼片与参考图同时可见。 */
+.room-page
+  .play-layout
+  .case-paper.puzzle-game.photo-desk:has(.puzzle-preview) {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) minmax(0, 1.65fr);
+}
+.case-paper.puzzle-game.photo-desk
+  :is(.game-mini-stats, .piece-tray, .text-button) {
+  grid-column: 1/-1;
+}
+.case-paper.puzzle-game.photo-desk:has(.puzzle-preview) .puzzle-tools {
+  flex-direction: column;
+  align-items: stretch;
+}
+.case-paper.puzzle-game.photo-desk .puzzle-preview {
+  width: 100%;
+  max-height: clamp(96px, 16dvh, 165px);
+}
+.case-paper.puzzle-game.free-desk .puzzle-preview {
+  max-height: clamp(58px, calc(var(--cp-screen) - 584px), 172px);
+}
+.case-paper.puzzle-game.free-desk .puzzle-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr 38px 40px 38px;
+  gap: 4px;
+}
+.case-paper.puzzle-game.free-desk .puzzle-tools .round-small {
+  width: 38px;
+  height: 38px;
+}
+.case-paper.puzzle-game.free-desk .puzzle-tools button:last-child {
+  grid-column: 1/-1;
+}
+@media (max-width: 365px) {
+  .case-paper.puzzle-game .piece-tray :is(header, small),
+  .case-paper.puzzle-game .game-mini-stats span {
+    font-size: 12px;
+  }
+  .case-paper.puzzle-game .puzzle-tools {
+    gap: 4px;
+  }
+  .case-paper.puzzle-game .ct-tools button:not(.round-small) {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}
+
+.case-paper.puzzle-game .piece-tray small {
+  text-wrap: balance;
+}
+
+/* 仅在极窄竖屏收短操作栏，保留触控尺寸。 */
+.case-paper.drawing-stage .draw-tools .ct-brush button[aria-pressed="true"] i {
+  color: inherit;
+}
+.case-paper.eyes-stage .ferry57 svg {
+  margin: auto;
+}
+.case-paper.eyes-stage .guide-controls .game-actions .signal-button:last-child {
+  color: #86523a;
+  background: #f6e8dd;
+}
+@media (min-height: 711px) and (max-height: 795px) {
+  .case-paper.eyes-stage .guide-frame.walking {
+    --available: calc(var(--cp-screen) - 469px);
+  }
+  .case-paper.eyes-stage .guide-frame:not(.walking) {
+    --available: calc(var(--cp-screen) - 443px);
+  }
+}

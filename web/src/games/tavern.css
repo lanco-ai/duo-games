@@ -1,0 +1,257 @@
+.tavern {
+  --story: #39635f;
+  --story-rule: #c1a46765;
+}
+.tavern-roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.tavern-roles .tavern-role {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+  opacity: 1;
+  gap: 0;
+  padding: 4px 4px 9px;
+  border-radius: 16px;
+  background: #fbf6e9;
+  border: 1px solid var(--story-rule);
+  line-height: 1.45;
+  color: #605042;
+}
+.tavern-face {
+  display: block;
+  background: #ead9ba url("../assets/folio/animals.webp") no-repeat;
+  background-size: 200% 200%;
+}
+.tavern-role .tavern-face {
+  width: 100%;
+  height: clamp(92px, min(32vw, 15.5dvh), 156px);
+  border-radius: 12px;
+}
+.tavern-role b {
+  font-size: 15px;
+  margin: 6px 0 2px;
+}
+.tavern-role span:last-of-type {
+  font-size: 13px;
+  margin: auto 2px;
+  text-wrap: balance;
+}
+.tavern-role[aria-pressed="true"] {
+  color: white;
+  background: var(--story);
+  border-color: var(--story);
+  box-shadow: 0 3px 9px #2c473533;
+}
+.tavern-role i {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--story);
+  background: #fff7dc;
+}
+.tavern .story-primary + .story-note,
+.tavern-decide + .story-note {
+  margin-top: 9px;
+}
+.tavern-table {
+  display: grid;
+  grid-template-columns: 21% 1fr 21%;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-items: center;
+  position: relative;
+  padding: 11px 1px 9px;
+  border-bottom: 1px dashed var(--story-rule);
+  background: radial-gradient(ellipse at 50% 70%, #f4cd7433, transparent 72%);
+}
+.tavern-glass {
+  grid-column: 2;
+  grid-row: 1;
+  width: 110%;
+  max-height: clamp(135px, 22dvh, 200px);
+}
+.tavern-guest {
+  grid-row: 1;
+  min-width: 0;
+  max-width: 100%;
+  color: #69533b;
+}
+.tavern-guest .tavern-face {
+  width: clamp(47px, 14vw, 64px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  margin: 0 auto 6px;
+  border: 2px solid var(--paper);
+  box-shadow: 0 0 0 1px #d7c3a4;
+}
+.tavern-guest.active .tavern-face {
+  box-shadow:
+    0 0 0 2px var(--story),
+    0 4px 9px #476b532b;
+}
+.tavern-guest b,
+.tavern-guest small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+}
+.tavern-guest small {
+  font-size: 12px;
+  color: #797161;
+}
+.tavern-level {
+  grid-column: 1/-1;
+  border-radius: 14px;
+  padding: 4px 13px;
+  color: #80572b;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f8eccf;
+}
+.tavern-instruction {
+  margin: 13px 0 12px;
+}
+.tavern-instruction h2 {
+  margin: 0 0 5px;
+}
+.tavern-instruction p {
+  text-wrap: balance;
+}
+.tavern-controls {
+  display: grid;
+  gap: 7px;
+}
+.tavern-controls > div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3em repeat(4, 1fr);
+  gap: 7px;
+}
+.tavern-controls b {
+  font-size: 14px;
+}
+.tavern-controls button {
+  padding: 4px;
+  min-height: 45px;
+  border: 1px solid #dbd2c0;
+  border-radius: 13px;
+  background: #fffaf0;
+  color: #6e583e;
+  font-size: 18px;
+  font-weight: 600;
+}
+.tavern-controls button:disabled {
+  opacity: 0.5;
+  background: #f0eee7;
+  border-color: transparent;
+}
+.tavern-controls button[aria-pressed="true"] {
+  background: var(--story);
+  color: white;
+  border-color: var(--story);
+}
+.tavern-controls > div + div button[aria-pressed="true"] {
+  background: #865838;
+  border-color: #865838;
+}
+.tavern .tavern-preview {
+  font-size: 13px;
+  color: var(--story);
+  margin: 9px 0;
+}
+.tavern-preview.risk {
+  color: #a0432f;
+  font-weight: 600;
+}
+.tavern-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--story);
+  background: var(--story-tint);
+  border-radius: 13px;
+  padding: 14px 12px;
+  text-align: left;
+}
+.tavern-wait svg {
+  flex: none;
+}
+.tavern-clue {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin: 14px 0;
+  font-size: 14px;
+  color: #825027;
+}
+.tavern-clue .story-light {
+  min-height: 44px;
+  border-color: var(--story-rule);
+  background: #fcf4df;
+  font-size: 14px;
+  color: #825027;
+}
+.tavern-decide {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.tavern-decide button {
+  flex-direction: column;
+  gap: 1px;
+}
+.tavern-decide small {
+  font-size: 12px;
+  font-weight: 400;
+}
+@media (max-height: 725px) {
+  .tavern-glass {
+    max-height: 18dvh;
+  }
+  .tavern-table {
+    padding: 6px 0;
+  }
+  .tavern-instruction {
+    margin: 8px 0;
+  }
+  .tavern-instruction p {
+    font-size: 13px;
+  }
+  .tavern-controls {
+    gap: 5px;
+  }
+  .tavern-controls button {
+    min-height: 41px;
+  }
+  .tavern .tavern-preview {
+    margin: 6px 0;
+  }
+  .tavern-roles {
+    gap: 8px;
+    margin: 11px 0;
+  }
+  .tavern-role .tavern-face {
+    height: 14dvh;
+  }
+  .tavern-role b {
+    margin-top: 3px;
+  }
+  .tavern-role span:last-of-type {
+    font-size: 12px;
+  }
+}

@@ -174,7 +174,6 @@
   width: 17px;
 }
 .mini-stage[data-game="pipes"] {
-  background: linear-gradient(#fff8d7, #fbefcb);
   gap: 5px;
 }
 .pump-station.fl-game {

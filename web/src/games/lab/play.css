@@ -1,37 +1,11 @@
 .play-layout .mini-stage:has(.lx) {
-  --paper: #fff4da;
-  --ink: #293552;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  box-shadow: 0 4px var(--ink);
-  color: var(--ink);
-  padding: 8px;
   gap: 6px;
-  overflow: hidden;
 }
-.mini-stage:has(.lx) .mini-bar {
-  padding: 0 2px;
-  color: inherit;
-}
-.mini-stage:has(.lx) .mini-status {
-  font-size: 14px;
-  line-height: 1.32;
-  color: inherit;
-  padding: 0 3px;
-}
-.mini-stage:has(.lx) .mini-bar small {
-  font-size: 13px;
-  max-width: 34vw;
-}
-.play-layout .mini-stage:has(.lx.dark) {
-  --paper: #14223f;
-  --ink: #fff1cf;
-  border-color: #172741;
-  box-shadow: 0 4px #192942;
-}
-.mini-stage:has(.lx) .mini-me.turn {
-  color: #463327;
-  border-color: #ca8737;
+.lx.dark {
+  background: #172943;
+  color: #fff1cf;
+  padding: 8px;
+  border-radius: 17px;
 }
 .lx {
   display: grid;

@@ -19,7 +19,7 @@ test("tether endpoints remain inside both characters throughout the animation", 
   for (const width of [360, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
-    const pair = page.locator(".hero-couple .tethered-pair");
+    const pair = page.locator(".home-pair .tethered-pair");
     await expect(pair).toBeVisible();
     await expect(pair).toHaveClass(/hop/);
     const samples = await pair.evaluate((element) => {

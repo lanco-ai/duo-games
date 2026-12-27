@@ -1,6 +1,8 @@
-.mini-stage[data-game="blockduo"] {
+.wk-blockduo {
   background: radial-gradient(ellipse at top left, #53589d, #171a38 63%);
   color: #fff5dd;
+  border-radius:17px;
+  padding:7px;
   gap: 5px;
 }
 [data-game="blockduo"] .mini-bar .mini-me.turn {

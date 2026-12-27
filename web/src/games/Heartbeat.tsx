@@ -1,3 +1,4 @@
+import "./action-paper.css";
 import "./heartbeat-arc.css";
 import { localStore } from "../storage";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
@@ -513,7 +514,7 @@ export default function Heartbeat(p: GameProps) {
   const chapter = ["初遇", "牵手", "合奏", "谢幕"][gateIdx];
   return (
     <section
-      class="extra-stage heartbeat-stage arcbeat"
+      class="extra-stage heartbeat-stage arcbeat action-paper"
       data-testid="heartbeat-stage"
     >
       <div class="arcbeat-panel">
@@ -586,58 +587,61 @@ export default function Heartbeat(p: GameProps) {
             onLostPointerCapture={finishPointer}
             onPointerCancel={finishPointer}
           >
-            {["F 左鼓","J 右鼓","空格 合拍"][lane]}
+            <kbd>{["F", "J", "空格"][lane]}</kbd>{" "}
+            <span>{["左鼓", "右鼓", "合拍"][lane]}</span>
           </button>
         ))}
       </div>
-      <div class="arcbeat-bid">
-        <button
-          disabled={cast >= 0 || !nextStar || p.disabled}
-          onClick={() => nextStar && send("encore", { id: nextStar.id })}
-        >
-          {cast >= 0
-            ? "已押第 " + (events.findIndex((n) => n.id === cast) + 1) + " 星"
-            : nextStar
-              ? "押第 " + nextStar.crossing + " 星"
-              : "安可结束"}
-        </button>
-        <span>
-          {peerCast >= 0
-            ? "TA 押第 " +
-              (events.findIndex((n) => n.id === peerCast) + 1) +
-              " 星 · 安可 +" +
-              d.bonus
-            : "合拍 +10 · 同押合拍 +30"}
-        </span>
+      <div class="beat-settings">
+        <div class="arcbeat-bid">
+          <button
+            disabled={cast >= 0 || !nextStar || p.disabled}
+            onClick={() => nextStar && send("encore", { id: nextStar.id })}
+          >
+            {cast >= 0
+              ? "已押第 " + (events.findIndex((n) => n.id === cast) + 1) + " 星"
+              : nextStar
+                ? "押第 " + nextStar.crossing + " 星"
+                : "安可结束"}
+          </button>
+          <span>
+            {peerCast >= 0
+              ? "TA 押第 " +
+                (events.findIndex((n) => n.id === peerCast) + 1) +
+                " 星 · 安可 +" +
+                d.bonus
+              : "合拍 +10 · 同押合拍 +30"}
+          </span>
+        </div>
+        <div class="arcbeat-sound">
+          <button
+            class="text-button light"
+            onClick={() => {
+              setMuted(!muted);
+              localStore.setItem("duo.sound", muted ? "on" : "off");
+              if (typeof AudioContext !== "undefined") unlockMusic();
+            }}
+          >
+            {muted ? "开启音乐" : "静音"}
+          </button>
+          {typeof AudioContext !== "undefined" &&
+            audioContext()?.state !== "running" && (
+              <button
+                class="secondary"
+                onClick={() => {
+                  unlockMusic();
+                }}
+              >
+                启用声音
+              </button>
+            )}
+        </div>
       </div>
       <p class="arcbeat-info">
         {p.now >= d.startAt + song.duration
           ? "正在汇总节拍…"
           : "星和爱心敲中央 · 长条按住 · 箭头接力"}
       </p>
-      <div class="arcbeat-sound">
-        <button
-          class="text-button light"
-          onClick={() => {
-            setMuted(!muted);
-            localStore.setItem("duo.sound", muted ? "on" : "off");
-            if (typeof AudioContext !== "undefined") unlockMusic();
-          }}
-        >
-          {muted ? "开启音乐" : "静音"}
-        </button>
-        {typeof AudioContext !== "undefined" &&
-          audioContext()?.state !== "running" && (
-            <button
-              class="secondary"
-              onClick={() => {
-                unlockMusic();
-              }}
-            >
-              启用声音
-            </button>
-          )}
-      </div>
     </section>
   );
 }

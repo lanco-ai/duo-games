@@ -1,12 +1,12 @@
 // 半途岛的美术：作物三个生长阶段、加工品、建筑和界面图标。
-// 统一画法：64×64 画布，深棕描边 2.6–3，圆角线帽，平涂两层明暗，和小动物同一套语言。
+// 保留作物轮廓和明暗层次，小尺寸的图标用较细的暖灰线。
 import type { JSX } from "preact";
-import { INK } from "./critter";
 import type { Crop, Item } from "../../../shared/island/rules";
 
+const INK = "#66513c";
 const S = {
   stroke: INK,
-  "stroke-width": 2.8,
+  "stroke-width": 1.65,
   "stroke-linejoin": "round",
   "stroke-linecap": "round",
 } as const;
@@ -572,19 +572,144 @@ export function DropArt() {
   );
 }
 
+/** 轮廓随田地的行数伸缩，作物和装饰仍由上层的按钮承载。 */
+export function ShoreArt({ side }: { side: "east" | "west" }) {
+  const land =
+    "M16 79Q6 61 27 46Q28 24 59 25Q75 12 103 17Q137 4 170 13Q206 6 231 21Q259 14 280 32Q307 35 306 58Q320 72 305 90Q304 115 264 117Q248 133 209 126Q180 140 145 129Q104 140 75 124Q44 126 38 110Q10 104 16 79Z";
+  const turf =
+    "M24 77Q19 60 36 50Q37 34 63 33Q81 21 105 26Q135 14 169 22Q201 16 228 30Q258 23 275 40Q306 47 295 63Q310 75 294 89Q294 104 262 106Q244 123 207 114Q183 129 145 118Q102 128 80 113Q47 115 45 100Q17 96 24 77Z";
+  const grass = `isle-grass-${side}`,
+    sand = `isle-sand-${side}`;
+  return (
+    <svg
+      class="shore-art"
+      viewBox="0 0 320 144"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient id={sand} x2=".12" y2="1">
+          <stop stop-color="#fff6d4" />
+          <stop offset=".72" stop-color="#f4dbad" />
+          <stop offset="1" stop-color="#d4b285" />
+        </linearGradient>
+        <radialGradient id={grass} cy=".33" r=".71">
+          <stop stop-color="#dae3a9" />
+          <stop offset=".67" stop-color="#b7cb86" />
+          <stop offset="1" stop-color="#809e6b" />
+        </radialGradient>
+      </defs>
+      <path
+        d={land}
+        fill="#64b7a1"
+        stroke="#e2f6dc"
+        stroke-width="18"
+        opacity=".34"
+      />
+      <path
+        d={land}
+        fill="none"
+        stroke="#f8fffa"
+        stroke-width="9"
+        stroke-dasharray="22 3 13 6 43 2"
+        opacity=".64"
+      />
+      <path d={land} fill={`url(#${sand})`} stroke="#ecf4d9" stroke-width="2" />
+      <path d={turf} fill="#bfa778" transform="translate(0 3)" />
+      <path d={turf} fill={`url(#${grass})`} />
+      {[
+        [29, 63, 0.8],
+        [47, 44, 1.25],
+        [70, 37, 0.77],
+        [245, 36, 0.8],
+        [264, 42, 1.2],
+        [289, 65, 0.96],
+        [273, 97, 0.85],
+        [68, 104, 0.63],
+        [42, 93, 0.72],
+      ].map(([x, y, k]) => (
+        <g transform={`translate(${x} ${y}) scale(${k})`}>
+          <ellipse rx="16" ry="5.5" cy="2" fill="#5b6c45" opacity=".34" />
+          <path
+            d="M-14 0Q-18-8 -10-12Q-8-22 1-20Q11-22 11-10Q20-6 13 0Q5 6-14 0"
+            fill="#507751"
+          />
+          <path
+            d="M-15-5Q-18-11-9-13Q-8-24 3-22Q11-21 10-13Q16-10 14-5Q8 0 2-4Q-4 2-15-5"
+            fill="#7b9e5c"
+          />
+          <path
+            d="M-10-12Q-7-24 4-22L9-18Q6-12 2-15Q0-9-10-12"
+            fill="#abc769"
+          />
+          <circle cx="-8" cy="-6" r="2" fill="#f5bc58" />
+          <circle cx="6" cy="-10" r="2.2" fill="#fdd995" />
+        </g>
+      ))}
+      {[
+        [34, 102, 6],
+        [42, 106, 3],
+        [82, 118, 3],
+        [253, 115, 4],
+        [301, 86, 4],
+        [305, 80, 2],
+        [22, 78, 3],
+      ].map(([x, y, r]) => (
+        <g transform={`translate(${x} ${y})`}>
+          <ellipse rx={r + 1} ry={r * 0.75} cy="1" fill="#857e68" />
+          <ellipse rx={r} ry={r * 0.72} cy="-1" fill="#c3bd9c" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function ShellBadge({ level }: { level: number }) {
   return (
-    <svg viewBox="0 0 64 64" class="shell-badge" aria-hidden="true">
+    <svg viewBox="0 0 64 70" class="shell-badge" aria-hidden="true">
       <path
-        d="M32 3l7 8 10-3 1 10 10 4-5 9 5 9-10 4-1 10-10-3-7 8-7-8-10 3-1-10-10-4 5-9-5-9 10-4 1-10 10 3z"
-        fill="#FFD23F"
-        {...S}
+        d="M18 38L4 63l10-2 5 8 12-22m15-9 14 25-10-2-5 8-12-22"
+        fill="#415c74"
+      />
+      <circle
+        cx="32"
+        cy="30"
+        r="27"
+        fill="#c3975a"
+        stroke="#f5dca3"
         stroke-width="3"
       />
-      <circle cx="32" cy="32" r="16" fill="#FFF8E1" {...S} stroke-width="2.6" />
-      <text x="32" y="40" text-anchor="middle" class="shell-number">
+      <circle
+        cx="32"
+        cy="29"
+        r="23"
+        fill="#415c74"
+        stroke="#fff1c7"
+        stroke-width="1.5"
+      />
+      <circle
+        cx="32"
+        cy="29"
+        r="19.5"
+        fill="none"
+        stroke="#fadd9d"
+        stroke-width="1.3"
+        stroke-dasharray="1 3.08"
+      />
+      <text
+        x="32"
+        y="37"
+        text-anchor="middle"
+        font-size="22"
+        font-weight="700"
+        fill="#ffebb4"
+      >
         {level}
       </text>
+      <path
+        d="M9 4l1.7 6L17 12l-6.3 1.7L9 20l-1.7-6.3L1 12l6.3-2Z"
+        fill="#fff9d9"
+      />
     </svg>
   );
 }

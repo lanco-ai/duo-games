@@ -15,7 +15,7 @@ import "./studio.css";
 import "./art-desk.css";
 import "./signal42.css";
 import { paint, type Stroke } from "./drawing";
-import { Critter } from "../art/ui";
+import "./case-paper.css";
 import { canvasPoint } from "./canvas-point";
 import { randomId } from "../random";
 const palette = [
@@ -212,10 +212,10 @@ export default function Draw(p: GameProps) {
   }
   const mine = d.drawer === p.seat;
   return (
-    <section class="extra-stage drawing-stage" data-testid="draw-stage">
+    <section class="extra-stage drawing-stage case-paper" data-testid="draw-stage">
       <div class="stage-score">
         <span>
-          第 {d.round + 1}/{d.total} 轮 · {nickname(p, d.drawer)}画
+          第 {d.round + 1}/{d.total} 轮 · {mine ? "你来画" : nickname(p, d.drawer) + "画"}
         </span>
         <b>{d.score} 分</b>
       </div>
@@ -238,7 +238,7 @@ export default function Draw(p: GameProps) {
               disabled={p.disabled}
               onClick={() => send("aid", { round: d.round, choice: "hint" })}
             >
-              放弃奖励看提示
+              看提示不加分
             </button>
           </>
         ) : (
@@ -251,11 +251,11 @@ export default function Draw(p: GameProps) {
                   ? "继续画，仍有基础分"
                   : d.aid === "bet"
                     ? "冲刺成功额外 +" + (d.chapter + 3) + " 分"
-                    : "限笔内猜中额外 +1 分"}
+                    : "限笔内猜中 +1 分"}
           </span>
         )}
       </div>
-      {d.requested&&<div class="spectrum-request">
+      {d.requested&&(d.phase!=="choosing"||mine)&&<div class="spectrum-request">
         <span style={{background:d.requested}}/>
         {d.phase==="reveal"?"点色奖励 +"+d.paletteBonus:"用这色画一笔，猜中 +"+(1+d.chapter)}
         {mine&&d.phase==="drawing"&&<button onClick={()=>{setColor(d.requested);chooseTool("pen")}}>蘸色</button>}
@@ -263,27 +263,27 @@ export default function Draw(p: GameProps) {
       {d.phase === "choosing" ? (
         <div class="word-choices ink-workshop">
           <div class="gesture-studio">
-            <b>{mine?"从一笔开始 · 融进你的画":"先给画师落第一笔"}</b>
+            <b>{mine?"把搭档的第一笔画进去":"给搭档画第一笔"}</b>
             <div class="seed-inks">{["M24 50H76","M28 66L72 30","M24 32L50 68L76 32"].map((line,i)=><button disabled={p.disabled||mine||d.motif>=0} aria-pressed={d.motif===i} onClick={()=>send("motif",{round:d.round,i})}>
-              <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fff6d7"/>{[14,28,42,56,70,84].map(u=><path d={"M0 "+u+"H100M"+u+" 0V100"} stroke="#ddd2b6"/>)}<path d={line} stroke="#3387c6" strokeWidth={6} fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{["水平线","斜线","折线"][i]}</button>)}</div>
-            <small>{d.motif<0?"没选时自动落笔":"已选 "+["水平线","斜线","折线"][d.motif]} · 接住两端，猜中多得 {2+d.chapter} 分</small>
+              <svg viewBox="0 0 100 100"><rect width="100" height="100" fill="#fcfbf5"/>{[14,28,42,56,70,84].map(u=><path d={"M0 "+u+"H100M"+u+" 0V100"} stroke="#dae5e5"/>)}<path d={line} stroke="#426a90" strokeWidth={6} fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>{["水平线","斜线","折线"][i]}</button>)}</div>
+            <small>{d.motif<0?"超时自动选":"已选 "+["水平线","斜线","折线"][d.motif]} · 连上两端猜中加 {2+d.chapter} 分</small>
           </div>
           <h2>{mine?"选一个词，接着画":"画师正在选词"}</h2>
           <p class="muted">
             {Math.max(0, Math.ceil((d.deadline - p.now) / 1000))} 秒后自动选词
           </p>
-          {!mine&&!d.requested&&<div class="choice-spectrum"><b>给 TA 挑一个挑战色</b>
-          <div>{palette.slice(1,7).map((c,i)=><button disabled={p.disabled} aria-label={"选色 "+(i+1)} style={{background:c}} onClick={()=>send("palette",{i:i+1,round:d.round})}/>)}</div></div>}
-          {mine&&<div class="word-strip">{d.choices?.map((word:any,i:number)=><button class="draw-book" disabled={p.disabled} onClick={()=>send("choose",{round:d.round,index:i,starter:true})}><svg viewBox="0 0 100 54"><path d="M14 6H86L90 48H10Z" stroke="#83513c" stroke-width="2" fill="#fff7d6"/><g transform={"translate(50 28) rotate("+[6,-8,4][i]+")"} stroke="#593742" stroke-width="2.5" fill={["#f6b455","#76b9b6","#ea9779"][i]}><path d={["M-16 8Q-24 -17 0 -16Q21 -16 16 7Q13 20 -4 15Q-16 14 -16 8","M-24 12L-15 -6L-5 0L5 -13L24 12Z","M-19 -17L-5 -9H5L19 -17L17 7Q0 23 -17 7Z"][i]}/>{i!==1?<path d="M-8 -6V-1M8 -6V-1M-5 4Q0 10 5 4" fill="none"/>:<circle cx="-10" cy="-11" r="4" fill="#f9aa60"/>}</g></svg><em>{"★".repeat(i+1)}</em><strong>{word.w}</strong><small>{word.lvl} 分</small></button>)}</div>}
+          {!mine&&<div class="choice-spectrum"><b>{d.requested?"已选挑战色":"给 TA 挑一个挑战色"}</b>
+          <div>{palette.slice(1,7).map((c,i)=><button disabled={p.disabled||!!d.requested} aria-pressed={d.requested===c} aria-label={"选色 "+(i+1)} style={{background:c}} onClick={()=>send("palette",{i:i+1,round:d.round})}/>)}</div></div>}
+          {mine&&<div class="word-strip">{d.choices?.map((word:any,i:number)=><button class="draw-book" disabled={p.disabled} onClick={()=>send("choose",{round:d.round,index:i,starter:true})}><em aria-hidden="true">{"★".repeat(i+1)}</em><strong>{word.w}</strong><small>{word.lvl} 分</small></button>)}</div>}
         </div>
       ) : (
         <>
           <div class="draw-prompt">
             <strong>
               {d.phase === "reveal"
-                ? "答案：" + d.answer
+                ? "答案　" + d.answer
                 : mine
-                  ? "请画：" + d.answer
+                  ? "请画　" + d.answer
                   : d.letters
                     ? d.letters +
                       " 个字" +
@@ -296,7 +296,7 @@ export default function Draw(p: GameProps) {
                 : Math.max(0, Math.ceil((d.deadline - p.now) / 1000)) + " 秒"}
             </span>
           </div>
-          {d.motif>=0&&<small>{d.phase==="reveal"?"接笔奖励 +"+d.linked:"把蓝线的两端接进画里 · 猜中多得 "+(d.chapter+2)+" 分"}</small>}
+          {d.motif>=0&&<small>{d.phase==="reveal"?"接笔奖励 +"+d.linked:"连上蓝线两端，猜中再加 "+(d.chapter+2)+" 分"}</small>}
           <div class="sketch-pad">
             <canvas
               ref={canvas}
@@ -387,7 +387,7 @@ export default function Draw(p: GameProps) {
               <div class="game-actions">
                 {[4, 10, 22].map((n, i) => (
                   <button
-                    class={size === n ? "chip active" : "chip"}
+                    class={size === n ? "chip active" : "chip"} aria-pressed={size===n}
                     onClick={() => setSize(n)}
                   >
                     {["细", "中", "粗"][i]}
@@ -456,7 +456,7 @@ export default function Draw(p: GameProps) {
             </form>
           )}
           <div class="guesses" aria-live="polite">
-            {d.guesses.map((g: any) => (
+            {[...d.guesses].reverse().map((g: any) => (
               <p>
                 {mine ? "TA 猜：" : ""}
                 {g.text} {g.correct ? "✓ 猜中了！" : g.near ? "很接近了！" : ""}

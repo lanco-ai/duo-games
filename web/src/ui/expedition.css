@@ -1,46 +1,24 @@
-.hud-title button.quest-hud {
-  display: block;
-  max-width: 100%;
-  border: 0;
-  padding: 2px 3px;
-  background: transparent;
-  color: #183e58;
-  font-size: 12px;
-  font-weight: 750;
-  line-height: 1.25;
-  white-space: normal;
-  cursor: pointer;
-  text-wrap: balance;
-  text-shadow: 0 1px #ffffff94;
-}
-.hud-title small:has(.quest-hud) {
-  height: auto;
-  max-width: 100%;
-  white-space: normal;
-  overflow: visible;
-  text-shadow: none;
-}
 .quest-gem,
 .quest-after {
   font-size: 13px;
   margin-top: 7px;
-  background: #efeeff;
-  color: #43477c;
+  background: #eef1f1;
+  color: var(--accent);
   border-radius: 12px;
-  border: 1px solid #c0bcee;
+  border: 1px solid var(--line);
   padding: 9px;
   line-height: 1.45;
 }
 .quest-after b,
 .quest-gem b {
-  color: #474587;
+  color: var(--accent);
 }
 .quest-counts {
   margin: 5px 0;
   display: flex;
   justify-content: center;
   gap: 13px;
-  color: #514868;
+  color: var(--muted);
   font-size: 12px;
   font-weight: 700;
 }
@@ -72,9 +50,9 @@
 }
 .quest-after button {
   color: white;
-  background: #235f55;
+  background: var(--accent);
   border: 1px solid #1a4b42;
-  box-shadow: 0 2px #14372f;
+  box-shadow: none;
   border-radius: 13px;
   width: 100%;
   min-height: 43px;

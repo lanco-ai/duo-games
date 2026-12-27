@@ -227,7 +227,7 @@
   display: block;
   width: 100%;
 }
-.play-layout .mini-stage:has(.ivory) {
+.ivory {
   --paper: #f5eee0;
   --ink: #193e59;
 }

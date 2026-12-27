@@ -1,3 +1,4 @@
+import "./companion.css";
 import { Furniture, RoomInterior } from "./Dollhouse";
 import "./duet-aids.css";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -133,7 +134,7 @@ function HideView(p: GameProps) {
   };
   return (
     <section
-      class={"couple-new-stage hide-stage manor57 theme-" + scene.theme}
+      class={"couple-new-stage paper-table hide-stage manor57 theme-" + scene.theme}
       data-testid="hide-stage"
       data-hider={d.hider}
       data-phase={d.phase}
@@ -600,7 +601,7 @@ export default function HideSeek(p: GameProps) {
   if (!local) return <HideView {...p} />;
   if (viewer === null)
     return (
-      <section class="couple-new-stage hide-handoff">
+      <section class="couple-new-stage paper-table hide-handoff">
         <span class="peek" aria-hidden="true">
           🙈
         </span>

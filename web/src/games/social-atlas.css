@@ -620,3 +620,22 @@
     min-height: 44px;
   }
 }
+
+/* Keep the lock-in action within thumb reach even on short screens. */
+@media (max-height: 755px) {
+  .mini-stage .se[data-social="meld"] { gap: 6px; }
+  .se[data-social="meld"] .se-radio {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr);
+    align-items: center;
+    gap: 4px 12px;
+    border: 1px solid var(--line);
+    background: #f0f2f1;
+    padding: 8px;
+  }
+  .se[data-social="meld"] .se-radio > div:first-child { grid-row: span 2; gap: 4px; }
+  .mini-stage .se[data-social="meld"] .se-radio button { min-width: 34px; padding: 3px; min-height: 44px; font-size: 15px; }
+  .se[data-social="meld"] .se-radio output { font-size: 22px; min-width: 32px; }
+  .se[data-social="meld"] .se-radio input { width: 100%; min-width: 0; height: 28px; }
+  .se[data-social="meld"] .se-radio > div:last-child { font-size: 12px; gap: 2px; }
+}

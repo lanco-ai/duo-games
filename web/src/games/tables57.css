@@ -45,10 +45,10 @@
   border-radius: 7px;
 }
 .tb-route span i {
-  font-size: 10px;
-  width: 15px;
-  height: 15px;
-  line-height: 15px;
+  font-size: 12px;
+  width: 17px;
+  height: 17px;
+  line-height: 17px;
   text-align: center;
   border-radius: 50%;
   background: #ffffff67;
@@ -57,6 +57,10 @@
 .tb-route span.present {
   background: var(--deep, #254851);
   color: #fff7db;
+}
+.tb-route span.present i {
+  color: #334f63;
+  background: #fff7e6;
 }
 .tb-route span.past {
   background: #d1edd9;
@@ -500,7 +504,7 @@
   background: #b3281a;
   color: white;
   position: absolute;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 15px;
   bottom: -7px;
   padding: 0 5px;

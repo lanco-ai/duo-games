@@ -5,7 +5,7 @@ import { api } from "../api";
 import type { Transport } from "../net/transport";
 import type { Profile, Seat } from "../../../shared/protocol";
 import { TideBoard } from "../games/Tide";
-import { TideMini } from "../art/tide";
+import horizon from "../assets/folio/horizon.webp";
 import { DecorArt, ItemArt } from "../art/island";
 import { DECOR, type Item } from "../../../shared/island/rules";
 import "../games/tide.css";
@@ -50,6 +50,10 @@ export function TideTable(p: {
   useEffect(() => {
     void call();
   }, [p.code, p.token]);
+  // 对方也能开新局。上一局的结束确认不可带到新棋桌。
+  useEffect(() => {
+    setEnding(false);
+  }, [m?.id]);
   useEffect(() => {
     if (!error) return;
     const t = setTimeout(() => setError(""), 2600);
@@ -101,9 +105,7 @@ export function TideTable(p: {
         class={"tide-entry" + (mine ? " yours" : "")}
         onClick={() => (m ? show(true) : void call({ cmd: "new" }))}
       >
-        <span class="tide-entry-icon">
-          <TideMini />
-        </span>
+        <img class="tide-entry-icon" src={horizon} alt="" />
         <span class="tide-entry-text">
           <b>潮汐棋</b>
           <small>
@@ -119,109 +121,148 @@ export function TideTable(p: {
             {m.scores[me]} : {m.scores[other]}
           </span>
         )}
+        <svg
+          class="tide-entry-chevron"
+          viewBox="0 0 20 20"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M7 4L13 10L7 16"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
       </button>
       {open && m && (
         <div class="tide-overlay" role="dialog" aria-label="潮汐棋">
-          <TideBoard
-            d={m}
-            seat={me}
-            profiles={p.profiles}
-            now={p.now}
-            disabled={m.finished}
-            send={(cmd, payload) => call({ cmd, ...payload })}
-            runKey={m.id}
-            back={() => show(false)}
-            note={
-              m.turn === 0 && !m.finished && m.brought > 0
-                ? `这盘带了 ${m.brought} 张岛上做的牌`
-                : null
-            }
-            extra={
-              !m.finished &&
-              (m.together || m.deadline > 0) && (
-                <button
-                  class={"tide-live" + (m.deadline > 0 ? " on" : "")}
-                  aria-pressed={m.deadline > 0}
-                  onClick={() =>
-                    void call({ cmd: "live", on: !(m.deadline > 0) })
-                  }
-                >
-                  {m.deadline > 0 ? "实时中" : "实时"}
-                </button>
-              )
-            }
-            footer={
-              !m.finished &&
-              (ending ? (
-                <div class="tide-end-confirm">
+          {!m.finished && (
+            <TideBoard
+              d={m}
+              seat={me}
+              profiles={p.profiles}
+              now={p.now}
+              disabled={m.finished}
+              send={(cmd, payload) => call({ cmd, ...payload })}
+              runKey={m.id}
+              back={() => show(false)}
+              note={
+                m.turn === 0 && !m.finished && m.brought > 0
+                  ? `这盘带了 ${m.brought} 张岛上做的牌`
+                  : null
+              }
+              extra={
+                !m.finished &&
+                (m.together || m.deadline > 0) && (
                   <button
-                    class="tide-chip danger"
-                    onClick={() => void call({ cmd: "abandon" })}
+                    class={"tide-live" + (m.deadline > 0 ? " on" : "")}
+                    aria-pressed={m.deadline > 0}
+                    onClick={() =>
+                      void call({ cmd: "live", on: !(m.deadline > 0) })
+                    }
                   >
-                    确定结束
+                    {m.deadline > 0 ? "实时中" : "实时"}
                   </button>
-                  <button class="tide-chip" onClick={() => setEnding(false)}>
-                    继续下
+                )
+              }
+              footer={
+                !m.finished &&
+                (ending ? (
+                  <div class="tide-end-confirm">
+                    <button
+                      class="tide-chip danger"
+                      onClick={() => void call({ cmd: "abandon" })}
+                    >
+                      确定结束
+                    </button>
+                    <button class="tide-chip" onClick={() => setEnding(false)}>
+                      继续下
+                    </button>
+                  </div>
+                ) : (
+                  <button class="tide-end" onClick={() => setEnding(true)}>
+                    结束这局
                   </button>
-                </div>
-              ) : (
-                <button class="tide-end" onClick={() => setEnding(true)}>
-                  结束这局
-                </button>
-              ))
-            }
-          />
+                ))
+              }
+            />
+          )}
           {m.finished && (
             <div class="tide-result" role="status">
-              <b>
-                {m.ended
-                  ? "这局结束了"
-                  : m.winner === -1
-                    ? "平局"
-                    : m.winner === me
-                      ? "你赢了"
-                      : partner + " 赢了"}
-              </b>
-              <span class="tide-result-score">
-                <em>你</em> {m.scores[me]} : {m.scores[other]}{" "}
-                <em>{partner}</em>
-              </span>
-              {m.ended && m.returned > 0 && (
-                <div class="tide-reward">
-                  没用上的 {m.returned} 张岛上牌已放回你的背包
+              <div class="tide-medal-card">
+                <img class="tide-finish-art" src={horizon} alt="" />
+                <div class="tide-result-score">
+                  <em>你</em> <strong>{m.scores[me]}</strong>
+                  <span class="tide-medal" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" fill="#fff5d6">
+                      <path d="M21 31L5 31L21 9ZM25 31V13Q38 18 43 31Z" />
+                      <path d="M5 34H43L36 40H12Z" fill="#e9c789" />
+                    </svg>
+                  </span>
+                  <strong>{m.scores[other]}</strong>
+                  <em>{partner}</em>
                 </div>
-              )}
-              {m.reward && (
-                <div class="tide-reward">
-                  {m.reward.kind === "decor" ? (
-                    <>
-                      <span class="tide-reward-art">
-                        <DecorArt id={m.reward.decor} />
-                      </span>
-                      <span>
-                        得到
-                        {DECOR.find((d) => d.id === m.reward.decor)?.name}
-                        ，摆在你的岸上了
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span class="tide-reward-items">
-                        {(Object.keys(m.reward.items) as Item[]).map((k) => (
-                          <span>
-                            <ItemArt item={k} />
-                            <b>{m.reward.items[k]}</b>
-                          </span>
-                        ))}
-                      </span>
-                      <span>得到一包种子，已放进背包</span>
-                    </>
-                  )}
+                <div class="tide-result-title">潮汐棋</div>
+                <b>
+                  {m.ended
+                    ? "这局结束了"
+                    : m.winner === -1
+                      ? "平分秋色"
+                      : m.winner === me
+                        ? "你赢了"
+                        : "对方获胜"}
+                </b>
+                {m.ended && m.returned > 0 && (
+                  <div class="tide-reward">
+                    没用上的 {m.returned} 张岛上牌已放回你的背包
+                  </div>
+                )}
+                {m.reward && (
+                  <div class="tide-reward">
+                    {m.reward.kind === "decor" ? (
+                      <>
+                        <span class="tide-reward-art">
+                          <DecorArt id={m.reward.decor} />
+                        </span>
+                        <span>
+                          得到
+                          {DECOR.find((d) => d.id === m.reward.decor)?.name}
+                          ，摆在你的岸上了
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span class="tide-reward-items">
+                          {(Object.keys(m.reward.items) as Item[]).map((k) => (
+                            <span>
+                              <ItemArt item={k} />
+                              <b>{m.reward.items[k]}</b>
+                            </span>
+                          ))}
+                        </span>
+                        <span>得到一包种子，已放进背包</span>
+                      </>
+                    )}
+                  </div>
+                )}
+                <div class="tide-result-actions">
+                  <button
+                    class="tide-go"
+                    onClick={() => void call({ cmd: "new" })}
+                  >
+                    再来一局
+                  </button>
+                  <button
+                    class="tide-chip"
+                    aria-label="收起棋盘"
+                    onClick={() => show(false)}
+                  >
+                    回到大厅
+                  </button>
                 </div>
-              )}
-              <button class="tide-go" onClick={() => void call({ cmd: "new" })}>
-                再来一局
-              </button>
+              </div>
             </div>
           )}
           {error && (

@@ -5,23 +5,26 @@
 .mini-bar .mini-me {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 14px 9px 13px 8px;
-  border: 2px dashed transparent;
+  gap: 5px;
+  padding: 5px 7px;
+  border-radius: 12px;
 }
 .mini-bar .mini-me.turn {
-  border-color: var(--pencil);
-  background: #fff3c4;
+  color: #704d20;
+  background: #f8edd2;
 }
 .mini-bar b {
-  font-size: 1.2em;
+  font-size: 1.22em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
 }
 .mini-bar .dot {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  border: 2px solid var(--pencil);
+  border: 0;
+  box-shadow: 0 0 0 1.5px white,0 0 0 2.5px #70562f30;
   display: inline-block;
 }
 .mini-status {
@@ -180,8 +183,8 @@
   max-width: 320px;
   min-height: 44px;
   padding: 0 12px;
-  border: 2px solid var(--pencil);
-  border-radius: 12px 8px 11px 9px;
+  border: 1px solid #aaa48c;
+  border-radius: 12px;
   font: inherit;
 }
 .mini-log {
@@ -294,6 +297,7 @@
   max-height: 68vh;
 }
 .campus-tag {
+  visibility: hidden;
   position: absolute;
   left: 0;
   top: 0;
@@ -394,3 +398,15 @@
 .arena-campus .cp-trip button{font-size:12px;padding:8px;background:#236558;color:#fffef0;border-color:#164233}
 .arena-campus .campus-list button{padding:6px 4px;border:0;background:none;text-align:left;color:#5a4026}
 .arena-campus .campus-list li.next button{opacity:1}
+
+.mini-stage .mini-status {
+  overflow-wrap:anywhere;
+}
+.mini-stage :is(.mini-buttons, .mini-choices, .mini-input) button {
+  min-height:44px;
+  touch-action:manipulation;
+}
+.mini-stage .mini-cell.on:active {
+  outline: 3px solid var(--gold);
+  outline-offset:-3px;
+}

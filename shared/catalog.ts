@@ -330,6 +330,43 @@ export const games: GameMeta[] = [
     gradient: "#FF6FB5,#9B3CFF",
     milestone: "M4",
   },
+  {
+    id: "fate-tarot",
+    devices: "pair",
+    name: "命运塔罗",
+    emoji: "🔮",
+    tagline: "三张牌里，哪张藏着 TA 的选择？",
+    intro: "从初遇聊到未来，看看你们有多懂彼此。",
+    rules: [
+      "一人按心意选牌，另一人猜 TA。选好再锁定，下一题交换身份。",
+      "猜牌时等 TA 锁定，就能用星光排除一张错牌。整局有两次机会。",
+      "一起翻牌，看牌意、聊故事。六题猜中三次就通关。",
+    ],
+    tags: ["默契"],
+    duration: "5 分钟",
+    net: "延迟友好",
+    gradient: "#303C64,#95674B",
+    milestone: "M5",
+  },
+  {
+    id: "animal-tavern",
+    devices: "pair",
+    name: "动物酒馆",
+    emoji: "🦊",
+    tagline: "偷偷多倒一格，TA 会接杯吗？",
+    intro: "选一位动物客人，轮流往八格杯里倒果汁。六杯之后，得分高的人赢。",
+    rules: [
+      "暗倒 1 至 4 格，再报一个数。可以说真话，也能多报或少报一格。",
+      "对方递杯时，选「叫板」猜会溢出。猜对你得分，猜错 TA 得分。",
+      "选「接杯」，正好八格你得分，溢出则 TA 得分。没满就轮到你倒。",
+      "整局可用一次技能。只剩两种可能时，技能能直接看出实倒量。",
+    ],
+    tags: ["较量"],
+    duration: "6 分钟",
+    net: "延迟友好",
+    gradient: "#693D30,#BB823C",
+    milestone: "M5",
+  },
   ...miniMeta.map(
     (m): GameMeta => ({
       id: m.id,
@@ -353,14 +390,27 @@ export function gameGroup(game: GameMeta) {
   const mini = miniMeta.find((m) => m.id === game.id);
   if (mini) return mini.group;
   if (
-    ["talk-cards", "mind-meld", "know-me", "survival", "love-slots"].includes(
-      game.id,
-    )
+    [
+      "fate-tarot",
+      "talk-cards",
+      "mind-meld",
+      "know-me",
+      "survival",
+      "love-slots",
+    ].includes(game.id)
   )
     return "聊天";
   if (["heartbeat", "couple-jump", "heart-bounce"].includes(game.id))
     return "动作";
-  if (["gomoku", "couple-ludo", "hide-seek", "tide-chess"].includes(game.id))
+  if (
+    [
+      "animal-tavern",
+      "gomoku",
+      "couple-ludo",
+      "hide-seek",
+      "tide-chess",
+    ].includes(game.id)
+  )
     return "较量";
   return "合作";
 }

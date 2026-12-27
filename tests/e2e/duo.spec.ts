@@ -261,8 +261,9 @@ test("desktop and smallest mobile layouts, categories and playable game descript
   await expect(
     page.getByRole("heading", { name: "二人世界", exact: true }),
   ).toBeAttached();
-  // 首页主角是半途岛和潮汐棋，小游戏收在一行里
-  await expect(page.locator(".feature")).toHaveCount(2);
+  // 首页保留小岛和棋桌，另有两款新作，完整的目录按需展开。
+  await expect(page.locator(".feature")).toHaveCount(4);
+  await expect(page.locator(".feature-new")).toHaveText([/命运塔罗/,/动物酒馆/]);
   await expect(page.locator(".game-card")).toHaveCount(0);
   await page
     .getByRole("button", { name: `全部小游戏 · ${games.length}` })

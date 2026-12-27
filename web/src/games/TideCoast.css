@@ -1,76 +1,140 @@
-.tr-race .tide-main .tide-bay {
+/* Coastline and the hit targets use the same six columns and seven rows. */
+.tide-stage .tide-bay {
   position: relative;
-  gap: 0;
-  padding: 0;
   isolation: isolate;
+  display: grid;
+  grid-template: repeat(7, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  width: 100%;
+  height: var(--bay-height);
   overflow: hidden;
-  box-shadow: 0 3px #18374a;
-  border: 2px solid #f6e9b5;
+  border: 1px solid #536e8333;
+  border-radius: 16px;
+  box-shadow: 0 2px 5px #50402511;
 }
-.tr-race .tc-ocean {
+.tide-bay .tc-ocean {
   position: absolute;
-  pointer-events: none;
-  z-index: -1;
+  inset: 0;
   width: 100%;
   height: 100%;
-  inset: 0;
+  z-index: -1;
+  pointer-events: none;
 }
-.tr-race .tide-bay button.tide-cell {
+.tide-bay button.tide-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+  border: 0;
+  box-shadow: inset 0 0 0 0.55px #fffaf3ad;
   background: transparent;
-  box-shadow: inset 0 0 0 0.55px #ffffff5e;
-  border-radius: 1px;
+  overflow: visible;
 }
-.tr-race .tide-bay button.tide-cell:before {
-  display: none;
+.tide-bay button.tide-cell:disabled {
+  opacity: 1;
+  filter: none;
 }
-.tr-race .tide-bay button.tide-cell.flat {
-  border-block: 1.5px dashed #fff3b2aa;
+.tide-bay .tide-cell.route {
+  background: #fcf2b525;
 }
-.tr-race .tide-bay button.tide-cell.option {
-  background: #ffedbf33;
-  outline-color: #dcffdc;
+.tide-bay .tide-cell.route:nth-of-type(odd) {
+  border-left: 2px solid #fff0b9;
+}
+.tide-bay .tide-cell.route:nth-of-type(even) {
+  border-right: 2px solid #fff0b9;
+}
+.tide-bay .tide-cell:is(.option, .picked, .tide-last)::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
   border-radius: 9px;
+  border: 1.5px solid var(--previous, #fffcf6);
+  z-index: -1;
 }
-.tr-race .tide-bay button.tide-cell.tr-goal {
-  background: #ffe58446;
+.tide-bay .tide-cell.option::before {
+  background: #fffdf53a;
+  border-color: #fffdf5;
+  box-shadow:
+    inset 0 0 0 1px #415c744d,
+    0 0 0 1px #42576820;
+}
+.tide-bay .tide-cell.option:empty::after {
+  content: "";
+  width: 7px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #38576c;
+  box-shadow: 0 0 0 2px #fffdf59c;
+}
+.tide-bay .tide-cell.picked::before {
+  border: 2px solid #405a72;
+  box-shadow: 0 0 0 2px #fff9d9;
+  background: #fff4caad;
+}
+.tide-bay button.tide-cell:focus-visible {
+  outline-offset: -3px;
+}
+.tide-gold {
+  position: absolute;
+  width: 47%;
+  height: 59%;
+  filter: drop-shadow(0 1px 1px #75482749);
+}
+.tide-cell:has(.tide-token, .tide-net) .tide-gold {
+  width: 33%;
+  height: 39%;
+  left: 0;
+  top: 0;
+  z-index: 2;
+}
+.tide-token,
+.tide-net {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  height: 78%;
+  aspect-ratio: 1;
+  border: 2px solid var(--owner);
+  background: #fffdf5;
   border-radius: 50%;
   box-shadow:
-    inset 0 0 0 2px #ffe792,
-    0 1px 3px #66432577;
+    0 2px 2px #31425739,
+    0 0 0 1px #fffdf5;
 }
-.tr-race .tide-bay button.tide-cell.picked {
-  background: #f6bc6a66;
-  outline-color: #ffd160;
+.tide-token .tide-glyph,
+.tide-net .tide-glyph {
+  width: 92%;
+  height: 92%;
 }
-.tr-race .tide-bay button.tide-cell.tr-shield {
-  box-shadow:
-    inset 0 0 0 4px #83ffff,
-    0 0 13px #6dffee;
-  border-radius: 35%;
-  background: #e7fff75c;
+.tide-token.ghost {
+  border-style: dashed;
 }
-.tr-race .tr-sail {
-  gap: 4px;
+.tide-token.departing {
+  opacity: 0.47;
 }
-.tr-race .tr-sail button {
-  font-size: 12px;
-  min-height: 39px;
-  padding: 5px 6px;
+.tide-net {
+  right: 0;
+  top: 0;
+  height: 55%;
+  transform: rotate(-10deg);
+  background: #fff7df;
+  border: 1px solid #925d42;
 }
-.tr-race .tr-sail button[data-shell] {
-  background: #c1f3ef;
-  color: #174653;
-}
-.tr-race .tr-sail button[data-shell][aria-pressed="true"] {
-  background: #164859;
-  color: white;
-}
-.tr-race .tr-sail button:disabled {
-  color: #557379;
-}
-.tr-race .tide-bay button.tide-cell.last-mine {
-  box-shadow: inset 0 0 0 2px var(--me);
-}
-.tr-race .tide-bay button.tide-cell.last-theirs {
-  box-shadow: inset 0 0 0 2px var(--them);
+.tide-token em {
+  position: absolute;
+  right: -8px;
+  bottom: -3px;
+  font:
+    700 10px/1.3 system-ui,
+    sans-serif;
+  background: #334d65;
+  color: #fff9e4;
+  padding: 1px 3px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px #fff9e4;
 }

@@ -272,6 +272,7 @@ function Thing({ o, found }: { o: any; found: boolean }) {
 }
 import "./signal42.css";
 import "./case57.css";
+import "./case-paper.css";
 export default function Difference(p: GameProps) {
   const d = p.view.data,
     send = useGame(p),
@@ -337,6 +338,7 @@ export default function Difference(p: GameProps) {
           role="img"
           aria-label={label + "局部放大"}
           viewBox={[x, y, 37, 22].join(" ")}
+          preserveAspectRatio="none"
           onClick={(e) => {
             const box = e.currentTarget.getBoundingClientRect();
             selectPoint(
@@ -530,7 +532,7 @@ export default function Difference(p: GameProps) {
   }
   return (
     <section
-      class={"couple-new-stage spot-stage archive57 spot-level-" + d.level}
+      class={"couple-new-stage spot-stage archive57 case-paper spot-level-" + d.level}
       data-testid="spot-stage"
     >
       <header class="spot-top">
@@ -547,12 +549,12 @@ export default function Difference(p: GameProps) {
           </div>
         </div>
         <span class={"spot-clock" + (left <= 15 ? " urgent" : "")}>
-          ⏱ {left}s
+          {left} 秒
         </span>
       </header>
       <div class="case-caption">
-        <svg viewBox="0 0 54 48" width="46"><g transform="rotate(-12 27 24)" stroke="#613b36" stroke-width="2"><path d="M4 4H34L42 12V43H4Z" fill="#fab560"/><path d="M9 14H37M9 21H26M9 28H26M9 35H21" /></g><path d="M37 30L50 44" stroke="#613b36" stroke-width="7"/><circle cx="31" cy="22" r="12" fill="#cdfaf0" stroke="#3a5268" stroke-width="4"/><path d="M24 22Q24 16 31 16" fill="none" stroke="#fff" stroke-width="3"/></svg>
-        <div><b>{probe?judge?"请对照红圈 · 确认变化":"等搭档鉴定红圈":d.verdict||"点图取证 · 搭档鉴定"}</b><small>{probe?Math.max(0,Math.ceil((probe.until-p.now)/1000))+" 秒内选出变化，判错扣 3 秒":d.images?"原图在左 · 拖动下方滑块比对".replace("拖动下方滑块比对",compare?"拖动下方滑块比对":"拖动画面对焦"):"你持"+d.side+"，和搭档交换观察结果"}</small></div>
+        <svg viewBox="0 0 54 48" width="34" aria-hidden="true"><g transform="rotate(-12 27 24)" stroke="#613b36" stroke-width="2"><path d="M4 4H34L42 12V43H4Z" fill="#f1d597"/><path d="M9 14H37M9 21H26M9 28H26M9 35H21" /></g><path d="M37 30L50 44" stroke="#613b36" stroke-width="7"/><circle cx="31" cy="22" r="12" fill="#cdfaf0" stroke="#3a5268" stroke-width="4"/><path d="M24 22Q24 16 31 16" fill="none" stroke="#fff" stroke-width="3"/></svg>
+        <div><b>{probe?judge?"对照红圈，选出变化":"等搭档鉴定红圈":d.verdict||"点出不同，让搭档确认"}</b><small>{probe?Math.max(0,Math.ceil((probe.until-p.now)/1000))+" 秒内选出变化，判错扣 3 秒":d.images?compare?"拖动滑块对比，拖动画面看特写":"左侧是原图，拖动画面看特写":"你持"+d.side+"，和搭档交换观察结果"}</small></div>
         {probe&&!judge&&<button disabled={p.disabled} onClick={()=>send("release",{seq:probe.seq})}>撤销</button>}
       </div>
       {d.images ? (

@@ -214,8 +214,8 @@ export function FlowerBed({
                 <text
                   y="64"
                   text-anchor="middle"
-                  fill="white"
-                  font-size="14"
+                  fill="#241811"
+                  font-size="15"
                   font-weight="bold"
                 >
                   {open ? "✓" : j + 1}

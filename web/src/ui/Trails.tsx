@@ -4,9 +4,9 @@ import { trails, missing, type JourneyMode } from "../../../shared/trails";
 import type { GameMeta } from "../../../shared/catalog";
 import { goals } from "../../../shared/postcard";
 import { localStore } from "../storage";
+import { cover } from "./covers";
 import "./trails.css";
 
-const colors = ["#88c963", "#73c5bd", "#ed9377", "#bba0ec", "#ffc357"];
 export default function Trails({
   marks,
   visits,
@@ -54,44 +54,15 @@ export default function Trails({
   return (
     <div class="route-sheet">
       <div class="route-book">
-        <svg
-          viewBox="0 0 330 111"
-          aria-hidden="true"
-          preserveAspectRatio="none"
-        >
-          <rect width="330" height="111" fill="#a2dff2" />
-          <circle cx="51" cy="27" r="15" fill="#fff398" />
-          <g fill="#ffffed">
-            <path d="M220 29q-5-14 12-13 13-23 28 0 18-5 15 13Z" />
-            <path d="M9 46q-3-13 9-10 7-17 18-1 13-3 12 11Z" />
-          </g>
-          <path
-            fill={colors[index % 5]}
-            d="M-1 75Q31 33 93 69T219 68Q285 21 333 51V115H-1Z"
-          />
-          <path fill="#599455" d="M-1 86Q69 44 142 87T332 64V114H-1Z" />
-          <path
-            stroke="#fbe4a2"
-            fill="none"
-            stroke-width="11"
-            d="M131 118Q111 101 162 98T189 86Q179 80 224 77"
-          />
-          <g
-            fill="#24634b"
-            stroke="#24584a"
-            stroke-linejoin="round"
-            stroke-width="3"
-          >
-            {[19, 270, 289, 306].map((x, i) => (
-              <path
-                transform={`translate(${x} ${[79, 83, 66, 75][i]})`}
-                d="M0 8V0H-10L-4-13H-8L0-32L8-13H4L10 0H0"
-              />
-            ))}
-          </g>
-          <path d="M225 78V48" stroke="#583927" stroke-width="3" />
-          <path d="M226 48l24 7-24 8Z" fill="#e95b4f" />
-        </svg>
+        <aside class="route-pictures" aria-hidden="true">
+          {[
+            route.stops[0],
+            route.stops[Math.floor(route.stops.length / 2)],
+            route.stops.at(-1)!,
+          ].map((g) => (
+            <img key={g.id} src={cover(g.id)} alt="" />
+          ))}
+        </aside>
         <div>
           <button aria-label="上一条路线" onClick={() => select(index - 1)}>
             ‹

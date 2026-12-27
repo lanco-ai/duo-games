@@ -54,7 +54,13 @@ describe("my-eyes hearts and ghosts", () => {
           expect(m.grid[c]).toBe(0);
           expect(m.traps).not.toContain(c);
         }
-        if (round < 2) expect(m.ghosts).toHaveLength(0);
+        expect(m.ghosts).toHaveLength([0, 0, 1, 1, 2, 2][round]);
+        const patrols = m.ghosts.flat();
+        expect(new Set(patrols).size).toBe(patrols.length);
+        for (const cell of patrols) {
+          expect(m.grid[cell]).toBe(0);
+          expect([...m.traps, ...m.hearts]).not.toContain(cell);
+        }
         for (const lane of m.ghosts) {
           expect(lane.length).toBeGreaterThanOrEqual(2);
           for (const c of lane) expect(path.has(c)).toBe(false);
@@ -67,6 +73,21 @@ describe("my-eyes hearts and ghosts", () => {
             ).toBe(1);
         }
       }
+  });
+  it("replays patrols consistently even for tight maps with few side branches", () => {
+    for (const round of [2, 3, 4, 5]) {
+      for (let seed = 0; seed < 200; seed++) {
+        const m = makeMaze(round, seed);
+        expect(m.ghosts).toHaveLength(round >= 4 ? 2 : 1);
+        if (seed % 17 === 0) expect(makeMaze(round, seed)).toEqual(m);
+        const seen = new Set([m.start]);
+        for (const i of seen)
+          for (const n of [i - 1, i + 1, i - m.w, i + m.w])
+            if (m.grid[n] === 0 && n !== m.exit && !m.traps.includes(n))
+              seen.add(n);
+        expect(m.ghosts.flat().every((cell) => seen.has(cell))).toBe(true);
+      }
+    }
   });
   it("ping-pongs along a lane", () => {
     const lane = [5, 6, 7];
