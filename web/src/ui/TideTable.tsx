@@ -122,6 +122,9 @@ export function TideTable(p: {
           "POST",
           { cmd: "watch", on },
           p.token,
+          // WebKit can already be unloading when visibility changes.
+          // Let the small "left the board" notice reach the other seat.
+          { keepalive: !on },
         );
         if (active && id === reads.current) receive(r.match);
       } catch {

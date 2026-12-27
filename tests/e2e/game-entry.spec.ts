@@ -15,7 +15,9 @@ async function join(a: Page, b: Page) {
   await button(b, "进入房间 ❤").click();
   await expect(a.locator(".couple-names")).toContainText("海星");
 }
-test.use({ actionTimeout: 12000 });
+// These fixtures route individual requests. In WebKit a controlling
+// notification worker can bypass the test routes even without a fetch handler.
+test.use({ actionTimeout: 12000, serviceWorkers: "block" });
 
 test("two-screen offers cannot trap a shared seat, even during device recovery", async ({
   page: a,
@@ -46,9 +48,12 @@ test("two-screen offers cannot trap a shared seat, even during device recovery",
   // Ensure the seat is recovered from its cookie after the primary socket.
   await a.evaluate(() => localStorage.clear());
   await a.goto("/#play/animal-tavern");
+  let delayed = false;
   await a.route("**/api/device/recover", async (r) => {
-    if (r.request().postDataJSON().slot === "local")
+    if (r.request().postDataJSON().slot === "local") {
+      delayed = true;
       await new Promise((resolve) => setTimeout(resolve, 450));
+    }
     await r.continue();
   });
   await button(a, "回原房间玩").click();
@@ -56,6 +61,7 @@ test("two-screen offers cannot trap a shared seat, even during device recovery",
   await expect(a.getByRole("dialog", { name: "动物酒馆" })).toContainText(
     "同屏",
   );
+  expect(delayed).toBe(true);
   await expect(button(a, "我准备好了")).toHaveCount(0);
   await expect(a.locator(".proposal")).toHaveCount(0);
   await button(a, "关闭").click();
@@ -70,6 +76,8 @@ test("first slow tide visit and retry show the board without taking cards on pre
   browser,
 }) => {
   const b = await browser.newPage();
+  const pageErrors: string[] = [];
+  a.on("pageerror", (error) => pageErrors.push(error.message));
   try {
     await a.goto("/");
     await a.locator(".feature-tide").click();
@@ -103,6 +111,7 @@ test("first slow tide visit and retry show the board without taking cards on pre
     await a.reload();
     await expect(a.locator(".tide-overlay")).toBeVisible();
     expect(posts).toBe(2);
+    expect(pageErrors).toEqual([]);
   } finally {
     await b.close();
   }
@@ -209,9 +218,11 @@ test("a late first player's move response cannot undo the turn already resolved 
       r.method() === "POST" &&
       r.url().endsWith("/tide") &&
       r.postDataJSON().cmd === "play";
+    let intercepted = false;
     await a.route("**/api/rooms/*/tide", async (r) => {
       if (!isMove(r.request())) return r.continue();
       const response = await r.fetch();
+      intercepted = true;
       await held;
       await r.fulfill({ response });
     });
@@ -220,6 +231,7 @@ test("a late first player's move response cannot undo the turn already resolved 
     await expect(
       b.locator(".tide-scoreboard [aria-label='已出牌']"),
     ).toBeVisible();
+    await expect.poll(() => intercepted).toBe(true);
     await playCard(b);
     for (const p of [a, b])
       await expect(p.locator(".tide-entry")).toContainText("2/12");
