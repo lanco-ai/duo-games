@@ -157,6 +157,9 @@ export default function Kitchen(p: GameProps) {
       : p.local!.send({ type: "game", run: p.view.run, command: c, payload });
   };
   const nearest = (seat: number) => {
+    // A route may pass another counter of the same type. Only offer the
+    // action once the chef has reached and faced the selected counter.
+    if (walk.current[seat]) return;
     const pos = positions.current[seat],
       [fx, fy] = facing.current[seat];
     return [...latest.current.view.data.stations]
@@ -799,8 +802,9 @@ export default function Kitchen(p: GameProps) {
       </div>
       <div class={"kitchen-pads" + (localSeats.length > 1 ? " two" : "")}>
         {localSeats.map((seat) => {
-          const station = nearest(seat),
-            hint = interactionHint(seat, station),
+          const destination = walk.current[seat]?.target,
+            station = nearest(seat),
+            hint = destination ? "正在前往工作台" : interactionHint(seat, station),
             exchange = station?.id.startsWith("handoff") && d.players[seat].held && d.handoffs[Number(station.id.at(-1))];
           return (
             <div class={"kitchen-controls"+(manual?" steering":"")}>
@@ -852,9 +856,9 @@ export default function Kitchen(p: GameProps) {
                   onPointerCancel={() => void act(seat, "cancel")}
                   onLostPointerCapture={() => void act(seat, "cancel")}
                 >
-                  <span>{station?.label || "→"}</span>
+                  <span>{destination?.label || station?.label || "→"}</span>
                   <small>
-                    {exchange ? "交换" : station
+                    {destination ? "前往中" : exchange ? "交换" : station
                       ? stationName[station.id.replace(/\d$/, "")]
                       : "点台走近"}
                   </small>

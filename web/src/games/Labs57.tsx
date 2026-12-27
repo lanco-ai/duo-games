@@ -35,13 +35,16 @@ const chapters: Record<string, string[]> = {
   "m-schulte": ["桥心相遇 · 荷叶横移", "桥心相遇 · 十字换位"],
   "m-stroop": ["第二组 · 看清指令", "第三组 · 三种指令交替"],
   "m-mathrace": ["新菜单 · 加入乘法", "新菜单 · 三盘连算"],
+  "m-pat7": ["四拍一组 · 加快节奏", "五拍一组 · 7 的倍数改双拍"],
   "m-stack": ["四层落稳 · 云廊", "八层落稳 · 强风区"],
 };
-function Milestone({ id, stage }: { id: string; stage: number }) {
+function Milestone({ id, stage, news }: { id: string; stage: number; news?: string }) {
   const prev = useRef(stage);
   const [note, set] = useState("");
   useEffect(() => {
-    const text = chapters[id]?.[stage - 1];
+    const text = id === "m-coins" || id === "m-numbomb"
+      ? news
+      : chapters[id]?.[stage - 1];
     const progressed = stage > prev.current;
     prev.current = stage;
     if (!text || !progressed) {
@@ -67,8 +70,11 @@ export default function Labs57(props: Omit<Props, "d" | "go">) {
       <Milestone
         key={props.p.view.run}
         id={id}
+        news={d.news}
         stage={
-          id === "m-stack"
+          id === "m-pat7"
+            ? d.nums[0] >= 60 ? 2 : d.nums[0] >= 30 ? 1 : 0
+          : id === "m-stack"
             ? Math.floor((d.slabs.length - 1) / 4)
             : (d.level ?? d.page ?? 0)
         }

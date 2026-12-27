@@ -207,7 +207,7 @@ export const capturego = duel("m-capturego", {
     s.turn = other(q);
     if (s.n === 8 || s.n === 16)
       for (const j of s.n === 8 ? [14, 21] : [2, 33]) s.board[j] = -1;
-    if (s.score[q] >= 3) finish(s, q, "围满三颗");
+    if (s.score[q] >= 3) finish(s, q, "率先提取至少三子");
     else if (!reefActions(s, s.turn).length) {
       s.turn = q;
       if (!reefActions(s, q).length)
@@ -411,8 +411,8 @@ export const reversi = duel("m-reversi", {
       " 枚";
     if (!reversiDeltas(s, s.turn).length) {
       s.turn = q;
-      s.last += " · 对手跳过";
       if (!reversiDeltas(s, q).length) finish(s, compare(s.score), "全盘清点");
+      else s.last += " · 对手跳过";
     }
   },
 });

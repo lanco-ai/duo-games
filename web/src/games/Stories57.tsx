@@ -1,4 +1,5 @@
 import { useState, useEffect } from "preact/hooks";
+import { bare } from "../../../shared/mini/kit";
 import "./Stories57.css";
 type Props = {
   id: string;
@@ -13,6 +14,11 @@ type Props = {
   now: number;
 };
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+const clean = (text: string) =>
+  text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[０-９]/g, (n) => String.fromCharCode(n.charCodeAt(0) - 0xfee0));
 const palette = [
   "#dd6337",
   "#2b989c",
@@ -88,7 +94,7 @@ function Duel({ v, act, seat, off }: Props) {
       <header>
         <span>第 {v.round + 1}/9 拳</span>
         <b>{["和数道场", "差值剑阁", "乘积决战"][stage]}</b>
-        <span>猜中 +3</span>
+        <span>{stage && v.round % 3 === 0 ? "手势已重置" : "猜中 +3"}</span>
       </header>
       <div class="duel-ring">
         <svg viewBox="0 0 340 224" class="stx-background">
@@ -256,7 +262,7 @@ function Bridge({ v, act, seat, off }: Props) {
           <span>接在后面</span>
         </div>
       </div>
-      <p>{s.last || "首尾字要相同，搭错会送 TA 一分"}</p>
+      <p role="status">{s.last || "首尾字要相同，搭错会送 TA 一分"}</p>
       {s.gate ? (
         <button class="go" disabled={!can} onClick={() => act("cross")}>
           搭好了 · 去下一座岛
@@ -303,17 +309,22 @@ function Vault({ v, act, off, seat }: Props) {
     ? ([0, 1, 2].find((i) => !used.includes(i)) ?? 0)
     : ch;
   const limit = Math.min([6, 12, 18][n], t.limit),
+    clue = bare(clean(text)),
+    repeated = is && t.exchange.some((x: any) => bare(x.clue) === clue),
     invalid =
       is &&
-      (!text.trim() ||
+      (!clue ||
+        repeated ||
         [...text].length > limit ||
         t.banned.some((c: string) => text.includes(c)));
   return (
     <section class="stx vault">
       <header>
-        <b>密档 0{v.round + 1}</b>
+        <b>
+          密档 {v.round + 1}/{t.cards}
+        </b>
         <span>{t.category}</span>
-        <span>第 {used.length + Number(is && can)} / 3 条</span>
+        <span>第 {used.length + Number(v.turn === v.round % 2)} / 3 条</span>
       </header>
       <div class="vault-card">
         <i>{is ? "目标档案 · 仅你可见" : "未解档案"}</i>
@@ -332,7 +343,8 @@ function Vault({ v, act, off, seat }: Props) {
           <span>悬赏 {t.award} 分 + 频道分</span>
         )}
       </div>
-      <div class="vault-log">
+      <div class="vault-log" role="status">
+        {t.last && <strong>上题 · {t.last}</strong>}
         {t.exchange.length ? (
           t.exchange.map((x: any, i: number) => (
             <span>
@@ -369,7 +381,7 @@ function Vault({ v, act, off, seat }: Props) {
             class="go"
             onClick={() => act("clue", { text, band: n }).then(() => put(""))}
           >
-            发送线索
+            {repeated ? "换一条线索，这条发过了" : "发送线索"}
           </button>
           {t.skips > 0 && !used.length && (
             <button
@@ -448,6 +460,8 @@ function Bouquet({ v, act, off, seat }: Props) {
     [page, read] = useState(-1),
     can = v.turn === seat && !off;
   const active = pick < 0 ? null : s.gifts[pick],
+    last = s.album.at(-1),
+    repeated = !s.note && s.album.some((x: any) => x.letter === clean(text)),
     invalid =
       !s.note &&
       active &&
@@ -554,6 +568,12 @@ function Bouquet({ v, act, off, seat }: Props) {
           />
         ))}
       </div>
+      {last && !s.note && (
+        <p class="stx-record" role="status">
+          第 {s.album.length} 封 · {s.gifts[last.flower][0]} ·{" "}
+          {last.hit ? "猜对了 +2" : "收到回信 +1"}
+        </p>
+      )}
       {page >= 0 && s.album[page] && (
         <p>
           {s.album[page].letter} · {s.album[page].reply}
@@ -595,16 +615,19 @@ function Bouquet({ v, act, off, seat }: Props) {
           !can ||
           pick < 0 ||
           invalid ||
-          [...text.trim()].length < (s.note ? 2 : 4)
+          repeated ||
+          [...bare(text)].length < (s.note ? 2 : 4)
         }
         class="go"
         onClick={() => act(s.note ? "reply" : "letter", { i: pick, text })}
       >
-        {invalid
-          ? "换个说法，别写花语"
-          : s.note
-            ? "回信 · 猜中多一颗心"
-            : "封好信笺"}
+        {repeated
+          ? "这封信寄过了，写一句新的吧"
+          : invalid
+            ? "换个说法，别写花语"
+            : s.note
+              ? "回信 · 猜中多一颗心"
+              : "封好信笺"}
       </button>
     </section>
   );
@@ -752,7 +775,7 @@ function Outing({ v, act, seat, off }: Props) {
       <div class="outing-picks">
         {s.deck.map((i: number) => (
           <button
-            disabled={!can}
+            disabled={!can || s.pins === i}
             class={
               s.pins === i
                 ? "sealed"
@@ -785,7 +808,7 @@ function Outing({ v, act, seat, off }: Props) {
           </button>
         ))}
       </div>
-      <p>{s.log || "三站共 7 枚，越往后可选地点越少"}</p>
+      <p role="status">{s.log || "三站共 7 枚，越往后可选地点越少"}</p>
       {s.hearts[seat] && s.deck.length > 2 && (
         <div class="outing-pin">
           锁一站
@@ -833,8 +856,14 @@ function Luggage({ v, act, seat, off }: Props) {
     <section class="stx luggage">
       <header>
         <b>{["周末手提箱", "露营装备", "远行大箱"][s.stage]}</b>
+        <span>开心值 {s.joy}/30</span>
         <span>余 {s.board.filter((x: number) => x === -1).length} 格</span>
       </header>
+      {s.full && (
+        <p class="stx-record" role="status">
+          第 {s.stage + 1} 箱已装满 · {can ? "请确认合盖" : "等 TA 合盖或调整"}
+        </p>
+      )}
       <div class="bag-frame">
         <div
           class="bag-grid"
@@ -897,7 +926,7 @@ function Luggage({ v, act, seat, off }: Props) {
       </div>
       <div class="bag-controls">
         <button disabled={!can || !s.undo} onClick={() => act("unpack")}>
-          退一件
+          退一件{!s.undo || !s.joy ? "" : " −1"}
         </button>
         {!s.full && (
           <button disabled={!can || !m} onClick={() => rotate((r + 1) % 4)}>
@@ -933,7 +962,9 @@ function Fuse({ v, act, off, seat, p }: Props) {
     return () => clearInterval(i);
   }, [p.transport]);
   const mine = seat === v.turn && !off,
-    chars = text.replace(/[\s\p{S}\p{P}]/gu, "").length;
+    answer = bare(clean(text)).toLowerCase(),
+    chars = [...answer].length,
+    repeated = s.said.includes(answer);
   return (
     <section class="stx fuse">
       <div class="fuse-bomb">
@@ -1003,7 +1034,7 @@ function Fuse({ v, act, off, seat, p }: Props) {
           {["任意词 · 不能重复", "至少两个字", "仅限两到三个字"][s.bonus]}
         </small>
       </div>
-      <p>{s.log || "短线压缩 TA 的时间，也会反噬自己下一手"}</p>
+      <p role="status">{s.log || "短线压缩 TA 的时间，也会反噬自己下一手"}</p>
       {!s.ready ? (
         <button class="go" disabled={!mine} onClick={() => act("ignite")}>
           接手点火 · 第 {s.bonus + 1} 局
@@ -1040,6 +1071,7 @@ function Fuse({ v, act, off, seat, p }: Props) {
             <button
               disabled={
                 !mine ||
+                repeated ||
                 line < 0 ||
                 chars < (s.bonus ? 2 : 1) ||
                 (s.bonus === 2 && chars > 3)
@@ -1047,7 +1079,7 @@ function Fuse({ v, act, off, seat, p }: Props) {
               class="go"
               onClick={() => act("pass", { text, line })}
             >
-              剪线传给 TA
+              {repeated ? "本场说过了，换个词" : "剪线传给 TA"}
             </button>
           </div>
           <small>

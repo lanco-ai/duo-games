@@ -141,11 +141,28 @@ describe("nineteen story games", () => {
     expect(() => d.act(s, 1, cmd, { ...p, r: 1 }, 1)).toThrow();
     d.act(s, 1, "unpack", { r: 1 }, 1);
     expect(s.board.every((i: number) => i < 0)).toBe(true);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.joy).toBe(29);
     for (let i = 0; i < 30 && !d.end(s); i++) {
       const [c, args] = d.bot(s, s.turn)!;
       d.act(s, s.turn, c, args, i);
     }
     expect(s.stage).toBe(3);
+    expect(d.end(s)?.stats.joy).toBe(29);
+  });
+  it("keeps old answers unavailable across both seats and releases a rejected word", () => {
+    const d = def("hotpotato"), s: any = d.init(10);
+    d.act(s, 0, "ignite", { r: 0 }, 100);
+    const pass = (text: string) =>
+      d.act(s, s.turn, "pass", { r: s.round, line: 1, text }, s.round * 100 + 100);
+    for (const t of ["西瓜", "橙子", "葡萄", "柠檬", "草莓"]) pass(t);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.said).toContain("西瓜");
+    expect(() => pass("西瓜")).toThrow();
+    d.act(s, s.turn, "reject", { r: s.round }, 700);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.said).not.toContain("草莓");
+    pass("草莓");
   });
   it("starts the fuse on demand and applies the short wire to both turns", () => {
     const d = def("hotpotato"),

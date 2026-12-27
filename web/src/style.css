@@ -1650,6 +1650,16 @@ dialog[open] .sheet {
 }
 
 /* ---------- result ---------- */
+/* Keep chat reachable without covering the score or rematch controls. */
+.room-page.resulting {
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+}
+.resulting > .social-bar {
+  position: relative;
+  inset: auto;
+  transform: none;
+  margin: 0 auto;
+}
 .result-page {
   padding: calc(env(safe-area-inset-top) + 16px) 14px 20px;
   display: flex;
@@ -1710,6 +1720,11 @@ dialog[open] .sheet {
     -2px -2px 0 #7a1e2e,
     2px -2px 0 #7a1e2e,
     -2px 2px 0 #7a1e2e;
+}
+.result-card h1.long-result {
+  font-size: clamp(30px, 10vw, 40px);
+  line-height: 1.26;
+  text-wrap: balance;
 }
 .result-highlight {
   width: 100%;

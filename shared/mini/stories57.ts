@@ -571,6 +571,7 @@ const suitcase: MiniDef<Bag> = {
       scoreLabel: "第 " + (s.stage + 1) + "/3 箱",
       scene57: {
         cols: m[0].length,
+        joy: Math.max(0, 30 - s.rewinds),
         board: s.board,
         items: s.order.map((i) => ({
           i,
@@ -740,7 +741,8 @@ const wire: MiniDef<Fuse> = {
         debt: s.debt,
         hot: s.hot,
         log: s.log,
-        said: s.said.slice(-4),
+        // Every accepted word is public and unavailable until it is retracted.
+        said: s.said.slice(),
         can: s.prev >= 0 && s.fouls[q] > 0,
         bonus: s.stage,
         ready: s.ready,

@@ -18,6 +18,19 @@ const ctx = (): EngineContext => ({
 });
 const make = (level = "1") => new CoopKitchen("r", { level }, 23, 1000, ctx());
 describe("P2 cooperative kitchen levels", () => {
+  it("credits belt slicing only on successful delivery and reports the goal at closing", () => {
+    const g = make(), id = g.orders[0].id;
+    g.act(0, "load", { id, seq: 0, kind: "tomato" }, 1001);
+    g.act(1, "prepare", { id, seq: 1, stage: "raw" }, 1002);
+    expect(g.contributions[1].cuts).toBe(0);
+    g.act(0, "load", { id, seq: 1, kind: "tomato" }, 1003);
+    g.act(1, "prepare", { id, seq: 2, stage: "chopped" }, 1004);
+    expect(g.contributions[1].cuts).toBe(1);
+    expect(g.contributions[0].passed).toBe(1);
+    g.tick(g.endsAt);
+    expect(g.result?.primary.label).toContain("未达标");
+    expect(g.result?.highlights.at(-1)).toContain("分就能通关");
+  });
   it("sends accepted positions to the peer and explicit corrections to both screens", () => {
     const c = ctx(),
       g = new CoopKitchen("r", { level: "1" }, 23, 1000, c);

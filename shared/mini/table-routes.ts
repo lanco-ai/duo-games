@@ -155,7 +155,7 @@ function lanternSteps(s: Night, q: Seat) {
 }
 export const darkchess = duel("m-darkchess", {
   name: "翻翻棋",
-  caption: "先取 5 枚",
+  caption: "擒获 · 先取 5",
   init: (r) => {
     const s = table(r);
     return {
@@ -245,7 +245,7 @@ function chargeOptions(s: Rally, q: Seat) {
 }
 export const breakthrough = duel("m-breakthrough", {
   name: "冲锋棋",
-  caption: "夺旗数",
+  caption: "过线兵数",
   init: (r) => ({
     ...table(r),
     board: seq(49).map((i) => (i < 14 ? 1 : i >= 35 ? 0 : -1)),
@@ -272,9 +272,9 @@ export const breakthrough = duel("m-breakthrough", {
       s.score[q]++;
       s.board[j] = -1;
       if (j === s.flag[q] || s.score[q] >= 2)
-        finish(s, q, j === s.flag[q] ? "正中军旗" : "两兵过线");
+        finish(s, q, j === s.flag[q] ? "占领对岸旗位，直接获胜" : "两兵过线");
       else {
-        s.last = who(q) + "过线 · 敌旗转移";
+        s.last = who(q) + "过线 · 对岸旗位转移";
         s.flag[q] = 7 * (q ? 6 : 0) + (j % 7 < 3 ? 5 : 1);
       }
     }

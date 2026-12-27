@@ -14,6 +14,17 @@ const ctx = (): EngineContext => ({
 const make = (mode = "sync", level = "1", at = 1000) =>
   new CoupleJump("r", { mode, level }, 13, at, ctx());
 describe("P1 server-authoritative platform journeys", () => {
+  it("shows rings and shortcuts separately from optional gold medals", () => {
+    const g = make("relay");
+    for (let i = 0; i < 10 && !g.result; i++) {
+      const now = 1000 + i * 3000, seat = (g.step % 2) as 0 | 1;
+      g.act(g.navigator(), "sail", { attempt: i, sail: g.ring }, now);
+      g.act(seat, "press", {}, now);
+      g.act(seat, "release", {}, now + Math.round(4 * g.platforms[0].x / g.wind));
+    }
+    expect(g.result?.highlights).toContain("穿过 8 道金环 · 气流带飞 2 次");
+    expect(g.result?.stats.medals).toBe(0);
+  });
   it("simultaneous zero charge must fall and client heldMs cannot rescue it", () => {
     const g = make();
     g.act(0, "press", { n: 1 }, 1000);

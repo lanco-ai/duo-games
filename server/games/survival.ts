@@ -285,7 +285,7 @@ export class Survival extends BaseEngine {
       Math.round((this.history.filter((h) => h.points > 0).length / 5) * 100) +
         "%",
       [
-        survivalChapters[this.chapter] + " · " + "★".repeat(stars),
+        survivalChapters[this.chapter] + " · " + (stars ? "★".repeat(stars) : "未通关"),
         ...this.history.slice(0, 3).map((h) => "TA想听：" + h.wanted),
       ],
       {

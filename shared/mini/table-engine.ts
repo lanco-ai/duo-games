@@ -100,12 +100,21 @@ export function duel<S extends Table>(id: MiniId, d: Rules<S>): MiniDef<S> {
     },
     end(s) {
       if (s.win === null) return null;
-      return winner(
+      // Counts can describe the board (or cards left), not the victory rule.
+      // Keep the numeric stats for the journey, and name the measure for players.
+      const result = winner(
         d.name,
         s.win < 0 ? null : (s.win as Seat),
         s.score,
-        [s.reason, s.last].filter(Boolean),
       );
+      result.highlights = [
+        s.reason,
+        d.caption
+          ? `${d.caption}　玩家 1 ${s.score[0]} · 玩家 2 ${s.score[1]}`
+          : `共落子 ${s.n} 手`,
+        s.last,
+      ].filter(Boolean);
+      return result;
     },
     bot(s, q) {
       const list = legal(s, q);

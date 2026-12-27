@@ -523,6 +523,12 @@ export default function Campus({ d, send, off, now }: ArenaProps) {
           ))}
         </ol>
       )}
+      {!d.lock && d.last && (
+        <div class="cp-collected" role="status">
+          <span>✓ {d.last}</span>
+          <b>邮戳 ×{d.stamps}</b>
+        </div>
+      )}
       {!d.lock && <details open class="focus-station">
         <summary class="focus-label"><b>光圈 {d.album.length+1}/6</b><span>{d.gear?"齿轮联动 · 镜像":d.mirror?"镜像取景":"双轴取景"} · 收放</span></summary>
         <svg viewBox="0 0 330 152" aria-label="取景校准">

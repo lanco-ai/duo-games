@@ -181,7 +181,7 @@ test("P2 two cooks prepare real orders, earn a star, settle and rematch", async 
       data: { ms: 121000 },
     });
     expect(advanced.ok()).toBe(true);
-    await expect(one.locator(".result-page")).toContainText("厨房打烊");
+    await expect(one.locator(".result-page")).toContainText("厨房通关");
     await expect(two.locator(".result-page")).toContainText("3 单");
     await expect(one.locator(".result-page h1")).toContainText("★");
     // Advancing the server clock can expire its transport liveness lease.
@@ -225,7 +225,7 @@ test("P3 both seats privately choose five answers, settle and rematch", async ({
       await expect(two.locator(".answer-pair")).toHaveCount(0);
       await two.locator(".answer-options button").nth(0).click();
       await expect(one.locator(".answer-pair")).toBeVisible();
-      await one.getByRole("button", { name: "下一题", exact: true }).click();
+      await one.getByRole("button", { name: idx === 4 ? "查看求生指数" : "下一题", exact: true }).click();
     }
     await expect(one.locator(".result-page")).toContainText("我们的求生指数");
     await expect(two.locator(".result-page")).toContainText("100%");

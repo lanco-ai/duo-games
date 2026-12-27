@@ -231,7 +231,7 @@ export class SpotDifference extends BaseEngine {
       won ? "找到了全部不同" : "时间到",
       `${this.found.length} / ${this.scene.count}`,
       [
-        this.scene.name + " · " + "★".repeat(stars),
+        this.scene.name + " · " + (stars ? "★".repeat(stars) : "未通关"),
         "你说的每一个细节，我都有认真听。",
       ],
       {

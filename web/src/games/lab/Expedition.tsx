@@ -562,6 +562,12 @@ export function Sea({ d, seat, off, v, act }: Props) {
                     ? (seen &&
                         (marked ||
                           !n ||
+                          !numbers.some(
+                            (value: number, j: number) =>
+                              value < 0 && !flags.includes(j) &&
+                              Math.abs((j % 8) - (i % 8)) <= 1 &&
+                              Math.abs((j >> 3) - (i >> 3)) <= 1,
+                          ) ||
                           flags.filter(
                             (f: number) =>
                               Math.abs((f % 8) - (i % 8)) <= 1 &&
@@ -615,11 +621,13 @@ export function Sea({ d, seat, off, v, act }: Props) {
           disabled={off || !scans || !!rescue || open.length < 18}
           onClick={() => act("guard")}
         >
-          {rescue ? "气囊已用" : "消耗一次声呐保护搭档"}
+          {rescue === 1 ? "气囊已就绪" : rescue ? "气囊已用" : "消耗一次声呐保护搭档"}
         </button>
       )}
       <div class="lx-foot">
-        连通 3 浮标且全对标旗 ≥5，或挖完安全格。数字含斜角，浮标本身安全。
+        {rescued === 3
+          ? "浮标已救齐！至少插 5 面旗且全部标对，或挖完安全格。"
+          : "连通 3 浮标且全对标旗 ≥5，或挖完安全格。数字含斜角，浮标本身安全。"}
       </div>
     </div>
   );
