@@ -264,6 +264,7 @@ export class CoupleJump extends BaseEngine {
       `${stars ? "★".repeat(stars) : this.points + " 分"}`,
       [
         `${jumpLevels[this.level].name} · 一起跳过 ${this.step} 个平台`,
+        `穿过 ${this.gems} 道金环 · 气流带飞 ${this.lifts} 次`,
         "收集 " + this.medals + " 枚金章，剩余 " + this.planks + " 块加宽板。",
       ],
       {

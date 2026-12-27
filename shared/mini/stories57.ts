@@ -571,6 +571,7 @@ const suitcase: MiniDef<Bag> = {
       scoreLabel: "第 " + (s.stage + 1) + "/3 箱",
       scene57: {
         cols: m[0].length,
+        joy: Math.max(0, 30 - s.rewinds),
         board: s.board,
         items: s.order.map((i) => ({
           i,

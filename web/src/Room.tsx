@@ -1018,9 +1018,12 @@ export function Room({ code }: { code: string }) {
         <main class="result-page">
           <div class="result-card panel">
             <div class="result-stars" aria-hidden="true">
-              <span>★</span>
-              <span>★</span>
-              <span>★</span>
+              {[1, 2, 3].map((rank) => (
+                <span>
+                  {["coop-kitchen", "couple-jump"].includes(activeGame.id) &&
+                  rank > room.result!.stats.stars ? "☆" : "★"}
+                </span>
+              ))}
             </div>
             <div class="result-couple">
               {room.profiles.map(
@@ -1127,7 +1130,7 @@ export function Room({ code }: { code: string }) {
                 保存图片 ↗
               </button>
               <button class="text-button" onClick={() => setPanel("journal")}>
-                📖 看看写下的回答
+                📖 {activeGame.id === "talk-cards" ? "看看写下的回答" : "我们的问答本"}
               </button>
             </div>
           </div>

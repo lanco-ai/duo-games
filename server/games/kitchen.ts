@@ -262,6 +262,7 @@ export class CoopKitchen extends BaseEngine {
       }else{
         plate.foods.push({kind:q.kind,stage:p.stage,cuts:p.stage==="raw"?0:2})
         this.contributions[q.by].passed++
+        if (p.stage === "chopped") this.contributions[seat].cuts++;
         this.receipt="已装入 "+(q.plate+1)+" 号餐盘"
         this.loaded++
       }
@@ -591,15 +592,17 @@ export class CoopKitchen extends BaseEngine {
         (s) => this.score >= s,
       ).length;
       this.done(
-        "厨房打烊",
+        this.endless ? "厨房打烊" : stars ? "厨房通关" : "厨房打烊 · 未达标",
         stars ? "★".repeat(stars) : this.score + " 分",
         [
-          `${this.served} 单 · 加急完成 ${this.rushWon} 单 · 超时 ${this.missed} 单`,
+          `${this.score} 分 · ${this.served} 单 · 加急完成 ${this.rushWon} 单 · 超时 ${this.missed} 单`,
           ...this.contributions.map(
             (c, i) =>
               `玩家 ${i + 1} 切菜${c.cuts} 出菜${c.served} 传递${c.passed}`,
           ),
-          "最佳传菜搭档，下次继续一起做饭。",
+          stars || this.endless
+            ? "最佳传菜搭档，下次继续一起做饭。"
+            : `还差 ${kitchenLevels[this.level].stars[0] - this.score} 分就能通关`,
         ],
         {
           score: this.score,

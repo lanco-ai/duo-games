@@ -33,6 +33,25 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+.stx .stx-record,
+.cp-journal .cp-collected {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #fff3c7;
+  color: #4a3422;
+  font-size: 13px;
+  font-weight: 700;
+}
+.cp-journal .cp-collected {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #ffefbe;
+  background: #1b4d45;
+}
+.stx.vault .vault-log strong {
+  color: #97efc0;
+}
 .stx small {
   font-size: 12px;
   display: block;

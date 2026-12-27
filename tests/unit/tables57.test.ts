@@ -310,6 +310,58 @@ describe("双人桌面的暗手、资源与结算", () => {
     expect(s.suits[0]).toBe(3);
   });
 });
+describe("结算保留统计，说明胜因并结束操作提示", () => {
+  it("双方各六子时按连线判胜，结算不把落子数当成比分", () => {
+    const { s, play } = game(connect6);
+    for (const i of [55, 44, 45, 56, 57, 46, 47, 58, 59, 48, 0, 60]) play([i]);
+    const result = connect6.end(s)!;
+    expect(result.stats).toMatchObject({ winner: 0, score0: 6, score1: 6 });
+    expect(result.highlights.slice(0, 2)).toEqual(["连成六星", "共落子 12 手"]);
+  });
+  it("同样四对，最后抽牌者留下鬼牌，另一方先清空手牌", () => {
+    const { s, play } = game(oldmaid);
+    s.hands = [[0, 8], [0]];
+    s.score = [3, 4];
+    s.altar = 0;
+    play([0]);
+    const result = oldmaid.end(s)!;
+    expect(result.stats).toMatchObject({ winner: 1, score0: 4, score1: 4 });
+    expect(result.highlights[0]).toContain("玩家 2 先出完手牌");
+    expect(result.highlights.join()).not.toContain("追抽");
+  });
+  it("最后一个宝箱不会要求继续挖掘", () => {
+    const { s, play } = game(treasure);
+    s.ready = [true, true];
+    s.loc[1] = [0, 2, 4, 14];
+    for (const i of s.loc[1]) play([i]);
+    expect(treasure.end(s)?.highlights).toContain("四箱全部打捞");
+    expect(s.last).toContain("找到最后一箱");
+    expect(s.last).not.toContain("再挖");
+  });
+  it("最后一条鱼凑齐八群后不再要求出牌", () => {
+    const { s, play } = game(gofish);
+    s.hands = [[0, 0, 0], []];
+    s.deck = [0];
+    s.wins = [
+      [1, 2, 3, 4],
+      [5, 6, 7],
+    ];
+    s.score = [4, 3];
+    play([0, 0]);
+    expect(gofish.end(s)?.highlights).toContain("八群鱼全部收齐");
+    expect(s.last).not.toContain("再问");
+  });
+  it("最后一张牌双轨同点也不显示追加", () => {
+    const { s, play } = game(crazy8);
+    s.hand = [[0], [3, 4]];
+    s.tops = [1, 9];
+    s.suits = [0, 1];
+    play([0, 0, 0]);
+    expect(crazy8.end(s)?.highlights).toContain("清空手牌");
+    expect(s.last).not.toContain("追加");
+  });
+});
+
 describe("棋院与港口", () => {
   it("夹取两子后的双方同意悔棋，同时还原被夹的棋和樱花计数", () => {
     const g = new Gomoku(

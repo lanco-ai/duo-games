@@ -230,7 +230,7 @@ export default function Survival(p: GameProps) {
             void act("next");
           }}
         >
-          下一题
+          {d.idx === 4 ? "查看求生指数" : "下一题"}
         </button>
       )}
       {d.phase === "revive" &&

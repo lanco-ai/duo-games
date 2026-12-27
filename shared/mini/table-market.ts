@@ -95,7 +95,12 @@ export const liar = duel("m-liar", {
     s.last = "实有 " + have + " 个 · " + who(loser) + "失去 " + damage + " 甲";
     s.reveal = true;
     s.turn = loser;
-    if (!s.score[loser]) finish(s, other(loser), "海盗船决战");
+    if (!s.score[loser])
+      finish(
+        s,
+        other(loser),
+        `最后一盅喊 ${count} 个 ${face} 点，${a ? "猜正好" : "抓谎"}${correct ? "成功" : "失败"}`,
+      );
   },
   bot: (s, q, a) =>
     s.reveal
@@ -341,7 +346,11 @@ export const treasure = duel("m-treasure", {
       who(q) +
       " · " +
       coord(i, 5) +
-      (hit ? " 找到宝箱，再挖一次" : " 空箱，换手");
+      (hit
+        ? s.score[q] >= 4
+          ? " 找到最后一箱"
+          : " 找到宝箱，再挖一次"
+        : " 空箱，换手");
     if (s.score[q] >= 4) finish(s, q, "四箱全部打捞");
   },
   bot: (s, q, a) =>

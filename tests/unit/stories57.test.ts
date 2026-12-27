@@ -141,11 +141,14 @@ describe("nineteen story games", () => {
     expect(() => d.act(s, 1, cmd, { ...p, r: 1 }, 1)).toThrow();
     d.act(s, 1, "unpack", { r: 1 }, 1);
     expect(s.board.every((i: number) => i < 0)).toBe(true);
+    for (const q of [0, 1] as const)
+      expect((d.view(s, q) as any).scene57.joy).toBe(29);
     for (let i = 0; i < 30 && !d.end(s); i++) {
       const [c, args] = d.bot(s, s.turn)!;
       d.act(s, s.turn, c, args, i);
     }
     expect(s.stage).toBe(3);
+    expect(d.end(s)?.stats.joy).toBe(29);
   });
   it("starts the fuse on demand and applies the short wire to both turns", () => {
     const d = def("hotpotato"),

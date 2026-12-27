@@ -93,14 +93,21 @@ export const oldmaid = duel("m-oldmaid", {
       take(mine, card);
       s.score[q]++;
     } else mine.push(card);
-    s.last =
-      who(q) + (hit ? "配对成功" : "未配对") + (marked && hit ? " · 追抽" : "");
+    s.last = who(q) + (hit ? "配对成功" : "未配对");
     if (!mine.length || !s.hands[foe].length) {
-      finish(s, !mine.length ? q : foe, "面具全部归位");
+      const out = !mine.length ? q : foe;
+      finish(
+        s,
+        out,
+        `玩家 ${out + 1} 先出完手牌，玩家 ${other(out) + 1} 留下鬼牌`,
+      );
       return;
     }
     const left = s.score[0] + s.score[1];
-    if (marked && hit) return;
+    if (marked && hit) {
+      s.last += " · 追抽";
+      return;
+    }
     if (masquerade(left) === 2) {
       s.turn = foe;
       s.seen = -1;
@@ -181,7 +188,7 @@ export const gofish = duel("m-gofish", {
     } else if (s.deck.length) {
       mine.push(s.deck.splice(i, 1)[0]);
       keep = lure;
-      s.last = who(q) + (lure ? "钓中目标，再问" : "钓回一条，换手");
+      s.last = who(q) + (lure ? "钓中目标" : "钓回一条");
     } else {
       s.last = who(q) + "扑空";
       keep = false;
@@ -198,6 +205,8 @@ export const gofish = duel("m-gofish", {
       finish(s, compare(s.score), "八群鱼全部收齐");
       return;
     }
+    if (!catching.length && shallow !== undefined)
+      s.last += lure ? "，再问" : "，换手";
     // When one hand empties with no deck, the other contains only complete sets.
     s.turn = keep ? q : other(q);
     if (!s.hands[s.turn].length) s.turn = other(s.turn);
@@ -363,7 +372,11 @@ export const crazy8 = duel("m-crazy8", {
       } else if (c % 9 === 7) s.debt = 0;
       keep = !s.debt && s.tops[0] % 9 === s.tops[1] % 9;
       s.last =
-        who(q) + "上" + (i ? "右" : "左") + "轨" + (keep ? " · 同点追加" : "");
+        who(q) +
+        "上" +
+        (i ? "右" : "左") +
+        "轨" +
+        (keep && s.hand[q].length ? " · 同点追加" : "");
     }
     s.turn = keep ? q : other(q);
     s.n++;
